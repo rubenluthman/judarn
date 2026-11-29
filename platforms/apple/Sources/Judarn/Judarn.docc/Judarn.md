@@ -25,6 +25,9 @@ Judarn sets color, spatial rhythm, and typography while respecting native platfo
 - ``JudarnTypographyModifier``
 - ``JudarnFontConfig``
 
+### Web hosts
+- ``JudarnWebCSS``
+
 ### Components
 - ``JudarnButton``
 - ``JudarnButtonStyle``
