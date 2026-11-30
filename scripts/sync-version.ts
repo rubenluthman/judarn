@@ -15,7 +15,15 @@ function replaceOrThrow(content: Json, regex: Json, replacement: Json, label: Js
   return content.replace(regex, replacement);
 }
 
-const targets = {
+interface Target {
+  path: string;
+  /** Check-only targets have no `set`. */
+  checkOnly?: boolean;
+  get: (content: Json) => Json;
+  set?: (content: Json, version: Json) => string;
+}
+
+const targets: Record<string, Target> = {
   webPackage: {
     path: path.join(rootDir, 'platforms/web/package.json'),
     get: (content: Json) => JSON.parse(content).version,
@@ -114,9 +122,9 @@ function setVersion(newVersion: Json) {
 
   console.log(`=== Synchronizing Cross-Platform Packages to ${newVersion} ===\n`);
   // Compute every update first so a failing setter cannot leave the targets half-written.
-  const updates = [];
+  const updates: [Target, string][] = [];
   for (const target of values(targets)) {
-    if (target.checkOnly) continue;
+    if (target.checkOnly || !target.set) continue;
     updates.push([target, target.set(fs.readFileSync(target.path, 'utf8'), newVersion)]);
   }
   for (const [target, updated] of updates) {

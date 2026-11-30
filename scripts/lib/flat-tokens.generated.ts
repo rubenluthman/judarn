@@ -89,19 +89,29 @@ export interface ColorModes {
 
 export type HarmonyColorName = 'substrate' | 'surfaceElevated' | 'surfaceRecessed' | 'accent' | 'accentSecondary';
 
-export interface HarmonyColorModes {
-  light: ColorValue;
-  dark?: ColorValue;
-}
+export type HarmonyName = 'wada119' | 'wada264';
 
 export interface Harmony {
   id: number;
   title: string;
-  substrate: HarmonyColorModes;
-  surfaceElevated: HarmonyColorModes;
-  surfaceRecessed: HarmonyColorModes;
-  accent: HarmonyColorModes;
-  accentSecondary: HarmonyColorModes;
+  substrate: {
+    light: ColorValue;
+    dark: ColorValue;
+  };
+  surfaceElevated: {
+    light: ColorValue;
+    dark: ColorValue;
+  };
+  surfaceRecessed: {
+    light: ColorValue;
+    dark: ColorValue;
+  };
+  accent: {
+    light: ColorValue;
+  };
+  accentSecondary: {
+    light: ColorValue;
+  };
 }
 
 export interface FlatTokens {
@@ -114,5 +124,5 @@ export interface FlatTokens {
   typography: Record<TypographyName, TypographyToken>;
   color: Record<ColorName, ColorModes>;
   /** Optional add-on harmonies (ADR-0007), keyed by name such as `wada119`. */
-  theme: { $description?: string; [harmony: string]: Harmony | string | undefined };
+  theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }

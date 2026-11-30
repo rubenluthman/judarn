@@ -17,7 +17,7 @@ import {
   MODES, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadTokens, trackReads
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
-import type { ColorModes, ColorName, FontName, SpaceName, TypographyName } from './lib/flat-tokens.generated.ts';
+import type { ColorModes, ColorName, FontName, Harmony, HarmonyName, SpaceName, TypographyName } from './lib/flat-tokens.generated.ts';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 
@@ -50,7 +50,10 @@ const APPLE_TEXT_STYLES = new Set([
 ]);
 
 // Harmonies are optional add-on data (ADR-0007); `$`-prefixed keys are W3C group metadata.
-const harmonyEntries = () => entries(tokens.theme || {}).filter(([key]) => !key.startsWith('$'));
+const harmonyEntries = () =>
+  (Object.keys(tokens.theme) as (keyof typeof tokens.theme)[])
+    .filter((key): key is HarmonyName => !key.startsWith('$'))
+    .map((key): [HarmonyName, Harmony] => [key, tokens.theme[key]]);
 
 function parseOklch(str: string) {
   const m = str.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
@@ -2318,14 +2321,18 @@ function generateFlatTokenTypes() {
   const themeColors = (Object.values(flat.theme) as Json[])
     .filter((h) => typeof h === 'object')
     .flatMap((h) => Object.entries(h).filter(([, v]) => v && typeof v === 'object' && !('id' in (v as Json)) && Object.keys(v as Json).every((m) => m === 'light' || m === 'dark')).map(([, v]) => v as Json));
+  const harmonyNames = Object.keys(flat.theme).filter((k) => !k.startsWith('$'));
   const themeNames = [...new Set((Object.values(flat.theme) as Json[]).filter((h) => typeof h === 'object').flatMap((h) => Object.keys(h).filter((k) => k !== 'id' && k !== 'title')))];
 
   out.push(`export interface ColorValue ${shape([...modes, ...themeColors.flatMap((c) => Object.values(c) as Json[])])}\n`);
   out.push(`export type ColorName = ${union(Object.keys(flat.color))};\n`);
   out.push(`export interface ColorModes ${shape(Object.values(flat.color))}\n`.replace(/: object;/g, ': ColorValue;'));
+  // Each harmony color gets its own mode shape: one color can lack `dark` while another has both.
+  const harmonies = (Object.values(flat.theme) as Json[]).filter((h) => typeof h === 'object');
+  const harmonyColor = (n: string) => `${shape(harmonies.filter((h) => n in h).map((h) => h[n]), '  ')}`.replace(/: object;/g, ': ColorValue;');
   out.push(`export type HarmonyColorName = ${union(themeNames)};\n`);
-  out.push(`export interface HarmonyColorModes ${shape(themeColors)}\n`.replace(/: object;/g, ': ColorValue;'));
-  out.push(`export interface Harmony {\n  id: number;\n  title: string;\n${themeNames.map((n) => `  ${quote(n)}: HarmonyColorModes;`).join('\n')}\n}\n`);
+  out.push(`export type HarmonyName = ${union(harmonyNames)};\n`);
+  out.push(`export interface Harmony {\n  id: number;\n  title: string;\n${themeNames.map((n) => `  ${quote(n)}${harmonies.every((h) => n in h) ? '' : '?'}: ${harmonyColor(n)};`).join('\n')}\n}\n`);
 
   const field = (g: string, t: string, n: string) => `  ${g}: Record<${n}, ${t}>;`;
   out.push(`export interface FlatTokens {
@@ -2338,7 +2345,7 @@ ${field('tracking', 'TrackingToken', 'TrackingName')}
 ${field('typography', 'TypographyToken', 'TypographyName')}
 ${field('color', 'ColorModes', 'ColorName')}
   /** Optional add-on harmonies (ADR-0007), keyed by name such as \`wada119\`. */
-  theme: { $description?: string; [harmony: string]: Harmony | string | undefined };
+  theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }
 `);
   return `/**
