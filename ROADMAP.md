@@ -2,6 +2,8 @@
 
 ## Active
 
+- Replace the loose `Json` type in `scripts/lib/json.ts` with real token types, so the type check catches a script that reads a token that does not exist.
+
 ## Icebox
 
 - Decide whether Offentlig Sans should become the `font.sans` default for web. Wait until the owner says Offentlig is finished and no longer updated. Then compare the projects that use Judarn, set in their current font and in Offentlig Sans, before any token change. A switch ships the token, an `@font-face` snippet and the rewritten artifact rule together; native Apple and the cloud document templates stay as they are.
@@ -23,4 +25,3 @@
 - Benchmark runtime OKLCh color conversions and contrast audits.
 - API surface stability freeze and migration contract validation.
 - Bring Android back from the private pre-release history, where the Compose components and the Kotlin emitter live. It needs a new ADR that restores the emitter, compiles and tests the output in `verify_commit.sh`, and fixes the weight mapping that maps 800 to `FontWeight.Bold` (ADR-0001).
-- Replace the loose `Json` type in `scripts/lib/json.ts` with real token types, so the type check catches a script that reads a token that does not exist.
