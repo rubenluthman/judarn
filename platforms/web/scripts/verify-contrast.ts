@@ -4,20 +4,18 @@
  * Mathematical relative luminance and contrast ratio verification for OKLCh Display P3 tokens.
  */
 
-const fs = require('fs');
-const path = require('path');
+import * as designTokens from '../../../scripts/lib/design-tokens.ts';
 
-const designTokens = require(path.resolve(__dirname, '../../../scripts/lib/design-tokens.ts'));
 const tokens = designTokens.loadFlatOrThrow();
 
-function parseOklchCoords(str) {
+function parseOklchCoords(str: string): [number, number, number] {
   const m = str.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
   if (!m) throw new Error(`Invalid oklch token: ${str}`);
   return [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3])];
 }
 
 // 1. Math formulas
-function linearize(c) {
+export function linearize(c: number): number {
   const clamped = Math.max(0.0, Math.min(1.0, c));
   if (clamped <= 0.04045) {
     return clamped / 12.92;
@@ -25,20 +23,20 @@ function linearize(c) {
   return Math.pow((clamped + 0.055) / 1.055, 2.4);
 }
 
-function relativeLuminance(r, g, b) {
+export function relativeLuminance(r: number, g: number, b: number): number {
   const rLin = linearize(r);
   const gLin = linearize(g);
   const bLin = linearize(b);
   return 0.2126 * rLin + 0.7152 * gLin + 0.0722 * bLin;
 }
 
-function contrastRatio(l1, l2) {
+export function contrastRatio(l1: number, l2: number): number {
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function resolveTokenCoords(tokenName, appearance) {
+function resolveTokenCoords(tokenName: string, appearance: string) {
   const entry = tokens.color[tokenName];
   if (!entry) throw new Error(`Unknown color token: ${tokenName}`);
   if (entry[appearance]) return parseOklchCoords(entry[appearance].$value);
@@ -46,14 +44,14 @@ function resolveTokenCoords(tokenName, appearance) {
   return parseOklchCoords(entry[fallback].$value);
 }
 
-function getLuminance(tokenName, appearance) {
+function getLuminance(tokenName: string, appearance: string): number {
   const coords = resolveTokenCoords(tokenName, appearance);
   // The shared maths (ADR-0005): gamut-mapped linear sRGB, so luminance needs no gamma round trip.
   const { r, g, b } = designTokens.oklchToLinearSrgb(coords[0], coords[1], coords[2]);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function auditCoreMatrix() {
+export function auditCoreMatrix() {
   const appearances = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'];
   const surfaces = ['substrate', 'surfaceElevated', 'surfaceRecessed'];
   const foregrounds = ['ink100', 'ink60', 'ink30', 'signalError'];
@@ -84,7 +82,7 @@ function auditCoreMatrix() {
   return results;
 }
 
-function verifyContrast() {
+export function verifyContrast(): void {
   console.log('=== Judarn WCAG Contrast Check ===\n');
 
   // Verify formula boundaries
@@ -142,14 +140,6 @@ function verifyContrast() {
   console.log('  - signalError: WCAG AA (>= 4.5:1) in standard, reaching AAA (>= 7.0:1) in high contrast.\n');
 }
 
-if (require.main === module) {
+if (import.meta.main) {
   verifyContrast();
 }
-
-module.exports = {
-  linearize,
-  relativeLuminance,
-  contrastRatio,
-  auditCoreMatrix,
-  verifyContrast
-};

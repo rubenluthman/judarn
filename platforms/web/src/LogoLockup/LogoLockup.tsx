@@ -1,4 +1,21 @@
+import type * as React from "react";
 import { cx } from "../internal/cx.js";
+
+export interface LogoLockupProps extends Omit<React.HTMLAttributes<HTMLElement>, "children"> {
+  /** Wordmark text (heavy sans). @default "JUDARN" */
+  name?: string;
+  /** Optional descriptor under/after the name. */
+  tagline?: string;
+  /** Your geometric mark (SVG element). Omit for a construction placeholder. */
+  mark?: React.ReactNode;
+  /** Lockup arrangement. @default "horizontal" */
+  variant?: "horizontal" | "vertical" | "icon" | "reversed";
+  /** Pixel size of the placeholder mark. */
+  markSize?: number;
+  /** "asWritten" keeps the tagline as written. @default "uppercase" */
+  taglineCasing?: "uppercase" | "asWritten";
+}
+
 
 /**
  * LogoLockup – the canonical logo frame. A logo in this system is always
@@ -9,7 +26,7 @@ import { cx } from "../internal/cx.js";
  * Pass your own `mark` (any SVG/element). If omitted, a neutral geometric
  * construction placeholder is shown to demonstrate the grid.
  */
-function PlaceholderMark({ size = 48 }) {
+function PlaceholderMark({ size = 48 }: { size?: number }): React.JSX.Element {
   // Demonstrates primitive-only construction on an 8pt grid (no rasters).
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
@@ -29,7 +46,7 @@ export function LogoLockup({
   taglineCasing = "uppercase",
   className,
   ...rest
-}) {
+}: LogoLockupProps): React.JSX.Element {
   const isIcon = variant === "icon";
   const cls = cx(
     "jd-lockup",

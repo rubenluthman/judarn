@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 /** Renders the built components with react-dom/server and asserts their contracts. Requires `npm run build`. */
-const assert = require('assert');
-const path = require('path');
-const React = require('react');
-const { renderToStaticMarkup: render } = require('react-dom/server');
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type * as ReactTypes from 'react';
 
-const dist = path.resolve(__dirname, '../dist/index.cjs');
-const ui = require(dist);
-const { Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, getContrastingInk, getContrastingAccent } = ui;
+// The tests load the CommonJS build in dist/, the file consumers receive; Node cannot load the ESM build
+// because React 18 has no exports map. `require` keeps one React instance for both.
+const require = createRequire(import.meta.url);
+const React = require('react') as typeof ReactTypes;
+const { renderToStaticMarkup: render } = require('react-dom/server') as typeof import('react-dom/server');
+const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
+const { getContrastingInk, getContrastingAccent } = ui;
+// Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
+const { Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar } =
+  ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
 let failures = 0;
-const test = (name, fn) => {
+const test = (name: string, fn: () => void): void => {
   try {
     fn();
     console.log(`✓ ${name}`);
   } catch (e) {
     failures++;
-    console.error(`✗ ${name}\n  ${e.message}`);
+    console.error(`✗ ${name}\n  ${e instanceof Error ? e.message : String(e)}`);
   }
 };
 
@@ -43,16 +51,16 @@ test('getContrastingInk parses oklch()', () => {
 
 test('getContrastingInk throws on unsupported formats instead of guessing white', () => {
   for (const bad of ['hsl(10, 50%, 50%)', 'var(--accent)', 'red', '', '#12', undefined, 42]) {
-    assert.throws(() => getContrastingInk(bad), TypeError, `expected a throw for ${String(bad)}`);
+    assert.throws(() => getContrastingInk(bad as string), TypeError, `expected a throw for ${String(bad)}`);
   }
 });
 
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-const lumHex = (hex) => {
+const lin = (c: number): number => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+const lumHex = (hex: string): number => {
   const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const ratio = (a, b) => {
+const ratio = (a: string, b: string): number => {
   const [ya, yb] = [lumHex(a), lumHex(b)];
   return (Math.max(ya, yb) + 0.05) / (Math.min(ya, yb) + 0.05);
 };
@@ -81,7 +89,7 @@ test('getContrastingAccent honours minRatio and rejects unsupported formats', ()
 });
 
 test('table CSS keeps the first column sticky and figures unwrapped', () => {
-  const css = require('node:fs').readFileSync(path.resolve(__dirname, '../styles/components.css'), 'utf8');
+  const css = fs.readFileSync(path.resolve(import.meta.dirname, '../styles/components.css'), 'utf8');
   assert.match(css, /\.jd-table :is\(th, td\):first-child \{ position: sticky; left: 0; background: var\(--jd-table-fill\)/);
   assert.match(css, /\.jd-table \.num, \.jd-table time \{ white-space: nowrap; \}/);
 });
@@ -160,8 +168,7 @@ test('DataMatrix keeps empty cells on the baseline', () => {
 });
 
 test('every component folder has a guideline README that names each variant', () => {
-  const fs = require('fs');
-  const src = path.resolve(__dirname, '../src');
+  const src = path.resolve(import.meta.dirname, '../src');
   const folders = fs.readdirSync(src, { withFileTypes: true })
     .filter((d) => d.isDirectory() && d.name !== 'internal' && d.name !== 'sdui')
     .map((d) => d.name);
@@ -170,8 +177,8 @@ test('every component folder has a guideline README that names each variant', ()
     const readmePath = path.join(src, name, 'README.md');
     assert.ok(fs.existsSync(readmePath), `${name} is missing README.md`);
     const readme = fs.readFileSync(readmePath, 'utf8');
-    const dts = fs.readFileSync(path.join(src, name, `${name}.d.ts`), 'utf8');
-    for (const m of dts.matchAll(/\bvariant\?:\s*([^;]+);/g)) {
+    const source = fs.readFileSync(path.join(src, name, `${name}.tsx`), 'utf8');
+    for (const m of source.matchAll(/\bvariant\?:\s*([^;]+);/g)) {
       for (const v of m[1].matchAll(/"([^"]+)"/g)) {
         assert.ok(readme.includes(`\`${v[1]}\``), `${name}/README.md does not mention variant \`${v[1]}\``);
       }

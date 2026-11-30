@@ -20,7 +20,6 @@
     "code": [
       "platforms/apple/Sources/*.swift",
       "platforms/web/src/*.js",
-      "platforms/web/src/*.jsx",
       "platforms/web/src/*.ts",
       "platforms/web/src/*.tsx",
       "platforms/web/src/*.mjs",
@@ -32,7 +31,8 @@
       "platforms/web/README.md",
       "platforms/web/package-lock.json",
       "platforms/web/.npmignore",
-      "platforms/web/scripts/build.js",
+      "platforms/web/scripts/build.ts",
+      "platforms/web/tsconfig*.json",
       "tokens/*",
       "templates/*",
       "tools/*",

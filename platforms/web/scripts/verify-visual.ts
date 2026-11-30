@@ -3,14 +3,20 @@
  * Renders the built components and checks the shipped CSS against the invariants they rely on.
  * Requires `npm run build`. A broken component or a CSS regression fails this script.
  */
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const React = require('react');
-const { renderToStaticMarkup: render } = require('react-dom/server');
-const ui = require('../dist/index.cjs');
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type * as ReactTypes from 'react';
 
-const styles = (name) => fs.readFileSync(path.resolve(__dirname, '../styles', name), 'utf8');
+// The tests load the CommonJS build in dist/, the file consumers receive; Node cannot load the ESM build
+// because React 18 has no exports map. `require` keeps one React instance for both.
+const require = createRequire(import.meta.url);
+const React = require('react') as typeof ReactTypes;
+const { renderToStaticMarkup: render } = require('react-dom/server') as typeof import('react-dom/server');
+const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
+
+const styles = (name: string): string => fs.readFileSync(path.resolve(import.meta.dirname, '../styles', name), 'utf8');
 const colors = styles('colors_and_type.css');
 const components = styles('components.css');
 const theme = styles('tailwind-theme.css');
@@ -19,17 +25,17 @@ const h = React.createElement;
 console.log('=== Judarn CSS and Tailwind Export Checks ===\n');
 
 let failures = 0;
-const test = (name, fn) => {
+const test = (name: string, fn: () => void): void => {
   try {
     fn();
     console.log(`✓ ${name}`);
   } catch (e) {
     failures++;
-    console.error(`✗ ${name}\n  ${e.message}`);
+    console.error(`✗ ${name}\n  ${e instanceof Error ? e.message : String(e)}`);
   }
 };
 
-const rule = (css, selector) => {
+const rule = (css: string, selector: string): string => {
   const start = css.indexOf(`${selector} {`);
   assert.ok(start >= 0, `selector ${selector} not found`);
   return css.slice(start, css.indexOf('}', start));
@@ -87,7 +93,7 @@ test('the default accent resolves per theme scope and a project accent survives 
       `${b.sel} declares a hook default; hooks are project-owned`);
   }
   const ink = { light: /--accent-ink:\s+var\(--jd-accent-ink, #ffffff\)/, dark: /--accent-ink:\s+var\(--jd-accent-ink, #000000\)/ };
-  const scopes = [
+  const scopes: Array<[string, 'light' | 'dark']> = [
     ['[data-theme="dark"],\n.palette-dark', 'dark'],
     ['[data-theme="light"]', 'light'],
     [':root', 'light'],
@@ -103,7 +109,7 @@ test('the default accent resolves per theme scope and a project accent survives 
   assert.ok(mediaDark && ink.dark.test(mediaDark.body), 'the prefers-color-scheme dark root needs the dark ink default');
   assert.ok(!/\[data-theme="dark"\]\[data-contrast="high"\][^{]*\{[^}]*--jd-accent/.test(colors), 'high-contrast blocks must not touch the accent hooks');
   for (const f of ['Badge', 'Card', 'LogoLockup', 'Navbar']) {
-    const card = fs.readFileSync(path.join(__dirname, '..', 'src', f, `${f}.card.html`), 'utf8');
+    const card = fs.readFileSync(path.join(import.meta.dirname, '..', 'src', f, `${f}.card.html`), 'utf8');
     assert.ok(!/--jd-accent-ink/.test(card), `${f}.card.html must not hard-code the hook`);
   }
 });
@@ -116,15 +122,16 @@ test('a dark html page keeps its dark accent ink after the design-system bundle 
   let css = colors.replace(/\/\*[\s\S]*?\*\//g, '');
   const media = css.indexOf('@media (prefers-color-scheme: dark)');
   assert.ok(media >= 0, 'prefers-color-scheme dark block not found');
-  let depth = 0, end = media;
+  let depth = 0;
+  let end = media;
   for (let i = css.indexOf('{', media); i < css.length; i++) {
     if (css[i] === '{') depth++;
     else if (css[i] === '}' && --depth === 0) { end = i + 1; break; }
   }
   css = css.slice(0, media) + css.slice(end);
   css = css.replace('[data-theme="dark"],\n.palette-dark', '.palette-dark');
-  css = css.replace(/(:root\s*\{)([^}]*)\}/, (m, open, body) =>
-    `${open}${body.split('\n').filter((l) => !/^\s*--jd-(substrate|surface-|ink-|signal-error)/.test(l)).join('\n')}}`);
+  css = css.replace(/(:root\s*\{)([^}]*)\}/, (_m: string, open: string, body: string) =>
+    `${open}${body.split('\n').filter((l: string) => !/^\s*--jd-(substrate|surface-|ink-|signal-error)/.test(l)).join('\n')}}`);
   const dark = [...css.matchAll(/(^|\n)\s*([^{}@\n][^{}]*)\{([^{}]*)\}/g)]
     .find((m) => m[2].split(',').map((x) => x.trim()).includes(':root[data-theme="dark"]') && /--accent-ink:/.test(m[3]));
   assert.ok(dark, ':root[data-theme="dark"] must set --accent-ink on its own after the strips');
@@ -255,7 +262,7 @@ test('Tailwind v4 theme keeps white and black at their defaults and has no self-
 });
 
 test('card previews link files that exist and render on a page that contrasts with the card', () => {
-  const srcDir = path.resolve(__dirname, '../src');
+  const srcDir = path.resolve(import.meta.dirname, '../src');
   const cards = fs.readdirSync(srcDir, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .flatMap((d) => fs.readdirSync(path.join(srcDir, d.name)).filter((f) => f.endsWith('.card.html')).map((f) => path.join(srcDir, d.name, f)));
@@ -271,7 +278,7 @@ test('card previews link files that exist and render on a page that contrasts wi
 });
 
 test('Tailwind JS preset exposes the substrate color', () => {
-  const plugin = require('../src/tailwind.js');
+  const plugin = require('../src/tailwind.cjs') as typeof import('../src/tailwind.cjs');
   assert.ok(plugin.theme?.extend?.colors?.substrate);
   assert.ok(plugin.theme.extend.colors['accent-ink']);
 });

@@ -40,8 +40,8 @@ for (const [subpath, target] of entries(webPkg.exports)) {
       console.error(`✗ Export target for "${subpath}" missing: ${relativeFile} (run npm --prefix platforms/web run build)`);
       process.exit(1);
     }
-    if (/\.jsx$/.test(relativeFile)) {
-      console.error(`✗ Export target for "${subpath}" is uncompiled JSX: ${relativeFile} (ADR-0011)`);
+    if (/\.[jt]sx$/.test(relativeFile)) {
+      console.error(`✗ Export target for "${subpath}" is an uncompiled source: ${relativeFile} (ADR-0011)`);
       process.exit(1);
     }
   }
@@ -66,13 +66,13 @@ const packJson = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-s
   encoding: 'utf8',
 });
 const packedFiles = JSON.parse(packJson)[0].files.map((f: Json) => f.path);
-for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/sdui/index.cjs', 'styles/styles.css']) {
+for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/sdui/index.cjs', 'src/tailwind.cjs', 'styles/styles.css']) {
   if (!packedFiles.includes(required)) {
     console.error(`✗ @judarn/ui tarball is missing ${required}`);
     process.exit(1);
   }
 }
-const stray = packedFiles.filter((f: Json) => /\.jsx$|\.card\.html$|^scripts\/|^examples\/|_ds_bundle/.test(f));
+const stray = packedFiles.filter((f: Json) => /\.[jt]sx$|(?<!\.d)\.ts$|\.card\.html$|^scripts\/|^examples\/|_ds_bundle/.test(f));
 if (stray.length > 0) {
   console.error(`✗ @judarn/ui tarball contains files that must not ship: ${stray.join(', ')}`);
   process.exit(1);

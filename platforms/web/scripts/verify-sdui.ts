@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 /** Verifies the SDUI serializer by rendering real components from the built dist/. Requires `npm run build`. */
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const { renderToStaticMarkup: render } = require('react-dom/server');
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type * as ReactTypes from 'react';
+import { loadFlatOrThrow } from '../../../scripts/lib/design-tokens.ts';
 
+// The tests load the CommonJS build in dist/, the file consumers receive.
+const require = createRequire(import.meta.url);
+const React = require('react') as typeof ReactTypes;
+const { renderToStaticMarkup: render } = require('react-dom/server') as typeof import('react-dom/server');
 const {
   serializeTokens,
   serializeComponent,
@@ -12,23 +18,23 @@ const {
   validateSDUINode,
   SDUI_PROP_ALLOWLIST,
   VALID_TOKEN_NAMES,
-} = require('../dist/sdui/index.cjs');
+} = require('../dist/sdui/index.cjs') as typeof import('../src/sdui/index.ts');
 
 console.log('=== Judarn Server-Driven UI (SDUI) Serializer Verification ===\n');
 
 let failures = 0;
-const test = (name, fn) => {
+const test = (name: string, fn: () => void): void => {
   try {
     fn();
     console.log(`✓ ${name}`);
   } catch (e) {
     failures++;
-    console.error(`✗ ${name}\n  ${e.message}`);
+    console.error(`✗ ${name}\n  ${e instanceof Error ? e.message : String(e)}`);
   }
 };
-const rejects = (node, pattern) => assert.throws(() => validateSDUINode(node), pattern);
+const rejects = (node: unknown, pattern: RegExp): void => assert.throws(() => validateSDUINode(node), pattern);
 
-const rawTokens = require(path.resolve(__dirname, '../../../scripts/lib/design-tokens.ts')).loadFlatOrThrow();
+const rawTokens = loadFlatOrThrow();
 
 test('token registry serializes every register and every token reference resolves', () => {
   const t = serializeTokens(rawTokens);
@@ -114,11 +120,11 @@ test('unknown node types and malformed nodes are rejected', () => {
 });
 
 test('schema.json mirrors the validator allowlist per node type', () => {
-  const schema = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/sdui/schema.json'), 'utf8'));
+  const schema = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../src/sdui/schema.json'), 'utf8'));
   assert.deepStrictEqual([...schema.properties.type.enum].sort(), Object.keys(SDUI_PROP_ALLOWLIST).sort());
   assert.strictEqual(schema.additionalProperties, false);
   for (const branch of schema.allOf) {
-    const type = branch.if.properties.type.const;
+    const type = branch.if.properties.type.const as keyof typeof SDUI_PROP_ALLOWLIST;
     const props = branch.then.properties.props;
     assert.strictEqual(props.additionalProperties, false, `${type} props must set additionalProperties:false`);
     assert.deepStrictEqual(Object.keys(props.properties).sort(), Object.keys(SDUI_PROP_ALLOWLIST[type]).sort(), `${type} props differ from the validator`);
@@ -128,7 +134,7 @@ test('schema.json mirrors the validator allowlist per node type', () => {
 
 test('a custom component override replaces the default', () => {
   const html = render(deserializeComponent(serializeComponent('button', {}, [], 'Go'), {
-    Button: ({ children }) => require('react').createElement('i', null, children),
+    Button: ({ children }: { children?: ReactTypes.ReactNode }) => React.createElement('i', null, children),
   }));
   assert.strictEqual(html, '<i>Go</i>');
 });

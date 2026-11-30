@@ -19,7 +19,7 @@ export function Status() {
 }
 ```
 
-`react` 18 or later is the only peer dependency. The package ships compiled ESM and CommonJS. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), and `@judarn/ui/sdui` (server-driven UI).
+`react` 18 or later is the only peer dependency. The package ships compiled ESM and CommonJS with type declarations. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), and `@judarn/ui/sdui` (server-driven UI).
 
 ## Class names
 
@@ -33,14 +33,16 @@ A project that sets its own `--jd-accent` also sets `--jd-accent-ink` to `#00000
 
 | Guarantee | Check |
 | :--- | :--- |
-| `ink100` meets 7:1 on every surface and appearance; `ink60` and `signalError` meet 4.5:1, and 7:1 in high-contrast appearances | `scripts/verify-contrast.js` (run by `npm test`) |
-| Components render the markup their contracts describe | `scripts/verify-unit.js` |
-| A page with `data-theme="dark"` gets the dark accent ink | `scripts/verify-visual.js` |
-| Server-driven payloads accept only allowlisted props and reject `style`, `className`, and `dangerouslySetInnerHTML` | `scripts/verify-sdui.js` |
+| `ink100` meets 7:1 on every surface and appearance; `ink60` and `signalError` meet 4.5:1, and 7:1 in high-contrast appearances | `scripts/verify-contrast.ts` (run by `npm test`) |
+| Components render the markup their contracts describe | `scripts/verify-unit.ts` |
+| A page with `data-theme="dark"` gets the dark accent ink | `scripts/verify-visual.ts` |
+| Server-driven payloads accept only allowlisted props and reject `style`, `className`, and `dangerouslySetInnerHTML` | `scripts/verify-sdui.ts` |
 
 White ink on mid-tone fills can fall below 4.5:1 by design, and paragraph line spacing does not meet WCAG SC 1.4.8. The repository README explains both.
 
 ## Development
+
+The components are TypeScript (`src/**/*.tsx`). `npm run build` compiles `dist/` with esbuild and generates the declarations with `tsc`; `npm test` type-checks, builds and runs every check.
 
 ```bash
 npm ci

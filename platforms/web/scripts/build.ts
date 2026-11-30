@@ -1,28 +1,28 @@
 #!/usr/bin/env node
 /**
- * Compiles the JSX sources to plain JavaScript in dist/ (ADR-0011).
- * Emits ESM (.mjs) and CommonJS (.cjs) for the root and sdui entry points, copies the .d.ts
- * files next to them, and stages the monorepo LICENSE so the tarball carries it.
+ * Compiles the TypeScript sources to plain JavaScript in dist/ (ADR-0011).
+ * Emits ESM (.mjs) and CommonJS (.cjs) for the root and sdui entry points, generates the .d.ts
+ * files next to them with tsc, and stages the monorepo LICENSE so the tarball carries it.
  */
-const fs = require('fs');
-const path = require('path');
-const esbuild = require('esbuild');
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as esbuild from 'esbuild';
 
-const webRoot = path.resolve(__dirname, '..');
+const webRoot = path.resolve(import.meta.dirname, '..');
 const srcDir = path.join(webRoot, 'src');
 const distDir = path.join(webRoot, 'dist');
 
-(async () => {
+try {
 fs.rmSync(distDir, { recursive: true, force: true });
 
-const entryPoints = { index: path.join(srcDir, 'index.js'), 'sdui/index': path.join(srcDir, 'sdui/index.js') };
-const shared = {
+const entryPoints = { index: path.join(srcDir, 'index.ts'), 'sdui/index': path.join(srcDir, 'sdui/index.ts') };
+const shared: esbuild.BuildOptions = {
   entryPoints,
   outdir: distDir,
   bundle: true,
   packages: 'external',
   jsx: 'automatic',
-  loader: { '.js': 'jsx', '.jsx': 'jsx' },
   target: 'es2020',
   sourcemap: false,
   logLevel: 'warning',
@@ -32,7 +32,7 @@ esbuild.buildSync({ ...shared, format: 'esm', outExtension: { '.js': '.mjs' } })
 esbuild.buildSync({ ...shared, format: 'cjs', outExtension: { '.js': '.cjs' } });
 
 // Browser global for the *.card.html previews: React comes from the page's UMD script.
-const reactGlobal = {
+const reactGlobal: esbuild.Plugin = {
   name: 'react-global',
   setup(build) {
     build.onResolve({ filter: /^react(\/jsx-runtime)?$/ }, (args) => ({ path: args.path, namespace: 'react-global' }));
@@ -50,42 +50,27 @@ exports.jsx = exports.jsxs = (type, { children, ...props }, key) => {
   },
 };
 await esbuild.build({
-  entryPoints: [path.join(srcDir, 'index.js')],
+  entryPoints: [path.join(srcDir, 'index.ts')],
   outfile: path.join(distDir, '_ds_bundle.js'),
   bundle: true,
   format: 'iife',
   globalName: 'JudarnDesignSystem',
   jsx: 'automatic',
-  loader: { '.js': 'jsx', '.jsx': 'jsx' },
   target: 'es2020',
   plugins: [reactGlobal],
   logLevel: 'warning',
 });
 
-// Declarations mirror the source layout; tailwind.d.ts stays in src with tailwind.js.
-const copyDts = (dir) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const from = path.join(dir, entry.name);
-    if (entry.isDirectory()) copyDts(from);
-    else if (entry.name.endsWith('.d.ts') && entry.name !== 'tailwind.d.ts') {
-      const to = path.join(distDir, path.relative(srcDir, from));
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.copyFileSync(from, to);
-    }
-  }
-};
-copyDts(srcDir);
-fs.writeFileSync(
-  path.join(distDir, 'sdui/index.d.ts'),
-  "export * from './serializer';\n"
-);
+// Declarations are generated from the sources and mirror the source layout. src/tailwind.d.cts stays in
+// src beside the generated tailwind.cjs.
+execFileSync('npx', ['--no-install', 'tsc', '-p', 'tsconfig.declarations.json'], { cwd: webRoot, stdio: 'inherit' });
 fs.copyFileSync(path.join(webRoot, 'src/sdui/schema.json'), path.join(distDir, 'sdui/schema.json'));
 
 const license = path.resolve(webRoot, '../../LICENSE');
 if (fs.existsSync(license)) fs.copyFileSync(license, path.join(webRoot, 'LICENSE'));
 
 console.log('✓ Built @judarn/ui to dist/ (ESM + CJS, declarations, schema, LICENSE).');
-})().catch((error) => {
-  console.error(error.message);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
-});
+}

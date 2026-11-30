@@ -1,10 +1,28 @@
+import type * as React from "react";
 import { cx } from "../internal/cx.js";
+
+export interface FooterColumn {
+  head: string;
+  links?: Array<string | { label: string; href?: string }>;
+}
+
+export interface FooterProps extends React.HTMLAttributes<HTMLElement> {
+  /** Brand wordmark. @default "JUDARN" */
+  brand?: string;
+  /** Short line under the brand. */
+  tagline?: string;
+  /** Link columns. */
+  columns?: FooterColumn[];
+  /** "asWritten" for column heads holding mixed-case terms. Heads render as `h2`. @default "uppercase" */
+  headCasing?: "uppercase" | "asWritten";
+}
+
 
 /**
  * Footer – three-column footer with hairline top rule. Column heads are `h2` headings set as `t-label`;
  * `headCasing="asWritten"` keeps them as written.
  */
-export function Footer({ brand = "JUDARN", tagline, columns = [], headCasing = "uppercase", className, ...rest }) {
+export function Footer({ brand = "JUDARN", tagline, columns = [], headCasing = "uppercase", className, ...rest }: FooterProps): React.JSX.Element {
   const headClass = headCasing === "asWritten" ? "jd-footer__head t-label t-as-written" : "jd-footer__head t-label";
   return (
     <footer {...rest} className={cx("jd-footer", className)}>

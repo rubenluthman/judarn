@@ -4,6 +4,7 @@
   "description": "Judarn design system tokens and React components for the web",
   "author": "Ruben Luthman",
   "license": "MIT",
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rubenluthman/judarn.git",
@@ -33,21 +34,23 @@
     "dist",
     "!dist/_ds_bundle.js",
     "src/tailwind.js",
-    "src/tailwind.d.ts",
+    "src/tailwind.cjs",
+    "src/tailwind.d.cts",
     "styles",
     "LICENSE",
     "README.md"
   ],
   "scripts": {
-    "build": "node scripts/build.js",
-    "build:tokens": "node ../../scripts/compile-tokens.ts && node scripts/verify-token-presence.js",
-    "test": "node scripts/verify-token-presence.js && node scripts/build.js && node scripts/verify-unit.js && node scripts/verify-visual.js && node scripts/verify-sdui.js",
-    "test:contrast": "node scripts/verify-contrast.js",
-    "test:visual": "node scripts/verify-visual.js",
-    "test:sdui": "node scripts/verify-sdui.js",
+    "build": "node scripts/build.ts",
+    "build:tokens": "node ../../scripts/compile-tokens.ts && node scripts/verify-token-presence.ts",
+    "test": "npm run typecheck && node scripts/verify-token-presence.ts && node scripts/build.ts && node scripts/verify-unit.ts && node scripts/verify-visual.ts && node scripts/verify-sdui.ts",
+    "test:contrast": "node scripts/verify-contrast.ts",
+    "test:visual": "node scripts/verify-visual.ts",
+    "test:sdui": "node scripts/verify-sdui.ts",
     "explorer": "open ../../tools/wada-explorer/index.html",
-    "prepack": "node scripts/build.js",
-    "prepublishOnly": "npm test"
+    "prepack": "node scripts/build.ts",
+    "prepublishOnly": "npm test",
+    "typecheck": "tsc --noEmit"
   },
   "exports": {
     ".": {
@@ -59,8 +62,8 @@
     "./colors": "./styles/colors_and_type.css",
     "./components.css": "./styles/components.css",
     "./tailwind": {
-      "types": "./src/tailwind.d.ts",
-      "default": "./src/tailwind.js"
+      "types": "./src/tailwind.d.cts",
+      "default": "./src/tailwind.cjs"
     },
     "./theme": "./styles/tailwind-theme.css",
     "./sdui": {
@@ -77,8 +80,12 @@
     "**/*.css"
   ],
   "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
     "esbuild": "^0.25.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "typescript": "7.0.2"
   }
 }

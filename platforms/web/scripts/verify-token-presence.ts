@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Checks that the generated Swift and CSS files still contain every required token name.
 // It does not compare values; scripts/compile-tokens.ts --check does that.
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadTokens } from '../../../scripts/lib/design-tokens.ts';
+import { verifyContrast } from './verify-contrast.ts';
 
-const monorepoRoot = path.resolve(__dirname, '../../..');
-const { loadTokens } = require(path.resolve(monorepoRoot, 'scripts/lib/design-tokens.ts'));
+const monorepoRoot = path.resolve(import.meta.dirname, '../../..');
 
 // Resolves tokens/judarn.resolver.json and validates Design Tokens Format Module 2025.10.
 const loaded = loadTokens();
@@ -46,7 +47,7 @@ console.log('   ✓ 2025.10 conformance & 4-Quadrant High-Contrast Registers val
 // 2. Cross-platform target files
 const swiftColorsFile = path.join(monorepoRoot, 'platforms/apple/Sources/Judarn/JudarnColors.swift');
 const swiftSpacingFile = path.join(monorepoRoot, 'platforms/apple/Sources/Judarn/JudarnSpacing.swift');
-const webCssFile = path.join(__dirname, '../styles/colors_and_type.css');
+const webCssFile = path.join(import.meta.dirname, '../styles/colors_and_type.css');
 
 // 3. Swift Parity
 console.log('2. Swift SPM Target (judarn):');
@@ -120,5 +121,4 @@ if (fs.existsSync(webCssFile)) {
 }
 
 // 4. WCAG contrast check
-const { verifyContrast } = require('./verify-contrast');
 verifyContrast();

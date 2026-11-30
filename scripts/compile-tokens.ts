@@ -287,7 +287,7 @@ function runCompilerProofGate() {
   }
 
   // 4. Perceptual contrasting ink
-  const badgeSource = fs.readFileSync(path.join(rootDir, 'platforms/web/src/Badge/Badge.jsx'), 'utf8');
+  const badgeSource = fs.readFileSync(path.join(rootDir, 'platforms/web/src/Badge/Badge.tsx'), 'utf8');
   const webCrossover = badgeSource.match(/perceptualCrossover = ([\d.]+)/);
   if (!webCrossover || Number(webCrossover[1]) !== PERCEPTUAL_LUMINANCE_CROSSOVER) {
     console.error(`✗ Web getContrastingInk crossover must equal ${PERCEPTUAL_LUMINANCE_CROSSOVER}`);
@@ -2326,6 +2326,12 @@ const targets = [
   {
     path: path.join(rootDir, 'platforms/web/src/tailwind.js'),
     name: 'Web src/tailwind.js',
+    generate: generateTailwindJs
+  },
+  {
+    // The package is an ES module, so the `./tailwind` export points at this CommonJS copy.
+    path: path.join(rootDir, 'platforms/web/src/tailwind.cjs'),
+    name: 'Web src/tailwind.cjs',
     generate: generateTailwindJs
   }
 ];

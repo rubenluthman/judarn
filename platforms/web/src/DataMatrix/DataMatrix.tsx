@@ -1,11 +1,33 @@
+import type * as React from "react";
 import { cx } from "../internal/cx.js";
+
+export interface MatrixColumn {
+  key: string;
+  label: string;
+  /** Right-align with tabular figures. @default false */
+  numeric?: boolean;
+  /** Fixed width in pixels (number) or CSS length (string). */
+  width?: number | string;
+  /** "asWritten" for a header holding a unit symbol or mixed-case term, such as kg or e1RM. @default "uppercase" */
+  casing?: "uppercase" | "asWritten";
+}
+
+export interface DataMatrixProps extends React.TableHTMLAttributes<HTMLTableElement> {
+  /** Column keys (strings) or {key,label,numeric,width} objects. */
+  columns?: Array<string | MatrixColumn>;
+  /** Row objects keyed by column key. */
+  rows?: Array<Record<string, React.ReactNode>>;
+  /** Spoken table label for assistive tech. @default "Data Matrix" */
+  label?: string;
+}
+
 
 /**
  * DataMatrix – 1px hairline grid matrix layout (internal rules only, no perimeter border) with tabular numeric cells,
  * zero-width space baseline preservation, and accessible tabular landmarks.
  */
-export function DataMatrix({ columns = [], rows = [], label = "Data Matrix", className, ...rest }) {
-  const cols = columns.map((c) => (typeof c === "string" ? { key: c, label: c } : c));
+export function DataMatrix({ columns = [], rows = [], label = "Data Matrix", className, ...rest }: DataMatrixProps): React.JSX.Element {
+  const cols: MatrixColumn[] = columns.map((c) => (typeof c === "string" ? { key: c, label: c } : c));
   const totalColumns = cols.length;
   const totalRows = rows.length;
 
