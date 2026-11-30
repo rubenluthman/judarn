@@ -11,6 +11,9 @@ Guarantees:
 - Upright Slate Grey (#55585B) for Subtitle.
 - Exact spacing and single leading defined directly in styles without colliding inline overrides.
 - Judarn custom color scheme in word/theme/theme1.xml.
+
+Needs Node 22.18 or later (it reads the tokens through scripts/lib/design-tokens.ts) and the Python
+libraries pinned in scripts/requirements.txt: pip install -r scripts/requirements.txt
 """
 import datetime
 import os
@@ -47,7 +50,7 @@ def _oklch_to_rgb(oklch_str):
 
 # Resolved flat view of tokens/judarn.resolver.json (Design Tokens Format Module 2025.10); the Node
 # loader validates conformance and fails loudly, so this never reads a half-valid token set.
-_loader_path = os.path.join(os.path.dirname(__file__), "lib/design-tokens.js")
+_loader_path = os.path.join(os.path.dirname(__file__), "lib/design-tokens.ts")
 _tokens_data = json.loads(subprocess.run(
     ["node", _loader_path, "--flat"], check=True, capture_output=True, text=True
 ).stdout)

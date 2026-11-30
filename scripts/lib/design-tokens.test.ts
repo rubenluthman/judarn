@@ -1,13 +1,16 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const { validateDocument, loadTokens, trackReads, oklchToHex } = require('./design-tokens');
+import test from 'node:test';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { validateDocument, loadTokens, trackReads, oklchToHex } from './design-tokens.ts';
+import { entries, type Json } from './json.ts';
 
-const problemsFor = (doc) => {
-  const problems = [];
+const problemsFor = (doc: Json) => {
+  const problems: string[] = [];
   validateDocument(doc, 'test.json', problems);
   return problems;
 };
-const color = (value) => ({ c: { $type: 'color', $value: value } });
+const color = (value: Json) => ({ c: { $type: 'color', $value: value } });
 
 test('the committed token set conforms and resolves all four contexts', () => {
   const { problems, flat } = loadTokens();
@@ -44,33 +47,29 @@ test('reads are tracked per token', () => {
 });
 
 test('every role keeps web line-height and Apple leading from its token', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
   const { flat } = loadTokens();
-  const css = fs.readFileSync(path.join(__dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
-  const kebab = (k) => k.replace(/([A-Z])/g, '-$1').toLowerCase();
-  for (const [key, spec] of Object.entries(flat.typography)) {
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
+  const kebab = (k: Json) => k.replace(/([A-Z])/g, '-$1').toLowerCase();
+  for (const [key, spec] of entries(flat.typography)) {
     const block = css.match(new RegExp(`\\.t-${kebab(key)} \\{([^}]*)\\}`));
     assert.ok(block, `.t-${kebab(key)} exists`);
     assert.match(block[1], new RegExp(`line-height: var\\(--jd-lh-${kebab(key)}\\);`), `.t-${kebab(key)} reads its line-height variable`);
-    const lh = Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: ([\\d.]+)px;`))[1]);
+    const lh = Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: ([\\d.]+)px;`))![1]);
     assert.strictEqual(lh, parseFloat(spec.lineHeight), `${key} --jd-lh ${lh}px equals token ${spec.lineHeight}`);
     assert.ok(Math.abs(lh / parseFloat(spec.fontSize) - spec.lineHeightRatio) < 1e-9, `${key} ratio unchanged`);
     assert.ok(['tight', 'standard'].includes(spec.appleLeading), `${key} appleLeading`);
   }
-  for (const [k, v] of Object.entries({ tight: 'display', head: 'h1', body: 'body' })) {
+  for (const [k, v] of entries({ tight: 'display', head: 'h1', body: 'body' })) {
     assert.match(css, new RegExp(`--lh-${k}: ${flat.typography[v].lineHeightRatio};`));
   }
 });
 
 test('.flow spaces children from the space tokens and a heading belongs to what follows', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
   const { flat } = loadTokens();
-  const css = fs.readFileSync(path.join(__dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
-  const px = (k) => flat.space[k].$value;
-  const root = (k) => css.match(new RegExp(`--jd-space-${k}: ([^;]+);`))[1];
-  const rule = (re) => css.match(re)[1];
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
+  const px = (k: Json) => flat.space[k].$value;
+  const root = (k: Json) => css.match(new RegExp(`--jd-space-${k}: ([^;]+);`))![1];
+  const rule = (re: Json) => css.match(re)![1];
   assert.match(css, /\.flow \{\s*display: flow-root;/);
   const between = rule(/\.flow > \* \+ \* \{\s*margin-block-start: var\(--jd-space-(\w+)\);/);
   const above = rule(/\.flow > \* \+ :is\([^)]*\) \{\s*margin-block-start: var\(--jd-space-(\w+)\);/);

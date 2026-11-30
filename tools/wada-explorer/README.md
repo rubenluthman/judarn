@@ -20,8 +20,9 @@ Modal inspection for any color providing large swatch previews, one-click clipbo
 ## Model context protocol (MCP) server
 Judarn includes a local stdio MCP server with no dependencies for AI coding assistants (Claude Desktop, Cursor, Antigravity):
 ```bash
-node tools/wada-explorer/mcp/server.js
+node tools/wada-explorer/mcp/server.ts
 ```
+It needs Node 22.18 or later, which runs the TypeScript file directly.
 
 <!-- vale HouseStyle.Headings = NO -->
 ### Claude Desktop configuration
@@ -32,7 +33,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "judarn-color-dictionary": {
       "command": "node",
-      "args": ["<path-to-judarn>/tools/wada-explorer/mcp/server.js"]
+      "args": ["<path-to-judarn>/tools/wada-explorer/mcp/server.ts"]
     }
   }
 }

@@ -3,7 +3,7 @@ Status: Active · 2026-10-31
 
 ## Decision
 
-`scripts/compile-tokens.js` checks contrast exhaustively before it generates any host code, in plain Node with no solver and no native dependency.
+`scripts/compile-tokens.ts` checks contrast exhaustively before it generates any host code, in plain Node with no solver and no native dependency.
 
 - The checked domain is 48 pairings: 4 modes (`light`, `dark`, `lightHighContrast`, `darkHighContrast`) × 3 surfaces (`substrate`, `surfaceElevated`, `surfaceRecessed`) × 4 foregrounds (`ink100`, `ink60`, `ink30`, `signalError`). `ink30` is a hairline and disabled tone: 1.25:1 in standard modes, 7.0:1 under high contrast. A non-compliant token aborts compilation.
 - The gate also proves surface lightness order (light modes: recessed < elevated < substrate; dark modes: recessed < substrate < elevated), typography scale monotonicity, 4pt and 8pt spacing divisibility, and the uppercase rule (only `label` and `micro` are uppercase, with tracking of at least +0.06em).

@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 // Stdio tests for the Wada MCP server: protocol behaviour, argument validation, light export polarity.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import fs from 'node:fs';
+import { normalizeSearchText } from '../search-text.ts';
+import type { Json } from '../../../scripts/lib/json.ts';
 
 /** Sends raw lines, closes stdin, and returns every parsed reply line. */
-function exchange(lines) {
+function exchange(lines: Json): Promise<Json[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(__dirname, 'server.js')]);
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, 'server.ts')]);
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.on('error', reject);
     child.on('close', () => resolve(out.split('\n').filter(Boolean).map((l) => JSON.parse(l))));
-    child.stdin.end(lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + '\n');
+    child.stdin.end(lines.map((l: Json) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + '\n');
   });
 }
-const call = (id, name, args) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+const call = (id: Json, name: Json, args: Json) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
 
 test('ping answers with an empty result', async () => {
   const [r] = await exchange([{ jsonrpc: '2.0', id: 1, method: 'ping' }]);
@@ -71,7 +74,7 @@ test('export_tokens follows the light polarity', async () => {
   assert.equal(roles.substrate.light.$value.hex, '#ffffff');
   assert.equal(roles.surfaceElevated.light.$value.hex, '#f8f8f8');
   assert.ok(roles.surfaceRecessed.light.$value.components[0] < roles.surfaceElevated.light.$value.components[0]);
-  const dark = (k) => roles[k].dark.$value.components[0];
+  const dark = (k: Json) => roles[k].dark.$value.components[0];
   for (const k of ['surfaceRecessed', 'substrate', 'surfaceElevated']) {
     assert.equal(roles[k].dark.$value.components[1], 0, `${k} is neutral in dark mode`);
   }
@@ -84,17 +87,15 @@ test('curly apostrophes match the straight ones in color names', async () => {
     call(2, 'get_color', { identifier: 'Hay’s Russet' }),
     call(3, 'search_combinations', { colorName: 'Poel‘s' })
   ]);
-  const [found, color, combos] = replies.map((r) => JSON.parse(r.result.content[0].text));
-  assert.deepEqual(found.map((c) => c.name), ["Pale King's Blue"]);
+  const [found, color, combos] = replies.map((r: Json) => JSON.parse(r.result.content[0].text));
+  assert.deepEqual(found.map((c: Json) => c.name), ["Pale King's Blue"]);
   assert.equal(color.name, "Hay's Russet");
   assert.ok(combos.length > 0);
-  for (const p of combos) assert.ok(p.colors.some((c) => c.name === "Vandar Poel's Blue"));
+  for (const p of combos) assert.ok(p.colors.some((c: Json) => c.name === "Vandar Poel's Blue"));
 });
 
 test('the explorer page inlines the same search normalizer', () => {
-  const fs = require('node:fs');
-  const { normalizeSearchText } = require('../search-text.js');
-  const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(import.meta.dirname, '../index.html'), 'utf8');
   assert.ok(page.includes(normalizeSearchText.toString()));
   assert.equal(normalizeSearchText('  Pale King’S '), "pale king's");
 });

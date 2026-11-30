@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Checks that the generated Swift and CSS files still contain every required token name.
-// It does not compare values; scripts/compile-tokens.js --check does that.
+// It does not compare values; scripts/compile-tokens.ts --check does that.
 const fs = require('fs');
 const path = require('path');
 
 const monorepoRoot = path.resolve(__dirname, '../../..');
-const { loadTokens } = require(path.resolve(monorepoRoot, 'scripts/lib/design-tokens.js'));
+const { loadTokens } = require(path.resolve(monorepoRoot, 'scripts/lib/design-tokens.ts'));
 
 // Resolves tokens/judarn.resolver.json and validates Design Tokens Format Module 2025.10.
 const loaded = loadTokens();
@@ -15,7 +15,7 @@ if (loaded.problems.length || !loaded.flat) {
 }
 const tokens = loaded.flat;
 
-console.log('=== Judarn Token Presence Check (names only; scripts/compile-tokens.js --check compares values) ===\n');
+console.log('=== Judarn Token Presence Check (names only; scripts/compile-tokens.ts --check compares values) ===\n');
 
 // 1. Validate canonical W3C schema
 console.log('1. Design Tokens Format Module 2025.10:');

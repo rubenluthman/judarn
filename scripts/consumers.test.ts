@@ -1,32 +1,33 @@
-'use strict';
 // Fixtures are made at test time in a temporary folder, with made-up names. No network: exec is stubbed.
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const cp = require('child_process');
-const c = require('./consumers.js');
+import test from 'node:test';
+import assert from 'node:assert';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import cp from 'child_process';
+import * as c from './consumers.ts';
+import { loadFlatOrThrow } from './lib/design-tokens.ts';
+import { entries, type Json } from './lib/json.ts';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'consumers-test-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
-const git = (dir, ...args) => cp.execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
+const write = (file: Json, text: Json) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
+const git = (dir: Json, ...args: string[]) => cp.execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
 
 // A stand-in Judarn repository: tokens/flat.json is what its stub loader returns as the flat view.
 const LOADER = "const fs=require('fs'),path=require('path');exports.loadTokens=()=>({flat:JSON.parse(fs.readFileSync(path.join(__dirname,'../../tokens/flat.json'),'utf8')),problems:[]});";
-const flat = (hex, space = '8px') => ({ color: { accent: { light: { $value: 'x', $type: 'color', hex }, dark: { $value: 'y', $type: 'color', hex: '#111111' } } }, space: { 1: { $value: space, $type: 'dimension' } } });
+const flat = (hex: Json, space = '8px') => ({ color: { accent: { light: { $value: 'x', $type: 'color', hex }, dark: { $value: 'y', $type: 'color', hex: '#111111' } } }, space: { 1: { $value: space, $type: 'dimension' } } });
 
 function makeJudarn() {
   const repo = path.join(tmp, 'judarn-fixture');
   fs.mkdirSync(repo);
   git(repo, 'init', '-q', '-b', 'main');
-  const commit = (tag, files) => {
-    for (const [f, t] of Object.entries(files)) write(path.join(repo, f), t);
+  const commit = (tag: Json, files: Json) => {
+    for (const [f, t] of entries(files)) write(path.join(repo, f), t);
     git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', tag); git(repo, 'tag', '-a', tag, '-m', tag);
   };
-  const pkg = (v, d = 'tokens') => JSON.stringify({ name: '@judarn/ui', version: v, description: d });
+  const pkg = (v: Json, d = 'tokens') => JSON.stringify({ name: '@judarn/ui', version: v, description: d });
   commit('v0.1.0', {
     'scripts/lib/design-tokens.js': LOADER, 'tokens/flat.json': JSON.stringify(flat('#aa0000')),
     'platforms/apple/Sources/A.swift': '// header\nlet a = 1\n', 'Package.swift': '// swift-tools-version: 6.0\nlet p = 1\n',
@@ -45,28 +46,28 @@ function makeJudarn() {
 }
 const repo = makeJudarn();
 const noNet = () => ({ status: 1, stdout: '', stderr: 'offline', error: null });
-c.__exec = (cmd, args, opts) => { const r = cp.spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 28, ...opts }); return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error }; };
+const exec = (cmd: string, args: string[], opts?: Json) => { const r = cp.spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 28, ...opts }); return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error }; };
 
 // ---- pin reading, through the commit-checks release this repository pins ----
 
 let listCount = 0;
-/** Writes a throwaway commit-checks list for the entries and reads their Judarn pins through consumers.js. */
-function readPinsFor(entries, extra = {}) {
+/** Writes a throwaway commit-checks list for the entries and reads their Judarn pins through consumers.ts. */
+function readPinsFor(entries: Json, extra = {}) {
   const file = path.join(tmp, `list-${++listCount}.json`);
-  write(file, JSON.stringify({ ...extra, consumers: entries.map((e) => ({ packages: ['judarn'], ...e })) }));
+  write(file, JSON.stringify({ ...extra, consumers: entries.map((e: Json) => ({ packages: ['judarn'], ...e })) }));
   return c.readPins({ list: file });
 }
-const pinsOf = (d) => c.pinsFromEntry(readPinsFor([{ name: 'app', path: d }]).consumers[0]);
+const pinsOf = (d: Json) => c.pinsFromEntry(readPinsFor([{ name: 'app', path: d }]).consumers[0]);
 
 test('npm pin: lockfile version, exact requirement, mismatch flagged', () => {
   const d = path.join(tmp, 'npm-app');
   write(path.join(d, 'package.json'), JSON.stringify({ devDependencies: { '@judarn/ui': '0.1.2' } }));
   write(path.join(d, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/@judarn/ui': { version: '0.1.2' } } }));
   const ok = pinsOf(d);
-  assert.deepEqual([ok.pins.length, ok.pins[0].kind, ok.pins[0].version, ok.pins[0].requirement.type, ok.problems], [1, 'npm', '0.1.2', 'exact', []]);
+  assert.deepEqual([ok.pins.length, ok.pins[0].kind, ok.pins[0].version, ok.pins[0].requirement!.type, ok.problems], [1, 'npm', '0.1.2', 'exact', []]);
   write(path.join(d, 'package.json'), JSON.stringify({ dependencies: { '@judarn/ui': '^0.1.0' } }));
   const loose = pinsOf(d);
-  assert.equal(loose.pins[0].requirement.type, 'range');
+  assert.equal(loose.pins[0].requirement!.type, 'range');
   assert.match(loose.problems.join(';'), /not an exact version/);
   write(path.join(d, 'package.json'), JSON.stringify({ dependencies: { '@judarn/ui': '0.1.1' } }));
   assert.match(pinsOf(d).problems.join(';'), /lockfile holds 0\.1\.2, package\.json says 0\.1\.1/);
@@ -79,14 +80,14 @@ test('swift pin from GitHub: resolved version plus floor from an Xcode project, 
     { identity: 'other', state: { version: '9.9.9' } },
     { identity: 'judarn', kind: 'remoteSourceControl', location: 'https://example.test/owner/judarn', state: { version: '0.1.3', revision: 'abc' } }], version: 3 }));
   const { pins, problems } = pinsOf(d);
-  assert.deepEqual([pins[0].kind, pins[0].version, pins[0].requirement.type, pins[0].requirement.version], ['swift', '0.1.3', 'upToNextMinor', '0.1.1']);
+  assert.deepEqual([pins[0].kind, pins[0].version, pins[0].requirement!.type, pins[0].requirement!.version], ['swift', '0.1.3', 'upToNextMinor', '0.1.1']);
   assert.match(problems.join(';'), /resolved 0\.1\.3 differs from floor 0\.1\.1/);
 });
 
 // An app whose Xcode project is generated and ignored by Git: its stale resolved file must not beat the tracked root one.
-function generatedProjectApp(name, useGit) {
+function generatedProjectApp(name: Json, useGit: Json) {
   const d = path.join(tmp, name);
-  const resolved = (v) => JSON.stringify({ pins: [{ identity: 'judarn', state: { version: v } }], version: 3 });
+  const resolved = (v: Json) => JSON.stringify({ pins: [{ identity: 'judarn', state: { version: v } }], version: 3 });
   write(path.join(d, 'Package.swift'), '.package(url: "https://example.test/o/judarn", exact: "0.1.3")');
   write(path.join(d, 'Package.resolved'), resolved('0.1.3'));
   write(path.join(d, '.gitignore'), '*.xcodeproj\n');
@@ -100,21 +101,21 @@ test('pin reading uses only files Git tracks: an ignored Xcode copy is skipped',
   const { pins, problems } = pinsOf(d);
   assert.deepEqual([pins.length, pins[0].version, problems], [1, '0.1.3', []]);
   assert.deepEqual(pins[0].files.sort(), ['Package.resolved', 'Package.swift']);
-  const report = c.buildReport({ pins: readPinsFor([{ name: 'Gen', path: d }]), repo, to: 'v0.1.3', exec: c.__exec, offline: true });
+  const report = c.buildReport({ pins: readPinsFor([{ name: 'Gen', path: d }]), repo, to: 'v0.1.3', exec: exec, offline: true });
   assert.equal(report.rows[0].pins[0].version, '0.1.3');
-  assert.equal(c.buildGate(report, repo, c.__exec).Gen.decision, 'go');
+  assert.equal(c.buildGate(report, repo, exec).Gen.decision, 'go');
 });
 
 test('outside a Git work tree every pin file counts, and a disagreement is a problem, never a guess', () => {
   const d = generatedProjectApp('no-git-xcode', false);
   const { problems } = pinsOf(d);
   assert.match(problems.join(';'), /disagree|differs/);
-  const report = c.buildReport({ pins: readPinsFor([{ name: 'Loose', path: d }]), repo, to: 'v0.1.3', exec: c.__exec, offline: true });
-  assert.equal(c.buildGate(report, repo, c.__exec).Loose.decision, 'hold');
+  const report = c.buildReport({ pins: readPinsFor([{ name: 'Loose', path: d }]), repo, to: 'v0.1.3', exec: exec, offline: true });
+  assert.equal(c.buildGate(report, repo, exec).Loose.decision, 'hold');
 });
 
 test('swift requirements are read from Package.swift, project.yml and an Xcode project', () => {
-  const kinds = (file, text) => { const d = path.join(tmp, `req-${file.replace(/\W/g, '')}-${++listCount}`); write(path.join(d, file), text); return pinsOf(d).pins.map((p) => [p.kind, p.requirement.type, p.requirement.version]); };
+  const kinds = (file: Json, text: Json) => { const d = path.join(tmp, `req-${file.replace(/\W/g, '')}-${++listCount}`); write(path.join(d, file), text); return pinsOf(d).pins.map((p: Json) => [p.kind, p.requirement!.type, p.requirement!.version]); };
   assert.deepEqual(kinds('Package.swift', '.package(url: "https://example.test/o/judarn.git", exact: "0.1.2"),\n.package(url: "https://example.test/o/other", from: "1.0.0"),'), [['swift', 'exact', '0.1.2']]);
   assert.deepEqual(kinds('Package.swift', '.package(url: "https://example.test/o/judarn", .upToNextMinor(from: "0.1.1"))'), [['swift', 'upToNextMinor', '0.1.1']]);
   assert.deepEqual(kinds('project.yml', 'packages:\n  Judarn:\n    url: https://example.test/o/judarn\n    exactVersion: 0.1.4\n  Other:\n    url: https://example.test/o/other\n    from: 2.0.0\n'), [['swift', 'exact', '0.1.4']]);
@@ -159,8 +160,8 @@ test('an app with both npm and Swift pins is judged on both, and the higher clas
   write(path.join(d, 'Package.swift'), '.package(url: "https://example.test/o/judarn", exact: "0.1.1")');
   write(path.join(d, 'Package.resolved'), JSON.stringify({ pins: [{ identity: 'judarn', state: { version: '0.1.1' } }], version: 3 }));
   assert.deepEqual(pinsOf(d).pins.map((p) => p.kind).sort(), ['npm', 'swift']);
-  const stub = (cmd, args, opts) => (cmd === 'git' ? c.__exec(cmd, args, opts) : { status: 0, stdout: '0.1.2\n', stderr: '' });
-  const row = (to) => c.buildReport({ pins: readPinsFor([{ name: 'Both', path: d }]), repo, to, exec: stub }).rows[0];
+  const stub = (cmd: Json, args: Json, opts: Json) => (cmd === 'git' ? exec(cmd, args, opts) : { status: 0, stdout: '0.1.2\n', stderr: '' });
+  const row = (to: Json) => c.buildReport({ pins: readPinsFor([{ name: 'Both', path: d }]), repo, to, exec: stub }).rows[0];
   assert.equal(row('v0.1.2').change, 'code'); // npm loads the type file; Swift loads nothing that changed
   assert.equal(row('v0.1.3').change, 'visible'); // Swift sources changed: the higher class wins
   assert.match(c.renderTable({ rows: [row('v0.1.2')] }), /npm.*\+ .*swift/);
@@ -180,7 +181,7 @@ test('comments, doc strings, version and description lines count as none', () =>
 });
 
 test('classifyChange over real tags: none, code only, visible by source, visible by token value', () => {
-  const run = (kind, from, to) => c.classifyChange(repo, kind, from, to, c.__exec, new Map());
+  const run = (kind: Json, from: Json, to: Json) => c.classifyChange(repo, kind, from, to, exec, new Map());
   assert.equal(run('swift', 'v0.1.0', 'v0.1.1').class, 'none');
   assert.equal(run('npm', 'v0.1.0', 'v0.1.1').class, 'none');
   assert.equal(run('npm', 'v0.1.0', 'v0.1.2').class, 'code');
@@ -188,8 +189,8 @@ test('classifyChange over real tags: none, code only, visible by source, visible
   assert.equal(run('swift', 'v0.1.0', 'v0.1.3').class, 'visible');
   const tok = run('npm', 'v0.1.3', 'v0.1.4');
   assert.equal(tok.class, 'visible');
-  assert.deepEqual(tok.tokens.changed.map((t) => [t.name, t.mode, t.old, t.new]).sort(), [['color.accent', 'light', 'x', 'x'], ['space.1', null, '8px', '16px']].sort());
-  assert.equal(tok.tokens.changed.find((t) => t.name === 'color.accent').newHex, '#bb0000');
+  assert.deepEqual(tok.tokens.changed.map((t: Json) => [t.name, t.mode, t.old, t.new]).sort(), [['color.accent', 'light', 'x', 'x'], ['space.1', null, '8px', '16px']].sort());
+  assert.equal(tok.tokens.changed.find((t: Json) => t.name === 'color.accent').newHex, '#bb0000');
   assert.equal(run('npm', 'v0.1.4', 'v0.1.5').class, 'code'); // a new token is not a changed value
 });
 
@@ -211,21 +212,21 @@ test('unlisted consumers come from the reader, under the scan root of the list',
   write(path.join(root, 'unlisted/Package.swift'), '.package(path: "../judarn")');
   for (const n of ['listed', 'unlisted']) git(path.join(root, n), 'add', 'Package.swift'); // the reader counts tracked files only
   const pins = readPinsFor([{ name: 'listed', path: path.join(root, 'listed') }], { scanRoot: root });
-  const report = c.buildReport({ pins, repo, to: 'v0.1.3', exec: c.__exec, offline: true });
-  assert.deepEqual(report.unlisted.map((u) => u.name), ['unlisted']);
+  const report = c.buildReport({ pins, repo, to: 'v0.1.3', exec: exec, offline: true });
+  assert.deepEqual(report.unlisted.map((u: Json) => u.name), ['unlisted']);
 });
 
 test('consumer state reports uncommitted files and branch', () => {
   const d = path.join(tmp, 'state'); fs.mkdirSync(d); git(d, 'init', '-q', '-b', 'trunk');
   write(path.join(d, 'f'), 'x');
-  assert.deepEqual(c.consumerState(d, c.__exec), { git: true, dirty: 1, branch: 'trunk' });
-  assert.equal(c.consumerState(path.join(tmp, 'plain'), c.__exec).dirty, null);
+  assert.deepEqual(c.consumerState(d, exec), { git: true, dirty: 1, branch: 'trunk' });
+  assert.equal(c.consumerState(path.join(tmp, 'plain'), exec).dirty, null);
 });
 
 test('reachability: unknown, never a failure, when offline or the tools fail; 404 means not published', () => {
   assert.deepEqual(c.checkNpm('0.1.2', noNet, true), { onNpm: null, newest: null });
   assert.equal(c.checkNpm('0.1.2', noNet, false).onNpm, null);
-  const stub = (cmd, args) => (args.includes('@judarn/ui@0.1.9')
+  const stub = (cmd: Json, args: Json) => (args.includes('@judarn/ui@0.1.9')
     ? { status: 1, stdout: '', stderr: 'npm error code E404' }
     : { status: 0, stdout: '0.1.2\n', stderr: '' });
   assert.deepEqual(c.checkNpm('0.1.9', stub, false), { onNpm: false, newest: '0.1.2' });
@@ -236,8 +237,8 @@ test('reachability: unknown, never a failure, when offline or the tools fail; 40
 
 // ---- list, report, CLI -----------------------------------------------------
 
-const CLI = path.join(__dirname, 'consumers.js');
-const runCli = (args, env = {}) => cp.spawnSync('node', [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+const CLI = path.join(import.meta.dirname, 'consumers.ts');
+const runCli = (args: Json, env = {}) => cp.spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
 test('a missing list explains how to set one and exits 1, in the report and in the gate', () => {
   const noConfig = { GIT_CONFIG_GLOBAL: path.join(tmp, 'empty-gitconfig') };
@@ -257,7 +258,7 @@ test('the list can come from git config commit-checks.list', () => {
   write(cfg, `[commit-checks]
 	list = ${listFile}
 `);
-  assert.equal(c.findList(null, (cmd, args) => c.__exec(cmd, args, { env: { ...process.env, GIT_CONFIG_GLOBAL: cfg } })), listFile);
+  assert.equal(c.findList(null, (cmd: string, args: string[]) => exec(cmd, args, { env: { ...process.env, GIT_CONFIG_GLOBAL: cfg } })), listFile);
 });
 
 test('an unknown pin format, a failing commit-checks and invalid JSON all exit 1', () => {
@@ -285,7 +286,7 @@ test('an unknown pin format, a failing commit-checks and invalid JSON all exit 1
 
 test('every problem the reader names shows as a blocker', () => {
   const pins = { consumers: [{ name: 'Odd', path: tmp, exists: true, packages: { judarn: { declared: true, detected: true, forms: [], version: null, problems: ['first problem', 'second problem'] } } }], unlisted: [] };
-  const row = c.buildReport({ pins, repo, to: 'v0.1.2', exec: c.__exec, offline: true }).rows[0];
+  const row = c.buildReport({ pins, repo, to: 'v0.1.2', exec: exec, offline: true }).rows[0];
   assert.ok(row.blockers.includes('first problem') && row.blockers.includes('second problem'));
 });
 
@@ -298,16 +299,16 @@ test('report end to end, JSON and page, without touching the consumer', () => {
   write(path.join(localApp, 'Package.swift'), '.package(path: "../judarn")');
   const before = [npmApp, swiftApp, localApp].map((d) => cp.execFileSync('find', [d, '-type', 'f', '-newer', repo]).toString());
   const pins = readPinsFor([{ name: 'Web app', path: npmApp }, { name: 'Phone app', path: swiftApp }, { name: 'Desk app', path: localApp }]);
-  const stub = (cmd, args, opts) => (cmd === 'git' ? c.__exec(cmd, args, opts) : { status: 1, stdout: '', stderr: 'E404 no match found' });
+  const stub = (cmd: Json, args: Json, opts: Json) => (cmd === 'git' ? exec(cmd, args, opts) : { status: 1, stdout: '', stderr: 'E404 no match found' });
   const report = c.buildReport({ pins, repo, to: 'v0.1.4', exec: stub });
-  const by = Object.fromEntries(report.rows.map((r) => [r.name, r]));
+  const by = Object.fromEntries(report.rows.map((r: Json) => [r.name, r]));
   assert.equal(by['Web app'].change, 'visible');
-  assert.ok(by['Web app'].blockers.some((b) => /not on npm/.test(b)));
+  assert.ok(by['Web app'].blockers.some((b: Json) => /not on npm/.test(b)));
   assert.equal(by['Phone app'].change, 'visible');
   assert.equal(by['Desk app'].change, 'n/a');
   assert.match(c.renderTable(report), /Desk app\s+unpinned/);
   assert.equal(c.buildReport({ pins, repo, exec: stub, offline: true }).target, 'v0.1.5');
-  const page = c.renderPage(report, require('./lib/design-tokens.js').loadFlatOrThrow());
+  const page = c.renderPage(report, loadFlatOrThrow());
   assert.match(page, /#bb0000/);
   assert.match(page, /<style>/);
   assert.doesNotMatch(page, /<script|https?:\/\//);
@@ -322,7 +323,7 @@ test('the page prints the local date of the timestamp; JSON keeps UTC', () => {
   try {
     assert.equal(c.localDate('2026-11-23T23:30:00.000Z'), '2026-11-24');
     const report = { target: 'v0.1.4', offline: false, generated: '2026-11-23T23:30:00.000Z', rows: [], unlisted: [] };
-    const page = c.renderPage(report, require('./lib/design-tokens.js').loadFlatOrThrow());
+    const page = c.renderPage(report, loadFlatOrThrow());
     assert.match(page, /Generated 2026-11-24/);
     assert.equal(report.generated, '2026-11-23T23:30:00.000Z');
   } finally {
@@ -330,8 +331,8 @@ test('the page prints the local date of the timestamp; JSON keeps UTC', () => {
   }
 });
 
-function gateFor(to, rows) {
-  const dirs = rows.map(([name, version, extra]) => {
+function gateFor(to: Json, rows: Json) {
+  const dirs = rows.map(([name, version, extra]: Json) => {
     const d = path.join(tmp, `gate-${to}-${name.replace(/\W/g, '')}`);
     write(path.join(d, 'Package.resolved'), JSON.stringify({ pins: [{ identity: 'judarn', state: { version } }], version: 3 }));
     write(path.join(d, 'Package.swift'), `.package(url: "https://example.test/o/judarn", exact: "${version}")`);
@@ -341,8 +342,8 @@ function gateFor(to, rows) {
     if (!extra) git(d, 'commit', '-q', '-m', 'init');
     return { name, path: d };
   });
-  const report = c.buildReport({ pins: readPinsFor(dirs), repo, to, exec: c.__exec, offline: true });
-  return { report, gate: () => c.buildGate(report, repo, c.__exec) };
+  const report = c.buildReport({ pins: readPinsFor(dirs), repo, to, exec: exec, offline: true });
+  return { report, gate: () => c.buildGate(report, repo, exec) };
 }
 
 test('gate: go for none and code, hold for visible and for a blocker', () => {
@@ -373,7 +374,7 @@ test('gate CLI: only JSON on stdout, nonzero for an unknown tag or a missing lis
   git(d, 'init', '-q'); git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', 'init');
   const listFile = path.join(tmp, 'cli-gate-list.json');
   write(listFile, JSON.stringify({ consumers: [{ name: 'Cli app', path: d, packages: ['judarn'] }] }));
-  const run = (...a) => runCli(['--gate', '--offline', '--repo', repo, '--list', listFile, ...a]);
+  const run = (...a: string[]) => runCli(['--gate', '--offline', '--repo', repo, '--list', listFile, ...a]);
   const ok = run('--to', 'v0.1.2'); // the gate calls commit-checks pins itself without --pins
   assert.equal(ok.status, 0);
   assert.equal(JSON.parse(ok.stdout)['Cli app'].decision, 'go');
@@ -383,7 +384,7 @@ test('gate CLI: only JSON on stdout, nonzero for an unknown tag or a missing lis
 
 test('gate with --pins FILE judges the pins in that file and does not call commit-checks', () => {
   const file = path.join(tmp, 'given-pins.json');
-  const entry = (name, version) => ({ name, path: path.join(tmp, 'not-a-real-folder'), exists: false, packages: { judarn: { declared: true, detected: true, forms: [{ kind: 'swift', file: 'Package.swift', requirement: { type: 'exact', version }, resolved: { file: 'Package.resolved', version }, editable: true }], version, problems: [] } } });
+  const entry = (name: Json, version: Json) => ({ name, path: path.join(tmp, 'not-a-real-folder'), exists: false, packages: { judarn: { declared: true, detected: true, forms: [{ kind: 'swift', file: 'Package.swift', requirement: { type: 'exact', version }, resolved: { file: 'Package.resolved', version }, editable: true }], version, problems: [] } } });
   write(file, JSON.stringify({ format: 1, consumers: [entry('Given', '0.1.0')], unlisted: [] }));
   // --list names a file commit-checks cannot read: only a run that never calls it can succeed
   const r = runCli(['--gate', '--offline', '--to', 'v0.1.2', '--repo', repo, '--pins', file, '--list', path.join(tmp, 'no-such-list.json')]);
@@ -394,8 +395,19 @@ test('gate with --pins FILE judges the pins in that file and does not call commi
 });
 
 test('every loaded path exists in this repository', () => {
-  const root = path.resolve(__dirname, '..');
-  for (const [kind, paths] of Object.entries(c.LOADED_PATHS)) {
+  const root = path.resolve(import.meta.dirname, '..');
+  for (const [kind, paths] of entries(c.LOADED_PATHS)) {
     for (const p of paths) assert.ok(fs.existsSync(path.join(root, p)), `${kind} path ${p} is missing`);
   }
+});
+
+test('snapshotFlat loads a tag whose loader is an ES module in a .ts file', () => {
+  const dir = path.join(tmp, 'judarn-ts-loader');
+  fs.mkdirSync(dir);
+  git(dir, 'init', '-q', '-b', 'main');
+  write(path.join(dir, 'scripts/lib/design-tokens.ts'),
+    "import fs from 'node:fs';\nimport path from 'node:path';\nexport const loadTokens = (): { flat: unknown; problems: string[] } => ({ flat: JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../tokens/flat.json'), 'utf8')), problems: [] });\n");
+  write(path.join(dir, 'tokens/flat.json'), JSON.stringify(flat('#aa0000')));
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'v0.2.0'); git(dir, 'tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
+  assert.deepEqual(c.snapshotFlat(dir, 'v0.2.0'), { flat: flat('#aa0000') });
 });

@@ -1,6 +1,6 @@
 # DESIGN.md – Judarn Design System Specifications
 
-> Canonical design rules, for people and for any AI agent. Generated automatically by `scripts/compile-tokens.js` from `tokens/judarn-tokens.json` – do not edit directly. Architecture choices and boundary invariants are codified in [`docs/adr/`](adr/README.md).
+> Canonical design rules, for people and for any AI agent. Generated automatically by `scripts/compile-tokens.ts` from `tokens/judarn-tokens.json` – do not edit directly. Architecture choices and boundary invariants are codified in [`docs/adr/`](adr/README.md).
 
 ---
 

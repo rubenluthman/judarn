@@ -147,7 +147,7 @@ function validateProp(type, name, spec, value) {
 
 /**
  * Normalizes canonical design tokens into an SDUI-ready wire format.
- * @param {object} tokens - Flat token view from scripts/lib/design-tokens.js (resolved from
+ * @param {object} tokens - Flat token view from scripts/lib/design-tokens.ts (resolved from
  *   tokens/judarn.resolver.json), whose values are strings such as "16px" and "oklch(0.520 0.005 92)".
  * @returns {object} SDUI token registry.
  */

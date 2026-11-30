@@ -28,7 +28,7 @@ const test = (name, fn) => {
 };
 const rejects = (node, pattern) => assert.throws(() => validateSDUINode(node), pattern);
 
-const rawTokens = require(path.resolve(__dirname, '../../../scripts/lib/design-tokens.js')).loadFlatOrThrow();
+const rawTokens = require(path.resolve(__dirname, '../../../scripts/lib/design-tokens.ts')).loadFlatOrThrow();
 
 test('token registry serializes every register and every token reference resolves', () => {
   const t = serializeTokens(rawTokens);

@@ -11,3 +11,4 @@ A record has the line `Status: Active | Retired · Date` and the headings Decisi
 | [0011](0011-web-package-ships-compiled-javascript.md) | Web package ships compiled JavaScript | Active |
 | [0013](0013-apps-consume-judarn-ui-from-the-public-npm-registry.md) | Apps consume @judarn/ui from the public npm registry | Active |
 | [0014](0014-public-repository-starts-from-a-fresh-history.md) | Public repository starts from a fresh history | Active |
+| [0015](0015-code-is-strict-typescript-run-by-node.md) | Code is strict TypeScript run by Node | Active |

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
+import { execFileSync } from 'child_process';
+import { entries, type Json } from './lib/json.ts';
 
-const rootDir = path.resolve(__dirname, '..');
+const rootDir = path.resolve(import.meta.dirname, '..');
 
 console.log('=== Judarn Cross-Platform External Consumption Validation ===\n');
 
@@ -22,7 +24,7 @@ if (!webPkg.exports) {
   process.exit(1);
 }
 
-for (const [subpath, target] of Object.entries(webPkg.exports)) {
+for (const [subpath, target] of entries(webPkg.exports)) {
   const filePaths = [];
   if (typeof target === 'string') {
     filePaths.push(target);
@@ -59,18 +61,18 @@ if (webPkg.peerDependencies && webPkg.peerDependencies['react-dom']) {
 }
 
 // The packed tarball carries compiled output and the license, and no raw JSX or previews.
-const packJson = require('child_process').execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+const packJson = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
   cwd: path.join(rootDir, 'platforms/web'),
   encoding: 'utf8',
 });
-const packedFiles = JSON.parse(packJson)[0].files.map((f) => f.path);
+const packedFiles = JSON.parse(packJson)[0].files.map((f: Json) => f.path);
 for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/sdui/index.cjs', 'styles/styles.css']) {
   if (!packedFiles.includes(required)) {
     console.error(`✗ @judarn/ui tarball is missing ${required}`);
     process.exit(1);
   }
 }
-const stray = packedFiles.filter((f) => /\.jsx$|\.card\.html$|^scripts\/|^examples\/|_ds_bundle/.test(f));
+const stray = packedFiles.filter((f: Json) => /\.jsx$|\.card\.html$|^scripts\/|^examples\/|_ds_bundle/.test(f));
 if (stray.length > 0) {
   console.error(`✗ @judarn/ui tarball contains files that must not ship: ${stray.join(', ')}`);
   process.exit(1);

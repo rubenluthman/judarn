@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const designTokens = require(path.resolve(__dirname, '../../../scripts/lib/design-tokens.js'));
+const designTokens = require(path.resolve(__dirname, '../../../scripts/lib/design-tokens.ts'));
 const tokens = designTokens.loadFlatOrThrow();
 
 function parseOklchCoords(str) {

@@ -3,22 +3,23 @@
 Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`, and past decisions in `docs/adr/`. Before changing anything visible, read the DESIGN.md sections the change touches. Its "never" rules bind work in this repository too, and no project profile or override relaxes them here.
 
 ## Setup and checks
+- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later, [ADR-0015](docs/adr/0015-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
 - Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`).
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
 - When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS and web suites. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
 - `ci.yml` repeats the gate on a clean machine for pushes to `main` that change code. A red run on `main` is a failure to fix.
 
 ## Generated files
-- `docs/DESIGN.md` and the compiled token files (each says so in its header) come from `node scripts/compile-tokens.js`. Edit `tokens/` or the template in that script, then run it.
-- `tools/wada-explorer/index.html` comes from `node scripts/build-wada-explorer.js`. Edit the script, then run it.
-- Scripts read tokens through `scripts/lib/design-tokens.js`, never as raw JSON (ADR-0001).
+- `docs/DESIGN.md` and the compiled token files (each says so in its header) come from `node scripts/compile-tokens.ts`. Edit `tokens/` or the template in that script, then run it.
+- `tools/wada-explorer/index.html` comes from `node scripts/build-wada-explorer.ts`. Edit the script, then run it.
+- Scripts read tokens through `scripts/lib/design-tokens.ts`, never as raw JSON (ADR-0001).
 
 ## Releases
-- `node scripts/bump-version.js X.Y.Z` sets the version in every manifest and adds the CHANGELOG heading.
+- `node scripts/bump-version.ts X.Y.Z` sets the version in every manifest and adds the CHANGELOG heading.
 - The release commit is the change's own commit with `, X.Y.Z` added to the end of its subject. The whole subject stays at 72 characters or fewer, so leave room for the version.
 - Create and push the tag only after the commit succeeds, chained with `&&` on one line. Otherwise a rejected commit leaves the tag on the commit before it.
 - Every version gets a tag. A GitHub release, and so an npm version (ADR-0013), comes only when an app that loads `@judarn/ui` needs it, with the owner's yes.
-- `node scripts/consumers.js --to vX.Y.Z` reports what a release changes for each app that loads Judarn. The pins and the private consumer list come from commit-checks (`--list FILE`, or `git config --global commit-checks.list`); see ARCHITECTURE.md.
+- `node scripts/consumers.ts --to vX.Y.Z` reports what a release changes for each app that loads Judarn. The pins and the private consumer list come from commit-checks (`--list FILE`, or `git config --global commit-checks.list`); see ARCHITECTURE.md.
 - Releases reach consumers through the shared commit-checks roll-out; never edit a consumer or file an item there.
 
 ## Boundaries

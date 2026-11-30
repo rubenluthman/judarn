@@ -11,49 +11,53 @@ cd "$ROOT_DIR"
 # A machine-wide lock for memory-heavy jobs, if `heavy-run` is installed; otherwise run directly (CI, other computers).
 heavy() { if command -v heavy-run >/dev/null 2>&1; then heavy-run "$@"; else "$@"; fi; }
 
-# Docs-only changes skip the heavy build and test steps (7 to 10). The command prints its own reason.
+# Docs-only changes skip the heavy build and test steps (8 to 11). The command prints its own reason.
 if scripts/commit-checks docs-only; then DOCS_ONLY=1; else DOCS_ONLY=0; fi
 
 echo "1. Design Token Drift & Schema Parity Check..."
-node scripts/compile-tokens.js --check
+node scripts/compile-tokens.ts --check
 
-echo "2. Token Loader Conformance Tests..."
-node --test scripts/lib/design-tokens.test.js > /dev/null
+echo "2. TypeScript Type Check (strict, no emit)..."
+[ -d node_modules/typescript ] || npm ci --no-audit --no-fund
+npx tsc --noEmit
 
-echo "3. Wada Explorer Build Drift Check..."
-node scripts/build-wada-explorer.js --check
+echo "3. Token Loader Conformance Tests..."
+node --test scripts/lib/design-tokens.test.ts > /dev/null
 
-echo "4. Wada MCP Server Stdio Tests..."
-node --test tools/wada-explorer/mcp/server.test.js > /dev/null
+echo "4. Wada Explorer Build Drift Check..."
+node scripts/build-wada-explorer.ts --check
 
-echo "5. Consumer Status Tests..."
-node --test scripts/consumers.test.js > /dev/null
+echo "5. Wada MCP Server Stdio Tests..."
+node --test tools/wada-explorer/mcp/server.test.ts > /dev/null
 
-echo "6. Cross-Platform Token Version Synchronization Check..."
-node scripts/sync-version.js --check
+echo "6. Consumer Status Tests..."
+node --test scripts/consumers.test.ts > /dev/null
+
+echo "7. Cross-Platform Token Version Synchronization Check..."
+node scripts/sync-version.ts --check
 
 if [ "$DOCS_ONLY" = 1 ]; then
-  echo "7 to 10. Skipped (Swift, iOS, web and consumption steps): docs-only change."
+  echo "8 to 11. Skipped (Swift, iOS, web and consumption steps): docs-only change."
 else
-  echo "7. Apple Native (Swift) Build & Test Suite..."
+  echo "8. Apple Native (Swift) Build & Test Suite..."
   heavy swift build
   echo "   Running swift test (queues behind other heavy jobs if heavy-run is installed)..."
   heavy swift test
 
-  echo "8. Apple iOS Simulator Test Suite (queues behind other heavy jobs if heavy-run is installed)..."
+  echo "9. Apple iOS Simulator Test Suite (queues behind other heavy jobs if heavy-run is installed)..."
   heavy ./scripts/test-ios.sh
 
-  echo "9. Web Platform Verification Suite & Packaging Hygiene..."
+  echo "10. Web Platform Verification Suite & Packaging Hygiene..."
   [ -d platforms/web/node_modules/esbuild ] || npm --prefix platforms/web ci --no-audit --no-fund
   npm --prefix platforms/web test
   (cd platforms/web && npm pack --dry-run > /dev/null)
   echo "✓ Web package tests, build and tarball packaging verified."
 
-  echo "10. Cross-Platform External Consumption Contracts..."
-  node scripts/verify-consumption.js
+  echo "11. Cross-Platform External Consumption Contracts..."
+  node scripts/verify-consumption.ts
 fi
 
-echo "11. Commit Message Hook Verification..."
+echo "12. Commit Message Hook Verification..."
 TMP_MSG_VALID=$(mktemp)
 TMP_MSG_INVALID=$(mktemp)
 echo "feat(tokens): test valid commit format" > "$TMP_MSG_VALID"
@@ -68,7 +72,7 @@ fi
 rm -f "$TMP_MSG_VALID" "$TMP_MSG_INVALID"
 echo "✓ Commit-msg hook strictly validated."
 
-echo "12. Machine-specific paths..."
+echo "13. Machine-specific paths..."
 # Home paths are caught by the shared commit checks (13). This covers tool folders and file URLs.
 if git grep -nI -e '~/\.gemini' -e '~/\.claude' -e 'file:///' -- . ':!scripts/verify_commit.sh'; then
   echo "❌ tracked files contain private paths" >&2
@@ -76,7 +80,7 @@ if git grep -nI -e '~/\.gemini' -e '~/\.claude' -e 'file:///' -- . ':!scripts/ve
 fi
 echo "✓ No private paths in tracked files."
 
-echo "13. Shared commit checks (secrets, paths, emails, links, decision records, version guard, house style, hooks)..."
+echo "14. Shared commit checks (secrets, paths, emails, links, decision records, version guard, house style, hooks)..."
 scripts/commit-checks verify
 
 echo "======================================================="

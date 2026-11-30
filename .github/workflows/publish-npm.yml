@@ -59,7 +59,7 @@ jobs:
 
       - name: Verify Token Drift and Parity
         run: |
-          node ../../scripts/compile-tokens.js --check
+          node ../../scripts/compile-tokens.ts --check
           node scripts/verify-token-presence.js
 
       - name: Run Web Test Suite

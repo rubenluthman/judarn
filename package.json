@@ -1,0 +1,16 @@
+{
+  "name": "judarn-tooling",
+  "private": true,
+  "type": "module",
+  "description": "Scripts, token loader and Wada MCP server for the Judarn Design System repository",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "7.0.2"
+  }
+}

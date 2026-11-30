@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+import type { Json } from './lib/json.ts';
 
-const rootDir = path.resolve(__dirname, '..');
+const rootDir = path.resolve(import.meta.dirname, '..');
 const changelogPath = path.join(rootDir, 'CHANGELOG.md');
 
-function run(cmd) {
+function run(cmd: Json) {
   try {
     return execSync(cmd, { cwd: rootDir, encoding: 'utf8' }).trim();
   } catch (err) {
@@ -24,7 +25,7 @@ function getLatestTag() {
   return tag || null;
 }
 
-function getCommitsSince(tag) {
+function getCommitsSince(tag: Json) {
   const range = tag ? `${tag}..HEAD` : 'HEAD';
   // Full bodies, NUL-separated, so BREAKING CHANGE footers count.
   const log = run(`git log ${range} --format=%B%x00`);
@@ -32,7 +33,7 @@ function getCommitsSince(tag) {
   return log.split('\0').map((entry) => entry.trim()).filter(Boolean);
 }
 
-function parseSemver(versionStr) {
+function parseSemver(versionStr: Json) {
   const match = versionStr.match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9a-zA-Z.-]+))?$/);
   if (!match) return null;
   return {
@@ -46,7 +47,7 @@ function parseSemver(versionStr) {
 // Same scope charset as .githooks/commit-msg.
 const SCOPE = '(\\([a-zA-Z0-9_/-]+\\))?';
 
-function determineNextVersion(currentVersion, commits, latestTag) {
+function determineNextVersion(currentVersion: Json, commits: Json, latestTag: Json) {
   const parsed = parseSemver(currentVersion);
   if (!parsed) {
     throw new Error(`Cannot parse current version: ${currentVersion}`);
@@ -56,7 +57,7 @@ function determineNextVersion(currentVersion, commits, latestTag) {
   }
 
   // The manifests already carry a version that was never tagged: that release is still pending.
-  if (!latestTag || parseSemver(latestTag).patch !== parsed.patch || latestTag.replace(/^v/, '') !== currentVersion) {
+  if (!latestTag || parseSemver(latestTag)!.patch !== parsed.patch || latestTag.replace(/^v/, '') !== currentVersion) {
     const tagged = run(`git rev-parse -q --verify refs/tags/v${currentVersion}`);
     if (!tagged) return currentVersion;
   }
@@ -86,13 +87,13 @@ function determineNextVersion(currentVersion, commits, latestTag) {
   if (hasBreaking) {
     return `${parsed.major + 1}.0.0`;
   }
-  if (commits.some((c) => new RegExp(`^feat${SCOPE}:`).test(c.split('\n')[0]))) {
+  if (commits.some((c: Json) => new RegExp(`^feat${SCOPE}:`).test(c.split('\n')[0]))) {
     return `${parsed.major}.${parsed.minor + 1}.0`;
   }
   return `${parsed.major}.${parsed.minor}.${parsed.patch + 1}`;
 }
 
-function updateChangelog(newVersion) {
+function updateChangelog(newVersion: Json) {
   if (!fs.existsSync(changelogPath)) return;
   const content = fs.readFileSync(changelogPath, 'utf8');
   const today = new Date().toISOString().split('T')[0];
@@ -147,14 +148,14 @@ if (command === '--auto' || !command) {
 } else if (!command.startsWith('-')) {
   targetVersion = command;
 } else {
-  console.error('Usage: node scripts/bump-version.js [--check | --auto | <version>]');
+  console.error('Usage: node scripts/bump-version.ts [--check | --auto | <version>]');
   process.exit(1);
 }
 
 console.log(`=== Bumping Judarn to ${targetVersion} (from ${currentVer}) ===\n`);
 
 // 1. Run cross-platform version synchronization
-execSync(`node "${path.join(__dirname, 'sync-version.js')}" ${targetVersion}`, { stdio: 'inherit' });
+execSync(`node "${path.join(import.meta.dirname, 'sync-version.ts')}" ${targetVersion}`, { stdio: 'inherit' });
 
 // 2. Update CHANGELOG if needed
 updateChangelog(targetVersion);

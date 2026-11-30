@@ -3,7 +3,7 @@
  * Judarn consumer status. Read-only: for each app that loads Judarn it reports which version the app
  * holds and what updating it to a target tag would change, limited to what that app loads.
  *
- *   node scripts/consumers.js [--list <file>] [--pins <file>] [--to vX.Y.Z] [--json] [--page <file>] [--offline] [--gate]
+ *   node scripts/consumers.ts [--list <file>] [--pins <file>] [--to vX.Y.Z] [--json] [--page <file>] [--offline] [--gate]
  *
  * Which apps load Judarn, and which version each pins, come from the shared commit-checks package: this script runs
  * Judarn's own `scripts/commit-checks pins` (or reads `--pins <file>`, the same JSON that the roll-out wrote) and
@@ -12,19 +12,20 @@
  * `--gate` prints the decision the commit-checks roll-out reads: { "<name>": { "decision": "go" | "hold", "reason": "..." } }.
  */
 
-'use strict';
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const cp = require('child_process');
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import cp from 'child_process';
+import { loadFlatOrThrow } from './lib/design-tokens.ts';
+import { entries, type Json } from './lib/json.ts';
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const SKIP_DIRS = new Set(['.build', 'build', 'DerivedData', 'node_modules', 'scripts', 'Pods']);
-const RANK = { none: 0, code: 1, visible: 2 };
+const RANK: Record<string, number> = { none: 0, code: 1, visible: 2 };
 // What each kind of consumer loads from Judarn. A test checks that each path exists, so a moved folder can't
 // turn every update into "none" (it did: the Swift path once named a root `Sources` that never existed).
-const LOADED_PATHS = {
+const LOADED_PATHS: Record<string, string[]> = {
   swift: ['platforms/apple/Sources', 'Package.swift'],
   npm: ['platforms/web/src', 'platforms/web/package.json', 'tokens']
 };
@@ -33,18 +34,20 @@ const LOADED_PATHS = {
 // Small helpers
 // ---------------------------------------------------------------------------
 
-function defaultExec(cmd, args, opts = {}) {
+type Exec = (cmd: string, args: string[], opts?: Json) => { status: number | null; stdout: string; stderr: string; error?: Error | null };
+
+function defaultExec(cmd: string, args: string[], opts: Json = {}): ReturnType<Exec> {
   const r = cp.spawnSync(cmd, args, { encoding: 'utf8', timeout: 30000, maxBuffer: 256 * 1024 * 1024, ...opts });
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error || null };
 }
 
-const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
-const cmpVersion = (a, b) => {
+const readText = (file: Json) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+const cmpVersion = (a: Json, b: Json) => {
   const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
   return 0;
 };
-const expandHome = (p) => (p === '~' || p.startsWith('~/') ? path.join(os.homedir(), p.slice(1)) : p);
+const expandHome = (p: Json) => (p === '~' || p.startsWith('~/') ? path.join(os.homedir(), p.slice(1)) : p);
 
 // ---------------------------------------------------------------------------
 // Step 1: the pins, read by the shared commit-checks reader
@@ -58,7 +61,7 @@ const NO_LIST_HELP =
   '(a private file; the commit-checks package describes its format).';
 
 /** The list file: --list, else `git config --global commit-checks.list`. Writes no path of its own. */
-function findList(explicit, exec = defaultExec) {
+function findList(explicit: Json, exec = defaultExec) {
   if (explicit) return path.resolve(expandHome(explicit));
   const r = exec('git', ['config', '--global', '--get', 'commit-checks.list']);
   const configured = r.status === 0 ? r.stdout.trim() : '';
@@ -67,9 +70,9 @@ function findList(explicit, exec = defaultExec) {
 }
 
 /** Checks the shape of a commit-checks `pins --json` document; throws on anything this script cannot judge. */
-function parsePins(text, source) {
-  let doc;
-  try { doc = JSON.parse(text); } catch (e) { throw new Error(`${source} is not valid JSON: ${e.message}`); }
+function parsePins(text: Json, source: Json) {
+  let doc: Json;
+  try { doc = JSON.parse(text); } catch (e) { throw new Error(`${source} is not valid JSON: ${(e as Error).message}`); }
   if (!doc || doc.format !== PINS_FORMAT) throw new Error(`${source} has pin format ${doc && doc.format}, this script reads format ${PINS_FORMAT}`);
   if (!Array.isArray(doc.consumers)) throw new Error(`${source} has no "consumers" array`);
   return { consumers: doc.consumers, unlisted: Array.isArray(doc.unlisted) ? doc.unlisted : [] };
@@ -79,7 +82,7 @@ function parsePins(text, source) {
  * The pin report: from --pins FILE (the roll-out wrote it), else from Judarn's own `scripts/commit-checks pins`,
  * so the reader is the release this repository pins.
  */
-function readPins({ list = null, pinsFile = null, exec = defaultExec, root = ROOT }) {
+function readPins({ list = null, pinsFile = null, exec = defaultExec, root = ROOT }: { list?: string | null; pinsFile?: string | null; exec?: Exec; root?: string }) {
   if (pinsFile) {
     const text = readText(pinsFile);
     if (text === null) throw new Error(`Cannot read the pins file ${pinsFile}`);
@@ -98,7 +101,7 @@ function readPins({ list = null, pinsFile = null, exec = defaultExec, root = ROO
  * The pins one list entry holds, one per kind ('npm' | 'swift'), plus local-path forms.
  * Returns { pins: [{ kind, version, requirement, files }], local: boolean, problems: [..] }.
  */
-function pinsFromEntry(entry) {
+function pinsFromEntry(entry: Json) {
   const pkg = (entry.packages && entry.packages.judarn) || { forms: [], problems: [] };
   const byKind = new Map();
   let local = false;
@@ -109,16 +112,16 @@ function pinsFromEntry(entry) {
   }
   const pins = [];
   for (const [kind, forms] of byKind) {
-    const req = forms.find((f) => f.requirement && f.requirement.version) || forms[0];
-    const versions = [...new Set(forms.map((f) => (f.resolved && f.resolved.version) || (f.requirement && f.requirement.type === 'exact' ? f.requirement.version : null)).filter(Boolean))];
+    const req = forms.find((f: Json) => f.requirement && f.requirement.version) || forms[0];
+    const versions = [...new Set(forms.map((f: Json) => (f.resolved && f.resolved.version) || (f.requirement && f.requirement.type === 'exact' ? f.requirement.version : null)).filter(Boolean))];
     const requirement = req && req.requirement ? { type: req.requirement.type, version: req.requirement.version || null, ...(req.requirement.max ? { max: req.requirement.max } : {}) } : null;
-    const files = [...new Set(forms.flatMap((f) => [f.file, f.resolved && f.resolved.file].filter(Boolean)))];
+    const files = [...new Set(forms.flatMap((f: Json) => [f.file, f.resolved && f.resolved.file].filter(Boolean)))];
     pins.push({ kind, version: versions[0] || null, requirement, files });
   }
   return { pins, local, problems: pkg.problems || [] };
 }
 
-function listDirs(dir) {
+function listDirs(dir: Json) {
   try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
 }
 
@@ -128,7 +131,7 @@ function listDirs(dir) {
 // ---------------------------------------------------------------------------
 
 /** { onNpm: true | false | null, newest: string | null }. null means unknown: no network, no npm. */
-function checkNpm(version, exec, offline) {
+function checkNpm(version: Json, exec: Json, offline: Json) {
   if (offline) return { onNpm: null, newest: null };
   const one = exec('npm', ['view', `@judarn/ui@${version}`, 'version']);
   let onNpm = null;
@@ -139,7 +142,7 @@ function checkNpm(version, exec, offline) {
 }
 
 /** true | false | null for "a GitHub release exists for the tag". */
-function checkRelease(tag, exec, offline, repo) {
+function checkRelease(tag: Json, exec: Json, offline: Json, repo: Json) {
   if (offline) return null;
   const r = exec('gh', ['release', 'view', tag, '--json', 'tagName'], { cwd: repo });
   if (r.status === 0) return true;
@@ -147,7 +150,7 @@ function checkRelease(tag, exec, offline, repo) {
   return null;
 }
 
-function consumerState(dir, exec) {
+function consumerState(dir: Json, exec: Json) {
   const status = exec('git', ['-C', dir, 'status', '--porcelain']);
   if (status.status !== 0) return { git: false, dirty: null, branch: null };
   const branch = exec('git', ['-C', dir, 'branch', '--show-current']);
@@ -159,7 +162,7 @@ function consumerState(dir, exec) {
 // ---------------------------------------------------------------------------
 
 /** Removes comments and collapses whitespace outside strings, so comment-only edits compare equal. */
-function stripComments(src) {
+function stripComments(src: Json) {
   let out = '', i = 0;
   const n = src.length;
   while (i < n) {
@@ -188,28 +191,28 @@ function stripComments(src) {
 }
 
 /** Drops documentation-only keys (every release or doc edit touches them) from parsed JSON. */
-function withoutDocKeys(node, keys) {
+function withoutDocKeys(node: Json, keys: Json): Json {
   if (Array.isArray(node)) return node.map((n) => withoutDocKeys(n, keys));
   if (node && typeof node === 'object') {
-    return Object.fromEntries(Object.entries(node).filter(([k]) => !keys.has(k)).map(([k, v]) => [k, withoutDocKeys(v, keys)]));
+    return Object.fromEntries(entries(node).filter(([k]) => !keys.has(k)).map(([k, v]) => [k, withoutDocKeys(v, keys)]));
   }
   return node;
 }
 
 /** 'none' | 'code' | 'visible' for one changed file, given both versions of its text. */
-function classifyFile(rel, oldText, newText) {
+function classifyFile(rel: Json, oldText: Json, newText: Json) {
   const base = path.basename(rel);
   if (base === 'package.json') {
     // version changes every release and description is prose, so neither is a change to what loads
     try {
-      const strip = (t) => JSON.stringify(withoutDocKeys(JSON.parse(t || '{}'), new Set(['version', 'description'])));
+      const strip = (t: Json) => JSON.stringify(withoutDocKeys(JSON.parse(t || '{}'), new Set(['version', 'description'])));
       return strip(oldText) === strip(newText) ? 'none' : 'code';
     } catch { return 'code'; }
   }
   if (base.endsWith('.json')) {
     // JSON has no comments; a description or $comment string plays that role
     try {
-      const strip = (t) => JSON.stringify(withoutDocKeys(JSON.parse(t || 'null'), new Set(['description', '$comment'])));
+      const strip = (t: Json) => JSON.stringify(withoutDocKeys(JSON.parse(t || 'null'), new Set(['description', '$comment'])));
       return strip(oldText) === strip(newText) ? 'none' : 'visible';
     } catch { return 'visible'; }
   }
@@ -219,24 +222,24 @@ function classifyFile(rel, oldText, newText) {
 }
 
 /** Leaf tokens of a flat view as { "color.ink100.light": {...} }. */
-function flattenLeaves(node, prefix = '', out = {}) {
+function flattenLeaves(node: Json, prefix = '', out: Json = {}): Json {
   if (node === null || typeof node !== 'object') return out;
   if ('$value' in node || '$type' in node) { out[prefix] = node; return out; }
-  for (const [k, v] of Object.entries(node)) flattenLeaves(v, prefix ? `${prefix}.${k}` : k, out);
+  for (const [k, v] of entries(node)) flattenLeaves(v, prefix ? `${prefix}.${k}` : k, out);
   return out;
 }
 
 const MODE_NAMES = new Set(['light', 'dark', 'lightHighContrast', 'darkHighContrast']);
-const leafValue = (leaf) => ('$value' in leaf ? leaf.$value : JSON.stringify(leaf));
+const leafValue = (leaf: Json) => ('$value' in leaf ? leaf.$value : JSON.stringify(leaf));
 
-function diffTokens(oldFlat, newFlat) {
+function diffTokens(oldFlat: Json, newFlat: Json) {
   const a = flattenLeaves(oldFlat), b = flattenLeaves(newFlat);
-  const split = (key) => {
+  const split = (key: Json) => {
     const parts = key.split('.');
     const last = parts[parts.length - 1];
     return MODE_NAMES.has(last) ? { name: parts.slice(0, -1).join('.'), mode: last } : { name: key, mode: null };
   };
-  const changed = [], added = [], removed = [];
+  const changed: Json[] = [], added: Json[] = [], removed: Json[] = [];
   for (const key of Object.keys(b)) {
     if (!(key in a)) added.push({ key, ...split(key), value: leafValue(b[key]) });
     else if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) {
@@ -247,38 +250,62 @@ function diffTokens(oldFlat, newFlat) {
   return { changed, added, removed };
 }
 
+/**
+ * Prints `{ flat, problems }` or `{ error }` for the loader at argv[2]. Runs as a child process so a tag's own
+ * loader (CommonJS `.js` before 0.8.54, an ES module `.ts` after) loads the same way and cannot touch this process.
+ */
+const SNAPSHOT_RUNNER = `
+import { pathToFileURL } from 'node:url';
+try {
+  const ns = await import(pathToFileURL(process.argv[2]).href);
+  const loader = typeof ns.loadTokens === 'function' || typeof ns.loadFlatOrThrow === 'function' ? ns : (ns.default ?? {});
+  if (typeof loader.loadTokens === 'function') {
+    const r = loader.loadTokens();
+    console.log(JSON.stringify(r.flat ? { flat: r.flat } : { error: 'tokens do not compile: ' + (r.problems || []).slice(0, 2).join('; ') }));
+  } else if (typeof loader.loadFlatOrThrow === 'function') {
+    console.log(JSON.stringify({ flat: loader.loadFlatOrThrow() }));
+  } else {
+    console.log(JSON.stringify({ error: 'loader exposes no flat view' }));
+  }
+} catch (e) {
+  console.log(JSON.stringify({ error: String(e && e.message).split('\\n')[0] }));
+}
+`;
+
 /** Compiles the tokens of a tag from a plain snapshot (git archive | tar -x), through that tag's own loader. */
-function snapshotFlat(repo, tag, exec = defaultExec) {
+function snapshotFlat(repo: string, tag: string): { flat?: any; error?: string } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'judarn-snap-'));
   try {
     const ar = cp.spawnSync('git', ['-C', repo, 'archive', tag, 'tokens', 'scripts/lib'], { maxBuffer: 256 * 1024 * 1024 });
     if (ar.status !== 0) return { error: `git archive ${tag} failed` };
     const tar = cp.spawnSync('tar', ['-x', '-C', tmp], { input: ar.stdout });
     if (tar.status !== 0) return { error: `tar failed for ${tag}` };
-    const loaderPath = path.join(tmp, 'scripts/lib/design-tokens.js');
-    if (!fs.existsSync(loaderPath)) return { error: `${tag} has no scripts/lib/design-tokens.js` };
-    const loader = require(loaderPath);
-    if (typeof loader.loadTokens === 'function') {
-      const r = loader.loadTokens();
-      if (!r.flat) return { error: `${tag} tokens do not compile: ${(r.problems || []).slice(0, 2).join('; ')}` };
-      return { flat: r.flat };
-    }
-    if (typeof loader.loadFlatOrThrow === 'function') return { flat: loader.loadFlatOrThrow() };
-    return { error: `${tag} loader exposes no flat view` };
+    const tsLoader = path.join(tmp, 'scripts/lib/design-tokens.ts');
+    const jsLoader = path.join(tmp, 'scripts/lib/design-tokens.js');
+    const loaderPath = fs.existsSync(tsLoader) ? tsLoader : jsLoader;
+    if (!fs.existsSync(loaderPath)) return { error: `${tag} has no scripts/lib/design-tokens.ts or .js` };
+    // The snapshot has no package.json: a `.ts` loader is an ES module, an old `.js` loader is CommonJS.
+    if (loaderPath === tsLoader) fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}\n');
+    const runner = path.join(tmp, 'runner.mjs');
+    fs.writeFileSync(runner, SNAPSHOT_RUNNER);
+    const r = cp.spawnSync(process.execPath, [runner, loaderPath], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    if (r.status !== 0) return { error: `${tag}: ${String(r.stderr).split('\n')[0]}` };
+    const out = JSON.parse(r.stdout);
+    return out.error ? { error: `${tag} ${out.error}` } : { flat: out.flat };
   } catch (e) {
-    return { error: `${tag}: ${e.message.split('\n')[0]}` };
+    return { error: `${tag}: ${(e as Error).message.split('\n')[0]}` };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-function gitIn(repo, args, exec) {
+function gitIn(repo: Json, args: Json, exec: Json) {
   return exec('git', ['-C', repo, ...args]);
 }
 
 /** Token value diff between two tags, or { error }. Only compiled when tokens or the loader changed. */
-function tokenDiff(repo, from, to, exec) {
-  const same = gitIn(repo, ['diff', '--quiet', from, to, '--', 'tokens', 'scripts/lib/design-tokens.js'], exec);
+function tokenDiff(repo: Json, from: Json, to: Json, exec: Json) {
+  const same = gitIn(repo, ['diff', '--quiet', from, to, '--', 'tokens', 'scripts/lib/design-tokens.js', 'scripts/lib/design-tokens.ts'], exec);
   if (same.status === 0) return { changed: [], added: [], removed: [] };
   const a = snapshotFlat(repo, from), b = snapshotFlat(repo, to);
   if (a.error || b.error) return { error: a.error || b.error };
@@ -286,10 +313,10 @@ function tokenDiff(repo, from, to, exec) {
 }
 
 /** What updating from one tag to another changes for a consumer kind ('swift' or 'npm'). */
-function classifyChange(repo, kind, from, to, exec = defaultExec, cache = new Map()) {
+function classifyChange(repo: Json, kind: Json, from: Json, to: Json, exec = defaultExec, cache = new Map()) {
   const key = `${kind}|${from}|${to}`;
   if (cache.has(key)) return cache.get(key);
-  const result = { class: 'none', files: [], reasons: [], tokens: { changed: [], added: [], removed: [] }, error: null };
+  const result: Json = { class: 'none', files: [], reasons: [], tokens: { changed: [], added: [], removed: [] }, error: null };
   const paths = LOADED_PATHS[kind];
   const names = gitIn(repo, ['diff', '--name-status', from, to, '--', ...paths], exec);
   if (names.status !== 0) {
@@ -301,12 +328,12 @@ function classifyChange(repo, kind, from, to, exec = defaultExec, cache = new Ma
     const parts = line.split('\t');
     const file = parts[parts.length - 1];
     if (file.startsWith('tokens/')) continue; // judged by compiled values below
-    const show = (tag) => { const r = gitIn(repo, ['show', `${tag}:${file}`], exec); return r.status === 0 ? r.stdout : ''; };
+    const show = (tag: Json) => { const r = gitIn(repo, ['show', `${tag}:${file}`], exec); return r.status === 0 ? r.stdout : ''; };
     const cls = classifyFile(file, show(from), show(to));
     if (cls !== 'none') result.files.push({ file, class: cls });
     level = Math.max(level, RANK[cls]);
   }
-  const td = tokenDiff(repo, from, to, exec);
+  const td: Json = tokenDiff(repo, from, to, exec);
   if (td.error) {
     result.error = `token compare failed: ${td.error}`;
   } else {
@@ -316,7 +343,7 @@ function classifyChange(repo, kind, from, to, exec = defaultExec, cache = new Ma
   }
   result.class = Object.keys(RANK).find((k) => RANK[k] === level);
   if (result.error && result.class === 'none') result.class = 'unknown';
-  if (result.files.some((f) => f.class === 'visible')) result.reasons.push('source files changed');
+  if (result.files.some((f: Json) => f.class === 'visible')) result.reasons.push('source files changed');
   cache.set(key, result);
   return result;
 }
@@ -325,11 +352,11 @@ function classifyChange(repo, kind, from, to, exec = defaultExec, cache = new Ma
 // Step 7: stale doc lines
 // ---------------------------------------------------------------------------
 
-function findStaleLines(consumerDir, version) {
+function findStaleLines(consumerDir: Json, version: Json) {
   if (!version) return [];
   const re = new RegExp(`(?<![\\d.])v?${version.replace(/\./g, '\\.')}(?![\\d])`);
-  const hits = [];
-  const visit = (dir, depth) => {
+  const hits: { file: string; line: number; text: string }[] = [];
+  const visit = (dir: Json, depth: number) => {
     for (const e of listDirs(dir)) {
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) {
@@ -351,39 +378,39 @@ function findStaleLines(consumerDir, version) {
 // Step 9: report
 // ---------------------------------------------------------------------------
 
-function newestTag(repo, exec) {
+function newestTag(repo: Json, exec: Json) {
   const r = gitIn(repo, ['tag', '--list', 'v*'], exec);
-  const tags = r.stdout.split('\n').filter((t) => /^v\d+\.\d+\.\d+$/.test(t));
-  return tags.sort((a, b) => cmpVersion(b.slice(1), a.slice(1)))[0] || null;
+  const tags = r.stdout.split('\n').filter((t: Json) => /^v\d+\.\d+\.\d+$/.test(t));
+  return tags.sort((a: Json, b: Json) => cmpVersion(b.slice(1), a.slice(1)))[0] || null;
 }
 
-function tagExists(repo, tag, exec) {
+function tagExists(repo: Json, tag: Json, exec: Json) {
   return gitIn(repo, ['rev-parse', '-q', '--verify', `refs/tags/${tag}^{commit}`], exec).status === 0;
 }
 
-function describePins(row) {
+function describePins(row: Json) {
   if (!row.pins || !row.pins.length) return row.local ? 'unpinned (local path)' : 'no pin found';
   return row.pins.map(describePin).join(' + ');
 }
 
-function describePin(pin) {
+function describePin(pin: Json) {
   const req = pin.requirement ? `${pin.requirement.type === 'upToNextMinor' ? 'up to next minor' : pin.requirement.type === 'upToNextMajor' ? 'up to next major' : pin.requirement.type} ${pin.requirement.version || ''}`.trim() : null;
   return `${pin.version || '?'} (${pin.kind === 'npm' ? 'npm' : 'swift'}${req ? `, ${req}` : ''})`;
 }
 
-function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = defaultExec }) {
+function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = defaultExec }: { pins: Json; repo?: string; to?: string | null; offline?: boolean; exec?: Exec }) {
   const target = to || newestTag(repo, exec);
   if (!target) throw new Error('No vX.Y.Z tag found in the Judarn repository.');
   if (!/^v\d+\.\d+\.\d+$/.test(target)) throw new Error(`--to needs a tag like v0.8.29, got "${target}"`);
   const targetVersion = target.slice(1);
   const cache = new Map();
-  let npmCache = null, releaseCache;
+  let npmCache: Json = null, releaseCache: Json;
 
   // Only the apps the list says load Judarn, or whose pins the reader found.
-  const entries = pins.consumers.filter((c) => c.packages && c.packages.judarn && (c.packages.judarn.declared || c.packages.judarn.detected));
-  const rows = entries.map((c) => {
+  const entries = pins.consumers.filter((c: Json) => c.packages && c.packages.judarn && (c.packages.judarn.declared || c.packages.judarn.detected));
+  const rows = entries.map((c: Json) => {
     const found = pinsFromEntry(c);
-    const row = { name: c.name, path: c.path, exists: c.exists !== false, pins: found.pins, local: found.local, pin: found.pins[0] || null, target, change: 'n/a', changeDetail: null, blockers: [], state: null, stale: [] };
+    const row: Json = { name: c.name, path: c.path, exists: c.exists !== false, pins: found.pins, local: found.local, pin: found.pins[0] || null, target, change: 'n/a', changeDetail: null, blockers: [], state: null, stale: [] };
     if (!row.exists) { row.blockers.push('folder not found'); row.blockers.push(...found.problems); return row; }
     row.state = consumerState(c.path, exec);
     if (row.state.dirty) row.blockers.push(`${row.state.dirty} uncommitted file${row.state.dirty === 1 ? '' : 's'}${row.state.branch ? ` on ${row.state.branch}` : ''}`);
@@ -419,19 +446,19 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
       const rank = cls === 'unknown' ? 3 : RANK[cls];
       if (rank > level) { level = rank; row.change = cls; row.changeDetail = ch; }
     }
-    const versions = [...new Set(found.pins.map((p) => p.version).filter(Boolean))];
+    const versions = [...new Set(found.pins.map((p: Json) => p.version).filter(Boolean))];
     row.stale = versions.flatMap((v) => findStaleLines(c.path, v));
     return row;
   });
 
-  const unlisted = pins.unlisted.filter((u) => (u.loads || []).includes('judarn')).map((u) => ({ name: path.basename(u.path), path: u.path }));
+  const unlisted = pins.unlisted.filter((u: Json) => (u.loads || []).includes('judarn')).map((u: Json) => ({ name: path.basename(u.path), path: u.path }));
   return { target, offline, generated: new Date().toISOString(), rows, unlisted };
 }
 
 /** The calendar date of an ISO timestamp in the machine's local time zone, as YYYY-MM-DD. */
-function localDate(iso) {
+function localDate(iso: Json) {
   const d = new Date(iso);
-  const pad = (n) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
@@ -439,9 +466,9 @@ function localDate(iso) {
  * The roll-out gate: hold an app when the update is visible, can't be judged, or the app has any blocker.
  * Throws when the target tag is not in the Judarn repository, so the caller can hold everyone.
  */
-function buildGate(report, repo = ROOT, exec = defaultExec) {
+function buildGate(report: Json, repo = ROOT, exec = defaultExec) {
   if (!tagExists(repo, report.target, exec)) throw new Error(`tag ${report.target} not found in the Judarn repository`);
-  const gate = {};
+  const gate: Json = {};
   for (const r of report.rows) {
     // Name every cause, so a held app shows all it needs before an approval (visible change and an unpublished version, say).
     const causes = [];
@@ -455,9 +482,9 @@ function buildGate(report, repo = ROOT, exec = defaultExec) {
   return gate;
 }
 
-function renderTable(report) {
+function renderTable(report: Json) {
   const head = ['Consumer', 'Holds', 'Target', 'Change', 'Blockers', 'Stale doc lines'];
-  const body = report.rows.map((r) => [
+  const body = report.rows.map((r: Json) => [
     r.name,
     describePins(r),
     r.target,
@@ -465,8 +492,8 @@ function renderTable(report) {
     r.blockers.join('; ') || '–',
     String(r.stale.length)
   ]);
-  const widths = head.map((h, i) => Math.max(h.length, ...body.map((b) => b[i].length)));
-  const line = (cells) => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+  const widths = head.map((h, i) => Math.max(h.length, ...body.map((b: Json) => b[i].length)));
+  const line = (cells: Json) => cells.map((c: Json, i: number) => c.padEnd(widths[i])).join('  ').trimEnd();
   const out = [line(head), line(widths.map((w) => '-'.repeat(w))), ...body.map(line)];
   for (const r of report.rows) {
     const t = r.changeDetail && r.changeDetail.tokens;
@@ -476,7 +503,7 @@ function renderTable(report) {
       if (t.changed.length > 40) out.push(`  ... ${t.changed.length - 40} more (see --json or --page)`);
     }
     if (r.stale.length) {
-      out.push('', `${r.name}: stale doc lines naming ${r.pins.map((p) => p.version).filter(Boolean).join(', ')}`);
+      out.push('', `${r.name}: stale doc lines naming ${r.pins.map((p: Json) => p.version).filter(Boolean).join(', ')}`);
       for (const s of r.stale.slice(0, 10)) out.push(`  ${s.file}:${s.line}`);
     }
   }
@@ -487,41 +514,41 @@ function renderTable(report) {
 // The review page (--page)
 // ---------------------------------------------------------------------------
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s: Json) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
 
 /** One self-contained HTML page, styled from Judarn's own compiled tokens (never raw token JSON). */
-function renderPage(report, flat) {
-  const col = (name, mode) => flat.color[name][mode].hex;
-  const vars = (mode) => ['substrate', 'surfaceElevated', 'surfaceRecessed', 'ink100', 'ink60', 'ink30', 'signalError']
+function renderPage(report: Json, flat: Json) {
+  const col = (name: Json, mode: Json) => flat.color[name][mode].hex;
+  const vars = (mode: Json) => ['substrate', 'surfaceElevated', 'surfaceRecessed', 'ink100', 'ink60', 'ink30', 'signalError']
     .map((n) => `--${n}: ${col(n, mode)};`).join(' ');
-  const px = (n) => flat.space[n].$value;
+  const px = (n: string) => flat.space[n].$value;
   const font = flat.font.sans.$value;
-  const swatch = (hex, label) => `<div class="sw"><span class="chip" style="background:${esc(hex)}"></span><span class="cap">${esc(label)}<br><code>${esc(hex)}</code></span></div>`;
-  const panel = (mode, group) => {
+  const swatch = (hex: Json, label: Json) => `<div class="sw"><span class="chip" style="background:${esc(hex)}"></span><span class="cap">${esc(label)}<br><code>${esc(hex)}</code></span></div>`;
+  const panel = (mode: Json, group: Json) => {
     const subs = col('substrate', mode), elev = col('surfaceElevated', mode), ink = col('ink100', mode), ink60 = col('ink60', mode);
-    const m = group.find((g) => g.mode === mode);
+    const m = group.find((g: Json) => g.mode === mode);
     if (!m) return '';
     return `<div class="panel" style="background:${subs};color:${ink}"><div class="mode" style="color:${ink60}">${mode === 'light' ? 'Light' : 'Dark'}</div><div class="pair" style="background:${elev}">${swatch(m.oldHex, 'Old')}${swatch(m.newHex, 'New')}</div></div>`;
   };
 
-  const sections = report.rows.map((r) => {
+  const sections = report.rows.map((r: Json) => {
     const t = r.changeDetail && r.changeDetail.tokens;
     const files = (r.changeDetail && r.changeDetail.files) || [];
     let html = `<section><h2>${esc(r.name)}</h2><p>Holds ${esc(describePins(r))}. Updating to ${esc(r.target)}: <strong>${esc(r.change)}</strong>.${r.blockers.length ? ` Blockers: ${esc(r.blockers.join('; '))}.` : ''}</p>`;
-    if (files.length) html += `<ul>${files.map((f) => `<li><code>${esc(f.file)}</code> (${esc(f.class)})</li>`).join('')}</ul>`;
+    if (files.length) html += `<ul>${files.map((f: Json) => `<li><code>${esc(f.file)}</code> (${esc(f.class)})</li>`).join('')}</ul>`;
     if (t && t.changed.length) {
       const byName = new Map();
       for (const c of t.changed) { if (!byName.has(c.name)) byName.set(c.name, []); byName.get(c.name).push(c); }
       html += '<div class="tokens">';
       for (const [name, group] of byName) {
-        const colors = group.every((g) => g.oldHex && g.newHex);
+        const colors = group.every((g: Json) => g.oldHex && g.newHex);
         html += `<div class="token"><h3><code>${esc(name)}</code></h3>`;
         if (colors) {
           html += `<div class="panels">${panel('light', group)}${panel('dark', group)}</div>`;
-          const other = group.filter((g) => g.mode !== 'light' && g.mode !== 'dark');
-          if (other.length) html += `<table><tbody>${other.map((g) => `<tr><td>${esc(g.mode)}</td><td class="num">${esc(g.old)}</td><td class="num">${esc(g.new)}</td></tr>`).join('')}</tbody></table>`;
+          const other = group.filter((g: Json) => g.mode !== 'light' && g.mode !== 'dark');
+          if (other.length) html += `<table><tbody>${other.map((g: Json) => `<tr><td>${esc(g.mode)}</td><td class="num">${esc(g.old)}</td><td class="num">${esc(g.new)}</td></tr>`).join('')}</tbody></table>`;
         } else {
-          html += `<table><thead><tr><th>Mode</th><th>Old</th><th>New</th></tr></thead><tbody>${group.map((g) => `<tr><td>${esc(g.mode || '–')}</td><td class="num">${esc(g.old)}</td><td class="num">${esc(g.new)}</td></tr>`).join('')}</tbody></table>`;
+          html += `<table><thead><tr><th>Mode</th><th>Old</th><th>New</th></tr></thead><tbody>${group.map((g: Json) => `<tr><td>${esc(g.mode || '–')}</td><td class="num">${esc(g.old)}</td><td class="num">${esc(g.new)}</td></tr>`).join('')}</tbody></table>`;
         }
         html += '</div>';
       }
@@ -530,7 +557,7 @@ function renderPage(report, flat) {
     return `${html}</section>`;
   }).join('\n');
 
-  const summary = `<table><thead><tr><th>Consumer</th><th>Holds</th><th>Change</th><th>Blockers</th></tr></thead><tbody>${report.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(describePins(r))}</td><td>${esc(r.change)}</td><td>${esc(r.blockers.join('; ') || '–')}</td></tr>`).join('')}</tbody></table>`;
+  const summary = `<table><thead><tr><th>Consumer</th><th>Holds</th><th>Change</th><th>Blockers</th></tr></thead><tbody>${report.rows.map((r: Json) => `<tr><td>${esc(r.name)}</td><td>${esc(describePins(r))}</td><td>${esc(r.change)}</td><td>${esc(r.blockers.join('; ') || '–')}</td></tr>`).join('')}</tbody></table>`;
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -564,7 +591,7 @@ th,td{padding:${px('1')} ${px('1')} ${px('1')} 0;vertical-align:top;border-botto
 <p class="quiet">Updating to ${esc(report.target)}. Generated ${esc(localDate(report.generated))}${report.offline ? ', offline' : ''}.</p>
 ${summary}
 ${sections}
-${report.unlisted.length ? `<section><h2>Unlisted consumers</h2><ul>${report.unlisted.map((u) => `<li>${esc(u.name)}</li>`).join('')}</ul></section>` : ''}
+${report.unlisted.length ? `<section><h2>Unlisted consumers</h2><ul>${report.unlisted.map((u: Json) => `<li>${esc(u.name)}</li>`).join('')}</ul></section>` : ''}
 </main></body></html>
 `;
 }
@@ -573,8 +600,8 @@ ${report.unlisted.length ? `<section><h2>Unlisted consumers</h2><ul>${report.unl
 // CLI
 // ---------------------------------------------------------------------------
 
-function parseArgs(argv) {
-  const o = { list: null, pins: null, to: null, json: false, page: null, offline: false, gate: false, repo: ROOT, help: false };
+function parseArgs(argv: Json) {
+  const o: { list: string | null; pins: string | null; to: string | null; json: boolean; page: string | null; offline: boolean; gate: boolean; repo: string; help: boolean } = { list: null, pins: null, to: null, json: false, page: null, offline: false, gate: false, repo: ROOT, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => { if (i + 1 >= argv.length) throw new Error(`${a} needs a value`); return argv[++i]; };
@@ -592,7 +619,7 @@ function parseArgs(argv) {
   return o;
 }
 
-const USAGE = `Usage: node scripts/consumers.js [--list <file>] [--pins <file>] [--to vX.Y.Z] [--json] [--page <file>] [--offline] [--gate]
+const USAGE = `Usage: node scripts/consumers.ts [--list <file>] [--pins <file>] [--to vX.Y.Z] [--json] [--page <file>] [--offline] [--gate]
   --list     the commit-checks consumer list (default: git config --global commit-checks.list)
   --pins     with --gate: read this commit-checks "pins --json" file instead of calling commit-checks
   --to       target tag (default: newest vX.Y.Z tag)
@@ -602,22 +629,21 @@ const USAGE = `Usage: node scripts/consumers.js [--list <file>] [--pins <file>] 
   --gate     print only the roll-out gate JSON (go or hold per consumer); exits 1 when it cannot decide`;
 
 function main(argv = process.argv.slice(2)) {
-  let opts;
-  try { opts = parseArgs(argv); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 2; }
+  let opts: ReturnType<typeof parseArgs>;
+  try { opts = parseArgs(argv); } catch (e) { console.error(`${(e as Error).message}\n${USAGE}`); return 2; }
   if (opts.help) { console.log(USAGE); return 0; }
-  let pins, report;
-  try { pins = readPins({ list: opts.list, pinsFile: opts.gate ? opts.pins : null }); } catch (e) { console.error(e.message); return 1; }
-  try { report = buildReport({ pins, repo: opts.repo, to: opts.to, offline: opts.offline }); } catch (e) { console.error(e.message); return 1; }
+  let pins: Json, report: Json;
+  try { pins = readPins({ list: opts.list, pinsFile: opts.gate ? opts.pins : null }); } catch (e) { console.error((e as Error).message); return 1; }
+  try { report = buildReport({ pins, repo: opts.repo, to: opts.to, offline: opts.offline }); } catch (e) { console.error((e as Error).message); return 1; }
 
   if (opts.gate) {
-    let gate;
-    try { gate = buildGate(report, opts.repo); } catch (e) { console.error(e.message); return 1; }
+    let gate: Json;
+    try { gate = buildGate(report, opts.repo); } catch (e) { console.error((e as Error).message); return 1; }
     console.log(JSON.stringify(gate, null, 2));
     return 0;
   }
 
   if (opts.page) {
-    const { loadFlatOrThrow } = require('./lib/design-tokens.js');
     fs.mkdirSync(path.dirname(opts.page), { recursive: true });
     fs.writeFileSync(opts.page, renderPage(report, loadFlatOrThrow()));
     console.error(`Wrote ${opts.page}`);
@@ -629,10 +655,10 @@ function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-module.exports = {
+export {
   findList, parsePins, readPins, pinsFromEntry, checkNpm, checkRelease, consumerState,
   stripComments, classifyFile, flattenLeaves, diffTokens, snapshotFlat, tokenDiff, classifyChange,
   LOADED_PATHS, findStaleLines, newestTag, buildReport, buildGate, localDate, renderTable, renderPage, parseArgs, main
 };
 
-if (require.main === module) process.exitCode = main();
+if (import.meta.main) process.exitCode = main();

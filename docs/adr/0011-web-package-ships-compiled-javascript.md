@@ -5,7 +5,7 @@ Status: Active · 2026-11-06
 
 `@judarn/ui` ships compiled JavaScript, built by esbuild into `dist/` as ESM (`.mjs`) and CommonJS (`.cjs`) for the root and `sdui` entry points.
 
-- `main`, `module`, `types`, and every `exports` target point into `dist/`. No target is a `.jsx` file. `scripts/verify-consumption.js` fails when one is missing or uncompiled.
+- `main`, `module`, `types`, and every `exports` target point into `dist/`. No target is a `.jsx` file. `scripts/verify-consumption.ts` fails when one is missing or uncompiled.
 - `platforms/web/scripts/build.js` is the only build step. React stays external with the automatic JSX runtime and is the only peer dependency. The package does not set `"type": "module"`.
 - `verify-unit.js`, `verify-visual.js`, and `verify-sdui.js` render `dist/`. No test may substitute plain tags for a component that fails to load.
 - The tarball holds `dist/`, `styles/`, `src/tailwind.js`, `src/tailwind.d.ts`, `README.md`, and `LICENSE`. It never holds `.jsx` sources, `*.card.html` previews, `scripts/`, or `examples/`.

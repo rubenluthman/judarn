@@ -40,7 +40,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.js",
-    "build:tokens": "node ../../scripts/compile-tokens.js && node scripts/verify-token-presence.js",
+    "build:tokens": "node ../../scripts/compile-tokens.ts && node scripts/verify-token-presence.js",
     "test": "node scripts/verify-token-presence.js && node scripts/build.js && node scripts/verify-unit.js && node scripts/verify-visual.js && node scripts/verify-sdui.js",
     "test:contrast": "node scripts/verify-contrast.js",
     "test:visual": "node scripts/verify-visual.js",

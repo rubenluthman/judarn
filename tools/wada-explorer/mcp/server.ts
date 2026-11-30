@@ -6,17 +6,18 @@
  * Provides access to all 348 Sanzo Wada historical color combinations and 159 colors calibrated in OKLCh.
  */
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
-const { oklchToHex } = require('../../../scripts/lib/design-tokens.js');
-const { normalizeSearchText } = require('../search-text.js');
+import fs from 'fs';
+import path from 'path';
+import readline from 'readline';
+import { oklchToHex } from '../../../scripts/lib/design-tokens.ts';
+import { normalizeSearchText } from '../search-text.ts';
+import type { Json } from '../../../scripts/lib/json.ts';
 
-const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/wada-catalog.json'), 'utf8'));
-const colors = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/wada-colors.json'), 'utf8'));
+const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/wada-catalog.json'), 'utf8'));
+const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/wada-colors.json'), 'utf8'));
 
 // Mathematical OKLCh conversion
-function hexToRgb(hex) {
+function hexToRgb(hex: Json) {
   const clean = hex.replace('#', '');
   const bigint = parseInt(clean, 16);
   return {
@@ -26,8 +27,8 @@ function hexToRgb(hex) {
   };
 }
 
-function srgbToOklch(r, g, b) {
-  const invGamma = (v) => {
+function srgbToOklch(r: Json, g: Json, b: Json) {
+  const invGamma = (v: Json) => {
     v = v / 255.0;
     return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   };
@@ -59,7 +60,7 @@ function srgbToOklch(r, g, b) {
   };
 }
 
-function oklchToLinearSrgbRaw(l, c, h) {
+function oklchToLinearSrgbRaw(l: Json, c: Json, h: Json) {
   const hRad = (h * Math.PI) / 180;
   const a = c * Math.cos(hRad);
   const b = c * Math.sin(hRad);
@@ -76,11 +77,11 @@ function oklchToLinearSrgbRaw(l, c, h) {
   };
 }
 
-function inGamut(rgb, eps = 1e-6) {
+function inGamut(rgb: Json, eps = 1e-6) {
   return rgb.r >= -eps && rgb.r <= 1 + eps && rgb.g >= -eps && rgb.g <= 1 + eps && rgb.b >= -eps && rgb.b <= 1 + eps;
 }
 
-function oklchToLinearSrgb(l, c, h) {
+function oklchToLinearSrgb(l: Json, c: Json, h: Json) {
   if (l <= 0) return { r: 0, g: 0, b: 0 };
   if (l >= 1) return { r: 1, g: 1, b: 1 };
   let mappedC = Math.max(0, c);
@@ -102,12 +103,12 @@ function oklchToLinearSrgb(l, c, h) {
   };
 }
 
-function oklchLuminance(l, c, h) {
+function oklchLuminance(l: Json, c: Json, h: Json) {
   const rgb = oklchToLinearSrgb(l, c, h);
   return 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
 }
 
-function contrastBetween(c1, c2) {
+function contrastBetween(c1: Json, c2: Json) {
   const y1 = oklchLuminance(c1.l, c1.c, c1.h);
   const y2 = oklchLuminance(c2.l, c2.c, c2.h);
   return (Math.max(y1, y2) + 0.05) / (Math.min(y1, y2) + 0.05);
@@ -116,7 +117,7 @@ function contrastBetween(c1, c2) {
 /**
  * 1D lightness bisection in OKLCh at constant (C, H) so contrast against target meets minRatio.
  */
-function bisectLightnessForContrast(source, target, minRatio, moveDarker) {
+function bisectLightnessForContrast(source: Json, target: Json, minRatio: Json, moveDarker: Json) {
   const currentRatio = contrastBetween(source, target);
   if (currentRatio >= minRatio) {
     return { ...source, css: `oklch(${source.l.toFixed(3)} ${source.c.toFixed(3)} ${source.h.toFixed(1)})` };
@@ -150,13 +151,13 @@ function bisectLightnessForContrast(source, target, minRatio, moveDarker) {
  * 2. WCAG AAA (>= 7.0:1) for ink100 on all surfaces
  * 3. WCAG AA (>= 4.5:1) for accent foreground on surfaceElevated via 1D lightness bisection
  */
-function calibrateWadaTheme(paletteColors) {
+function calibrateWadaTheme(paletteColors: Json) {
   const sortedByLightness = [...paletteColors].sort((a, b) => b.coords.l - a.coords.l);
   const accentSource = (sortedByLightness[sortedByLightness.length - 1] || sortedByLightness[0]).coords;
   const accent2Source = (sortedByLightness[Math.min(2, sortedByLightness.length - 1)] || accentSource).coords;
 
   // Surfaces are neutral in both modes (chroma 0); their contrast against ink100 is fixed by the core tokens.
-  const neutral = (l) => ({ l, c: 0, h: 0, css: `oklch(${l.toFixed(3)} 0.000 0.0)` });
+  const neutral = (l: Json) => ({ l, c: 0, h: 0, css: `oklch(${l.toFixed(3)} 0.000 0.0)` });
   const subLight = neutral(1);
   const elvLight = neutral(0.98);
   const recLight = neutral(0.958);
@@ -182,7 +183,7 @@ function calibrateWadaTheme(paletteColors) {
   };
 }
 
-const enrichedColors = colors.map(c => {
+const enrichedColors = colors.map((c: Json) => {
   const oklch = srgbToOklch(c.rgb[0], c.rgb[1], c.rgb[2]);
   return {
     ...c,
@@ -291,25 +292,25 @@ const TOOLS = [
 /** A failure of a valid tool call (bad argument, unknown record): reported as a result with isError. */
 class ToolError extends Error {}
 
-function requireInteger(value, label, min, max) {
+function requireInteger(value: Json, label: Json, min: Json, max: Json) {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new ToolError(`${label} must be an integer from ${min} to ${max}.`);
   }
   return value;
 }
 
-function handleToolCall(name, args) {
+function handleToolCall(name: Json, args: Json) {
   switch (name) {
     case "search_colors": {
       const q = normalizeSearchText(args.query);
-      const results = enrichedColors.filter(c =>
+      const results = enrichedColors.filter((c: Json) =>
         c.name.toLowerCase().includes(q) ||
         c.hex.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
         String(c.id) === q ||
         `#${c.id}` === q
       );
-      return results.map(c => ({
+      return results.map((c: Json) => ({
         id: c.id,
         name: c.name,
         hex: c.hex,
@@ -323,11 +324,11 @@ function handleToolCall(name, args) {
       if (!idStr) throw new ToolError("identifier is required.");
       let match = null;
       if (/^\d+$/.test(idStr)) {
-        match = enrichedColors.find(c => c.id === Number(idStr));
+        match = enrichedColors.find((c: Json) => c.id === Number(idStr));
       }
-      if (!match) match = enrichedColors.find(c => c.hex.toLowerCase() === (idStr.startsWith('#') ? idStr : `#${idStr}`));
-      if (!match) match = enrichedColors.find(c => c.slug.toLowerCase() === idStr);
-      if (!match) match = enrichedColors.find(c => c.name.toLowerCase() === idStr);
+      if (!match) match = enrichedColors.find((c: Json) => c.hex.toLowerCase() === (idStr.startsWith('#') ? idStr : `#${idStr}`));
+      if (!match) match = enrichedColors.find((c: Json) => c.slug.toLowerCase() === idStr);
+      if (!match) match = enrichedColors.find((c: Json) => c.name.toLowerCase() === idStr);
 
       if (!match) throw new ToolError(`Color '${args.identifier}' not found.`);
       return match;
@@ -335,15 +336,15 @@ function handleToolCall(name, args) {
 
     case "search_combinations": {
       let list = catalog;
-      if (args.size !== undefined) list = list.filter(p => p.colors.length === requireInteger(args.size, "size", 2, 4));
+      if (args.size !== undefined) list = list.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
       if (args.colorName) {
         const q = normalizeSearchText(args.colorName);
-        list = list.filter(p => p.colors.some(c => c.name.toLowerCase().includes(q) || c.hex.toLowerCase() === q));
+        list = list.filter((p: Json) => p.colors.some((c: Json) => c.name.toLowerCase().includes(q) || c.hex.toLowerCase() === q));
       }
-      return list.map(p => ({
+      return list.map((p: Json) => ({
         id: p.id,
         size: p.colors.length,
-        colors: p.colors.map(c => ({
+        colors: p.colors.map((c: Json) => ({
           name: c.name,
           hex: c.hex,
           oklch: srgbToOklch(hexToRgb(c.hex).r, hexToRgb(c.hex).g, hexToRgb(c.hex).b).css
@@ -353,9 +354,9 @@ function handleToolCall(name, args) {
 
     case "get_combination": {
       requireInteger(args.id, "id", 1, 348);
-      const item = catalog.find(p => p.id === args.id);
+      const item = catalog.find((p: Json) => p.id === args.id);
       if (!item) throw new ToolError(`Combination #${args.id} not found.`);
-      const enriched = item.colors.map(c => {
+      const enriched = item.colors.map((c: Json) => {
         const rgb = hexToRgb(c.hex);
         const oklch = srgbToOklch(rgb.r, rgb.g, rgb.b);
         return {
@@ -374,19 +375,19 @@ function handleToolCall(name, args) {
 
     case "random_combination": {
       let pool = catalog;
-      if (args.size !== undefined) pool = pool.filter(p => p.colors.length === requireInteger(args.size, "size", 2, 4));
+      if (args.size !== undefined) pool = pool.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
       const chosen = pool[Math.floor(Math.random() * pool.length)];
       return handleToolCall("get_combination", { id: chosen.id });
     }
 
     case "export_tokens": {
       requireInteger(args.id, "id", 1, 348);
-      const item = catalog.find(p => p.id === args.id);
+      const item = catalog.find((p: Json) => p.id === args.id);
       if (!item) throw new ToolError(`Combination #${args.id} not found.`);
       const format = args.format ?? "w3c";
       if (!["w3c", "css", "tailwind"].includes(format)) throw new ToolError("format must be 'w3c', 'css', or 'tailwind'.");
 
-      const enriched = item.colors.map(c => {
+      const enriched = item.colors.map((c: Json) => {
         const rgb = hexToRgb(c.hex);
         const coords = srgbToOklch(rgb.r, rgb.g, rgb.b);
         return {
@@ -401,7 +402,7 @@ function handleToolCall(name, args) {
 
       if (format === "css") {
         let css = `/* Judarn Wada Combination #${item.id} (light polarity, WCAG AA/AAA calibrated) */\n:root {\n`;
-        enriched.forEach((c, i) => {
+        enriched.forEach((c: Json, i: number) => {
           css += `  --color-wada-${i + 1}: ${c.oklch}; /* ${c.name} (${c.hex}) */\n`;
         });
         css += `  --jd-substrate: ${calibrated.substrate.light};\n`;
@@ -420,14 +421,14 @@ function handleToolCall(name, args) {
       }
 
       if (format === "tailwind") {
-        const colorsObj = {
+        const colorsObj: Record<string, string> = {
           substrate: calibrated.substrate.light,
           elevated: calibrated.surfaceElevated.light,
           recessed: calibrated.surfaceRecessed.light,
           accent: calibrated.accent.light,
           'accent-2': calibrated.accentSecondary.light
         };
-        enriched.forEach((c, i) => {
+        enriched.forEach((c: Json, i: number) => {
           colorsObj[`wada-${i + 1}`] = c.oklch;
         });
         return {
@@ -443,12 +444,12 @@ function handleToolCall(name, args) {
       }
 
       // Default: Design Tokens Format Module 2025.10 (Color Module colour objects, gamut-mapped hex).
-      const dtcgColor = (css, extras = {}) => {
+      const dtcgColor = (css: Json, extras = {}) => {
         const m = css.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
         const [l, c, h] = [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3])];
         return { "$type": "color", "$value": { colorSpace: "oklch", components: [l, c, h], hex: oklchToHex(l, c, h) }, ...extras };
       };
-      const role = (r) => ({ light: dtcgColor(r.light), dark: dtcgColor(r.dark) });
+      const role = (r: Json) => ({ light: dtcgColor(r.light), dark: dtcgColor(r.dark) });
       return {
         "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
         "theme": `wada-${item.id}`,
@@ -461,7 +462,7 @@ function handleToolCall(name, args) {
           "accentSecondary": role(calibrated.accentSecondary)
         },
         "color": Object.fromEntries(
-          enriched.map((c, i) => [`harmony-${i + 1}`, dtcgColor(c.oklch, { "$description": c.name })])
+          enriched.map((c: Json, i: number) => [`harmony-${i + 1}`, dtcgColor(c.oklch, { "$description": c.name })])
         )
       };
     }
@@ -473,10 +474,10 @@ function handleToolCall(name, args) {
 
 // JSON-RPC 2.0 Stdio Transport
 /** Resolves one parsed request. Returns undefined for notifications, which never receive a reply. */
-function handleRequest(req) {
+function handleRequest(req: Json) {
   const isNotification = req.id === undefined;
-  const reply = (result) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, result });
-  const fail = (code, message) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, error: { code, message } });
+  const reply = (result: Json) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, result });
+  const fail = (code: Json, message: Json) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, error: { code, message } });
 
   if (typeof req.method !== "string") return isNotification ? undefined : fail(-32600, "Invalid Request");
 
@@ -511,7 +512,7 @@ function handleRequest(req) {
   }
 }
 
-function send(message) {
+function send(message: Json) {
   if (message) process.stdout.write(JSON.stringify(message) + "\n");
 }
 
@@ -533,6 +534,6 @@ rl.on('line', (line) => {
   try {
     send(handleRequest(req));
   } catch (err) {
-    if (req.id !== undefined) send({ jsonrpc: "2.0", id: req.id, error: { code: -32603, message: err.message || "Internal error" } });
+    if (req.id !== undefined) send({ jsonrpc: "2.0", id: req.id, error: { code: -32603, message: (err as Error).message || "Internal error" } });
   }
 });

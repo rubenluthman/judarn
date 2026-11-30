@@ -28,8 +28,14 @@ jobs:
         with:
           node-version: "24.x"
 
+      - name: Install Root Dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type Check Scripts and MCP Server
+        run: npx tsc --noEmit
+
       - name: Verify Design Token Parity
-        run: node scripts/compile-tokens.js --check
+        run: node scripts/compile-tokens.ts --check
 
       - name: Web Platform Test & Packaging Hygiene
         run: |
@@ -38,10 +44,10 @@ jobs:
           (cd platforms/web && npm pack --dry-run)
 
       - name: Verify Cross-Platform Version Synchronization
-        run: node scripts/sync-version.js --check
+        run: node scripts/sync-version.ts --check
 
       - name: Verify External Consumption Contracts
-        run: node scripts/verify-consumption.js
+        run: node scripts/verify-consumption.ts
 
   apple-native:
     name: Apple Native Build & Test

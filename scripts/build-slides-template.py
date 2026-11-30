@@ -15,6 +15,9 @@ and comprehensive examples of every slide archetype in the Judarn system:
 - Key Performance Metrics / KPI Grid (Dark Tyrian Blue)
 - Technical Architecture & Code Block (Light Paper)
 - Two-Way Trade-off Comparison (Light Paper)
+
+Needs Node 22.18 or later (it reads the tokens through scripts/lib/design-tokens.ts) and the Python
+libraries pinned in scripts/requirements.txt: pip install -r scripts/requirements.txt
 """
 import datetime
 import os
@@ -50,7 +53,7 @@ def _oklch_to_rgb(oklch_str):
 
 # Resolved flat view of tokens/judarn.resolver.json (Design Tokens Format Module 2025.10); the Node
 # loader validates conformance and fails loudly, so this never reads a half-valid token set.
-_loader_path = os.path.join(os.path.dirname(__file__), "lib/design-tokens.js")
+_loader_path = os.path.join(os.path.dirname(__file__), "lib/design-tokens.ts")
 _tokens_data = json.loads(subprocess.run(
     ["node", _loader_path, "--flat"], check=True, capture_output=True, text=True
 ).stdout)

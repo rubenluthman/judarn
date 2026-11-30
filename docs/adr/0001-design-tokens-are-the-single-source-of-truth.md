@@ -3,10 +3,10 @@ Status: Active · 2026-11-08
 
 ## Decision
 
-The token files (`tokens/judarn-tokens.json`, `tokens/modes/`, `tokens/judarn.resolver.json`) are the only source for colours, spacing, typography measures, and radii. They follow Design Tokens Format Module 2025.10 with the Color and Resolver modules. A zero-dependency Node compiler, `scripts/compile-tokens.js`, writes everything else: the Swift and CSS files, the Tailwind preset, and `docs/DESIGN.md` (the design rules that agents read).
+The token files (`tokens/judarn-tokens.json`, `tokens/modes/`, `tokens/judarn.resolver.json`) are the only source for colours, spacing, typography measures, and radii. They follow Design Tokens Format Module 2025.10 with the Color and Resolver modules. A zero-dependency Node compiler, `scripts/compile-tokens.ts`, writes everything else: the Swift and CSS files, the Tailwind preset, and `docs/DESIGN.md` (the design rules that agents read).
 
-- Never edit a generated file or a token value in Swift or CSS by hand. `node scripts/compile-tokens.js --check`, run by `./scripts/verify_commit.sh`, fails on any drift.
-- `scripts/lib/design-tokens.js` is the only code that reads the token files. Emitters and tools read its flat view.
+- Never edit a generated file or a token value in Swift or CSS by hand. `node scripts/compile-tokens.ts --check`, run by `./scripts/verify_commit.sh`, fails on any drift.
+- `scripts/lib/design-tokens.ts` is the only code that reads the token files. Emitters and tools read its flat view.
 - `docs/DESIGN.md` is the only copy of the contract. No second copy sits at the repository root.
 - Colours are authored in OKLCh, and `hex` is derived from them, never the reverse. Colour values live only in `tokens/modes/`, one file per context: `light`, `dark`, `lightHighContrast`, `darkHighContrast`. A high-contrast file overrides only what differs from its base.
 - Relative units stay numbers: reading measure is a character count, tracking is an em multiplier. They are not converted to px.

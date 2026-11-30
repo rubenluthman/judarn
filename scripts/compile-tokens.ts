@@ -7,17 +7,18 @@
  *  - Web CSS custom properties (colors_and_type.css)
  *
  * Usage:
- *   node scripts/compile-tokens.js          # Compiles and overwrites target files
- *   node scripts/compile-tokens.js --check  # Verifies files match tokens with 0 drift
+ *   node scripts/compile-tokens.ts          # Compiles and overwrites target files
+ *   node scripts/compile-tokens.ts --check  # Verifies files match tokens with 0 drift
  */
 
-const fs = require('fs');
-const path = require('path');
-
-const rootDir = path.resolve(__dirname, '..');
-const {
+import fs from 'fs';
+import path from 'path';
+import {
   MODES, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadTokens, trackReads
-} = require('./lib/design-tokens');
+} from './lib/design-tokens.ts';
+import { entries, type Json } from './lib/json.ts';
+
+const rootDir = path.resolve(import.meta.dirname, '..');
 
 // Conformance gate: Format, Color and Resolver modules 2025.10. Runs for compile and --check alike.
 const loaded = loadTokens();
@@ -30,7 +31,7 @@ const tokens = tracked.tokens;
 
 // Gamut-mapped sRGB hex of a colour token, uppercase, for generated comments. `--check` fails when a
 // stored `hex` drifts from the computed value, so these comments cannot go stale.
-const hx = (name, mode) => tokens.color[name][mode].hex.toUpperCase();
+const hx = (name: Json, mode: Json) => tokens.color[name][mode].hex.toUpperCase();
 
 const isCheck = process.argv.includes('--check');
 
@@ -48,9 +49,9 @@ const APPLE_TEXT_STYLES = new Set([
 ]);
 
 // Harmonies are optional add-on data (ADR-0007); `$`-prefixed keys are W3C group metadata.
-const harmonyEntries = () => Object.entries(tokens.theme || {}).filter(([key]) => !key.startsWith('$'));
+const harmonyEntries = () => entries(tokens.theme || {}).filter(([key]) => !key.startsWith('$'));
 
-function parseOklch(str) {
+function parseOklch(str: Json) {
   const m = str.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
   if (!m) throw new Error(`Invalid oklch format: ${str}`);
   return {
@@ -61,19 +62,19 @@ function parseOklch(str) {
   };
 }
 
-function parsePx(str) {
+function parsePx(str: Json) {
   const m = str.match(/^([\d.]+)px$/);
   if (!m) throw new Error(`Expected px dimension: ${str}`);
   return parseFloat(m[1]);
 }
 
-function parseDp(str) {
+function parseDp(str: Json) {
   const m = str.match(/^([\d.]+)(?:dp|px)$/);
   if (!m) throw new Error(`Expected dp/px dimension: ${str}`);
   return parseFloat(m[1]);
 }
 
-function parseEm(str) {
+function parseEm(str: Json) {
   const m = str.match(/^(-?[\d.]+)em$/);
   if (!m) throw new Error(`Expected em dimension: ${str}`);
   return parseFloat(m[1]);
@@ -81,14 +82,14 @@ function parseEm(str) {
 
 // ---------------------------------------------------------------------------
 // 0. Perceptual OKLCh Color Math & Compile-Time Checks
-//    (OKLCh to sRGB conversion and gamut mapping live in scripts/lib/design-tokens.js)
+//    (OKLCh to sRGB conversion and gamut mapping live in scripts/lib/design-tokens.ts)
 // ---------------------------------------------------------------------------
 
-function relativeLuminance(rgb) {
+function relativeLuminance(rgb: Json) {
   return 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
 }
 
-function contrastRatio(fgOklch, bgOklch) {
+function contrastRatio(fgOklch: Json, bgOklch: Json) {
   const y1 = relativeLuminance(oklchToLinearSrgb(fgOklch.l, fgOklch.c, fgOklch.h));
   const y2 = relativeLuminance(oklchToLinearSrgb(bgOklch.l, bgOklch.c, bgOklch.h));
   const lighter = Math.max(y1, y2);
@@ -96,7 +97,7 @@ function contrastRatio(fgOklch, bgOklch) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function resolveColorMode(colorToken, mode) {
+function resolveColorMode(colorToken: Json, mode: Json) {
   if (colorToken[mode]) return parseOklch(colorToken[mode].$value);
   const baseMode = mode.startsWith('dark') ? 'dark' : 'light';
   return parseOklch(colorToken[baseMode].$value);
@@ -218,7 +219,7 @@ function runCompilerProofGate() {
     process.exit(1);
   }
 
-  for (const [styleKey, spec] of Object.entries(tScale)) {
+  for (const [styleKey, spec] of entries(tScale)) {
     if (!APPLE_TEXT_STYLES.has(spec.appleTextStyle)) {
       console.error(`✗ Unknown Apple text style for typography.${styleKey}: appleTextStyle=${spec.appleTextStyle}`);
       process.exit(1);
@@ -325,7 +326,7 @@ function runCompilerProofGate() {
     const r = parseInt(hex.slice(0, 2), 16) / 255;
     const g = parseInt(hex.slice(2, 4), 16) / 255;
     const b = parseInt(hex.slice(4, 6), 16) / 255;
-    const linearize = (val) => (val <= 0.04045 ? val / 12.92 : Math.pow((val + 0.055) / 1.055, 2.4));
+    const linearize = (val: Json) => (val <= 0.04045 ? val / 12.92 : Math.pow((val + 0.055) / 1.055, 2.4));
     const lum = 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
     const actual = lum > PERCEPTUAL_LUMINANCE_CROSSOVER ? 'black' : 'white';
     if (actual !== swatch.expected) {
@@ -416,7 +417,7 @@ public enum JudarnRadius {
 // Exact linear sRGB to linear Display P3 from the D65 primaries, composed with Ottosson's
 // LMS-cubed to linear sRGB matrix. Both share the D65 white, so each row sums to 1.
 function deriveOklabLmsToLinearDisplayP3() {
-  const inv3 = (m) => {
+  const inv3 = (m: Json) => {
     const [[a, b, c], [d, e, f], [g, h, i]] = m;
     const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     return [
@@ -425,15 +426,15 @@ function deriveOklabLmsToLinearDisplayP3() {
       [(d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det]
     ];
   };
-  const mul = (x, y) => x.map((row) => y[0].map((_, j) => row.reduce((acc, v, k) => acc + v * y[k][j], 0)));
-  const rgbToXyz = (prim, white) => {
-    const xyz = (x, y) => [x / y, 1, (1 - x - y) / y];
-    const cols = prim.map(([x, y]) => xyz(x, y));
-    const base = [0, 1, 2].map((r) => cols.map((col) => col[r]));
+  const mul = (x: Json, y: Json) => x.map((row: Json) => y[0].map((_: Json, j: Json) => row.reduce((acc: Json, v: Json, k: Json) => acc + v * y[k][j], 0)));
+  const rgbToXyz = (prim: Json, white: Json) => {
+    const xyz = (x: Json, y: Json) => [x / y, 1, (1 - x - y) / y];
+    const cols = prim.map(([x, y]: [number, number]) => xyz(x, y));
+    const base = [0, 1, 2].map((r) => cols.map((col: Json) => col[r]));
     const w = xyz(white[0], white[1]);
     const inv = inv3(base);
     const scale = inv.map((row) => row.reduce((acc, v, k) => acc + v * w[k], 0));
-    return base.map((row) => row.map((v, k) => v * scale[k]));
+    return base.map((row) => row.map((v: Json, k: Json) => v * scale[k]));
   };
   const white = [0.3127, 0.3290];
   const srgb = rgbToXyz([[0.64, 0.33], [0.30, 0.60], [0.15, 0.06]], white);
@@ -472,12 +473,12 @@ function generateSwiftColors() {
   const sigLHC = parseOklch(c.signalError.lightHighContrast.$value);
   const sigDHC = parseOklch(c.signalError.darkHighContrast.$value);
 
-  function fmtOklch(parsed) {
+  function fmtOklch(parsed: Json) {
     return `Color(oklchL: ${parsed.l.toFixed(3)}, c: ${parsed.c.toFixed(3)}, h: ${parsed.h.toFixed(1)})`;
   }
 
   const p3Rows = deriveOklabLmsToLinearDisplayP3()
-    .map((row) => `        [${row.map((v) => (v < 0 ? '' : '+') + v.toFixed(12)).join(', ')}]`)
+    .map((row: Json) => `        [${row.map((v: Json) => (v < 0 ? '' : '+') + v.toFixed(12)).join(', ')}]`)
     .join(',\n');
 
   return `import SwiftUI
@@ -897,7 +898,7 @@ public extension Color {
 
 function generateSwiftTypography() {
   const t = tokens.typography;
-  const swiftWeightMap = {
+  const swiftWeightMap : Record<string, string> = {
     400: '.regular',
     500: '.medium',
     600: '.semibold',
@@ -906,12 +907,12 @@ function generateSwiftTypography() {
     900: '.black'
   };
 
-  const cases = Object.entries(t).map(([key, spec]) => {
+  const cases = entries(t).map(([key, spec]) => {
     const sizePx = parsePx(spec.fontSize);
     const trackEm = parseEm(spec.tracking);
     const weight = swiftWeightMap[spec.fontWeight] || '.regular';
     const monoArg = spec.tabularNums ? ', isMonospacedDigit: true' : '';
-    const modifier = (textStyle) => `return JudarnTypographyModifier(textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
+    const modifier = (textStyle: Json) => `return JudarnTypographyModifier(textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
     if (spec.appleTextStyleMacOS) {
       return `        case .${key}:\n            #if os(macOS)\n            ${modifier(spec.appleTextStyleMacOS)}\n            #else\n            ${modifier(spec.appleTextStyle)}\n            #endif`;
     }
@@ -1396,31 +1397,31 @@ function generateWebCss() {
   const r = tokens.radius;
   const c = tokens.color;
   const t = tokens.typography;
-  const cssWeightVar = {
+  const cssWeightVar : Record<string, string> = {
     400: 'var(--jd-weight-regular)',
     500: 'var(--jd-weight-medium)',
     800: 'var(--jd-weight-bold)',
     900: 'var(--jd-weight-black)'
   };
-  const cssFontVar = {
+  const cssFontVar : Record<string, string> = {
     display: 'var(--jd-font-display)',
     body: 'var(--jd-font-body)',
     data: 'var(--jd-font-data)',
     mono: 'var(--jd-font-mono)'
   };
-  const cssKey = (k) => (k === 'bodyLg' ? 'body-lg' : k);
+  const cssKey = (k: Json) => (k === 'bodyLg' ? 'body-lg' : k);
 
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
   const fontSans = tokens.font.sans.$value;
-  const fontSlot = (slot) => {
+  const fontSlot = (slot: Json) => {
     const f = tokens.font[slot];
     return f.alias ? `var(--jd-font-${f.alias})` : f.$value;
   };
 
   // Static accent ink: a literal from the perceptual crossover, never `var(--white)`,
   // which follows the colour scheme. The default accent follows ink100, so the ink flips with it.
-  const inkOn = (oklchValue) => {
+  const inkOn = (oklchValue: Json) => {
     const p = parseOklch(oklchValue);
     const y = relativeLuminance(oklchToLinearSrgb(p.l, p.c, p.h));
     return y > PERCEPTUAL_LUMINANCE_CROSSOVER ? '#000000' : '#ffffff';
@@ -1432,7 +1433,7 @@ function generateWebCss() {
   // The accent hooks (--jd-accent, -fg, -ink, -2) are project settings and are never declared here.
   // The resolved --accent, --accent-fg and --accent-ink are redeclared in every scope, each reading the
   // hook with a scheme default as fallback, so a nested scope picks its own default and keeps a project accent.
-  const scopedAliases = (inkDefault) => `  --jd-ink100:    var(--jd-ink-100);
+  const scopedAliases = (inkDefault: Json) => `  --jd-ink100:    var(--jd-ink-100);
   --jd-ink60:     var(--jd-ink-60);
   --jd-ink30:     var(--jd-ink-30);
   --jd-black:     var(--jd-ink-100);
@@ -1469,7 +1470,7 @@ function generateWebCss() {
   --bg1: var(--jd-bg1);
   --bg2: var(--jd-bg2);`;
 
-  const typeClasses = Object.entries(t).map(([key, spec]) => {
+  const typeClasses = entries(t).map(([key, spec]) => {
     const k = cssKey(key);
     const lines = [
       `.t-${k} {`,
@@ -1492,7 +1493,7 @@ function generateWebCss() {
     return lines.join('\n');
   }).join('\n') + '\n' + [
     `/* As-written casing for the uppercase label styles: statuses, counts, values, units, messages, controls. */`,
-    Object.entries(t).filter(([, spec]) => spec.isUppercase).map(([key]) => `.t-${cssKey(key)}.t-as-written`).join(',\n') + ' {',
+    entries(t).filter(([, spec]) => spec.isUppercase).map(([key]) => `.t-${cssKey(key)}.t-as-written`).join(',\n') + ' {',
     `  text-transform: none;`,
     `  letter-spacing: var(--jd-track-body);`,
     `  font-feature-settings: normal;`,
@@ -1977,7 +1978,7 @@ function generateDesignMarkdown() {
   const r = tokens.radius;
   const c = tokens.color;
   const t = tokens.typography;
-  const describeColor = (spec, fallback) => {
+  const describeColor = (spec: Json, fallback: Json) => {
     const name = spec.name || fallback;
     return spec.name ? `${name}, \`${spec.hex}\`` : name;
   };
@@ -1999,7 +2000,7 @@ function generateDesignMarkdown() {
   ]);
   const fieldRange = `${Math.min(...fieldRatios).toFixed(2)} – ${Math.max(...fieldRatios).toFixed(2)}:1`;
 
-  const typeRows = Object.entries(t).map(([key, spec]) => {
+  const typeRows = entries(t).map(([key, spec]) => {
     const appleStyle = spec.appleTextStyleMacOS
       ? `\`.${spec.appleTextStyle}\` (macOS \`.${spec.appleTextStyleMacOS}\`)`
       : `\`.${spec.appleTextStyle}\``;
@@ -2008,7 +2009,7 @@ function generateDesignMarkdown() {
 
   return `# DESIGN.md – Judarn Design System Specifications
 
-> Canonical design rules, for people and for any AI agent. Generated automatically by \`scripts/compile-tokens.js\` from \`tokens/judarn-tokens.json\` – do not edit directly. Architecture choices and boundary invariants are codified in [\`docs/adr/\`](adr/README.md).
+> Canonical design rules, for people and for any AI agent. Generated automatically by \`scripts/compile-tokens.ts\` from \`tokens/judarn-tokens.json\` – do not edit directly. Architecture choices and boundary invariants are codified in [\`docs/adr/\`](adr/README.md).
 
 ---
 
@@ -2230,16 +2231,16 @@ ${themesSection}` : ''}
 // without side effects.
 function generateSwiftWebCss() {
   const css = generateWebCss().replace(/\/\*[\s\S]*?\*\//g, '');
-  const scopeOk = (sel) => sel.split(',').every((x) => /^\s*(:root|\[data-theme|\[data-contrast|\.palette-dark)/.test(x));
-  const parseDecls = (body) => body.split(';').map((d) => d.trim()).filter(Boolean);
-  const keepVars = (body) => parseDecls(body).filter((d) => d.startsWith('--'));
-  const rule = (sel, decls, indent) => {
+  const scopeOk = (sel: Json) => sel.split(',').every((x: Json) => /^\s*(:root|\[data-theme|\[data-contrast|\.palette-dark)/.test(x));
+  const parseDecls = (body: Json) => body.split(';').map((d: Json) => d.trim()).filter(Boolean);
+  const keepVars = (body: Json) => parseDecls(body).filter((d: Json) => d.startsWith('--'));
+  const rule = (sel: Json, decls: Json, indent: Json) => {
     const pad = ' '.repeat(indent);
-    const selectors = sel.split(',').map((x) => x.trim()).join(`,\n${pad}`);
-    return `${pad}${selectors} {\n${decls.map((d) => `${pad}  ${d.replace(/\s+/g, ' ')};`).join('\n')}\n${pad}}`;
+    const selectors = sel.split(',').map((x: Json) => x.trim()).join(`,\n${pad}`);
+    return `${pad}${selectors} {\n${decls.map((d: Json) => `${pad}  ${d.replace(/\s+/g, ' ')};`).join('\n')}\n${pad}}`;
   };
   const out = [];
-  const rulesIn = (text) => {
+  const rulesIn = (text: Json) => {
     const found = [];
     let k = 0;
     while (k < text.length) {
@@ -2364,7 +2365,7 @@ if (unread.length) {
 
 if (isCheck) {
   if (hasDrift) {
-    console.error('\nToken drift check failed! Run `node scripts/compile-tokens.js` to re-sync targets.');
+    console.error('\nToken drift check failed! Run `node scripts/compile-tokens.ts` to re-sync targets.');
     process.exit(1);
   }
   console.log('\n✓ All targets match canonical tokens with 0 drift.');
