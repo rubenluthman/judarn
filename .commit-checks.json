@@ -24,6 +24,8 @@
       "platforms/web/src/*.tsx",
       "platforms/web/src/*.mjs",
       "platforms/web/src/*.cjs",
+      "platforms/web/src/*.cts",
+      "platforms/web/src/*.mts",
       "platforms/web/src/*.json",
       "platforms/web/src/*.css",
       "platforms/web/styles/*",

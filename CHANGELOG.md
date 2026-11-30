@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `@judarn/ui` no longer ships `src/tailwind.js`; the `./tailwind` export already pointed at `src/tailwind.cjs`.
-- The Wada MCP server now runs as `node tools/wada-explorer/mcp/server.ts` and needs Node 22.18 or later.
+- The `./tailwind` export of `@judarn/ui` now loads `src/tailwind.cjs` in place of `src/tailwind.js`; it exports the same values.
+- The Wada MCP server now runs as `node tools/wada-explorer/mcp/server.ts` and needs Node 22.18 or later on Node 22, or 24.2 or later.
 - `@judarn/ui` is written in TypeScript and its type declarations are generated from the components. `serializeTokens` now takes a typed token view instead of `any`.
 
 ## [0.8.53] - 2026-11-28

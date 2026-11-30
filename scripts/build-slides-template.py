@@ -16,7 +16,7 @@ and comprehensive examples of every slide archetype in the Judarn system:
 - Technical Architecture & Code Block (Light Paper)
 - Two-Way Trade-off Comparison (Light Paper)
 
-Needs Node 22.18 or later (it reads the tokens through scripts/lib/design-tokens.ts) and the Python
+Needs Node 22.18 or later on Node 22, or 24.2 or later (it reads the tokens through scripts/lib/design-tokens.ts) and the Python
 libraries pinned in scripts/requirements.txt: pip install -r scripts/requirements.txt
 """
 import datetime

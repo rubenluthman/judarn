@@ -18,7 +18,7 @@ The big scripts (`compile-tokens`, `build-wada-explorer`, `consumers`, the token
 
 ## What we gave up
 
-- **Node older than the minimum in `engines.node`.** Type stripping is on by default only from Node 22.18 and 23.6.
+- **Node versions outside `engines.node`.** The scripts need type stripping on by default and `import.meta.main`, which they use to tell a command run from a module import. Both are in Node 22.18 and later on Node 22, and in 24.2 and later; Node 23 and 24.0 to 24.1 lack `import.meta.main`, so a script run there would do nothing.
 - **A zero-install root.** The type check needs `npm ci` for `typescript` and `@types/node`. The scripts themselves still run without it.
 - **Enums and other non-erasable syntax.**
 - **`require()` of the token loader from CommonJS** works only through Node's `require(esm)` support.

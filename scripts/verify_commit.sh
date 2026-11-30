@@ -73,7 +73,7 @@ rm -f "$TMP_MSG_VALID" "$TMP_MSG_INVALID"
 echo "✓ Commit-msg hook strictly validated."
 
 echo "13. Machine-specific paths..."
-# Home paths are caught by the shared commit checks (13). This covers tool folders and file URLs.
+# Home paths are caught by the shared commit checks (14). This covers tool folders and file URLs.
 if git grep -nI -e '~/\.gemini' -e '~/\.claude' -e 'file:///' -- . ':!scripts/verify_commit.sh'; then
   echo "❌ tracked files contain private paths" >&2
   exit 1

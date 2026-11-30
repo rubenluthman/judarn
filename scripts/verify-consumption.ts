@@ -40,7 +40,7 @@ for (const [subpath, target] of entries(webPkg.exports)) {
       console.error(`✗ Export target for "${subpath}" missing: ${relativeFile} (run npm --prefix platforms/web run build)`);
       process.exit(1);
     }
-    if (/\.[jt]sx$/.test(relativeFile)) {
+    if (/\.[jt]sx$|(?<!\.d)\.[cm]?ts$/.test(relativeFile)) {
       console.error(`✗ Export target for "${subpath}" is an uncompiled source: ${relativeFile} (ADR-0011)`);
       process.exit(1);
     }

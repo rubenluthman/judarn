@@ -18,6 +18,7 @@ import os from 'os';
 import path from 'path';
 import cp from 'child_process';
 import { loadFlatOrThrow } from './lib/design-tokens.ts';
+import type { ColorModes, ColorName, FlatTokens, SpaceName } from './lib/flat-tokens.generated.ts';
 import { entries, type Json } from './lib/json.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -217,7 +218,7 @@ function classifyFile(rel: Json, oldText: Json, newText: Json) {
     } catch { return 'visible'; }
   }
   if (stripComments(oldText || '') === stripComments(newText || '')) return 'none';
-  if (base === 'Package.swift' || base.endsWith('.d.ts')) return 'code';
+  if (base === 'Package.swift' || /\.d\.[cm]?ts$/.test(base)) return 'code';
   return 'visible';
 }
 
@@ -273,7 +274,8 @@ try {
 `;
 
 /** Compiles the tokens of a tag from a plain snapshot (git archive | tar -x), through that tag's own loader. */
-function snapshotFlat(repo: string, tag: string): { flat?: any; error?: string } {
+// An older tag's flat view has that tag's shape, not today's FlatTokens, so it stays Json.
+function snapshotFlat(repo: string, tag: string): { flat?: Json; error?: string } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'judarn-snap-'));
   try {
     const ar = cp.spawnSync('git', ['-C', repo, 'archive', tag, 'tokens', 'scripts/lib'], { maxBuffer: 256 * 1024 * 1024 });
@@ -284,8 +286,9 @@ function snapshotFlat(repo: string, tag: string): { flat?: any; error?: string }
     const jsLoader = path.join(tmp, 'scripts/lib/design-tokens.js');
     const loaderPath = fs.existsSync(tsLoader) ? tsLoader : jsLoader;
     if (!fs.existsSync(loaderPath)) return { error: `${tag} has no scripts/lib/design-tokens.ts or .js` };
-    // The snapshot has no package.json: a `.ts` loader is an ES module, an old `.js` loader is CommonJS.
-    if (loaderPath === tsLoader) fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}\n');
+    // A `.ts` loader is an ES module and an old `.js` loader is CommonJS. Say which, so a package.json
+    // above the temporary folder (when TMPDIR lies inside a project) can't decide it.
+    fs.writeFileSync(path.join(tmp, 'package.json'), loaderPath === tsLoader ? '{"type":"module"}\n' : '{"type":"commonjs"}\n');
     const runner = path.join(tmp, 'runner.mjs');
     fs.writeFileSync(runner, SNAPSHOT_RUNNER);
     const r = cp.spawnSync(process.execPath, [runner, loaderPath], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -517,11 +520,11 @@ function renderTable(report: Json) {
 const esc = (s: Json) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
 
 /** One self-contained HTML page, styled from Judarn's own compiled tokens (never raw token JSON). */
-function renderPage(report: Json, flat: Json) {
-  const col = (name: Json, mode: Json) => flat.color[name][mode].hex;
-  const vars = (mode: Json) => ['substrate', 'surfaceElevated', 'surfaceRecessed', 'ink100', 'ink60', 'ink30', 'signalError']
+function renderPage(report: Json, flat: FlatTokens) {
+  const col = (name: ColorName, mode: keyof ColorModes) => flat.color[name][mode].hex;
+  const vars = (mode: keyof ColorModes) => (['substrate', 'surfaceElevated', 'surfaceRecessed', 'ink100', 'ink60', 'ink30', 'signalError'] as const)
     .map((n) => `--${n}: ${col(n, mode)};`).join(' ');
-  const px = (n: string) => flat.space[n].$value;
+  const px = (n: SpaceName) => flat.space[n].$value;
   const font = flat.font.sans.$value;
   const swatch = (hex: Json, label: Json) => `<div class="sw"><span class="chip" style="background:${esc(hex)}"></span><span class="cap">${esc(label)}<br><code>${esc(hex)}</code></span></div>`;
   const panel = (mode: Json, group: Json) => {

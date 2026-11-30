@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Scripts, token loader and Wada MCP server for the Judarn Design System repository",
   "engines": {
-    "node": ">=22.18"
+    "node": "^22.18.0 || >=24.2.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

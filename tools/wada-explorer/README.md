@@ -22,7 +22,7 @@ Judarn includes a local stdio MCP server with no dependencies for AI coding assi
 ```bash
 node tools/wada-explorer/mcp/server.ts
 ```
-It needs Node 22.18 or later, which runs the TypeScript file directly.
+It needs Node 22.18 or later on Node 22, or 24.2 or later, which runs the TypeScript file directly.
 
 <!-- vale HouseStyle.Headings = NO -->
 ### Claude Desktop configuration
