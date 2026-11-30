@@ -23,3 +23,4 @@
 - Benchmark runtime OKLCh color conversions and contrast audits.
 - API surface stability freeze and migration contract validation.
 - Bring Android back from the private pre-release history, where the Compose components and the Kotlin emitter live. It needs a new ADR that restores the emitter, compiles and tests the output in `verify_commit.sh`, and fixes the weight mapping that maps 800 to `FontWeight.Bold` (ADR-0001).
+- Replace the loose `Json` type in `scripts/lib/json.ts` with real token types, so the type check catches a script that reads a token that does not exist.
