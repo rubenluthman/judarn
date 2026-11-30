@@ -1,0 +1,118 @@
+/**
+ * Types for the flat token view that loadFlatOrThrow() and trackReads() return.
+ * Generated from tokens/judarn-tokens.json  –  do not edit directly.
+ */
+
+export type SpaceName = '1' | '2' | '3' | '4' | '6' | '8' | '12' | '16' | 'half' | 'touch';
+
+export interface SpaceToken {
+  $value: string;
+  $type: 'dimension';
+  apple?: string;
+  web?: string;
+  android?: string;
+}
+
+export type BorderName = 'rule' | 'ruleBold' | 'ruleHeavy';
+
+export interface BorderToken {
+  $value: string;
+  $type: 'dimension';
+}
+
+export type RadiusName = 'card' | 'control' | 'badge' | 'subtle';
+
+export interface RadiusToken {
+  $value: string;
+  $type: 'dimension';
+}
+
+export type MeasureName = 'body' | 'compact' | 'sidebar';
+
+export interface MeasureToken {
+  $value: string;
+  $type: 'dimension';
+  points: string;
+}
+
+export type FontName = 'sans' | 'display' | 'body' | 'data' | 'mono';
+
+export interface FontToken {
+  $value: string;
+  $type: 'fontFamily';
+  alias?: string;
+}
+
+export type TrackingName = 'display' | 'head' | 'body' | 'label' | 'micro';
+
+export interface TrackingToken {
+  $value: string;
+  $type: 'dimension';
+}
+
+export type TypographyName = 'display' | 'h1' | 'h2' | 'h3' | 'h4' | 'bodyLg' | 'body' | 'small' | 'label' | 'micro' | 'data' | 'mono';
+
+export interface TypographyToken {
+  $type: 'typography';
+  fontSize: string;
+  lineHeight: string;
+  lineHeightRatio: number;
+  appleLeading: string;
+  fontWeight: number;
+  tracking: string;
+  trackingToken: string;
+  isUppercase: boolean;
+  caseFeature: number;
+  tabularNums: boolean;
+  slot: string;
+  appleTextStyle: string;
+  cssColor: string;
+  textWrap: null | string;
+  appleTextStyleMacOS?: string;
+}
+
+export interface ColorValue {
+  $value: string;
+  $type: 'color';
+  hex: string;
+  name?: string;
+}
+
+export type ColorName = 'substrate' | 'surfaceElevated' | 'surfaceRecessed' | 'ink100' | 'ink60' | 'ink30' | 'signalError';
+
+export interface ColorModes {
+  light: ColorValue;
+  dark: ColorValue;
+  lightHighContrast: ColorValue;
+  darkHighContrast: ColorValue;
+}
+
+export type HarmonyColorName = 'substrate' | 'surfaceElevated' | 'surfaceRecessed' | 'accent' | 'accentSecondary';
+
+export interface HarmonyColorModes {
+  light: ColorValue;
+  dark?: ColorValue;
+}
+
+export interface Harmony {
+  id: number;
+  title: string;
+  substrate: HarmonyColorModes;
+  surfaceElevated: HarmonyColorModes;
+  surfaceRecessed: HarmonyColorModes;
+  accent: HarmonyColorModes;
+  accentSecondary: HarmonyColorModes;
+}
+
+export interface FlatTokens {
+  space: Record<SpaceName, SpaceToken>;
+  border: Record<BorderName, BorderToken>;
+  radius: Record<RadiusName, RadiusToken>;
+  measure: Record<MeasureName, MeasureToken>;
+  font: Record<FontName, FontToken>;
+  tracking: Record<TrackingName, TrackingToken>;
+  typography: Record<TypographyName, TypographyToken>;
+  color: Record<ColorName, ColorModes>;
+  /** Optional add-on harmonies (ADR-0007), keyed by name such as `wada119`. */
+  theme: { $description?: string; [harmony: string]: Harmony | string | undefined };
+}

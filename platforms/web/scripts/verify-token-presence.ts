@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadTokens } from '../../../scripts/lib/design-tokens.ts';
+import type { ColorName } from '../../../scripts/lib/flat-tokens.generated.ts';
 import { verifyContrast } from './verify-contrast.ts';
 
 const monorepoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -27,14 +28,14 @@ console.log(`   - Tracking steps: ${Object.keys(tokens.tracking).length}`);
 console.log(`   - Border tokens: ${Object.keys(tokens.border).length}`);
 console.log(`   - Color registers: ${Object.keys(tokens.color).length} (Dual-Tier OKLCh)`);
 
-const requiredColors = ['substrate', 'surfaceElevated', 'surfaceRecessed', 'ink100', 'ink60', 'ink30', 'signalError'];
+const requiredColors: ColorName[] = ['substrate', 'surfaceElevated', 'surfaceRecessed', 'ink100', 'ink60', 'ink30', 'signalError'];
 for (const key of requiredColors) {
   if (!tokens.color[key]?.light || !tokens.color[key]?.dark) {
     console.error(`   ✗ Missing dual-scheme register in schema: ${key}`);
     process.exit(1);
   }
 }
-const highContrastColors = ['ink100', 'ink60', 'ink30', 'signalError'];
+const highContrastColors: ColorName[] = ['ink100', 'ink60', 'ink30', 'signalError'];
 for (const key of highContrastColors) {
   if (!tokens.color[key]?.lightHighContrast || !tokens.color[key]?.darkHighContrast) {
     console.error(`   ✗ Missing 4-quadrant high-contrast register in schema: ${key}`);

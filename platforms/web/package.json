@@ -33,7 +33,6 @@
   "files": [
     "dist",
     "!dist/_ds_bundle.js",
-    "src/tailwind.js",
     "src/tailwind.cjs",
     "src/tailwind.d.cts",
     "styles",

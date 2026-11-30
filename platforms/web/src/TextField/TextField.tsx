@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cx } from "../internal/cx.js";
 
-interface TextFieldBaseProps {
+export interface TextFieldBaseProps {
   /** Label above the control, uppercase unless labelCasing is "asWritten". */
   label?: string;
   /** "asWritten" for a label longer than two words or holding a digit, unit, or mixed-case term. @default "uppercase" */

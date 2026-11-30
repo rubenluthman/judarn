@@ -15,12 +15,13 @@
 import fs from 'fs';
 import path from 'path';
 import { entries, values, type Json } from './json.ts';
+import type { FlatTokens } from './flat-tokens.generated.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const TOKENS_DIR = path.join(ROOT, 'tokens');
 const RESOLVER_FILE = path.join(TOKENS_DIR, 'judarn.resolver.json');
 const EXT = 'design.judarn';
-const MODES = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'];
+const MODES = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'] as const;
 const ALLOWED_TYPES = new Set(['color', 'dimension', 'number', 'fontFamily', 'fontWeight', 'typography']);
 const COLOR_SPACES = new Set([
   'srgb', 'srgb-linear', 'hsl', 'hwb', 'lab', 'lch', 'oklab', 'oklch',
@@ -540,7 +541,9 @@ function buildFlat(trees: Json) {
     }
     flat.theme[key] = entry;
   }
-  return flat;
+  // `flat` is built key by key above, so the compiler cannot see it complete; `compile-tokens.ts`
+  // generates the type from this same output and `--check` fails if the two drift.
+  return flat as FlatTokens;
 }
 
 // ---------------------------------------------------------------------------
@@ -576,7 +579,7 @@ function loadFlatOrThrow() {
  * Wraps the flat view so reads are recorded. A token counts as read when any of its properties is
  * accessed; `unreadTokens()` lists the rest (the compiler fails on those).
  */
-function trackReads(flat: Json) {
+function trackReads<T extends object>(flat: T) {
   const all = new Set<string>();
   const read = new Set<string>();
   const leafKeys = (node: Json, parts: Json) => {
@@ -591,7 +594,7 @@ function trackReads(flat: Json) {
   };
   leafKeys(flat, []);
 
-  const wrap = (node: Json, parts: Json) => new Proxy(node, {
+  const wrap = <T extends object>(node: T, parts: string[]): T => new Proxy(node, {
     get(target, key, recv) {
       const val = Reflect.get(target, key, recv);
       if (typeof key !== 'string') return val;

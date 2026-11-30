@@ -1,7 +1,9 @@
 /**
- * Parsed JSON whose shape is checked at run time, not by the compiler: token files, package manifests,
- * lockfiles, MCP messages. Typing each of these in full would only restate the validators that already
- * check them. Every other `any` in this repository has its own comment.
+ * Parsed JSON whose shape is checked at run time, not by the compiler: the loader's raw token files and
+ * validators, package manifests, lockfiles, consumer data, MCP messages. Typing each of these in full
+ * would only restate the validators that already check them. The loaded flat token view is not `Json`:
+ * it has the generated `FlatTokens` type (`flat-tokens.generated.ts`). Every other `any` in this
+ * repository has its own comment.
  */
 export type Json = any;
 

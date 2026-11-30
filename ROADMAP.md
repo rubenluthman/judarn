@@ -2,8 +2,6 @@
 
 ## Active
 
-- Replace the loose `Json` type in `scripts/lib/json.ts` with real token types, so the type check catches a script that reads a token that does not exist.
-
 ## Icebox
 
 - Decide whether Offentlig Sans should become the `font.sans` default for web. Wait until the owner says Offentlig is finished and no longer updated. Then compare the projects that use Judarn, set in their current font and in Offentlig Sans, before any token change. A switch ships the token, an `@font-face` snippet and the rewritten artifact rule together; native Apple and the cloud document templates stay as they are.

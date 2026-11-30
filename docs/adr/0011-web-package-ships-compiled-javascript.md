@@ -8,7 +8,7 @@ Status: Active · 2026-11-06
 - `main`, `module`, `types`, and every `exports` target point into `dist/`. No target is a `.tsx` file. `scripts/verify-consumption.ts` fails when one is missing or uncompiled.
 - `platforms/web/scripts/build.ts` is the only build step. React stays external with the automatic JSX runtime and is the only peer dependency. The package sets `"type": "module"`; the `./tailwind` export points at the generated CommonJS file `src/tailwind.cjs`.
 - `verify-unit.ts`, `verify-visual.ts`, and `verify-sdui.ts` render `dist/`. No test may substitute plain tags for a component that fails to load.
-- The tarball holds `dist/`, `styles/`, `src/tailwind.js`, `src/tailwind.cjs`, `src/tailwind.d.cts`, `README.md`, and `LICENSE`. It never holds `.tsx` sources, `*.card.html` previews, `scripts/`, or `examples/`.
+- The tarball holds `dist/`, `styles/`, `src/tailwind.cjs`, `src/tailwind.d.cts`, `README.md`, and `LICENSE`. It never holds `.tsx` sources, `*.card.html` previews, `scripts/`, or `examples/`.
 - The sources are TypeScript. `tsc` generates the `.d.ts` files into `dist/` from the components, so props and their declarations cannot drift. Source imports end in `.js`, so the generated declarations resolve under `nodenext`.
 
 ## Why

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { validateDocument, loadTokens, trackReads, oklchToHex } from './design-tokens.ts';
+import { validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex } from './design-tokens.ts';
+import type { SpaceName, TypographyName } from './flat-tokens.generated.ts';
 import { entries, type Json } from './json.ts';
 
 const problemsFor = (doc: Json) => {
@@ -13,8 +14,9 @@ const problemsFor = (doc: Json) => {
 const color = (value: Json) => ({ c: { $type: 'color', $value: value } });
 
 test('the committed token set conforms and resolves all four contexts', () => {
-  const { problems, flat } = loadTokens();
+  const { problems } = loadTokens();
   assert.deepStrictEqual(problems, []);
+  const flat = loadFlatOrThrow();
   assert.ok(flat.color.ink60.darkHighContrast && flat.typography.display.tracking === '-0.02em');
 });
 
@@ -47,7 +49,7 @@ test('reads are tracked per token', () => {
 });
 
 test('every role keeps web line-height and Apple leading from its token', () => {
-  const { flat } = loadTokens();
+  const flat = loadFlatOrThrow();
   const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
   const kebab = (k: Json) => k.replace(/([A-Z])/g, '-$1').toLowerCase();
   for (const [key, spec] of entries(flat.typography)) {
@@ -60,14 +62,14 @@ test('every role keeps web line-height and Apple leading from its token', () => 
     assert.ok(['tight', 'standard'].includes(spec.appleLeading), `${key} appleLeading`);
   }
   for (const [k, v] of entries({ tight: 'display', head: 'h1', body: 'body' })) {
-    assert.match(css, new RegExp(`--lh-${k}: ${flat.typography[v].lineHeightRatio};`));
+    assert.match(css, new RegExp(`--lh-${k}: ${flat.typography[v as TypographyName].lineHeightRatio};`));
   }
 });
 
 test('.flow spaces children from the space tokens and a heading belongs to what follows', () => {
-  const { flat } = loadTokens();
+  const flat = loadFlatOrThrow();
   const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
-  const px = (k: Json) => flat.space[k].$value;
+  const px = (k: SpaceName) => flat.space[k].$value;
   const root = (k: Json) => css.match(new RegExp(`--jd-space-${k}: ([^;]+);`))![1];
   const rule = (re: Json) => css.match(re)![1];
   assert.match(css, /\.flow \{\s*display: flow-root;/);

@@ -5,6 +5,7 @@
  */
 
 import * as designTokens from '../../../scripts/lib/design-tokens.ts';
+import type { ColorModes, ColorName } from '../../../scripts/lib/flat-tokens.generated.ts';
 
 const tokens = designTokens.loadFlatOrThrow();
 
@@ -36,15 +37,14 @@ export function contrastRatio(l1: number, l2: number): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function resolveTokenCoords(tokenName: string, appearance: string) {
+function resolveTokenCoords(tokenName: ColorName, appearance: keyof ColorModes) {
   const entry = tokens.color[tokenName];
-  if (!entry) throw new Error(`Unknown color token: ${tokenName}`);
   if (entry[appearance]) return parseOklchCoords(entry[appearance].$value);
   const fallback = appearance.startsWith('dark') ? 'dark' : 'light';
   return parseOklchCoords(entry[fallback].$value);
 }
 
-function getLuminance(tokenName: string, appearance: string): number {
+function getLuminance(tokenName: ColorName, appearance: keyof ColorModes): number {
   const coords = resolveTokenCoords(tokenName, appearance);
   // The shared maths (ADR-0005): gamut-mapped linear sRGB, so luminance needs no gamma round trip.
   const { r, g, b } = designTokens.oklchToLinearSrgb(coords[0], coords[1], coords[2]);
@@ -52,9 +52,9 @@ function getLuminance(tokenName: string, appearance: string): number {
 }
 
 export function auditCoreMatrix() {
-  const appearances = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'];
-  const surfaces = ['substrate', 'surfaceElevated', 'surfaceRecessed'];
-  const foregrounds = ['ink100', 'ink60', 'ink30', 'signalError'];
+  const appearances: (keyof ColorModes)[] = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'];
+  const surfaces: ColorName[] = ['substrate', 'surfaceElevated', 'surfaceRecessed'];
+  const foregrounds: ColorName[] = ['ink100', 'ink60', 'ink30', 'signalError'];
 
   const results = [];
 

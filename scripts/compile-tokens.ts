@@ -17,6 +17,7 @@ import {
   MODES, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadTokens, trackReads
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
+import type { ColorModes, ColorName, FontName, SpaceName, TypographyName } from './lib/flat-tokens.generated.ts';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 
@@ -31,7 +32,7 @@ const tokens = tracked.tokens;
 
 // Gamut-mapped sRGB hex of a colour token, uppercase, for generated comments. `--check` fails when a
 // stored `hex` drifts from the computed value, so these comments cannot go stale.
-const hx = (name: Json, mode: Json) => tokens.color[name][mode].hex.toUpperCase();
+const hx = (name: ColorName, mode: keyof ColorModes) => tokens.color[name][mode].hex.toUpperCase();
 
 const isCheck = process.argv.includes('--check');
 
@@ -51,7 +52,7 @@ const APPLE_TEXT_STYLES = new Set([
 // Harmonies are optional add-on data (ADR-0007); `$`-prefixed keys are W3C group metadata.
 const harmonyEntries = () => entries(tokens.theme || {}).filter(([key]) => !key.startsWith('$'));
 
-function parseOklch(str: Json) {
+function parseOklch(str: string) {
   const m = str.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
   if (!m) throw new Error(`Invalid oklch format: ${str}`);
   return {
@@ -62,19 +63,19 @@ function parseOklch(str: Json) {
   };
 }
 
-function parsePx(str: Json) {
+function parsePx(str: string) {
   const m = str.match(/^([\d.]+)px$/);
   if (!m) throw new Error(`Expected px dimension: ${str}`);
   return parseFloat(m[1]);
 }
 
-function parseDp(str: Json) {
+function parseDp(str: string) {
   const m = str.match(/^([\d.]+)(?:dp|px)$/);
   if (!m) throw new Error(`Expected dp/px dimension: ${str}`);
   return parseFloat(m[1]);
 }
 
-function parseEm(str: Json) {
+function parseEm(str: string) {
   const m = str.match(/^(-?[\d.]+)em$/);
   if (!m) throw new Error(`Expected em dimension: ${str}`);
   return parseFloat(m[1]);
@@ -97,7 +98,7 @@ function contrastRatio(fgOklch: Json, bgOklch: Json) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function resolveColorMode(colorToken: Json, mode: Json) {
+function resolveColorMode(colorToken: ColorModes, mode: keyof ColorModes) {
   if (colorToken[mode]) return parseOklch(colorToken[mode].$value);
   const baseMode = mode.startsWith('dark') ? 'dark' : 'light';
   return parseOklch(colorToken[baseMode].$value);
@@ -106,8 +107,8 @@ function resolveColorMode(colorToken: Json, mode: Json) {
 function runCompilerProofGate() {
   const c = tokens.color;
   const modes = MODES;
-  const surfaces = ['substrate', 'surfaceElevated', 'surfaceRecessed'];
-  const foregrounds = ['ink100', 'ink60', 'ink30', 'signalError'];
+  const surfaces: ColorName[] = ['substrate', 'surfaceElevated', 'surfaceRecessed'];
+  const foregrounds: ColorName[] = ['ink100', 'ink60', 'ink30', 'signalError'];
 
   // 1. Strict Surface Lightness Ordering (ADR-0005):
   //    Light modes: L(surfaceRecessed_m) < L(surfaceElevated_m) < L(substrate_m)
@@ -132,7 +133,7 @@ function runCompilerProofGate() {
   }
 
   for (const [themeKey, theme] of harmonyEntries()) {
-    for (const baseMode of ['light', 'dark']) {
+    for (const baseMode of ['light', 'dark'] as const) {
       const lRec = theme.surfaceRecessed?.[baseMode]
         ? parseOklch(theme.surfaceRecessed[baseMode].$value).l
         : parseOklch(c.surfaceRecessed[baseMode].$value).l;
@@ -201,7 +202,7 @@ function runCompilerProofGate() {
     process.exit(1);
   }
 
-  const orderedHierarchy = ['display', 'h1', 'h2', 'h3', 'h4', 'bodyLg', 'body', 'small', 'label', 'micro'];
+  const orderedHierarchy: TypographyName[] = ['display', 'h1', 'h2', 'h3', 'h4', 'bodyLg', 'body', 'small', 'label', 'micro'];
   for (let i = 0; i < orderedHierarchy.length - 1; i++) {
     const currKey = orderedHierarchy[i];
     const nextKey = orderedHierarchy[i + 1];
@@ -272,7 +273,7 @@ function runCompilerProofGate() {
     console.error(`✗ Micro subgrid space.half must equal 4px (got ${s.half.$value})`);
     process.exit(1);
   }
-  for (const macroKey of ['1', '2', '3', '4', '6', '8', '12', '16']) {
+  for (const macroKey of ['1', '2', '3', '4', '6', '8', '12', '16'] as const satisfies SpaceName[]) {
     const px = parsePx(s[macroKey].$value);
     if (px % 8 !== 0) {
       console.error(`✗ 8pt macro grid divisibility failed for space.${macroKey}: ${px}px`);
@@ -280,7 +281,7 @@ function runCompilerProofGate() {
     }
   }
   const touchApple = parsePx(s.touch.apple || s.touch.$value);
-  const touchAndroid = parseDp(s.touch.android);
+  const touchAndroid = parseDp(s.touch.android ?? '');
   if (touchApple % 4 !== 0 || touchAndroid % 4 !== 0) {
     console.error(`✗ Touch target floor 4pt divisibility failed: apple=${touchApple}, android=${touchAndroid}`);
     process.exit(1);
@@ -1409,19 +1410,19 @@ function generateWebCss() {
     data: 'var(--jd-font-data)',
     mono: 'var(--jd-font-mono)'
   };
-  const cssKey = (k: Json) => (k === 'bodyLg' ? 'body-lg' : k);
+  const cssKey = (k: string) => (k === 'bodyLg' ? 'body-lg' : k);
 
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
   const fontSans = tokens.font.sans.$value;
-  const fontSlot = (slot: Json) => {
+  const fontSlot = (slot: FontName) => {
     const f = tokens.font[slot];
     return f.alias ? `var(--jd-font-${f.alias})` : f.$value;
   };
 
   // Static accent ink: a literal from the perceptual crossover, never `var(--white)`,
   // which follows the colour scheme. The default accent follows ink100, so the ink flips with it.
-  const inkOn = (oklchValue: Json) => {
+  const inkOn = (oklchValue: string) => {
     const p = parseOklch(oklchValue);
     const y = relativeLuminance(oklchToLinearSrgb(p.l, p.c, p.h));
     return y > PERCEPTUAL_LUMINANCE_CROSSOVER ? '#000000' : '#ffffff';
@@ -1721,7 +1722,7 @@ function generateWebCss() {
   --size-mono: var(--jd-size-mono);
 
   /* Line height per text style, in the token's px value */
-${Object.keys(t).map((key) => `  --jd-lh-${cssKey(key)}: ${t[key].lineHeight};`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: ${t[key].lineHeight};`).join('\n')}
 
   --lh-tight: ${t.display.lineHeightRatio};
   --lh-head: ${t.h1.lineHeightRatio};
@@ -1905,7 +1906,7 @@ function generateTailwindCss() {
 `;
 }
 
-function generateTailwindJs() {
+function generateTailwindCjs() {
   const r = tokens.radius;
 
   return `/**
@@ -1994,7 +1995,7 @@ function generateDesignMarkdown() {
   }
 
   // Field fill against what surrounds it: substrate in surfaceElevated, surfaceRecessed on substrate.
-  const fieldRatios = ['light', 'dark'].flatMap((m) => [
+  const fieldRatios = (['light', 'dark'] as const).flatMap((m) => [
     contrastRatio(parseOklch(c.substrate[m].$value), parseOklch(c.surfaceElevated[m].$value)),
     contrastRatio(parseOklch(c.surfaceRecessed[m].$value), parseOklch(c.substrate[m].$value))
   ]);
@@ -2231,9 +2232,9 @@ ${themesSection}` : ''}
 // without side effects.
 function generateSwiftWebCss() {
   const css = generateWebCss().replace(/\/\*[\s\S]*?\*\//g, '');
-  const scopeOk = (sel: Json) => sel.split(',').every((x: Json) => /^\s*(:root|\[data-theme|\[data-contrast|\.palette-dark)/.test(x));
-  const parseDecls = (body: Json) => body.split(';').map((d: Json) => d.trim()).filter(Boolean);
-  const keepVars = (body: Json) => parseDecls(body).filter((d: Json) => d.startsWith('--'));
+  const scopeOk = (sel: string) => sel.split(',').every((x: string) => /^\s*(:root|\[data-theme|\[data-contrast|\.palette-dark)/.test(x));
+  const parseDecls = (body: string) => body.split(';').map((d: string) => d.trim()).filter(Boolean);
+  const keepVars = (body: string) => parseDecls(body).filter((d: string) => d.startsWith('--'));
   const rule = (sel: Json, decls: Json, indent: Json) => {
     const pad = ' '.repeat(indent);
     const selectors = sel.split(',').map((x: Json) => x.trim()).join(`,\n${pad}`);
@@ -2284,10 +2285,80 @@ ${text.split('\n').map((l) => (l ? '    ' + l : l)).join('\n')}
 }
 
 // -------------------------------------------------------------
+// Types for the flat token view (scripts/lib/flat-tokens.generated.ts)
+// -------------------------------------------------------------
+
+// A script that reads a token missing from this file fails the type check. The shapes come from the
+// flat view itself, so the file is regenerated by compile and compared by --check.
+function generateFlatTokenTypes() {
+  const flat = loaded.flat as Json;
+  const quote = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${k}'`);
+  const tsOf = (v: Json) => (v === null ? 'null' : typeof v);
+  // Object type that fits every sample: a key missing from one sample is optional, `$type` is a literal.
+  const shape = (samples: Json[], indent = ''): string => {
+    const keys = [...new Set(samples.flatMap((o) => Object.keys(o)))];
+    const lines = keys.map((k) => {
+      const have = samples.filter((o) => k in o);
+      const types = [...new Set(have.map((o) => (k === '$type' ? `'${o[k]}'` : tsOf(o[k]))))].sort();
+      return `${indent}  ${quote(k)}${have.length < samples.length ? '?' : ''}: ${types.join(' | ')};`;
+    });
+    return `{\n${lines.join('\n')}\n${indent}}`;
+  };
+  const union = (names: string[]) => names.map((n) => `'${n}'`).join(' | ');
+  const pascal = (g: string) => g[0].toUpperCase() + g.slice(1);
+  const out: string[] = [];
+
+  for (const group of ['space', 'border', 'radius', 'measure', 'font', 'tracking', 'typography']) {
+    const toks = Object.values(flat[group]) as Json[];
+    out.push(`export type ${pascal(group)}Name = ${union(Object.keys(flat[group]))};\n`);
+    out.push(`export interface ${pascal(group)}Token ${shape(toks)}\n`);
+  }
+
+  const modes = (Object.values(flat.color) as Json[]).flatMap((c) => Object.values(c) as Json[]);
+  const themeColors = (Object.values(flat.theme) as Json[])
+    .filter((h) => typeof h === 'object')
+    .flatMap((h) => Object.entries(h).filter(([, v]) => v && typeof v === 'object' && !('id' in (v as Json)) && Object.keys(v as Json).every((m) => m === 'light' || m === 'dark')).map(([, v]) => v as Json));
+  const themeNames = [...new Set((Object.values(flat.theme) as Json[]).filter((h) => typeof h === 'object').flatMap((h) => Object.keys(h).filter((k) => k !== 'id' && k !== 'title')))];
+
+  out.push(`export interface ColorValue ${shape([...modes, ...themeColors.flatMap((c) => Object.values(c) as Json[])])}\n`);
+  out.push(`export type ColorName = ${union(Object.keys(flat.color))};\n`);
+  out.push(`export interface ColorModes ${shape(Object.values(flat.color))}\n`.replace(/: object;/g, ': ColorValue;'));
+  out.push(`export type HarmonyColorName = ${union(themeNames)};\n`);
+  out.push(`export interface HarmonyColorModes ${shape(themeColors)}\n`.replace(/: object;/g, ': ColorValue;'));
+  out.push(`export interface Harmony {\n  id: number;\n  title: string;\n${themeNames.map((n) => `  ${quote(n)}: HarmonyColorModes;`).join('\n')}\n}\n`);
+
+  const field = (g: string, t: string, n: string) => `  ${g}: Record<${n}, ${t}>;`;
+  out.push(`export interface FlatTokens {
+${field('space', 'SpaceToken', 'SpaceName')}
+${field('border', 'BorderToken', 'BorderName')}
+${field('radius', 'RadiusToken', 'RadiusName')}
+${field('measure', 'MeasureToken', 'MeasureName')}
+${field('font', 'FontToken', 'FontName')}
+${field('tracking', 'TrackingToken', 'TrackingName')}
+${field('typography', 'TypographyToken', 'TypographyName')}
+${field('color', 'ColorModes', 'ColorName')}
+  /** Optional add-on harmonies (ADR-0007), keyed by name such as \`wada119\`. */
+  theme: { $description?: string; [harmony: string]: Harmony | string | undefined };
+}
+`);
+  return `/**
+ * Types for the flat token view that loadFlatOrThrow() and trackReads() return.
+ * Generated from tokens/judarn-tokens.json  –  do not edit directly.
+ */
+
+${out.join('\n')}`;
+}
+
+// -------------------------------------------------------------
 // Targets Mapping
 // -------------------------------------------------------------
 
 const targets = [
+  {
+    path: path.join(rootDir, 'scripts/lib/flat-tokens.generated.ts'),
+    name: 'scripts/lib/flat-tokens.generated.ts (token types)',
+    generate: generateFlatTokenTypes
+  },
   {
     path: path.join(rootDir, 'docs/DESIGN.md'),
     name: 'docs/DESIGN.md (AI Specification)',
@@ -2324,15 +2395,10 @@ const targets = [
     generate: generateTailwindCss
   },
   {
-    path: path.join(rootDir, 'platforms/web/src/tailwind.js'),
-    name: 'Web src/tailwind.js',
-    generate: generateTailwindJs
-  },
-  {
     // The package is an ES module, so the `./tailwind` export points at this CommonJS copy.
     path: path.join(rootDir, 'platforms/web/src/tailwind.cjs'),
     name: 'Web src/tailwind.cjs',
-    generate: generateTailwindJs
+    generate: generateTailwindCjs
   }
 ];
 

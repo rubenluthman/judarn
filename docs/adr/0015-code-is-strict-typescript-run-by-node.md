@@ -8,7 +8,7 @@ The Node scripts, the token loader and the Wada MCP server are TypeScript, and N
 - Node strips the types at load time (type stripping), so there is no build step. It does not check types: `tsc --noEmit` with `strict` is its own step in `./scripts/verify_commit.sh` and in `ci.yml`.
 - Only erasable syntax. `erasableSyntaxOnly` and `verbatimModuleSyntax` are on, so a file means the same to `tsc` and to Node. Enums, namespaces and parameter properties are not used. Type-only imports say `import type`, and relative imports name the `.ts` extension.
 - Files are ES modules. The root `package.json` sets `"type": "module"`, is private, and declares the minimum Node version in `engines.node`. Its `typescript` and `@types/node` are dev dependencies, installed with `npm ci`.
-- An `any` is allowed only with a comment saying why. `Json` in `scripts/lib/json.ts` is the one shared alias, for parsed JSON whose shape a validator checks at run time.
+- An `any` is allowed only with a comment saying why. `Json` in `scripts/lib/json.ts` is the one shared alias, for parsed JSON whose shape a validator checks at run time. The flat token view is typed by `scripts/lib/flat-tokens.generated.ts`, which `compile-tokens.ts` generates and `--check` compares, so a read of a token that does not exist fails the type check.
 - Code that is inlined into generated output stays free of type annotations, because Node replaces stripped types with spaces and the text would change. `normalizeSearchText` is typed through an overload for this reason.
 - The Python template builders stay in Python, with pinned libraries in `scripts/requirements.txt`.
 

@@ -149,11 +149,11 @@ if (fs.existsSync(tailwindCssPath)) {
     process.exit(1);
   }
 }
-const tailwindJsPath = path.join(rootDir, 'platforms/web/src/tailwind.js');
+const tailwindJsPath = path.join(rootDir, 'platforms/web/src/tailwind.cjs');
 if (fs.existsSync(tailwindJsPath)) {
   const tailwindJs = fs.readFileSync(tailwindJsPath, 'utf8');
   if (/'--radius-card':\s*'0px'|'--radius-control':\s*'0px'/.test(tailwindJs)) {
-    console.error('✗ Invariant violation: 0px radius override found in tailwind.js (violates the shape rules in docs/DESIGN.md).');
+    console.error('✗ Invariant violation: 0px radius override found in tailwind.cjs (violates the shape rules in docs/DESIGN.md).');
     process.exit(1);
   }
 }
