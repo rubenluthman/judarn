@@ -7,7 +7,7 @@ The token files (`tokens/judarn-tokens.json`, `tokens/modes/`, `tokens/judarn.re
 
 - Never edit a generated file or a token value in Swift or CSS by hand. `node scripts/compile-tokens.ts --check`, run by `./scripts/verify_commit.sh`, fails on any drift.
 - `scripts/lib/design-tokens.ts` is the only code that reads the token files. Emitters and tools read its flat view.
-- `docs/DESIGN.md` is the contract for this repository, and no copy sits at the repository root. One hand-kept second copy exists on purpose: `docs/claude-artifact/` (`README.md` and `wada.md`) is the rules as written for Claude's design-system artifact, which Claude reads because it cannot read this repository. Nothing checks it against `docs/DESIGN.md`, so it can drift.
+- `docs/DESIGN.md` is the contract for this repository, and no copy sits at the repository root. One hand-kept second copy exists on purpose: `docs/claude-artifact/` (`README.md` and `wada.md`) is the rules as written for Claude's design-system artifact, which Claude reads because it cannot read this repository. The gate fails when `docs/DESIGN.md` changes until the copy is re-checked against it (see `ARCHITECTURE.md`). Nothing compares the wording itself, so a careless re-check can still let it drift.
 - Colours are authored in OKLCh, and `hex` is derived from them, never the reverse. Colour values live only in `tokens/modes/`, one file per context. A high-contrast file overrides only what differs from its base.
 - Relative units stay numbers: reading measure is a character count, tracking is an em multiplier. They are not converted to px.
 - Anything the format does not define sits under `$extensions["design.judarn"]`.
