@@ -53,9 +53,14 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./styles": "./styles/styles.css",
     "./colors": "./styles/colors_and_type.css",
@@ -66,9 +71,14 @@
     },
     "./theme": "./styles/tailwind-theme.css",
     "./sdui": {
-      "types": "./dist/sdui/index.d.ts",
-      "import": "./dist/sdui/index.mjs",
-      "require": "./dist/sdui/index.cjs"
+      "import": {
+        "types": "./dist/sdui/index.d.ts",
+        "default": "./dist/sdui/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/sdui/index.d.ts",
+        "default": "./dist/sdui/index.cjs"
+      }
     },
     "./package.json": "./package.json"
   },

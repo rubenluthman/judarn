@@ -25,14 +25,13 @@ if (!webPkg.exports) {
 }
 
 for (const [subpath, target] of entries(webPkg.exports)) {
-  const filePaths = [];
-  if (typeof target === 'string') {
-    filePaths.push(target);
-  } else if (typeof target === 'object') {
-    for (const condition of ['types', 'import', 'require', 'default']) {
-      if (target[condition]) filePaths.push(target[condition]);
-    }
-  }
+  // A target is a path, or conditions (types, import, require, default) whose values are paths or nested conditions.
+  const filePaths: string[] = [];
+  const collect = (node: unknown): void => {
+    if (typeof node === 'string') filePaths.push(node);
+    else if (node && typeof node === 'object') Object.values(node).forEach(collect);
+  };
+  collect(target);
 
   for (const relativeFile of filePaths) {
     const resolved = path.join(rootDir, 'platforms/web', relativeFile);
@@ -66,7 +65,7 @@ const packJson = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-s
   encoding: 'utf8',
 });
 const packedFiles = JSON.parse(packJson)[0].files.map((f: Json) => f.path);
-for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/sdui/index.cjs', 'src/tailwind.cjs', 'styles/styles.css']) {
+for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/cjs/index.d.ts', 'dist/cjs/sdui/index.d.ts', 'dist/cjs/package.json', 'dist/sdui/index.cjs', 'src/tailwind.cjs', 'styles/styles.css']) {
   if (!packedFiles.includes(required)) {
     console.error(`✗ @judarn/ui tarball is missing ${required}`);
     process.exit(1);

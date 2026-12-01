@@ -2,8 +2,6 @@
 
 ## Active
 
-- seen (tsc): CommonJS TypeScript projects using `node16` or `node18` module resolution fail to type-check imports from `@judarn/ui` or `@judarn/ui/sdui` – import either entry point in a CommonJS package or `.cts` file and run `tsc`, and it fails with `TS1479` because `package.json` sets `"type": "module"` while sharing ESM `.d.ts` files across both `import` and `require` exports (`platforms/web/package.json`, `exports`)
-- read: web type-checking and declaration builds use `bundler` module resolution, so ADR-0011's explicit-extension rule goes unchecked – drop `.js` from a relative import in `platforms/web/src/index.ts` and run `npm run typecheck` and `npm run build`, and both pass while emitting declarations that break under `nodenext` (`platforms/web/tsconfig.json`, `platforms/web/tsconfig.declarations.json`)
 - read: internal helpers type plain strings, numbers, booleans, and color structs as `Json` (`any`) against ADR-0015 and `scripts/lib/json.ts` – pass the wrong primitive type to an internal helper such as `oklchToLinearSrgb` or `parseSemver` and run `tsc --noEmit`, and it passes unchecked (`tools/wada-explorer/mcp/server.ts`, `scripts/bump-version.ts`, `scripts/compile-tokens.ts`, `scripts/lib/design-tokens.ts`, `scripts/sync-version.ts`, `scripts/consumers.ts`)
 
 ## Icebox

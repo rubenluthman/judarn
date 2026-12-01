@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.54] - Unreleased
 
+### Fixed
+
+- CommonJS TypeScript projects (`node16`) can type-check imports from `@judarn/ui` and `@judarn/ui/sdui` again; the package now ships separate declarations for `require`.
+
 ### Changed
 
 - The `./tailwind` export of `@judarn/ui` now loads `src/tailwind.cjs` in place of `src/tailwind.js`; it exports the same values.

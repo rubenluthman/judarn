@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.declarations.json",
+  "compilerOptions": {
+    "outDir": "dist/cjs"
+  }
+}

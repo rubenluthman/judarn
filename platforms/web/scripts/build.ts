@@ -2,7 +2,7 @@
 /**
  * Compiles the TypeScript sources to plain JavaScript in dist/ (ADR-0011).
  * Emits ESM (.mjs) and CommonJS (.cjs) for the root and sdui entry points, generates the .d.ts
- * files next to them with tsc, and stages the monorepo LICENSE so the tarball carries it.
+ * files with tsc (ES module declarations in dist/, CommonJS ones in dist/cjs/), and stages the monorepo LICENSE so the tarball carries it.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -61,9 +61,14 @@ await esbuild.build({
   logLevel: 'warning',
 });
 
-// Declarations are generated from the sources and mirror the source layout. src/tailwind.d.cts stays in
-// src beside the generated tailwind.cjs.
-execFileSync('npx', ['--no-install', 'tsc', '-p', 'tsconfig.declarations.json'], { cwd: webRoot, stdio: 'inherit' });
+// Declarations are generated from the sources and mirror the source layout. The package is an ES module, so
+// dist/ holds the declarations for `import`. dist/cjs/ holds a second copy for `require`; its package.json
+// marks the folder CommonJS so TypeScript reads those declarations (and their relative imports) as CommonJS.
+// src/tailwind.d.cts stays in src beside the generated tailwind.cjs.
+for (const config of ['tsconfig.declarations.json', 'tsconfig.declarations.cjs.json']) {
+  execFileSync('npx', ['--no-install', 'tsc', '-p', config], { cwd: webRoot, stdio: 'inherit' });
+}
+fs.writeFileSync(path.join(distDir, 'cjs/package.json'), '{ "type": "commonjs" }\n');
 fs.copyFileSync(path.join(webRoot, 'src/sdui/schema.json'), path.join(distDir, 'sdui/schema.json'));
 
 const license = path.resolve(webRoot, '../../LICENSE');
