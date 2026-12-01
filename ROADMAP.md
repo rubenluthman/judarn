@@ -2,6 +2,7 @@
 
 ## Active
 
+- Update `docs/adr/0001-design-tokens-are-the-single-source-of-truth.md`: it still states that nothing checks `docs/claude-artifact/` against `docs/DESIGN.md`, which became stale when `scripts/artifact-copy.ts` and gate step 7b were added (`5bedaae`, `07d7dfa`).
 - Localize the Apple components' built-in VoiceOver strings (`JudarnTextField`, `JudarnDataMatrix`): they are hard-coded English, so an app in another language reads "Invalid entry" and "Row 1 of 3" in English.
 - Add a shared search-field style: two apps that use Judarn hand-build capsule search wells.
 
