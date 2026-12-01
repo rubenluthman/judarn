@@ -11,6 +11,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 
 ## Generated files
 - `docs/DESIGN.md` and the compiled token files (each says so in its header) come from `node scripts/compile-tokens.ts`. Edit `tokens/` or the template in that script, then run it.
+- A change to `docs/DESIGN.md` also needs `docs/claude-artifact/` re-checked against it. Edit the copy where a rule an artifact needs changed, then run `node scripts/artifact-copy.ts --stamp`; the gate (step 7b) fails until the stamp in the copy's README matches.
 - `tools/wada-explorer/index.html` comes from `node scripts/build-wada-explorer.ts`. Edit the script, then run it.
 - Scripts read tokens through `scripts/lib/design-tokens.ts`, never as raw JSON (ADR-0001).
 

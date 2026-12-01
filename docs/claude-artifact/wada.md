@@ -60,4 +60,4 @@ Boxes and cards on the light `jd-substrate` may take a light tint of one of the 
 
 ## Filled surfaces
 
-`ink` follows the white-ink preference in the brand book, so a low `inkRatio` is expected on mid-tone fills. Use the ink as given and report the ratio. Never swap it for a better number.
+`ink` follows the white-ink preference of the filled surface rule, so a low `inkRatio` is expected on mid-tone fills. Use the ink as given and report the ratio. Never swap it for a better number.

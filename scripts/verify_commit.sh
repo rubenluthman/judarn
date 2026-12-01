@@ -36,6 +36,10 @@ node --test scripts/consumers.test.ts > /dev/null
 echo "7. Cross-Platform Token Version Synchronization Check..."
 node scripts/sync-version.ts --check
 
+# Runs on docs-only changes too: a DESIGN.md edit is what it watches for.
+echo "7b. Claude Artifact Copy Check (docs/claude-artifact/ against docs/DESIGN.md)..."
+node scripts/artifact-copy.ts --check
+
 if [ "$DOCS_ONLY" = 1 ]; then
   echo "8 to 11. Skipped (Swift, iOS, web and consumption steps): docs-only change."
 else
