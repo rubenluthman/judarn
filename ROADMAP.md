@@ -5,7 +5,6 @@
 - Check `docs/claude-artifact/` (`README.md`, `wada.md`) against `docs/DESIGN.md`: the artifact copy is hand-kept and nothing detects drift (ADR-0001).
 - Make the Python template builders read the gamut-mapped `hex` from the tokens instead of converting `$value` themselves (`scripts/build-slides-template.py`, `scripts/build-document-template.py`), so they can't drift from the loader (ADR-0005).
 - Import the OKLCh math in `tools/wada-explorer/mcp/server.ts` (`oklchToLinearSrgbRaw`, `oklchToLinearSrgb`, the gamut check) from `scripts/lib/design-tokens.ts` instead of keeping a copy; the server already imports `oklchToHex` from there, so the copy can drift from the token loader without a check noticing.
-- Bring the explorer's labels in line with Judarn's uppercase-label rule: uppercase only for labels of at most two words with no digit or mixed-case term, and never for headings; set others as written, for example "2 colors", "Saved Favorites 0", "CIE L*a*b*", "OKLCh (Judarn Native)", "Judarn Design System".
 - Localize the Apple components' built-in VoiceOver strings (`JudarnTextField`, `JudarnDataMatrix`): they are hard-coded English, so an app in another language reads "Invalid entry" and "Row 1 of 3" in English.
 - Add a shared search-field style: two apps that use Judarn hand-build capsule search wells.
 

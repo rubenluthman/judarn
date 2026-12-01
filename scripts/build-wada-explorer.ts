@@ -97,6 +97,10 @@ const html = `<!DOCTYPE html>
     font-weight: 700;
   }
 
+  .as-written {
+    font-weight: 700;
+  }
+
   /* Sticky Top Header */
   header {
     background: rgba(255, 255, 255, 0.94);
@@ -1421,7 +1425,7 @@ const html = `<!DOCTYPE html>
 
   <!-- Confident Hero Section (Single canonical title) -->
   <div class="hero-section">
-    <div class="hero-eyebrow small-caps">Judarn Design System</div>
+    <div class="hero-eyebrow as-written">Judarn Design System</div>
     <h1 class="hero-title">Judarn Color Dictionary</h1>
     <p class="hero-subtitle">
       348 Japanese color harmonies by Sanzo Wada, calibrated in OKLCh for modern screens.
@@ -1440,7 +1444,7 @@ const html = `<!DOCTYPE html>
     <!-- Combinations Filter Bar -->
     <div class="filter-bar">
       <div class="filter-group">
-        <span class="filter-label small-caps">Size:</span>
+        <span class="filter-label as-written">Size:</span>
         <div class="pill-tabs" id="combSizeTabs">
           <button class="pill-tab active" onclick="setCombSizeFilter('all', this)">All (${catalog.length})</button>
           <button class="pill-tab" onclick="setCombSizeFilter(2, this)">2 Colors (${countBySize(2)})</button>
@@ -1458,7 +1462,7 @@ const html = `<!DOCTYPE html>
       </div>
 
       <div class="filter-group">
-        <span class="filter-label small-caps">Sort:</span>
+        <span class="filter-label as-written">Sort:</span>
         <select id="combSortSelect" onchange="onCombSortChange(this.value)">
           <option value="id">Index (#1 – #348)</option>
           <option value="size-asc">2 Colors first</option>
@@ -1470,7 +1474,7 @@ const html = `<!DOCTYPE html>
     <!-- Favorites Drawer Strip -->
     <div class="favorites-strip" id="favStrip">
       <div class="fav-header">
-        <div class="fav-title small-caps">
+        <div class="fav-title as-written">
           <svg style="width:13px;height:13px;fill:var(--ink-100);stroke:var(--ink-100);" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
           <span>Saved Favorites</span>
           <span class="fav-count-badge mono-nums" id="favCount">0</span>
@@ -1518,12 +1522,12 @@ const html = `<!DOCTYPE html>
       <!-- Context 1: Slide -->
       <div class="context-frame">
         <div class="context-header">
-          <span class="context-title small-caps">1. Presentation Slide Master</span>
+          <span class="context-title as-written">1. Presentation Slide Master</span>
           <span class="context-role-badge">Substrate Canvas + Accent Badge</span>
         </div>
         <div class="slide-stage" id="slideStage">
           <div class="slide-top">
-            <span class="slide-category small-caps" id="slideCat">Sanzo Wada (1883–1967)</span>
+            <span class="slide-category as-written" id="slideCat">Sanzo Wada (1883–1967)</span>
             <span class="slide-counter mono-nums">Haishoku Sōkan &middot; 1933</span>
           </div>
           <div class="slide-headline" id="slideHead">
@@ -1534,7 +1538,7 @@ const html = `<!DOCTYPE html>
               <div class="slide-stat-num mono-nums" id="slideStat">348</div>
               <div class="slide-stat-lbl small-caps">Historic Harmonies</div>
             </div>
-            <div class="slide-tag small-caps" id="slideTag">Public Domain Heritage</div>
+            <div class="slide-tag as-written" id="slideTag">Public Domain Heritage</div>
           </div>
         </div>
       </div>
@@ -1542,7 +1546,7 @@ const html = `<!DOCTYPE html>
       <!-- Context 2: Technical Specification Document -->
       <div class="context-frame">
         <div class="context-header">
-          <span class="context-title small-caps">2. Technical Specification Document</span>
+          <span class="context-title as-written">2. Technical Specification Document</span>
           <span class="context-role-badge">Pure White Surface &amp; Tabular Matrix</span>
         </div>
         <div class="doc-stage" id="docStage">
@@ -1587,7 +1591,7 @@ const html = `<!DOCTYPE html>
       <!-- Context 3: Native App Interface -->
       <div class="context-frame">
         <div class="context-header">
-          <span class="context-title small-caps">3. Native App Interface</span>
+          <span class="context-title as-written">3. Native App Interface</span>
           <span class="context-role-badge">Substrate Wash, Squircle Surface &amp; Badges</span>
         </div>
         <div class="app-stage" id="appStage">
@@ -1619,7 +1623,7 @@ const html = `<!DOCTYPE html>
       <!-- Context 4: Web Editorial Hero -->
       <div class="context-frame">
         <div class="context-header">
-          <span class="context-title small-caps">4. Web Editorial Hero</span>
+          <span class="context-title as-written">4. Web Editorial Hero</span>
           <span class="context-role-badge">High-Contrast Canvas &amp; Accent CTA</span>
         </div>
         <div class="web-stage" id="webStage">
@@ -1645,7 +1649,7 @@ const html = `<!DOCTYPE html>
     <!-- Token Export Snippet -->
     <div class="export-section">
       <div class="export-header">
-        <h3 class="small-caps">Ready-to-Use Judarn Token JSON (OKLCh Calibrated)</h3>
+        <h3 class="as-written">Ready-to-Use Judarn Token JSON (OKLCh Calibrated)</h3>
         <button class="btn btn-primary" onclick="copyThemeJson()">Copy JSON</button>
       </div>
       <div class="export-desc">
@@ -1671,7 +1675,7 @@ const html = `<!DOCTYPE html>
 
       <div class="color-filter-controls">
         <div class="filter-group">
-          <span class="filter-label small-caps">Sort:</span>
+          <span class="filter-label as-written">Sort:</span>
           <select id="colorSortSelect" onchange="onColorSortChange(this.value)">
             <option value="id">Index</option>
             <option value="name">Name (A – Z)</option>
@@ -1727,7 +1731,7 @@ const html = `<!DOCTYPE html>
     <div class="modal-hero">
       <div class="modal-swatch" id="modalSwatch"></div>
       <div class="modal-hero-details">
-        <div class="modal-eyebrow small-caps" id="modalEyebrow">Sanzo Wada Color #1</div>
+        <div class="modal-eyebrow as-written" id="modalEyebrow">Sanzo Wada Color #1</div>
         <h2 class="modal-title" id="modalColorName">Hermosa Pink</h2>
         <div class="modal-hex-badge mono-nums" id="modalHexBadge">#F9C1CE</div>
         <p class="modal-usage-summary" id="modalUsageSummary">Used in 3 historical combinations</p>
@@ -1736,7 +1740,7 @@ const html = `<!DOCTYPE html>
 
     <!-- Color Space Values Matrix -->
     <div class="modal-section">
-      <h3 class="modal-section-title small-caps">Color Values &amp; Formats</h3>
+      <h3 class="modal-section-title as-written">Color Values &amp; Formats</h3>
       <div class="color-values-grid">
         <div class="value-card">
           <div class="value-card-header">
@@ -1761,14 +1765,14 @@ const html = `<!DOCTYPE html>
         </div>
         <div class="value-card">
           <div class="value-card-header">
-            <span class="value-label small-caps">CIE L*a*b*</span>
+            <span class="value-label as-written">CIE L*a*b*</span>
             <button class="value-copy-btn" onclick="copyValue('lab')" id="copyBtn-lab">Copy</button>
           </div>
           <div class="value-text mono-nums" id="valLab">83.43, 22.14, 1.64</div>
         </div>
         <div class="value-card">
           <div class="value-card-header">
-            <span class="value-label small-caps">OKLCh (Judarn Native)</span>
+            <span class="value-label as-written">OKLCh (Judarn Native)</span>
             <button class="value-copy-btn" onclick="copyValue('oklch')" id="copyBtn-oklch">Copy</button>
           </div>
           <div class="value-text mono-nums" id="valOklch">oklch(0.864 0.063 8.2)</div>
@@ -1778,7 +1782,7 @@ const html = `<!DOCTYPE html>
 
     <!-- Used in X Combinations Section -->
     <div class="modal-section">
-      <h3 class="modal-section-title small-caps" id="modalCombinationsTitle">Used in 3 Combinations</h3>
+      <h3 class="modal-section-title as-written" id="modalCombinationsTitle">Used in 3 Combinations</h3>
       <p class="modal-section-subtitle">Click any combination to load and preview across all 4 Judarn design surfaces:</p>
       <div class="modal-combinations-grid" id="modalCombinationsGrid"></div>
     </div>
@@ -2086,7 +2090,7 @@ function renderCombinationsGrid() {
       </button>
       <div class="comb-meta-row">
         <span class="comb-title mono-nums">Combination #\${p.id}</span>
-        <span class="comb-badge small-caps">\${p.colors.length} colors</span>
+        <span class="comb-badge as-written">\${p.colors.length} colors</span>
       </div>
       <div class="comb-colors-list">\${colorNames}</div>
     \`;
@@ -2460,7 +2464,7 @@ function openColorModal(query) {
       \${stripes}
       <div class="comb-card-meta">
         <span class="comb-card-title mono-nums">Combination #\${item.id}</span>
-        <span class="comb-card-sub small-caps">\${item.colors.length} colors</span>
+        <span class="comb-card-sub as-written">\${item.colors.length} colors</span>
       </div>
     \`;
     fragment.appendChild(card);

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.55] - Unreleased
 
+### Changed
+
+- The Wada explorer sets long labels, counts, headings and mixed-case terms such as CIE L\*a\*b\* as written instead of in uppercase.
+
 ## [0.8.54] - 2026-12-01
 
 ### Changed
