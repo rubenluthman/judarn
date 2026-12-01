@@ -2,7 +2,6 @@
 
 ## Active
 
-- Localize the Apple components' built-in VoiceOver strings (`JudarnTextField`, `JudarnDataMatrix`): they are hard-coded English, so an app in another language reads "Invalid entry" and "Row 1 of 3" in English.
 - Add a shared search-field style: two apps that use Judarn hand-build capsule search wells.
 
 ## Icebox

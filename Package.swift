@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Judarn",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
         .macOS(.v14)
@@ -20,7 +21,8 @@ let package = Package(
         .target(
             name: "Judarn",
             dependencies: [],
-            path: "platforms/apple/Sources/Judarn"
+            path: "platforms/apple/Sources/Judarn",
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "JudarnTests",

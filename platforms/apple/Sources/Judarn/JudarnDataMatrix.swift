@@ -33,8 +33,11 @@ public struct JudarnMatrixRow: Identifiable, Sendable {
 public struct JudarnDataMatrix: View {
     public let columns: [JudarnMatrixColumn]
     public let rows: [JudarnMatrixRow]
+    /// The name VoiceOver speaks for the matrix. When `nil` or empty, it speaks "Table" in the app's language.
+    public let label: String?
     
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.locale) private var locale
 
     /// Per-instance prefix so two matrices on one screen never share view or rotor ids.
     @State private var instanceID = UUID().uuidString
@@ -44,9 +47,10 @@ public struct JudarnDataMatrix: View {
         colorSchemeContrast == .increased ? JudarnSpacing.ruleBold : JudarnSpacing.rule
     }
     
-    public init(columns: [JudarnMatrixColumn], rows: [JudarnMatrixRow]) {
+    public init(columns: [JudarnMatrixColumn], rows: [JudarnMatrixRow], label: String? = nil) {
         self.columns = columns
         self.rows = rows
+        self.label = label
     }
     
     /// Preserves font baseline and line height for empty cells using a zero-width space glyph.
@@ -59,44 +63,55 @@ public struct JudarnDataMatrix: View {
     
     // MARK: - Accessibility Semantics Helpers
     
-    /// Formats the accessibility label for the overall data matrix container.
-    static func tableAccessibilityLabel(columnsCount: Int, rowsCount: Int) -> String {
-        "Data Matrix, \(columnsCount) columns, \(rowsCount) rows"
+    /// The spoken name: the app's `label`, or "Table" in the app's language.
+    static func tableName(_ label: String?, locale: Locale = .current) -> String {
+        if let label, !label.isEmpty { return label }
+        return JudarnStrings.table(locale: locale)
     }
-    
+
+    /// Formats the accessibility label for the overall data matrix container.
+    static func tableAccessibilityLabel(name: String?, columnsCount: Int, rowsCount: Int, locale: Locale = .current) -> String {
+        "\(tableName(name, locale: locale)), \(JudarnStrings.columnCount(columnsCount, locale: locale)), \(JudarnStrings.rowCount(rowsCount, locale: locale))"
+    }
+
+    /// Formats the accessibility label for the header row.
+    static func headerRowAccessibilityLabel(columnsCount: Int, locale: Locale = .current) -> String {
+        "\(JudarnStrings.headerRow(locale: locale)), \(JudarnStrings.columnCount(columnsCount, locale: locale))"
+    }
+
     /// Formats the accessibility label for a column header cell.
     static func headerAccessibilityLabel(column: JudarnMatrixColumn) -> String {
         column.title
     }
-    
+
     /// Formats the accessibility hint for a column header cell, conveying its horizontal index.
-    static func headerAccessibilityHint(columnIndex: Int, totalColumns: Int) -> String {
-        "Column \(columnIndex + 1) of \(totalColumns)"
+    static func headerAccessibilityHint(columnIndex: Int, totalColumns: Int, locale: Locale = .current) -> String {
+        JudarnStrings.columnPosition(columnIndex + 1, of: totalColumns, locale: locale)
     }
-    
+
     /// Formats the accessibility label for a row container.
-    static func rowAccessibilityLabel(rowIndex: Int, totalRows: Int) -> String {
-        "Row \(rowIndex + 1) of \(totalRows)"
+    static func rowAccessibilityLabel(rowIndex: Int, totalRows: Int, locale: Locale = .current) -> String {
+        JudarnStrings.rowPosition(rowIndex + 1, of: totalRows, locale: locale)
     }
-    
+
     /// Formats the accessibility label for a data cell (the column title context).
     static func cellAccessibilityLabel(column: JudarnMatrixColumn) -> String {
         column.title
     }
-    
+
     /// Formats the spoken accessibility value for a cell, converting nil or empty strings to "Empty" rather than reading baseline whitespace glyphs.
-    static func cellAccessibilityValue(_ rawValue: String?) -> String {
+    static func cellAccessibilityValue(_ rawValue: String?, locale: Locale = .current) -> String {
         guard let rawValue, !rawValue.isEmpty else {
-            return "Empty"
+            return JudarnStrings.empty(locale: locale)
         }
         return rawValue
     }
-    
+
     /// Formats the coordinate hint for a cell, conveying both row and column positions.
-    static func cellAccessibilityHint(rowIndex: Int, totalRows: Int, columnIndex: Int, totalColumns: Int) -> String {
-        "Row \(rowIndex + 1) of \(totalRows), Column \(columnIndex + 1) of \(totalColumns)"
+    static func cellAccessibilityHint(rowIndex: Int, totalRows: Int, columnIndex: Int, totalColumns: Int, locale: Locale = .current) -> String {
+        JudarnStrings.cellPosition(row: rowIndex + 1, of: totalRows, column: columnIndex + 1, of: totalColumns, locale: locale)
     }
-    
+
     // Table Cell Insets: macOS Table and NSTableView cell insets use 8pt horizontal padding (space1) to preserve data grid density on desktop split views. iOS touch tables require 16pt (space2).
     private var cellHorizontalPadding: CGFloat {
         #if os(macOS)
@@ -125,7 +140,7 @@ public struct JudarnDataMatrix: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityLabel(Self.headerAccessibilityLabel(column: col))
-                        .accessibilityHint(Self.headerAccessibilityHint(columnIndex: index, totalColumns: columns.count))
+                        .accessibilityHint(Self.headerAccessibilityHint(columnIndex: index, totalColumns: columns.count, locale: locale))
                     
                     if index < columns.count - 1 {
                         Rectangle()
@@ -137,7 +152,7 @@ public struct JudarnDataMatrix: View {
             }
             .background(JudarnColors.surfaceElevated)
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Header Row, \(columns.count) columns")
+            .accessibilityLabel(Self.headerRowAccessibilityLabel(columnsCount: columns.count, locale: locale))
             
             // Header bottom border (2px bold rule)
             Rectangle()
@@ -163,8 +178,8 @@ public struct JudarnDataMatrix: View {
                             .id("\(instanceID)_cell_\(row.id)_\(col.id)")
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Self.cellAccessibilityLabel(column: col))
-                            .accessibilityValue(Self.cellAccessibilityValue(rawValue))
-                            .accessibilityHint(Self.cellAccessibilityHint(rowIndex: rowIndex, totalRows: rows.count, columnIndex: colIndex, totalColumns: columns.count))
+                            .accessibilityValue(Self.cellAccessibilityValue(rawValue, locale: locale))
+                            .accessibilityHint(Self.cellAccessibilityHint(rowIndex: rowIndex, totalRows: rows.count, columnIndex: colIndex, totalColumns: columns.count, locale: locale))
                         
                         if colIndex < columns.count - 1 {
                             Rectangle()
@@ -177,7 +192,7 @@ public struct JudarnDataMatrix: View {
                 .background(JudarnColors.surfaceElevated)
                 .id("\(instanceID)_row_\(row.id)")
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(Self.rowAccessibilityLabel(rowIndex: rowIndex, totalRows: rows.count))
+                .accessibilityLabel(Self.rowAccessibilityLabel(rowIndex: rowIndex, totalRows: rows.count, locale: locale))
                 
                 if rowIndex < rows.count - 1 {
                     Rectangle()
@@ -189,21 +204,21 @@ public struct JudarnDataMatrix: View {
         }
         .id(rootID)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Self.tableAccessibilityLabel(columnsCount: columns.count, rowsCount: rows.count))
+        .accessibilityLabel(Self.tableAccessibilityLabel(name: label, columnsCount: columns.count, rowsCount: rows.count, locale: locale))
         .accessibilityRotor(.tables) {
-            AccessibilityRotorEntry("Data Matrix", id: rootID)
+            AccessibilityRotorEntry(Self.tableName(label, locale: locale), id: rootID)
         }
         .accessibilityRotor(.landmarks) {
-            AccessibilityRotorEntry("Data Matrix", id: rootID)
+            AccessibilityRotorEntry(Self.tableName(label, locale: locale), id: rootID)
         }
-        .accessibilityRotor("Columns") {
+        .accessibilityRotor(JudarnStrings.columns(locale: locale)) {
             ForEach(columns) { col in
                 AccessibilityRotorEntry(col.title, id: "\(instanceID)_header_\(col.id)")
             }
         }
-        .accessibilityRotor("Rows") {
+        .accessibilityRotor(JudarnStrings.rows(locale: locale)) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                AccessibilityRotorEntry("Row \(index + 1)", id: "\(instanceID)_row_\(row.id)")
+                AccessibilityRotorEntry(JudarnStrings.rowEntry(index + 1, locale: locale), id: "\(instanceID)_row_\(row.id)")
             }
         }
     }

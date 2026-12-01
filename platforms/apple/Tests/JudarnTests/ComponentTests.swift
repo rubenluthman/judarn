@@ -115,8 +115,8 @@ struct ComponentTests {
 
         // Invalid state is spoken with the value, not only the hint.
         #expect(JudarnTextField.accessibilityValue(text: "abc", isInvalid: false) == "abc")
-        #expect(JudarnTextField.accessibilityValue(text: "abc", isInvalid: true) == "abc, invalid entry")
-        #expect(JudarnTextField.accessibilityValue(text: "", isInvalid: true) == "Invalid entry")
+        #expect(JudarnTextField.accessibilityValue(text: "abc", isInvalid: true, locale: Locale(identifier: "en")) == "abc, invalid entry")
+        #expect(JudarnTextField.accessibilityValue(text: "", isInvalid: true, locale: Locale(identifier: "en")) == "Invalid entry")
 
         _ = JudarnButton(variant: .primary) {} content: {
             Text("Click")
@@ -412,14 +412,14 @@ struct ComponentTests {
         #expect(JudarnTextField.accessibilityLabel(label: "Host", placeholder: "example.com") == "Host")
         #expect(JudarnTextField.accessibilityLabel(label: nil, placeholder: "example.com") == "example.com")
         #expect(JudarnTextField.accessibilityLabel(label: "", placeholder: "example.com") == "example.com")
-        #expect(JudarnTextField.accessibilityLabel(label: nil, placeholder: "") == "Text input")
+        #expect(JudarnTextField.accessibilityLabel(label: nil, placeholder: "", locale: Locale(identifier: "en")) == "Text input")
 
         // Hint mapping
-        #expect(JudarnTextField.accessibilityHint(hint: "Port 5432", isInvalid: false) == "Port 5432")
-        #expect(JudarnTextField.accessibilityHint(hint: nil, isInvalid: false) == nil)
-        #expect(JudarnTextField.accessibilityHint(hint: "Must be a valid URI", isInvalid: true) == "Invalid entry. Must be a valid URI")
-        #expect(JudarnTextField.accessibilityHint(hint: nil, isInvalid: true) == "Invalid entry")
-        #expect(JudarnTextField.accessibilityHint(hint: "", isInvalid: true) == "Invalid entry")
+        #expect(JudarnTextField.accessibilityHint(hint: "Port 5432", isInvalid: false, locale: Locale(identifier: "en")) == "Port 5432")
+        #expect(JudarnTextField.accessibilityHint(hint: nil, isInvalid: false, locale: Locale(identifier: "en")) == nil)
+        #expect(JudarnTextField.accessibilityHint(hint: "Must be a valid URI", isInvalid: true, locale: Locale(identifier: "en")) == "Invalid entry. Must be a valid URI")
+        #expect(JudarnTextField.accessibilityHint(hint: nil, isInvalid: true, locale: Locale(identifier: "en")) == "Invalid entry")
+        #expect(JudarnTextField.accessibilityHint(hint: "", isInvalid: true, locale: Locale(identifier: "en")) == "Invalid entry")
 
         let invalidField = JudarnTextField(label: "Field", placeholder: "Ph", text: .constant("Val"), hint: "Err", isInvalid: true)
         #if os(macOS)
@@ -548,23 +548,23 @@ struct ComponentTests {
         let col = JudarnMatrixColumn(id: "metric", title: "Latency (ms)", isNumeric: true)
 
         #expect(JudarnDataMatrix.headerAccessibilityLabel(column: col) == "Latency (ms)")
-        #expect(JudarnDataMatrix.headerAccessibilityHint(columnIndex: 1, totalColumns: 4) == "Column 2 of 4")
+        #expect(JudarnDataMatrix.headerAccessibilityHint(columnIndex: 1, totalColumns: 4, locale: Locale(identifier: "en")) == "Column 2 of 4")
         #expect(JudarnDataMatrix.cellAccessibilityLabel(column: col) == "Latency (ms)")
         #expect(JudarnDataMatrix.cellAccessibilityValue("42") == "42")
-        #expect(JudarnDataMatrix.cellAccessibilityValue("") == "Empty")
-        #expect(JudarnDataMatrix.cellAccessibilityValue(nil) == "Empty")
+        #expect(JudarnDataMatrix.cellAccessibilityValue("", locale: Locale(identifier: "en")) == "Empty")
+        #expect(JudarnDataMatrix.cellAccessibilityValue(nil, locale: Locale(identifier: "en")) == "Empty")
         #expect(
-            JudarnDataMatrix.cellAccessibilityHint(rowIndex: 0, totalRows: 5, columnIndex: 2, totalColumns: 3)
+            JudarnDataMatrix.cellAccessibilityHint(rowIndex: 0, totalRows: 5, columnIndex: 2, totalColumns: 3, locale: Locale(identifier: "en"))
             == "Row 1 of 5, Column 3 of 3"
         )
     }
 
     @Test("Data matrix container and row accessibility semantics")
     func dataMatrixContainerAndRowAccessibilitySemantics() {
-        #expect(JudarnDataMatrix.tableAccessibilityLabel(columnsCount: 0, rowsCount: 0) == "Data Matrix, 0 columns, 0 rows")
-        #expect(JudarnDataMatrix.tableAccessibilityLabel(columnsCount: 3, rowsCount: 12) == "Data Matrix, 3 columns, 12 rows")
-        #expect(JudarnDataMatrix.rowAccessibilityLabel(rowIndex: 0, totalRows: 10) == "Row 1 of 10")
-        #expect(JudarnDataMatrix.rowAccessibilityLabel(rowIndex: 9, totalRows: 10) == "Row 10 of 10")
+        #expect(JudarnDataMatrix.tableAccessibilityLabel(name: nil, columnsCount: 0, rowsCount: 0, locale: Locale(identifier: "en")) == "Table, 0 columns, 0 rows")
+        #expect(JudarnDataMatrix.tableAccessibilityLabel(name: nil, columnsCount: 3, rowsCount: 12, locale: Locale(identifier: "en")) == "Table, 3 columns, 12 rows")
+        #expect(JudarnDataMatrix.rowAccessibilityLabel(rowIndex: 0, totalRows: 10, locale: Locale(identifier: "en")) == "Row 1 of 10")
+        #expect(JudarnDataMatrix.rowAccessibilityLabel(rowIndex: 9, totalRows: 10, locale: Locale(identifier: "en")) == "Row 10 of 10")
     }
 
     @Test("Data matrix with an empty cell lays out")

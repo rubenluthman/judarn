@@ -73,5 +73,6 @@ jobs:
 
       - name: Apple Native Build & Test
         run: |
-          swift build
-          swift test
+          # The native build system does not compile .xcstrings catalogs (swift-package-manager#6993); Swift Build does.
+          swift build --build-system swiftbuild
+          swift test --build-system swiftbuild

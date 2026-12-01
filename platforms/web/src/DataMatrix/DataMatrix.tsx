@@ -12,13 +12,29 @@ export interface MatrixColumn {
   casing?: "uppercase" | "asWritten";
 }
 
+/** The built-in strings of DataMatrix, by language. Keys of `lang`. */
+const STRINGS = {
+  en: {
+    table: "Table",
+    row: (n: number, total: number) => `Row ${n} of ${total}`,
+    empty: "Empty",
+  },
+  sv: {
+    table: "Tabell",
+    row: (n: number, total: number) => `Rad ${n} av ${total}`,
+    empty: "Tom",
+  },
+} as const;
+
 export interface DataMatrixProps extends React.TableHTMLAttributes<HTMLTableElement> {
   /** Column keys (strings) or {key,label,numeric,width} objects. */
   columns?: Array<string | MatrixColumn>;
   /** Row objects keyed by column key. */
   rows?: Array<Record<string, React.ReactNode>>;
-  /** Spoken table label for assistive tech. @default "Data Matrix" */
+  /** Spoken table label for assistive tech. @default "Table" ("Tabell" when `lang` is "sv") */
   label?: string;
+  /** Language of the strings the matrix speaks on its own: the default label, the row names and "Empty". Set it to the page's language. @default "en" */
+  lang?: "en" | "sv";
 }
 
 
@@ -26,7 +42,8 @@ export interface DataMatrixProps extends React.TableHTMLAttributes<HTMLTableElem
  * DataMatrix – 1px hairline grid matrix layout (internal rules only, no perimeter border) with tabular numeric cells,
  * zero-width space baseline preservation, and accessible tabular landmarks.
  */
-export function DataMatrix({ columns = [], rows = [], label = "Data Matrix", className, ...rest }: DataMatrixProps): React.JSX.Element {
+export function DataMatrix({ columns = [], rows = [], label, lang: langProp, className, ...rest }: DataMatrixProps): React.JSX.Element {
+  const t = STRINGS[langProp ?? "en"] ?? STRINGS.en;
   const cols: MatrixColumn[] = columns.map((c) => (typeof c === "string" ? { key: c, label: c } : c));
   const totalColumns = cols.length;
   const totalRows = rows.length;
@@ -34,9 +51,10 @@ export function DataMatrix({ columns = [], rows = [], label = "Data Matrix", cla
   return (
     <table
       {...rest}
+      lang={langProp}
       className={cx("jd-matrix", className)}
       role="table"
-      aria-label={label}
+      aria-label={label ?? t.table}
       aria-colcount={totalColumns}
       aria-rowcount={totalRows + 1}
     >
@@ -73,7 +91,7 @@ export function DataMatrix({ columns = [], rows = [], label = "Data Matrix", cla
               key={rowIndex}
               role="row"
               aria-rowindex={rowNum}
-              aria-label={`Row ${rowIndex + 1} of ${totalRows}`}
+              aria-label={t.row(rowIndex + 1, totalRows)}
             >
               {cols.map((c, colIndex) => {
                 const rawVal = row[c.key];
@@ -90,7 +108,7 @@ export function DataMatrix({ columns = [], rows = [], label = "Data Matrix", cla
                     key={c.key}
                     role="cell"
                     aria-colindex={colIndex + 1}
-                    aria-label={isEmpty ? `${c.label}: Empty` : undefined}
+                    aria-label={isEmpty ? `${c.label}: ${t.empty}` : undefined}
                     className={c.numeric ? "num" : undefined}
                     style={widthStyle}
                   >

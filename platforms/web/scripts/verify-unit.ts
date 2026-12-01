@@ -167,6 +167,24 @@ test('DataMatrix keeps empty cells on the baseline', () => {
   assert.ok(render(h(DataMatrix, { columns: ['a'], rows: [{ a: null }] })).includes('​'));
 });
 
+test('DataMatrix speaks its built-in strings in the chosen language', () => {
+  const matrix = (props: object) => render(h(DataMatrix, { columns: [{ key: 'a', label: 'Kg' }], rows: [{ a: 1 }, { a: null }], ...props }));
+  const en = matrix({});
+  assert.match(en, /aria-label="Table"/);
+  assert.match(en, /aria-label="Row 1 of 2"/);
+  assert.match(en, /aria-label="Kg: Empty"/);
+  const sv = matrix({ lang: 'sv' });
+  assert.match(sv, /aria-label="Tabell"/);
+  assert.match(sv, /aria-label="Rad 2 av 2"/);
+  assert.match(sv, /aria-label="Kg: Tom"/);
+  // The label prop wins in both languages.
+  assert.match(matrix({ label: 'Sets', lang: 'sv' }), /aria-label="Sets"/);
+  assert.match(matrix({ label: 'Sets' }), /aria-label="Sets"/);
+  // lang reaches the table only when the caller passed one, so a page's own lang is not overridden.
+  assert.ok(!/<table[^>]* lang=/.test(en), en);
+  assert.match(sv, /<table[^>]* lang="sv"/);
+});
+
 test('every component folder has a guideline README that names each variant', () => {
   const src = path.resolve(import.meta.dirname, '../src');
   const folders = fs.readdirSync(src, { withFileTypes: true })

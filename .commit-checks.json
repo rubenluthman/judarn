@@ -19,6 +19,7 @@
     "changelog": "CHANGELOG.md",
     "code": [
       "platforms/apple/Sources/*.swift",
+      "platforms/apple/Sources/*.xcstrings",
       "platforms/web/src/*.js",
       "platforms/web/src/*.ts",
       "platforms/web/src/*.tsx",

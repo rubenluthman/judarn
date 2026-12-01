@@ -16,6 +16,7 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
     @Environment(\.judarnAccent) private var accentColor
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.controlSize) private var controlSize
+    @Environment(\.locale) private var locale
     
     public init(
         eyebrow: String? = nil,
@@ -83,7 +84,7 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
         .modifier(CardClip(isFlat: isFlat))
         // Card Container Accessibility Semantics: Group composite content cards with `.accessibilityElement(children: .contain)` and an identifiable container label, preserving focus hierarchy for nested controls.
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Self.accessibilityLabel(eyebrow: eyebrow, title: title) ?? "Card")
+        .accessibilityLabel(Self.accessibilityLabel(eyebrow: eyebrow, title: title) ?? JudarnStrings.card(locale: locale))
     }
     
     // MARK: - Accessibility Semantics Helpers

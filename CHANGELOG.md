@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The reading measure rule says what 65ch holds, about 85 characters of English, and treats it as a ceiling.
 - Code in documents is formatted to 80 columns at three quarters of the text size, so it fits the text column, and printed pages take their margins from that column.
+- VoiceOver reads the Apple components' built-in labels in the app's language, English or Swedish, and counts take the right plural.
+- `JudarnDataMatrix` takes a `label:` and says "Table" by default instead of "Data Matrix". The web `DataMatrix` does the same and takes `lang="sv"` for Swedish.
 
 ## [0.8.55] - 2026-12-01
 

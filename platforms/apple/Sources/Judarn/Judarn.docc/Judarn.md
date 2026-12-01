@@ -12,6 +12,7 @@ Judarn sets color, spatial rhythm, and typography while respecting native platfo
 - **8/4 Spatial Rhythm**: Mathematical grid tokens establishing layout hierarchy without host-specific coupling.
 - **Continuous Squircle Geometry**: Hardware-aligned continuous corner smoothing across cards, controls, and tags.
 - **Accessible Data Matrices**: Tabular VoiceOver rotor navigation, coordinate hints, and baseline-preserving cell geometry.
+- **Spoken in the app's language**: Built-in VoiceOver strings come in English and Swedish and follow the host app's language, with correct plurals. `JudarnDataMatrix` takes a `label:` for its spoken name.
 
 ## Topics
 

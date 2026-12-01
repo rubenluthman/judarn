@@ -1,0 +1,326 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@, invalid entry": {
+      "comment": "VoiceOver value of an invalid JudarnTextField that holds text. %@ is the field text.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, invalid entry"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, ogiltig uppgift"
+          }
+        }
+      }
+    },
+    "%lld columns": {
+      "comment": "VoiceOver count of columns in a JudarnDataMatrix and its header row. Plural.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld column"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld columns"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld kolumn"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld kolumner"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rows": {
+      "comment": "VoiceOver count of rows in a JudarnDataMatrix. Plural.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld row"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rows"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rad"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rader"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Card": {
+      "comment": "VoiceOver name of a JudarnCard that has neither eyebrow nor title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort"
+          }
+        }
+      }
+    },
+    "Column %lld of %lld": {
+      "comment": "VoiceOver hint of a column header cell: its position.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column %lld of %lld"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolumn %1$lld av %2$lld"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "comment": "Title of the Columns rotor of a JudarnDataMatrix.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolumner"
+          }
+        }
+      }
+    },
+    "Empty": {
+      "comment": "VoiceOver value of an empty cell in a JudarnDataMatrix.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tom"
+          }
+        }
+      }
+    },
+    "Header Row": {
+      "comment": "VoiceOver name of the header row of a JudarnDataMatrix.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Header Row"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rubrikrad"
+          }
+        }
+      }
+    },
+    "Invalid entry": {
+      "comment": "VoiceOver value of an invalid JudarnTextField that is empty, and its hint when it has no hint text.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid entry"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogiltig uppgift"
+          }
+        }
+      }
+    },
+    "Invalid entry. %@": {
+      "comment": "VoiceOver hint of an invalid JudarnTextField that has hint text. %@ is the hint.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid entry. %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogiltig uppgift. %@"
+          }
+        }
+      }
+    },
+    "Row %lld": {
+      "comment": "Entry in the Rows rotor of a JudarnDataMatrix. The number is the row's position.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row %lld"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rad %lld"
+          }
+        }
+      }
+    },
+    "Row %lld of %lld": {
+      "comment": "VoiceOver name of a row in a JudarnDataMatrix: its position.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row %lld of %lld"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rad %1$lld av %2$lld"
+          }
+        }
+      }
+    },
+    "Row %lld of %lld, Column %lld of %lld": {
+      "comment": "VoiceOver hint of a data cell: its row and column position.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row %lld of %lld, Column %lld of %lld"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rad %1$lld av %2$lld, kolumn %3$lld av %4$lld"
+          }
+        }
+      }
+    },
+    "Rows": {
+      "comment": "Title of the Rows rotor of a JudarnDataMatrix.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rader"
+          }
+        }
+      }
+    },
+    "Table": {
+      "comment": "VoiceOver name of a JudarnDataMatrix when the app gives no label. Also the name of its Tables and Landmarks rotor entry.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabell"
+          }
+        }
+      }
+    },
+    "Text input": {
+      "comment": "VoiceOver name of a JudarnTextField with no label and no placeholder.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text input"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textfält"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

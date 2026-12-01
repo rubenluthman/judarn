@@ -9,6 +9,7 @@ import SwiftUI
 public struct JudarnTextField: View {
     public let label: String?
     public let placeholder: String
+    @Environment(\.locale) private var locale
     @Binding public var text: String
     public let hint: String?
     public let isInvalid: Bool
@@ -55,9 +56,9 @@ public struct JudarnTextField: View {
             }
             .judarnBody()
             // Form Input Accessibility Semantics: Form inputs must expose explicit accessible names and invalid state hints, while hiding duplicate sibling text elements to streamline VoiceOver navigation.
-            .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder))
-            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid))
-            .accessibilityHint(Self.accessibilityHint(hint: hint, isInvalid: isInvalid) ?? "")
+            .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, locale: locale))
+            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid, locale: locale))
+            .accessibilityHint(Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
             // Fill, outline, radius, padding, focus ring and disabled ink all come from the shared modifier, so the field and any other field using it cannot drift.
             .judarnFieldWell(isMultiline: isMultiline, isInvalid: isInvalid)
             
@@ -72,25 +73,25 @@ public struct JudarnTextField: View {
     }
     
     // MARK: - Accessibility Semantics Helpers
-    public static func accessibilityLabel(label: String?, placeholder: String) -> String {
+    public static func accessibilityLabel(label: String?, placeholder: String, locale: Locale = .current) -> String {
         if let label = label, !label.isEmpty {
             return label
         }
-        return placeholder.isEmpty ? "Text input" : placeholder
+        return placeholder.isEmpty ? JudarnStrings.textInput(locale: locale) : placeholder
     }
 
     /// The spoken value: the field text, followed by the invalid state so it is announced with the value and not only through the hint.
-    public static func accessibilityValue(text: String, isInvalid: Bool) -> String {
+    public static func accessibilityValue(text: String, isInvalid: Bool, locale: Locale = .current) -> String {
         guard isInvalid else { return text }
-        return text.isEmpty ? "Invalid entry" : "\(text), invalid entry"
+        return text.isEmpty ? JudarnStrings.invalidEntry(locale: locale) : JudarnStrings.valueInvalid(text, locale: locale)
     }
 
-    public static func accessibilityHint(hint: String?, isInvalid: Bool) -> String? {
+    public static func accessibilityHint(hint: String?, isInvalid: Bool, locale: Locale = .current) -> String? {
         if isInvalid {
             if let hint = hint, !hint.isEmpty {
-                return "Invalid entry. \(hint)"
+                return JudarnStrings.invalidEntry(hint: hint, locale: locale)
             }
-            return "Invalid entry"
+            return JudarnStrings.invalidEntry(locale: locale)
         }
         return hint
     }
