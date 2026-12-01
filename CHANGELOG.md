@@ -5,17 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.54] - Unreleased
-
-### Fixed
-
-- CommonJS TypeScript projects (`node16`) can type-check imports from `@judarn/ui` and `@judarn/ui/sdui` again; the package now ships separate declarations for `require`.
+## [0.8.54] - 2026-12-01
 
 ### Changed
 
+- `@judarn/ui` is written in TypeScript, with type declarations generated from the components and a separate set for `require`. `serializeTokens` now takes a typed token view instead of `any`.
 - The `./tailwind` export of `@judarn/ui` now loads `src/tailwind.cjs` in place of `src/tailwind.js`; it exports the same values.
 - The Wada MCP server now runs as `node tools/wada-explorer/mcp/server.ts` and needs Node 22.18 or later on Node 22, or 24.2 or later.
-- `@judarn/ui` is written in TypeScript and its type declarations are generated from the components. `serializeTokens` now takes a typed token view instead of `any`.
 
 ## [0.8.53] - 2026-11-28
 
