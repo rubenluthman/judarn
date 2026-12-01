@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.55] - Unreleased
+## [0.8.55] - 2026-12-01
 
 ### Changed
 
+- Claude's artifact copy of the rules now carries the rules it was missing from `docs/DESIGN.md`: strings as written, tabular figures in data, optical sizing, and a fixed first column in tables that scroll sideways.
 - The Wada explorer sets long labels, counts, headings and mixed-case terms such as CIE L\*a\*b\* as written instead of in uppercase.
 
 ## [0.8.54] - 2026-12-01
