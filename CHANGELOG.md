@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.56] - Unreleased
 
+### Changed
+
+- The reading measure rule says what 65ch holds, about 85 characters of English, and treats it as a ceiling.
+- Code in documents is formatted to 80 columns at three quarters of the text size, so it fits the text column, and printed pages take their margins from that column.
+
 ## [0.8.55] - 2026-12-01
 
 ### Changed

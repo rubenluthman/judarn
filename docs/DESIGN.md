@@ -66,7 +66,8 @@ These hold on every host.
 
 3. **Rhythm**:
    - Space things on an 8-unit grid, with a 4-unit subgrid for fine offsets.
-   - Keep running text near 65 characters per line, and text in narrow columns near 45.
+   - Keep running text within `measureBody` and text in narrow columns within `measureCompact`. A `ch` is the width of the figure 0, which is wider than an average letter, so 65ch holds about 85 characters of English and 45ch about 57. Treat the measure as a ceiling, because tight leading makes long lines harder to follow.
+   - Format code in documents to 80 columns and set it in the `mono` role, three quarters of the text size, so a code block fits the text column. Why: code that runs wider either leaves the column or forces the whole page wider.
    - In dense views (lists, tables, dashboards, settings), set rows and controls `space1` to `space2` apart, and use `space4` and larger only between sections.
 
 4. **Typography**:
@@ -143,6 +144,10 @@ Apple and web take their values from `tokens/judarn-tokens.json`, with zero drif
   - `contrastingAccent` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([ADR-0005](adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise it is mixed toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it. It is `getContrastingAccent(accent, surface, minRatio)` on web, which has no color scheme to read, so call it once per scheme with that scheme's surface and never hand-mix an accent with ink.
 - **Touch**: Keep touch targets at or above `spaceTouch`.
 - **Rendered AI artifacts**: An artifact follows the rules of the host it depicts or ships to, not the container it is delivered in. A page, deck, or dashboard rendered in a browser follows the web rules, a mockup of an app screen follows that app's host, and a poster or invitation follows print. For any visual or HTML artifact created solely for the owner (pages, dashboards, decks, widgets, and local documents) with no other named typeface, put `"Offentlig Sans"` ahead of the system sans-serif stack so a locally installed copy resolves and sandboxed browsers fall back cleanly. Judarn's own public pages (such as the Wada explorer) serve Offentlig Sans from their own files, pinned to an Offentlig release with its OFL licence beside it, with `local("Offentlig Sans")` tried first. Loading it from outside servers or Google Fonts stays banned. Native OS screen mockups keep the depicted host's own typeface, and tools that cannot load local fonts (such as Google Docs) keep their own font choices.
+
+### Print
+
+- **Column**: the text column sets the page margins, never the other way around. On A4 at 11 pt in a typical sans, `measureBody` is about 150 mm, which leaves side margins near 30 mm. Why: a column stretched between 20 mm margins holds about 100 characters per line at 10 pt, well past the measure.
 
 ### Local Variants
 
