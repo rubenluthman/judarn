@@ -3,7 +3,7 @@
 Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`, and past decisions in `docs/adr/`. Before changing anything visible, read the DESIGN.md sections the change touches. Its "never" rules bind work in this repository too, and no project profile or override relaxes them here.
 
 ## Setup and checks
-- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0015](docs/adr/0015-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
+- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0016](docs/adr/0016-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
 - Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`).
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
 - When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS and web suites. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
@@ -23,7 +23,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - Releases reach consumers through the shared commit-checks roll-out; never edit a consumer or file an item there.
 
 ## Boundaries
-- Nothing in this repository writes to an agent's global configuration. The `judarn` skill lives outside it (ADR-0008).
+- Nothing in this repository writes to an agent's global configuration. The `judarn` skill lives outside it, as a short pointer to `docs/DESIGN.md`, `tokens/judarn-tokens.json` and `docs/profiles/`. Moving or renaming one of those needs a matching change to the skill, made in the shared configuration repository.
 - `docs/claude-artifact/` is the source of Claude's artifact copy of the rules. Edit it there, never only in the artifact.
 - `templates/` holds local variants. Never report their fonts, colors or scale as violations, rebuild them from the tokens, or derive general rules from them.
 - Judarn has no logo. Never add a logo or logo-like graphic without asking the owner.

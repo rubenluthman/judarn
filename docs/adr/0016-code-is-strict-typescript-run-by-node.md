@@ -14,7 +14,7 @@ The Node scripts, the token loader and the Wada MCP server are TypeScript, and N
 
 ## Why
 
-The big scripts (`compile-tokens`, `build-wada-explorer`, `consumers`, the token loader) carry most of the repository's logic and had no type checking. Type stripping gives types without a compile step or generated files to keep in sync. Erasable-only syntax keeps that true. ES modules let `tsc` type every import, where `require()` in a `.ts` file returns untyped values.
+The big scripts (`compile-tokens`, `build-wada-explorer`, `consumers`, the token loader) carry most of the repository's logic and had no type checking. Type stripping gives types without a compile step or generated files to keep in sync. Erasable-only syntax keeps that true. ES modules let `tsc` type every import, where `require()` in a `.ts` file returns untyped values. Undoing this would throw away more than a day of work: the scripts would lose their type check, and the code would need rewriting back.
 
 ## What we gave up
 

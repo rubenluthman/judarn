@@ -2,6 +2,9 @@
 
 ## Active
 
+- Check `docs/claude-artifact/` (`README.md`, `wada.md`) against `docs/DESIGN.md`: the artifact copy is hand-kept and nothing detects drift (ADR-0001).
+- Make the Python template builders use the gamut-mapped `hex` from the tokens: `scripts/build-slides-template.py` (49 – 51) and `scripts/build-document-template.py` (47 – 49) clamp colour channels, which shifts hue for out-of-gamut colors (ADR-0005).
+- Decide whether `publish-npm.yml` should run the full `./scripts/verify_commit.sh` before publishing. It runs the token check, the web suite and a tarball check only (ADR-0013).
 - Import the OKLCh math in `tools/wada-explorer/mcp/server.ts` (`oklchToLinearSrgbRaw`, `oklchToLinearSrgb`, the gamut check) from `scripts/lib/design-tokens.ts` instead of keeping a copy; the server already imports `oklchToHex` from there, so the copy can drift from the token loader without a check noticing.
 
 ## Icebox

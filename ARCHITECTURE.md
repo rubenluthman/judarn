@@ -39,7 +39,7 @@
   - Component, SDUI, and CSS tests (`platforms/web/scripts/*.ts`, run by Node) render the built `dist/` with `react-dom/server`; `npm test` type-checks the sources and scripts first.
   - Distribution packaging hygiene via explicit `files` whitelist, verified locally via `npm pack --dry-run` and `scripts/verify-consumption.ts`.
 - **Cross-Platform Tooling (`scripts/`)**:
-  - Language and checks ([ADR-0015](docs/adr/0015-code-is-strict-typescript-run-by-node.md)): the scripts, the token loader and the MCP server are strict TypeScript that Node runs directly, as ES modules. The root `package.json` and `tsconfig.json` exist only for the type check (`npx tsc --noEmit`, run by `./scripts/verify_commit.sh` and `ci.yml`). The two Python template builders (`scripts/build-*-template.py`) read the tokens through `scripts/lib/design-tokens.ts` and pin their libraries in `scripts/requirements.txt`.
+  - Language and checks ([ADR-0016](docs/adr/0016-code-is-strict-typescript-run-by-node.md)): the scripts, the token loader and the MCP server are strict TypeScript that Node runs directly, as ES modules. The root `package.json` and `tsconfig.json` exist only for the type check (`npx tsc --noEmit`, run by `./scripts/verify_commit.sh` and `ci.yml`). The two Python template builders (`scripts/build-*-template.py`) read the tokens through `scripts/lib/design-tokens.ts` and pin their libraries in `scripts/requirements.txt`.
   - Cross-platform token version synchronization CLI (`scripts/sync-version.ts`) enforcing version alignment across package manifests and documentation.
   - External consumption contract test engine (`scripts/verify-consumption.ts`) verifying package export maps, symbol manifests, and distribution readiness.
   - Shared commit checks (`scripts/commit-checks`, the pinned commit-checks package) enforcing the four-heading decision-record format and index parity, link integrity, the release-tag guard, house style, and the secret, path and email scans, run by the hooks, `scripts/verify_commit.sh` and CI.
@@ -88,7 +88,7 @@ flowchart TD
 ## Invariants & design contracts
 
 1. **Encapsulation**: Default to `public` only for exported token APIs and styles; internal helpers remain private.
-2. **Platform Invariants**: The rules themselves live in [`docs/DESIGN.md`](docs/DESIGN.md), the only copy of the contract (ADR-0001). This list says where each one is implemented.
+2. **Platform Invariants**: The rules themselves live in [`docs/DESIGN.md`](docs/DESIGN.md), the contract for this repository (ADR-0001). `docs/claude-artifact/` holds a hand-kept copy of it for Claude's design-system artifact. This list says where each one is implemented.
    - **Shape**: corner radii are `JudarnRadius` on Apple (`card`, `control`, `subtle`, with continuous corners) and `--jd-radius-card`, `--jd-radius-control`, `--jd-radius-badge`, `--jd-radius-subtle` in CSS. Values come from the tokens.
    - **Surfaces, fields, buttons**: `judarnOnElevatedSurface` (set by `JudarnCard`) switches wells to the card fill on Apple. On web, `--jd-well` inside `.jd-card` does the same.
    - **Lists in cards**: `judarnInCard` (set by every `JudarnCard`, flat or not) gives `JudarnTextList` the compact measure on Apple, like `.jd-card .jd-list` on web.
@@ -114,8 +114,7 @@ System architecture choices, token invariants, and platform boundaries are recor
 - [ADR-0001: Design tokens are the single source of truth](docs/adr/0001-design-tokens-are-the-single-source-of-truth.md)
 - [ADR-0005: Compile-time contrast checks and gamut mapping](docs/adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)
 - [ADR-0007: Sanzo Wada dictionary, explorer, and MCP server](docs/adr/0007-sanzo-wada-dictionary-explorer-and-mcp-server.md)
-- [ADR-0008: Agent skill lives outside the repository](docs/adr/0008-agent-skill-lives-outside-the-repository.md)
 - [ADR-0011: Web package ships compiled JavaScript](docs/adr/0011-web-package-ships-compiled-javascript.md)
 - [ADR-0013: Apps consume @judarn/ui from the public npm registry](docs/adr/0013-apps-consume-judarn-ui-from-the-public-npm-registry.md)
 - [ADR-0014: Public repository starts from a fresh history](docs/adr/0014-public-repository-starts-from-a-fresh-history.md)
-- [ADR-0015: Code is strict TypeScript run by Node](docs/adr/0015-code-is-strict-typescript-run-by-node.md)
+- [ADR-0016: Code is strict TypeScript run by Node](docs/adr/0016-code-is-strict-typescript-run-by-node.md)
