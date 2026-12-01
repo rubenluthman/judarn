@@ -32,14 +32,18 @@ function makeJudarn() {
     'scripts/lib/design-tokens.js': LOADER, 'tokens/flat.json': JSON.stringify(flat('#aa0000')),
     'platforms/apple/Sources/A.swift': '// header\nlet a = 1\n', 'Package.swift': '// swift-tools-version: 6.0\nlet p = 1\n',
     'platforms/web/src/index.js': '/** doc */\nexport const a = 1;\n', 'platforms/web/src/types.d.ts': 'export type A = 1;\n',
-    'platforms/web/package.json': pkg('0.1.0'), 'README.md': 'one\n'
+    'platforms/web/package.json': pkg('0.1.0'), 'platforms/web/styles/components.css': '/* card */\n.card { padding: 8px; }\n',
+    'README.md': 'one\n'
   });
   commit('v0.1.1', { // docs only, comment edit, version and description bump: nothing consumers load
     'README.md': 'two\n', 'platforms/apple/Sources/A.swift': '// new header wording\nlet a = 1\n',
-    'platforms/web/src/index.js': '/** doc, reworded */\nexport const a = 1;\n', 'platforms/web/package.json': pkg('0.1.1', 'prose')
+    'platforms/web/src/index.js': '/** doc, reworded */\nexport const a = 1;\n', 'platforms/web/package.json': pkg('0.1.1', 'prose'),
+    'platforms/web/styles/components.css': '/* card surface */\n.card { padding: 8px; }\n'
   });
   commit('v0.1.2', { 'platforms/web/src/types.d.ts': 'export type A = 1 | 2;\n' }); // type declaration only
-  commit('v0.1.3', { 'platforms/apple/Sources/A.swift': '// new header wording\nlet a = 2\n' }); // real code
+  commit('v0.1.3', { // real code, and a CSS rule the web package ships
+    'platforms/apple/Sources/A.swift': '// new header wording\nlet a = 2\n', 'platforms/web/styles/components.css': '/* card surface */\n.card { padding: 16px; }\n'
+  });
   commit('v0.1.4', { 'tokens/flat.json': JSON.stringify(flat('#bb0000', '16px')) }); // token values
   commit('v0.1.5', { 'tokens/flat.json': JSON.stringify({ ...flat('#bb0000', '16px'), extra: { $value: '1', $type: 'number' } }) }); // new token
   return repo;
@@ -189,6 +193,9 @@ test('classifyChange over real tags: none, code only, visible by source, visible
   assert.equal(run('npm', 'v0.1.0', 'v0.1.2').class, 'code');
   assert.equal(run('swift', 'v0.1.0', 'v0.1.2').class, 'none'); // Swift loads neither web file
   assert.equal(run('swift', 'v0.1.0', 'v0.1.3').class, 'visible');
+  const css = run('npm', 'v0.1.2', 'v0.1.3'); // the shipped CSS changed, and nothing else npm loads
+  assert.equal(css.class, 'visible');
+  assert.deepEqual(css.files.map((f: Json) => f.file), ['platforms/web/styles/components.css']);
   const tok = run('npm', 'v0.1.3', 'v0.1.4');
   assert.equal(tok.class, 'visible');
   assert.deepEqual(tok.tokens.changed.map((t: Json) => [t.name, t.mode, t.old, t.new]).sort(), [['color.accent', 'light', 'x', 'x'], ['space.1', null, '8px', '16px']].sort());

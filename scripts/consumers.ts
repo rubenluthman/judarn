@@ -28,7 +28,7 @@ const RANK: Record<string, number> = { none: 0, code: 1, visible: 2 };
 // turn every update into "none" (it did: the Swift path once named a root `Sources` that never existed).
 const LOADED_PATHS: Record<string, string[]> = {
   swift: ['platforms/apple/Sources', 'Package.swift'],
-  npm: ['platforms/web/src', 'platforms/web/package.json', 'tokens']
+  npm: ['platforms/web/src', 'platforms/web/styles', 'platforms/web/package.json', 'tokens']
 };
 
 // ---------------------------------------------------------------------------
