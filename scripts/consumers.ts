@@ -210,6 +210,8 @@ function withoutDocKeys(node: Json, keys: Set<string>): Json {
 
 /** 'none' | 'code' | 'visible' for one changed file, given both versions of its text. */
 function classifyFile(rel: string, oldText: string | null | undefined, newText: string | null | undefined) {
+  // A DocC catalog documents the package; no app loads it, so nothing it holds changes an app
+  if (/(^|\/)[^/]+\.docc\//.test(rel)) return 'none';
   const base = path.basename(rel);
   if (base === 'package.json') {
     // version changes every release and description is prose, so neither is a change to what loads

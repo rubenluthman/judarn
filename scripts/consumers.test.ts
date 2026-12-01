@@ -177,6 +177,8 @@ test('comments, doc strings, version and description lines count as none', () =>
   assert.equal(c.classifyFile('package.json', '{"version":"1"}', '{"version":"1","dependencies":{"x":"1"}}'), 'code');
   assert.equal(c.classifyFile('Package.swift', 'let a = 1', 'let a = 2'), 'code');
   assert.equal(c.classifyFile('t.d.ts', 'type A = 1;', 'type A = 2;'), 'code');
+  assert.equal(c.classifyFile('platforms/apple/Sources/Judarn/Judarn.docc/Judarn.md', '# A', '# A\n- ``B``'), 'none');
+  assert.equal(c.classifyFile('platforms/apple/Sources/Judarn/Docs.md', '# A', '# B'), 'visible');
   assert.equal(c.classifyFile('s.json', '{"description":"a","x":1}', '{"description":"b","x":1}'), 'none');
 });
 
