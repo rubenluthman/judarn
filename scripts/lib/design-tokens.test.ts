@@ -51,7 +51,7 @@ test('reads are tracked per token', () => {
 test('every role keeps web line-height and Apple leading from its token', () => {
   const flat = loadFlatOrThrow();
   const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
-  const kebab = (k: Json) => k.replace(/([A-Z])/g, '-$1').toLowerCase();
+  const kebab = (k: string) => k.replace(/([A-Z])/g, '-$1').toLowerCase();
   for (const [key, spec] of entries(flat.typography)) {
     const block = css.match(new RegExp(`\\.t-${kebab(key)} \\{([^}]*)\\}`));
     assert.ok(block, `.t-${kebab(key)} exists`);
@@ -70,8 +70,8 @@ test('.flow spaces children from the space tokens and a heading belongs to what 
   const flat = loadFlatOrThrow();
   const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
   const px = (k: SpaceName) => flat.space[k].$value;
-  const root = (k: Json) => css.match(new RegExp(`--jd-space-${k}: ([^;]+);`))![1];
-  const rule = (re: Json) => css.match(re)![1];
+  const root = (k: string) => css.match(new RegExp(`--jd-space-${k}: ([^;]+);`))![1];
+  const rule = (re: RegExp) => css.match(re)![1];
   assert.match(css, /\.flow \{\s*display: flow-root;/);
   const between = rule(/\.flow > \* \+ \* \{\s*margin-block-start: var\(--jd-space-(\w+)\);/);
   const above = rule(/\.flow > \* \+ :is\([^)]*\) \{\s*margin-block-start: var\(--jd-space-(\w+)\);/);

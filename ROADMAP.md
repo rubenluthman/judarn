@@ -2,8 +2,6 @@
 
 ## Active
 
-- read: internal helpers type plain strings, numbers, booleans, and color structs as `Json` (`any`) against ADR-0015 and `scripts/lib/json.ts` – pass the wrong primitive type to an internal helper such as `oklchToLinearSrgb` or `parseSemver` and run `tsc --noEmit`, and it passes unchecked (`tools/wada-explorer/mcp/server.ts`, `scripts/bump-version.ts`, `scripts/compile-tokens.ts`, `scripts/lib/design-tokens.ts`, `scripts/sync-version.ts`, `scripts/consumers.ts`)
-
 ## Icebox
 
 - Decide whether Offentlig Sans should become the `font.sans` default for web. Wait until the owner says Offentlig is finished and no longer updated. Then compare the projects that use Judarn, set in their current font and in Offentlig Sans, before any token change. A switch ships the token, an `@font-face` snippet and the rewritten artifact rule together; native Apple and the cloud document templates stay as they are.

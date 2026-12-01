@@ -89,11 +89,11 @@ function parseEm(str: string) {
 //    (OKLCh to sRGB conversion and gamut mapping live in scripts/lib/design-tokens.ts)
 // ---------------------------------------------------------------------------
 
-function relativeLuminance(rgb: Json) {
+function relativeLuminance(rgb: { r: number; g: number; b: number }) {
   return 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
 }
 
-function contrastRatio(fgOklch: Json, bgOklch: Json) {
+function contrastRatio(fgOklch: { l: number; c: number; h: number }, bgOklch: { l: number; c: number; h: number }) {
   const y1 = relativeLuminance(oklchToLinearSrgb(fgOklch.l, fgOklch.c, fgOklch.h));
   const y2 = relativeLuminance(oklchToLinearSrgb(bgOklch.l, bgOklch.c, bgOklch.h));
   const lighter = Math.max(y1, y2);
@@ -330,7 +330,7 @@ function runCompilerProofGate() {
     const r = parseInt(hex.slice(0, 2), 16) / 255;
     const g = parseInt(hex.slice(2, 4), 16) / 255;
     const b = parseInt(hex.slice(4, 6), 16) / 255;
-    const linearize = (val: Json) => (val <= 0.04045 ? val / 12.92 : Math.pow((val + 0.055) / 1.055, 2.4));
+    const linearize = (val: number) => (val <= 0.04045 ? val / 12.92 : Math.pow((val + 0.055) / 1.055, 2.4));
     const lum = 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
     const actual = lum > PERCEPTUAL_LUMINANCE_CROSSOVER ? 'black' : 'white';
     if (actual !== swatch.expected) {
@@ -421,7 +421,7 @@ public enum JudarnRadius {
 // Exact linear sRGB to linear Display P3 from the D65 primaries, composed with Ottosson's
 // LMS-cubed to linear sRGB matrix. Both share the D65 white, so each row sums to 1.
 function deriveOklabLmsToLinearDisplayP3() {
-  const inv3 = (m: Json) => {
+  const inv3 = (m: number[][]): number[][] => {
     const [[a, b, c], [d, e, f], [g, h, i]] = m;
     const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     return [
@@ -430,15 +430,15 @@ function deriveOklabLmsToLinearDisplayP3() {
       [(d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det]
     ];
   };
-  const mul = (x: Json, y: Json) => x.map((row: Json) => y[0].map((_: Json, j: Json) => row.reduce((acc: Json, v: Json, k: Json) => acc + v * y[k][j], 0)));
-  const rgbToXyz = (prim: Json, white: Json) => {
-    const xyz = (x: Json, y: Json) => [x / y, 1, (1 - x - y) / y];
-    const cols = prim.map(([x, y]: [number, number]) => xyz(x, y));
-    const base = [0, 1, 2].map((r) => cols.map((col: Json) => col[r]));
+  const mul = (x: number[][], y: number[][]) => x.map((row) => y[0].map((_, j) => row.reduce((acc, v, k) => acc + v * y[k][j], 0)));
+  const rgbToXyz = (prim: [number, number][], white: number[]) => {
+    const xyz = (x: number, y: number) => [x / y, 1, (1 - x - y) / y];
+    const cols = prim.map(([x, y]) => xyz(x, y));
+    const base = [0, 1, 2].map((r) => cols.map((col) => col[r]));
     const w = xyz(white[0], white[1]);
     const inv = inv3(base);
     const scale = inv.map((row) => row.reduce((acc, v, k) => acc + v * w[k], 0));
-    return base.map((row) => row.map((v: Json, k: Json) => v * scale[k]));
+    return base.map((row) => row.map((v, k) => v * scale[k]));
   };
   const white = [0.3127, 0.3290];
   const srgb = rgbToXyz([[0.64, 0.33], [0.30, 0.60], [0.15, 0.06]], white);
@@ -477,12 +477,12 @@ function generateSwiftColors() {
   const sigLHC = parseOklch(c.signalError.lightHighContrast.$value);
   const sigDHC = parseOklch(c.signalError.darkHighContrast.$value);
 
-  function fmtOklch(parsed: Json) {
+  function fmtOklch(parsed: { l: number; c: number; h: number }) {
     return `Color(oklchL: ${parsed.l.toFixed(3)}, c: ${parsed.c.toFixed(3)}, h: ${parsed.h.toFixed(1)})`;
   }
 
   const p3Rows = deriveOklabLmsToLinearDisplayP3()
-    .map((row: Json) => `        [${row.map((v: Json) => (v < 0 ? '' : '+') + v.toFixed(12)).join(', ')}]`)
+    .map((row) => `        [${row.map((v) => (v < 0 ? '' : '+') + v.toFixed(12)).join(', ')}]`)
     .join(',\n');
 
   return `import SwiftUI
@@ -916,7 +916,7 @@ function generateSwiftTypography() {
     const trackEm = parseEm(spec.tracking);
     const weight = swiftWeightMap[spec.fontWeight] || '.regular';
     const monoArg = spec.tabularNums ? ', isMonospacedDigit: true' : '';
-    const modifier = (textStyle: Json) => `return JudarnTypographyModifier(textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
+    const modifier = (textStyle: string) => `return JudarnTypographyModifier(textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
     if (spec.appleTextStyleMacOS) {
       return `        case .${key}:\n            #if os(macOS)\n            ${modifier(spec.appleTextStyleMacOS)}\n            #else\n            ${modifier(spec.appleTextStyle)}\n            #endif`;
     }
@@ -1437,7 +1437,7 @@ function generateWebCss() {
   // The accent hooks (--jd-accent, -fg, -ink, -2) are project settings and are never declared here.
   // The resolved --accent, --accent-fg and --accent-ink are redeclared in every scope, each reading the
   // hook with a scheme default as fallback, so a nested scope picks its own default and keeps a project accent.
-  const scopedAliases = (inkDefault: Json) => `  --jd-ink100:    var(--jd-ink-100);
+  const scopedAliases = (inkDefault: string | null) => `  --jd-ink100:    var(--jd-ink-100);
   --jd-ink60:     var(--jd-ink-60);
   --jd-ink30:     var(--jd-ink-30);
   --jd-black:     var(--jd-ink-100);
@@ -1982,7 +1982,7 @@ function generateDesignMarkdown() {
   const r = tokens.radius;
   const c = tokens.color;
   const t = tokens.typography;
-  const describeColor = (spec: Json, fallback: Json) => {
+  const describeColor = (spec: { name?: string; hex?: string }, fallback: string) => {
     const name = spec.name || fallback;
     return spec.name ? `${name}, \`${spec.hex}\`` : name;
   };
@@ -2238,13 +2238,13 @@ function generateSwiftWebCss() {
   const scopeOk = (sel: string) => sel.split(',').every((x: string) => /^\s*(:root|\[data-theme|\[data-contrast|\.palette-dark)/.test(x));
   const parseDecls = (body: string) => body.split(';').map((d: string) => d.trim()).filter(Boolean);
   const keepVars = (body: string) => parseDecls(body).filter((d: string) => d.startsWith('--'));
-  const rule = (sel: Json, decls: Json, indent: Json) => {
+  const rule = (sel: string, decls: string[], indent: number) => {
     const pad = ' '.repeat(indent);
-    const selectors = sel.split(',').map((x: Json) => x.trim()).join(`,\n${pad}`);
-    return `${pad}${selectors} {\n${decls.map((d: Json) => `${pad}  ${d.replace(/\s+/g, ' ')};`).join('\n')}\n${pad}}`;
+    const selectors = sel.split(',').map((x) => x.trim()).join(`,\n${pad}`);
+    return `${pad}${selectors} {\n${decls.map((d) => `${pad}  ${d.replace(/\s+/g, ' ')};`).join('\n')}\n${pad}}`;
   };
   const out = [];
-  const rulesIn = (text: Json) => {
+  const rulesIn = (text: string) => {
     const found = [];
     let k = 0;
     while (k < text.length) {

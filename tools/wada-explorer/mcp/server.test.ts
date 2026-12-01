@@ -19,7 +19,7 @@ function exchange(lines: Json): Promise<Json[]> {
     child.stdin.end(lines.map((l: Json) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + '\n');
   });
 }
-const call = (id: Json, name: Json, args: Json) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+const call = (id: number | undefined, name: string, args: Json) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
 
 test('ping answers with an empty result', async () => {
   const [r] = await exchange([{ jsonrpc: '2.0', id: 1, method: 'ping' }]);
@@ -74,7 +74,7 @@ test('export_tokens follows the light polarity', async () => {
   assert.equal(roles.substrate.light.$value.hex, '#ffffff');
   assert.equal(roles.surfaceElevated.light.$value.hex, '#f8f8f8');
   assert.ok(roles.surfaceRecessed.light.$value.components[0] < roles.surfaceElevated.light.$value.components[0]);
-  const dark = (k: Json) => roles[k].dark.$value.components[0];
+  const dark = (k: string) => roles[k].dark.$value.components[0];
   for (const k of ['surfaceRecessed', 'substrate', 'surfaceElevated']) {
     assert.equal(roles[k].dark.$value.components[1], 0, `${k} is neutral in dark mode`);
   }

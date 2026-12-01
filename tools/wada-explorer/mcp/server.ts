@@ -17,7 +17,10 @@ const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../da
 const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/wada-colors.json'), 'utf8'));
 
 // Mathematical OKLCh conversion
-function hexToRgb(hex: Json) {
+interface Oklch { l: number; c: number; h: number }
+interface LinearSrgb { r: number; g: number; b: number }
+
+function hexToRgb(hex: string) {
   const clean = hex.replace('#', '');
   const bigint = parseInt(clean, 16);
   return {
@@ -27,8 +30,8 @@ function hexToRgb(hex: Json) {
   };
 }
 
-function srgbToOklch(r: Json, g: Json, b: Json) {
-  const invGamma = (v: Json) => {
+function srgbToOklch(r: number, g: number, b: number) {
+  const invGamma = (v: number) => {
     v = v / 255.0;
     return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   };
@@ -60,7 +63,7 @@ function srgbToOklch(r: Json, g: Json, b: Json) {
   };
 }
 
-function oklchToLinearSrgbRaw(l: Json, c: Json, h: Json) {
+function oklchToLinearSrgbRaw(l: number, c: number, h: number): LinearSrgb {
   const hRad = (h * Math.PI) / 180;
   const a = c * Math.cos(hRad);
   const b = c * Math.sin(hRad);
@@ -77,11 +80,11 @@ function oklchToLinearSrgbRaw(l: Json, c: Json, h: Json) {
   };
 }
 
-function inGamut(rgb: Json, eps = 1e-6) {
+function inGamut(rgb: LinearSrgb, eps = 1e-6) {
   return rgb.r >= -eps && rgb.r <= 1 + eps && rgb.g >= -eps && rgb.g <= 1 + eps && rgb.b >= -eps && rgb.b <= 1 + eps;
 }
 
-function oklchToLinearSrgb(l: Json, c: Json, h: Json) {
+function oklchToLinearSrgb(l: number, c: number, h: number): LinearSrgb {
   if (l <= 0) return { r: 0, g: 0, b: 0 };
   if (l >= 1) return { r: 1, g: 1, b: 1 };
   let mappedC = Math.max(0, c);
@@ -103,12 +106,12 @@ function oklchToLinearSrgb(l: Json, c: Json, h: Json) {
   };
 }
 
-function oklchLuminance(l: Json, c: Json, h: Json) {
+function oklchLuminance(l: number, c: number, h: number) {
   const rgb = oklchToLinearSrgb(l, c, h);
   return 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
 }
 
-function contrastBetween(c1: Json, c2: Json) {
+function contrastBetween(c1: Oklch, c2: Oklch) {
   const y1 = oklchLuminance(c1.l, c1.c, c1.h);
   const y2 = oklchLuminance(c2.l, c2.c, c2.h);
   return (Math.max(y1, y2) + 0.05) / (Math.min(y1, y2) + 0.05);
@@ -117,7 +120,7 @@ function contrastBetween(c1: Json, c2: Json) {
 /**
  * 1D lightness bisection in OKLCh at constant (C, H) so contrast against target meets minRatio.
  */
-function bisectLightnessForContrast(source: Json, target: Json, minRatio: Json, moveDarker: Json) {
+function bisectLightnessForContrast(source: Oklch, target: Oklch, minRatio: number, moveDarker: boolean) {
   const currentRatio = contrastBetween(source, target);
   if (currentRatio >= minRatio) {
     return { ...source, css: `oklch(${source.l.toFixed(3)} ${source.c.toFixed(3)} ${source.h.toFixed(1)})` };
@@ -157,7 +160,7 @@ function calibrateWadaTheme(paletteColors: Json) {
   const accent2Source = (sortedByLightness[Math.min(2, sortedByLightness.length - 1)] || accentSource).coords;
 
   // Surfaces are neutral in both modes (chroma 0); their contrast against ink100 is fixed by the core tokens.
-  const neutral = (l: Json) => ({ l, c: 0, h: 0, css: `oklch(${l.toFixed(3)} 0.000 0.0)` });
+  const neutral = (l: number) => ({ l, c: 0, h: 0, css: `oklch(${l.toFixed(3)} 0.000 0.0)` });
   const subLight = neutral(1);
   const elvLight = neutral(0.98);
   const recLight = neutral(0.958);
@@ -292,14 +295,14 @@ const TOOLS = [
 /** A failure of a valid tool call (bad argument, unknown record): reported as a result with isError. */
 class ToolError extends Error {}
 
-function requireInteger(value: Json, label: Json, min: Json, max: Json) {
+function requireInteger(value: Json, label: string, min: number, max: number) {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new ToolError(`${label} must be an integer from ${min} to ${max}.`);
   }
   return value;
 }
 
-function handleToolCall(name: Json, args: Json) {
+function handleToolCall(name: string, args: Json) {
   switch (name) {
     case "search_colors": {
       const q = normalizeSearchText(args.query);
@@ -444,9 +447,9 @@ function handleToolCall(name: Json, args: Json) {
       }
 
       // Default: Design Tokens Format Module 2025.10 (Color Module colour objects, gamut-mapped hex).
-      const dtcgColor = (css: Json, extras = {}) => {
+      const dtcgColor = (css: string, extras = {}) => {
         const m = css.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
-        const [l, c, h] = [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3])];
+        const [l, c, h] = [parseFloat(m![1]), parseFloat(m![2]), parseFloat(m![3])];
         return { "$type": "color", "$value": { colorSpace: "oklch", components: [l, c, h], hex: oklchToHex(l, c, h) }, ...extras };
       };
       const role = (r: Json) => ({ light: dtcgColor(r.light), dark: dtcgColor(r.dark) });
@@ -477,7 +480,7 @@ function handleToolCall(name: Json, args: Json) {
 function handleRequest(req: Json) {
   const isNotification = req.id === undefined;
   const reply = (result: Json) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, result });
-  const fail = (code: Json, message: Json) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, error: { code, message } });
+  const fail = (code: number, message: string) => (isNotification ? undefined : { jsonrpc: "2.0", id: req.id, error: { code, message } });
 
   if (typeof req.method !== "string") return isNotification ? undefined : fail(-32600, "Invalid Request");
 

@@ -42,7 +42,10 @@ const SYSTEM_DOC_KEYS = new Set(['$schema']);
 // OKLCh to sRGB, with CSS Color 4 chroma-bisection gamut mapping (ADR-0005)
 // ---------------------------------------------------------------------------
 
-function oklchToLinearSrgbRaw(l: Json, c: Json, h: Json) {
+/** Linear-light sRGB channels, 0 to 1 once gamut-mapped. */
+export interface LinearSrgb { r: number; g: number; b: number }
+
+function oklchToLinearSrgbRaw(l: number, c: number, h: number): LinearSrgb {
   const hRad = (h * Math.PI) / 180;
   const a = c * Math.cos(hRad);
   const b = c * Math.sin(hRad);
@@ -62,7 +65,7 @@ function oklchToLinearSrgbRaw(l: Json, c: Json, h: Json) {
   };
 }
 
-function isInGamut(rgb: Json, eps = 1e-6) {
+function isInGamut(rgb: LinearSrgb, eps = 1e-6) {
   return (
     rgb.r >= -eps && rgb.r <= 1 + eps &&
     rgb.g >= -eps && rgb.g <= 1 + eps &&
@@ -70,7 +73,7 @@ function isInGamut(rgb: Json, eps = 1e-6) {
   );
 }
 
-function oklchToLinearSrgb(l: Json, c: Json, h: Json) {
+function oklchToLinearSrgb(l: number, c: number, h: number): LinearSrgb {
   if (l <= 0) return { r: 0, g: 0, b: 0 };
   if (l >= 1) return { r: 1, g: 1, b: 1 };
 
@@ -102,9 +105,9 @@ function oklchToLinearSrgb(l: Json, c: Json, h: Json) {
 }
 
 /** Gamut-mapped sRGB hex (`#rrggbb`, lowercase) of an OKLCh colour. */
-function oklchToHex(l: Json, c: Json, h: Json) {
+function oklchToHex(l: number, c: number, h: number) {
   const lin = oklchToLinearSrgb(l, c, h);
-  const enc = (v: Json) => {
+  const enc = (v: number) => {
     const g = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
     return Math.round(Math.max(0, Math.min(1, g)) * 255).toString(16).padStart(2, '0');
   };
@@ -112,7 +115,7 @@ function oklchToHex(l: Json, c: Json, h: Json) {
 }
 
 /** The legacy string form the emitters print: `oklch(0.520 0.005 92)`. */
-function formatOklch(l: Json, c: Json, h: Json) {
+function formatOklch(l: number, c: number, h: number) {
   return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h})`;
 }
 
@@ -122,7 +125,7 @@ function formatOklch(l: Json, c: Json, h: Json) {
 
 const isPlainObject = (v: Json) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isToken = (v: Json) => isPlainObject(v) && '$value' in v;
-const readJson = (file: Json) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const readJson = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 /** Groups merge key by key; a later token replaces an earlier one at the same path whole. */
 function deepMerge(base: Json, over: Json): Json {
@@ -137,7 +140,7 @@ function deepMerge(base: Json, over: Json): Json {
   return out;
 }
 
-function pointerGet(doc: Json, pointer: Json, problems: string[], where: Json) {
+function pointerGet(doc: Json, pointer: string, problems: string[], where: string) {
   if (!pointer.startsWith('#/')) {
     problems.push(`${where}: unsupported $ref "${pointer}"`);
     return undefined;
@@ -168,7 +171,7 @@ function loadResolver(problems: string[]) {
     return { resolver, contexts: {}, sources };
   }
 
-  const loadSources = (list: Json, where: Json, seen: string[] = []): Json => {
+  const loadSources = (list: Json, where: string, seen: string[] = []): Json => {
     let merged: Json = {};
     for (const [i, src] of (list || []).entries()) {
       const at = `${where}[${i}]`;
@@ -240,7 +243,7 @@ function loadResolver(problems: string[]) {
 
 const REF_RE = /^\{([^{}]+)\}$/;
 
-function lookup(tree: Json, dotted: Json) {
+function lookup(tree: Json, dotted: string) {
   let cur = tree;
   for (const seg of dotted.split('.')) {
     if (!isPlainObject(cur) || !(seg in cur)) return undefined;
@@ -250,10 +253,10 @@ function lookup(tree: Json, dotted: Json) {
 }
 
 /** Resolves `{a.b}` aliases anywhere in $value, keeping the original in `$raw`. Returns a new tree. */
-function resolveAliases(tree: Json, problems: string[], where: Json) {
+function resolveAliases(tree: Json, problems: string[], where: string) {
   const typeOf = (tok: Json) => tok.$type;
-  const resolveToken = (token: Json, trail: Json) => {
-    const resolveValue = (val: Json, expectedType: Json, at: Json) => {
+  const resolveToken = (token: Json, trail: string[]) => {
+    const resolveValue = (val: Json, expectedType: string | undefined, at: string) => {
       if (typeof val === 'string') {
         const m = val.match(REF_RE);
         if (!m) return val;
@@ -280,7 +283,7 @@ function resolveAliases(tree: Json, problems: string[], where: Json) {
     }
     return out;
   };
-  const walk = (node: Json, pathParts: Json) => {
+  const walk = (node: Json, pathParts: string[]) => {
     const out: Json = {};
     for (const [key, val] of entries(node)) {
       if (isToken(val)) out[key] = resolveToken({ ...val, __path: [...pathParts, key].join('.') }, [[...pathParts, key].join('.')]);
@@ -304,7 +307,7 @@ function resolveAliases(tree: Json, problems: string[], where: Json) {
 // Conformance validation (Format, Color and Resolver modules, 2025.10)
 // ---------------------------------------------------------------------------
 
-function validateColorValue(value: Json, where: Json, problems: string[]) {
+function validateColorValue(value: Json, where: string, problems: string[]) {
   if (!isPlainObject(value)) { problems.push(`${where}: color $value must be an object {colorSpace, components}`); return; }
   if (!COLOR_SPACES.has(value.colorSpace)) problems.push(`${where}: unknown colorSpace ${JSON.stringify(value.colorSpace)}`);
   if (!Array.isArray(value.components) || value.components.length !== 3
@@ -329,24 +332,24 @@ function validateColorValue(value: Json, where: Json, problems: string[]) {
   }
 }
 
-function validateDimension(value: Json, where: Json, problems: string[]) {
+function validateDimension(value: Json, where: string, problems: string[]) {
   if (!isPlainObject(value) || typeof value.value !== 'number' || !DIMENSION_UNITS.has(value.unit)
     || Object.keys(value).some((k) => k !== 'value' && k !== 'unit')) {
     problems.push(`${where}: dimension must be {"value": number, "unit": "px"|"rem"}`);
   }
 }
 
-function validateFontFamily(value: Json, where: Json, problems: string[]) {
+function validateFontFamily(value: Json, where: string, problems: string[]) {
   const ok = typeof value === 'string' || (Array.isArray(value) && value.length > 0 && value.every((s) => typeof s === 'string'));
   if (!ok) problems.push(`${where}: fontFamily must be a string or an array of strings`);
 }
 
-function validateFontWeight(value: Json, where: Json, problems: string[]) {
+function validateFontWeight(value: Json, where: string, problems: string[]) {
   const ok = (typeof value === 'number' && value >= 1 && value <= 1000) || FONT_WEIGHT_NAMES.has(value);
   if (!ok) problems.push(`${where}: fontWeight must be a number in [1, 1000] or a spec name`);
 }
 
-function validateValueOfType(type: Json, value: Json, where: Json, problems: string[]) {
+function validateValueOfType(type: string | undefined, value: Json, where: string, problems: string[]) {
   if (typeof value === 'string' && REF_RE.test(value)) return;
   switch (type) {
     case 'color': return validateColorValue(value, where, problems);
@@ -368,8 +371,8 @@ function validateValueOfType(type: Json, value: Json, where: Json, problems: str
 }
 
 /** Validates one source document: structure, names, types, value shapes, extension keys. */
-function validateDocument(doc: Json, file: Json, problems: string[]) {
-  const walk = (node: Json, parts: Json, inheritedType: Json) => {
+function validateDocument(doc: Json, file: string, problems: string[]) {
+  const walk = (node: Json, parts: string[], inheritedType: string | undefined) => {
     for (const [key, val] of entries(node)) {
       const here = [...parts, key];
       const where = `${file}: ${here.join('.')}`;
@@ -409,7 +412,7 @@ function validateDocument(doc: Json, file: Json, problems: string[]) {
 
 const ext = (token: Json) => (token && token.$extensions && token.$extensions[EXT]) || {};
 
-function validateResolvedMode(mode: Json, tree: Json, problems: string[]) {
+function validateResolvedMode(mode: string, tree: Json, problems: string[]) {
   const where = `context ${mode}`;
   const fontSlot = (tok: Json) => (typeof tok.$raw?.fontFamily === 'string' ? tok.$raw.fontFamily.match(REF_RE)?.[1] : undefined);
   if (mode === 'light') {
@@ -439,9 +442,9 @@ function validateResolvedMode(mode: Json, tree: Json, problems: string[]) {
 // Flat view (legacy shape the emitters read)
 // ---------------------------------------------------------------------------
 
-const px = (dim: Json) => `${dim.value}${dim.unit}`;
+const px = (dim: { value: number; unit: string }) => `${dim.value}${dim.unit}`;
 
-function fontStack(families: Json) {
+function fontStack(families: string | string[]) {
   const list = Array.isArray(families) ? families : [families];
   return list.map((f) => (/\s/.test(f) ? `"${f}"` : f)).join(', ');
 }
@@ -582,7 +585,7 @@ function loadFlatOrThrow() {
 function trackReads<T extends object>(flat: T) {
   const all = new Set<string>();
   const read = new Set<string>();
-  const leafKeys = (node: Json, parts: Json) => {
+  const leafKeys = (node: Json, parts: string[]) => {
     for (const [k, v] of entries(node)) {
       if (k.startsWith('$') && k !== '$value') continue;
       if (v && typeof v === 'object') {

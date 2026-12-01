@@ -2,12 +2,11 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
-import type { Json } from './lib/json.ts';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 const changelogPath = path.join(rootDir, 'CHANGELOG.md');
 
-function run(cmd: Json) {
+function run(cmd: string) {
   try {
     return execSync(cmd, { cwd: rootDir, encoding: 'utf8' }).trim();
   } catch (err) {
@@ -25,7 +24,7 @@ function getLatestTag() {
   return tag || null;
 }
 
-function getCommitsSince(tag: Json) {
+function getCommitsSince(tag: string | null) {
   const range = tag ? `${tag}..HEAD` : 'HEAD';
   // Full bodies, NUL-separated, so BREAKING CHANGE footers count.
   const log = run(`git log ${range} --format=%B%x00`);
@@ -33,7 +32,7 @@ function getCommitsSince(tag: Json) {
   return log.split('\0').map((entry) => entry.trim()).filter(Boolean);
 }
 
-function parseSemver(versionStr: Json) {
+function parseSemver(versionStr: string) {
   const match = versionStr.match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9a-zA-Z.-]+))?$/);
   if (!match) return null;
   return {
@@ -47,7 +46,7 @@ function parseSemver(versionStr: Json) {
 // Same scope charset as .githooks/commit-msg.
 const SCOPE = '(\\([a-zA-Z0-9_/-]+\\))?';
 
-function determineNextVersion(currentVersion: Json, commits: Json, latestTag: Json) {
+function determineNextVersion(currentVersion: string, commits: string[], latestTag: string | null) {
   const parsed = parseSemver(currentVersion);
   if (!parsed) {
     throw new Error(`Cannot parse current version: ${currentVersion}`);
@@ -87,13 +86,13 @@ function determineNextVersion(currentVersion: Json, commits: Json, latestTag: Js
   if (hasBreaking) {
     return `${parsed.major + 1}.0.0`;
   }
-  if (commits.some((c: Json) => new RegExp(`^feat${SCOPE}:`).test(c.split('\n')[0]))) {
+  if (commits.some((c) => new RegExp(`^feat${SCOPE}:`).test(c.split('\n')[0]))) {
     return `${parsed.major}.${parsed.minor + 1}.0`;
   }
   return `${parsed.major}.${parsed.minor}.${parsed.patch + 1}`;
 }
 
-function updateChangelog(newVersion: Json) {
+function updateChangelog(newVersion: string) {
   if (!fs.existsSync(changelogPath)) return;
   const content = fs.readFileSync(changelogPath, 'utf8');
   const today = new Date().toISOString().split('T')[0];

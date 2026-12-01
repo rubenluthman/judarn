@@ -35,20 +35,21 @@ const LOADED_PATHS: Record<string, string[]> = {
 // Small helpers
 // ---------------------------------------------------------------------------
 
-type Exec = (cmd: string, args: string[], opts?: Json) => { status: number | null; stdout: string; stderr: string; error?: Error | null };
+interface ExecOptions { cwd?: string; timeout?: number; input?: string }
+type Exec = (cmd: string, args: string[], opts?: ExecOptions) => { status: number | null; stdout: string; stderr: string; error?: Error | null };
 
-function defaultExec(cmd: string, args: string[], opts: Json = {}): ReturnType<Exec> {
+function defaultExec(cmd: string, args: string[], opts: ExecOptions = {}): ReturnType<Exec> {
   const r = cp.spawnSync(cmd, args, { encoding: 'utf8', timeout: 30000, maxBuffer: 256 * 1024 * 1024, ...opts });
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error || null };
 }
 
-const readText = (file: Json) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
-const cmpVersion = (a: Json, b: Json) => {
+const readText = (file: string) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+const cmpVersion = (a: string, b: string) => {
   const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
   return 0;
 };
-const expandHome = (p: Json) => (p === '~' || p.startsWith('~/') ? path.join(os.homedir(), p.slice(1)) : p);
+const expandHome = (p: string) => (p === '~' || p.startsWith('~/') ? path.join(os.homedir(), p.slice(1)) : p);
 
 // ---------------------------------------------------------------------------
 // Step 1: the pins, read by the shared commit-checks reader
@@ -62,7 +63,7 @@ const NO_LIST_HELP =
   '(a private file; the commit-checks package describes its format).';
 
 /** The list file: --list, else `git config --global commit-checks.list`. Writes no path of its own. */
-function findList(explicit: Json, exec = defaultExec) {
+function findList(explicit: string | null | undefined, exec = defaultExec) {
   if (explicit) return path.resolve(expandHome(explicit));
   const r = exec('git', ['config', '--global', '--get', 'commit-checks.list']);
   const configured = r.status === 0 ? r.stdout.trim() : '';
@@ -71,7 +72,7 @@ function findList(explicit: Json, exec = defaultExec) {
 }
 
 /** Checks the shape of a commit-checks `pins --json` document; throws on anything this script cannot judge. */
-function parsePins(text: Json, source: Json) {
+function parsePins(text: string, source: string) {
   let doc: Json;
   try { doc = JSON.parse(text); } catch (e) { throw new Error(`${source} is not valid JSON: ${(e as Error).message}`); }
   if (!doc || doc.format !== PINS_FORMAT) throw new Error(`${source} has pin format ${doc && doc.format}, this script reads format ${PINS_FORMAT}`);
@@ -102,27 +103,34 @@ function readPins({ list = null, pinsFile = null, exec = defaultExec, root = ROO
  * The pins one list entry holds, one per kind ('npm' | 'swift'), plus local-path forms.
  * Returns { pins: [{ kind, version, requirement, files }], local: boolean, problems: [..] }.
  */
+interface Pin {
+  kind: string;
+  version: string | null;
+  requirement: { type: string; version: string | null; max?: string } | null;
+  files: string[];
+}
+
 function pinsFromEntry(entry: Json) {
   const pkg = (entry.packages && entry.packages.judarn) || { forms: [], problems: [] };
-  const byKind = new Map();
+  const byKind = new Map<string, Json[]>();
   let local = false;
   for (const f of pkg.forms || []) {
     if (f.requirement && f.requirement.type === 'local') { local = true; continue; }
     if (!byKind.has(f.kind)) byKind.set(f.kind, []);
-    byKind.get(f.kind).push(f);
+    byKind.get(f.kind)!.push(f);
   }
-  const pins = [];
+  const pins: Pin[] = [];
   for (const [kind, forms] of byKind) {
     const req = forms.find((f: Json) => f.requirement && f.requirement.version) || forms[0];
-    const versions = [...new Set(forms.map((f: Json) => (f.resolved && f.resolved.version) || (f.requirement && f.requirement.type === 'exact' ? f.requirement.version : null)).filter(Boolean))];
+    const versions: string[] = [...new Set<string>(forms.map((f: Json) => (f.resolved && f.resolved.version) || (f.requirement && f.requirement.type === 'exact' ? f.requirement.version : null)).filter(Boolean))];
     const requirement = req && req.requirement ? { type: req.requirement.type, version: req.requirement.version || null, ...(req.requirement.max ? { max: req.requirement.max } : {}) } : null;
-    const files = [...new Set(forms.flatMap((f: Json) => [f.file, f.resolved && f.resolved.file].filter(Boolean)))];
+    const files: string[] = [...new Set<string>(forms.flatMap((f: Json) => [f.file, f.resolved && f.resolved.file].filter(Boolean)))];
     pins.push({ kind, version: versions[0] || null, requirement, files });
   }
   return { pins, local, problems: pkg.problems || [] };
 }
 
-function listDirs(dir: Json) {
+function listDirs(dir: string) {
   try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
 }
 
@@ -132,10 +140,10 @@ function listDirs(dir: Json) {
 // ---------------------------------------------------------------------------
 
 /** { onNpm: true | false | null, newest: string | null }. null means unknown: no network, no npm. */
-function checkNpm(version: Json, exec: Json, offline: Json) {
+function checkNpm(version: string, exec: Exec, offline: boolean) {
   if (offline) return { onNpm: null, newest: null };
   const one = exec('npm', ['view', `@judarn/ui@${version}`, 'version']);
-  let onNpm = null;
+  let onNpm: boolean | null = null;
   if (one.status === 0 && one.stdout.trim().split('\n').includes(version)) onNpm = true;
   else if (one.status !== 0 && /E404|404 Not Found|No match found/i.test(one.stderr + one.stdout)) onNpm = false;
   const newest = exec('npm', ['view', '@judarn/ui', 'version']);
@@ -143,7 +151,7 @@ function checkNpm(version: Json, exec: Json, offline: Json) {
 }
 
 /** true | false | null for "a GitHub release exists for the tag". */
-function checkRelease(tag: Json, exec: Json, offline: Json, repo: Json) {
+function checkRelease(tag: string, exec: Exec, offline: boolean, repo: string) {
   if (offline) return null;
   const r = exec('gh', ['release', 'view', tag, '--json', 'tagName'], { cwd: repo });
   if (r.status === 0) return true;
@@ -151,7 +159,7 @@ function checkRelease(tag: Json, exec: Json, offline: Json, repo: Json) {
   return null;
 }
 
-function consumerState(dir: Json, exec: Json) {
+function consumerState(dir: string, exec: Exec) {
   const status = exec('git', ['-C', dir, 'status', '--porcelain']);
   if (status.status !== 0) return { git: false, dirty: null, branch: null };
   const branch = exec('git', ['-C', dir, 'branch', '--show-current']);
@@ -163,7 +171,7 @@ function consumerState(dir: Json, exec: Json) {
 // ---------------------------------------------------------------------------
 
 /** Removes comments and collapses whitespace outside strings, so comment-only edits compare equal. */
-function stripComments(src: Json) {
+function stripComments(src: string) {
   let out = '', i = 0;
   const n = src.length;
   while (i < n) {
@@ -192,7 +200,7 @@ function stripComments(src: Json) {
 }
 
 /** Drops documentation-only keys (every release or doc edit touches them) from parsed JSON. */
-function withoutDocKeys(node: Json, keys: Json): Json {
+function withoutDocKeys(node: Json, keys: Set<string>): Json {
   if (Array.isArray(node)) return node.map((n) => withoutDocKeys(n, keys));
   if (node && typeof node === 'object') {
     return Object.fromEntries(entries(node).filter(([k]) => !keys.has(k)).map(([k, v]) => [k, withoutDocKeys(v, keys)]));
@@ -201,19 +209,19 @@ function withoutDocKeys(node: Json, keys: Json): Json {
 }
 
 /** 'none' | 'code' | 'visible' for one changed file, given both versions of its text. */
-function classifyFile(rel: Json, oldText: Json, newText: Json) {
+function classifyFile(rel: string, oldText: string | null | undefined, newText: string | null | undefined) {
   const base = path.basename(rel);
   if (base === 'package.json') {
     // version changes every release and description is prose, so neither is a change to what loads
     try {
-      const strip = (t: Json) => JSON.stringify(withoutDocKeys(JSON.parse(t || '{}'), new Set(['version', 'description'])));
+      const strip = (t: string | null | undefined) => JSON.stringify(withoutDocKeys(JSON.parse(t || '{}'), new Set(['version', 'description'])));
       return strip(oldText) === strip(newText) ? 'none' : 'code';
     } catch { return 'code'; }
   }
   if (base.endsWith('.json')) {
     // JSON has no comments; a description or $comment string plays that role
     try {
-      const strip = (t: Json) => JSON.stringify(withoutDocKeys(JSON.parse(t || 'null'), new Set(['description', '$comment'])));
+      const strip = (t: string | null | undefined) => JSON.stringify(withoutDocKeys(JSON.parse(t || 'null'), new Set(['description', '$comment'])));
       return strip(oldText) === strip(newText) ? 'none' : 'visible';
     } catch { return 'visible'; }
   }
@@ -223,7 +231,7 @@ function classifyFile(rel: Json, oldText: Json, newText: Json) {
 }
 
 /** Leaf tokens of a flat view as { "color.ink100.light": {...} }. */
-function flattenLeaves(node: Json, prefix = '', out: Json = {}): Json {
+function flattenLeaves(node: Json, prefix = '', out: Record<string, Json> = {}): Record<string, Json> {
   if (node === null || typeof node !== 'object') return out;
   if ('$value' in node || '$type' in node) { out[prefix] = node; return out; }
   for (const [k, v] of entries(node)) flattenLeaves(v, prefix ? `${prefix}.${k}` : k, out);
@@ -235,7 +243,7 @@ const leafValue = (leaf: Json) => ('$value' in leaf ? leaf.$value : JSON.stringi
 
 function diffTokens(oldFlat: Json, newFlat: Json) {
   const a = flattenLeaves(oldFlat), b = flattenLeaves(newFlat);
-  const split = (key: Json) => {
+  const split = (key: string) => {
     const parts = key.split('.');
     const last = parts[parts.length - 1];
     return MODE_NAMES.has(last) ? { name: parts.slice(0, -1).join('.'), mode: last } : { name: key, mode: null };
@@ -302,12 +310,12 @@ function snapshotFlat(repo: string, tag: string): { flat?: Json; error?: string 
   }
 }
 
-function gitIn(repo: Json, args: Json, exec: Json) {
+function gitIn(repo: string, args: string[], exec: Exec) {
   return exec('git', ['-C', repo, ...args]);
 }
 
 /** Token value diff between two tags, or { error }. Only compiled when tokens or the loader changed. */
-function tokenDiff(repo: Json, from: Json, to: Json, exec: Json) {
+function tokenDiff(repo: string, from: string, to: string, exec: Exec) {
   const same = gitIn(repo, ['diff', '--quiet', from, to, '--', 'tokens', 'scripts/lib/design-tokens.js', 'scripts/lib/design-tokens.ts'], exec);
   if (same.status === 0) return { changed: [], added: [], removed: [] };
   const a = snapshotFlat(repo, from), b = snapshotFlat(repo, to);
@@ -316,7 +324,7 @@ function tokenDiff(repo: Json, from: Json, to: Json, exec: Json) {
 }
 
 /** What updating from one tag to another changes for a consumer kind ('swift' or 'npm'). */
-function classifyChange(repo: Json, kind: Json, from: Json, to: Json, exec = defaultExec, cache = new Map()) {
+function classifyChange(repo: string, kind: string, from: string, to: string, exec = defaultExec, cache = new Map()) {
   const key = `${kind}|${from}|${to}`;
   if (cache.has(key)) return cache.get(key);
   const result: Json = { class: 'none', files: [], reasons: [], tokens: { changed: [], added: [], removed: [] }, error: null };
@@ -331,7 +339,7 @@ function classifyChange(repo: Json, kind: Json, from: Json, to: Json, exec = def
     const parts = line.split('\t');
     const file = parts[parts.length - 1];
     if (file.startsWith('tokens/')) continue; // judged by compiled values below
-    const show = (tag: Json) => { const r = gitIn(repo, ['show', `${tag}:${file}`], exec); return r.status === 0 ? r.stdout : ''; };
+    const show = (tag: string) => { const r = gitIn(repo, ['show', `${tag}:${file}`], exec); return r.status === 0 ? r.stdout : ''; };
     const cls = classifyFile(file, show(from), show(to));
     if (cls !== 'none') result.files.push({ file, class: cls });
     level = Math.max(level, RANK[cls]);
@@ -355,11 +363,11 @@ function classifyChange(repo: Json, kind: Json, from: Json, to: Json, exec = def
 // Step 7: stale doc lines
 // ---------------------------------------------------------------------------
 
-function findStaleLines(consumerDir: Json, version: Json) {
+function findStaleLines(consumerDir: string, version: string | null | undefined) {
   if (!version) return [];
   const re = new RegExp(`(?<![\\d.])v?${version.replace(/\./g, '\\.')}(?![\\d])`);
   const hits: { file: string; line: number; text: string }[] = [];
-  const visit = (dir: Json, depth: number) => {
+  const visit = (dir: string, depth: number) => {
     for (const e of listDirs(dir)) {
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) {
@@ -381,13 +389,13 @@ function findStaleLines(consumerDir: Json, version: Json) {
 // Step 9: report
 // ---------------------------------------------------------------------------
 
-function newestTag(repo: Json, exec: Json) {
+function newestTag(repo: string, exec: Exec) {
   const r = gitIn(repo, ['tag', '--list', 'v*'], exec);
-  const tags = r.stdout.split('\n').filter((t: Json) => /^v\d+\.\d+\.\d+$/.test(t));
-  return tags.sort((a: Json, b: Json) => cmpVersion(b.slice(1), a.slice(1)))[0] || null;
+  const tags = r.stdout.split('\n').filter((t) => /^v\d+\.\d+\.\d+$/.test(t));
+  return tags.sort((a, b) => cmpVersion(b.slice(1), a.slice(1)))[0] || null;
 }
 
-function tagExists(repo: Json, tag: Json, exec: Json) {
+function tagExists(repo: string, tag: string, exec: Exec) {
   return gitIn(repo, ['rev-parse', '-q', '--verify', `refs/tags/${tag}^{commit}`], exec).status === 0;
 }
 
@@ -435,7 +443,7 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
       }
 
       if (!pin.version) { row.blockers.push(`no resolved version found (${pin.kind})`); continue; }
-      let ch = null, cls;
+      let ch: Json = null, cls;
       const heldTag = `v${pin.version}`;
       if (cmpVersion(pin.version, targetVersion) > 0) { cls = 'none'; ch = { note: 'pin is newer than the target' }; row.blockers.push('pin is newer than the target'); }
       else if (!tagExists(repo, heldTag, exec)) { cls = 'unknown'; row.blockers.push(`tag ${heldTag} not found in the Judarn repository`); }
@@ -449,7 +457,7 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
       const rank = cls === 'unknown' ? 3 : RANK[cls];
       if (rank > level) { level = rank; row.change = cls; row.changeDetail = ch; }
     }
-    const versions = [...new Set(found.pins.map((p: Json) => p.version).filter(Boolean))];
+    const versions = [...new Set(found.pins.map((p) => p.version).filter((v): v is string => !!v))];
     row.stale = versions.flatMap((v) => findStaleLines(c.path, v));
     return row;
   });
@@ -459,7 +467,7 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
 }
 
 /** The calendar date of an ISO timestamp in the machine's local time zone, as YYYY-MM-DD. */
-function localDate(iso: Json) {
+function localDate(iso: string) {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -517,7 +525,7 @@ function renderTable(report: Json) {
 // The review page (--page)
 // ---------------------------------------------------------------------------
 
-const esc = (s: Json) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
 
 /** One self-contained HTML page, styled from Judarn's own compiled tokens (never raw token JSON). */
 function renderPage(report: Json, flat: FlatTokens) {
@@ -526,8 +534,8 @@ function renderPage(report: Json, flat: FlatTokens) {
     .map((n) => `--${n}: ${col(n, mode)};`).join(' ');
   const px = (n: SpaceName) => flat.space[n].$value;
   const font = flat.font.sans.$value;
-  const swatch = (hex: Json, label: Json) => `<div class="sw"><span class="chip" style="background:${esc(hex)}"></span><span class="cap">${esc(label)}<br><code>${esc(hex)}</code></span></div>`;
-  const panel = (mode: Json, group: Json) => {
+  const swatch = (hex: string, label: string) => `<div class="sw"><span class="chip" style="background:${esc(hex)}"></span><span class="cap">${esc(label)}<br><code>${esc(hex)}</code></span></div>`;
+  const panel = (mode: keyof ColorModes, group: Json) => {
     const subs = col('substrate', mode), elev = col('surfaceElevated', mode), ink = col('ink100', mode), ink60 = col('ink60', mode);
     const m = group.find((g: Json) => g.mode === mode);
     if (!m) return '';
