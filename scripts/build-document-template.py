@@ -19,7 +19,6 @@ import datetime
 import os
 import json
 import subprocess
-import math
 import shutil
 import tempfile
 import zipfile
@@ -30,24 +29,6 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
-def _oklch_to_rgb(oklch_str):
-    parts = oklch_str.replace("oklch(", "").replace(")", "").split()
-    l, c, h_deg = float(parts[0]), float(parts[1]), float(parts[2])
-    h = math.radians(h_deg)
-    a = c * math.cos(h)
-    b = c * math.sin(h)
-    l_ = l + 0.3963377774 * a + 0.2158037573 * b
-    m_ = l - 0.1055613458 * a - 0.0638541728 * b
-    s_ = l - 0.0894841775 * a - 1.2914855480 * b
-    l3, m3, s3 = l_**3, m_**3, s_**3
-    r_lin = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3
-    g_lin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3
-    b_lin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3
-    def gamma(v):
-        v = max(0.0, min(1.0, v))
-        return 12.92 * v if v <= 0.0031308 else 1.055 * (v ** (1.0 / 2.4)) - 0.055
-    return int(round(gamma(r_lin) * 255)), int(round(gamma(g_lin) * 255)), int(round(gamma(b_lin) * 255))
-
 # Resolved flat view of tokens/judarn.resolver.json (Design Tokens Format Module 2025.10); the Node
 # loader validates conformance and fails loudly, so this never reads a half-valid token set.
 _loader_path = os.path.join(os.path.dirname(__file__), "lib/design-tokens.ts")
@@ -55,14 +36,21 @@ _tokens_data = json.loads(subprocess.run(
     ["node", _loader_path, "--flat"], check=True, capture_output=True, text=True
 ).stdout)
 
-_wada119 = _tokens_data.get("theme", {}).get("wada119", {})
-_colors = _tokens_data.get("color", {})
 
-_hex_dark_tyrian = _wada119.get("surfaceElevated", {}).get("dark", {}).get("hex", "#12354e").lstrip("#").upper()
-_hex_light_glaucous = _wada119.get("accent", {}).get("light", {}).get("hex", "#a5c8d1").lstrip("#").upper()
+def _token_hex(path):
+    """Gamut-mapped hex of a token color; path is e.g. 'color.ink60.light'."""
+    node = _tokens_data
+    for key in path.split("."):
+        if not isinstance(node, dict) or key not in node:
+            raise SystemExit(f"Token not found: {path} (missing '{key}'). Fix tokens/ or this script.")
+        node = node[key]
+    if not isinstance(node, dict) or "hex" not in node:
+        raise SystemExit(f"Token has no hex: {path}")
+    return node["hex"].lstrip("#").upper()
 
-_r_ink60, _g_ink60, _b_ink60 = _oklch_to_rgb(_colors.get("ink60", {}).get("light", {}).get("$value", "oklch(0.520 0.005 92)"))
-_hex_ink60 = f"{_r_ink60:02X}{_g_ink60:02X}{_b_ink60:02X}"
+_hex_dark_tyrian = _token_hex("theme.wada119.surfaceElevated.dark")
+_hex_light_glaucous = _token_hex("theme.wada119.accent.light")
+_hex_ink60 = _token_hex("color.ink60.light")
 
 def create_judarn_template(output_path):
     doc = docx.Document()

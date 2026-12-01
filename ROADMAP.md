@@ -2,8 +2,6 @@
 
 ## Active
 
-- Make the Python template builders read the gamut-mapped `hex` from the tokens instead of converting `$value` themselves (`scripts/build-slides-template.py`, `scripts/build-document-template.py`), so they can't drift from the loader (ADR-0005).
-- Import the OKLCh math in `tools/wada-explorer/mcp/server.ts` (`oklchToLinearSrgbRaw`, `oklchToLinearSrgb`, the gamut check) from `scripts/lib/design-tokens.ts` instead of keeping a copy; the server already imports `oklchToHex` from there, so the copy can drift from the token loader without a check noticing.
 - Localize the Apple components' built-in VoiceOver strings (`JudarnTextField`, `JudarnDataMatrix`): they are hard-coded English, so an app in another language reads "Invalid entry" and "Row 1 of 3" in English.
 - Add a shared search-field style: two apps that use Judarn hand-build capsule search wells.
 

@@ -9,7 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
-import { oklchToHex } from '../../../scripts/lib/design-tokens.ts';
+import { oklchToHex, oklchToLinearSrgb } from '../../../scripts/lib/design-tokens.ts';
 import { normalizeSearchText } from '../search-text.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
 
@@ -18,7 +18,6 @@ const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../dat
 
 // Mathematical OKLCh conversion
 interface Oklch { l: number; c: number; h: number }
-interface LinearSrgb { r: number; g: number; b: number }
 
 function hexToRgb(hex: string) {
   const clean = hex.replace('#', '');
@@ -60,49 +59,6 @@ function srgbToOklch(r: number, g: number, b: number) {
     c: parseFloat(C.toFixed(3)),
     h: parseFloat(H.toFixed(1)),
     css: `oklch(${L.toFixed(3)} ${C.toFixed(3)} ${H.toFixed(1)})`
-  };
-}
-
-function oklchToLinearSrgbRaw(l: number, c: number, h: number): LinearSrgb {
-  const hRad = (h * Math.PI) / 180;
-  const a = c * Math.cos(hRad);
-  const b = c * Math.sin(hRad);
-  const lLms = l + 0.3963377774 * a + 0.2158037573 * b;
-  const mLms = l - 0.1055613458 * a - 0.0638541728 * b;
-  const sLms = l - 0.0894841775 * a - 1.2914855480 * b;
-  const l3 = lLms * lLms * lLms;
-  const m3 = mLms * mLms * mLms;
-  const s3 = sLms * sLms * sLms;
-  return {
-    r: +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
-    g: -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
-    b: -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3
-  };
-}
-
-function inGamut(rgb: LinearSrgb, eps = 1e-6) {
-  return rgb.r >= -eps && rgb.r <= 1 + eps && rgb.g >= -eps && rgb.g <= 1 + eps && rgb.b >= -eps && rgb.b <= 1 + eps;
-}
-
-function oklchToLinearSrgb(l: number, c: number, h: number): LinearSrgb {
-  if (l <= 0) return { r: 0, g: 0, b: 0 };
-  if (l >= 1) return { r: 1, g: 1, b: 1 };
-  let mappedC = Math.max(0, c);
-  if (!inGamut(oklchToLinearSrgbRaw(l, mappedC, h))) {
-    let low = 0;
-    let high = mappedC;
-    for (let i = 0; i < 24; i++) {
-      const mid = 0.5 * (low + high);
-      if (inGamut(oklchToLinearSrgbRaw(l, mid, h))) low = mid;
-      else high = mid;
-    }
-    mappedC = low;
-  }
-  const rgb = oklchToLinearSrgbRaw(l, mappedC, h);
-  return {
-    r: Math.max(0, Math.min(1, rgb.r)),
-    g: Math.max(0, Math.min(1, rgb.g)),
-    b: Math.max(0, Math.min(1, rgb.b))
   };
 }
 

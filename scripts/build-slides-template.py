@@ -23,7 +23,6 @@ import datetime
 import os
 import json
 import subprocess
-import math
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -33,24 +32,6 @@ from pptx.enum.text import PP_ALIGN
 # -------------------------------------------------------------
 # Color Palette: Load dynamically from tokens/judarn-tokens.json
 # -------------------------------------------------------------
-def _oklch_to_rgb(oklch_str):
-    parts = oklch_str.replace("oklch(", "").replace(")", "").split()
-    l, c, h_deg = float(parts[0]), float(parts[1]), float(parts[2])
-    h = math.radians(h_deg)
-    a = c * math.cos(h)
-    b = c * math.sin(h)
-    l_ = l + 0.3963377774 * a + 0.2158037573 * b
-    m_ = l - 0.1055613458 * a - 0.0638541728 * b
-    s_ = l - 0.0894841775 * a - 1.2914855480 * b
-    l3, m3, s3 = l_**3, m_**3, s_**3
-    r_lin = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3
-    g_lin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3
-    b_lin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3
-    def gamma(v):
-        v = max(0.0, min(1.0, v))
-        return 12.92 * v if v <= 0.0031308 else 1.055 * (v ** (1.0 / 2.4)) - 0.055
-    return int(round(gamma(r_lin) * 255)), int(round(gamma(g_lin) * 255)), int(round(gamma(b_lin) * 255))
-
 # Resolved flat view of tokens/judarn.resolver.json (Design Tokens Format Module 2025.10); the Node
 # loader validates conformance and fails loudly, so this never reads a half-valid token set.
 _loader_path = os.path.join(os.path.dirname(__file__), "lib/design-tokens.ts")
@@ -58,29 +39,32 @@ _tokens_data = json.loads(subprocess.run(
     ["node", _loader_path, "--flat"], check=True, capture_output=True, text=True
 ).stdout)
 
-_wada119 = _tokens_data.get("theme", {}).get("wada119", {})
-_colors = _tokens_data.get("color", {})
 
-_r, _g, _b = _oklch_to_rgb(_wada119.get("surfaceElevated", {}).get("dark", {}).get("$value", "oklch(0.317 0.060 243.1)"))
-COLOR_DARK_TYRIAN = RGBColor(_r, _g, _b)
+def _token_hex(path):
+    """Gamut-mapped hex of a token color; path is e.g. 'color.ink60.light'."""
+    node = _tokens_data
+    for key in path.split("."):
+        if not isinstance(node, dict) or key not in node:
+            raise SystemExit(f"Token not found: {path} (missing '{key}'). Fix tokens/ or this script.")
+        node = node[key]
+    if not isinstance(node, dict) or "hex" not in node:
+        raise SystemExit(f"Token has no hex: {path}")
+    return node["hex"].lstrip("#").upper()
 
-_r, _g, _b = _oklch_to_rgb(_wada119.get("accent", {}).get("light", {}).get("$value", "oklch(0.810 0.039 215.1)"))
-COLOR_LIGHT_GLAUCOUS = RGBColor(_r, _g, _b)
+def _token_rgb(path):
+    h = _token_hex(path)
+    return RGBColor(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
-_r, _g, _b = _oklch_to_rgb(_colors.get("surfaceElevated", {}).get("light", {}).get("$value", "oklch(1.000 0.000 0)"))
-COLOR_WHITE = RGBColor(_r, _g, _b)
-
-_r, _g, _b = _oklch_to_rgb(_colors.get("ink100", {}).get("light", {}).get("$value", "oklch(0.080 0.000 0)"))
-COLOR_BLACK = RGBColor(_r, _g, _b)
-
-_r, _g, _b = _oklch_to_rgb(_colors.get("ink60", {}).get("light", {}).get("$value", "oklch(0.520 0.005 92)"))
-COLOR_SLATE_GREY = RGBColor(_r, _g, _b)
-COLOR_MUTED_GREY = RGBColor(_r, _g, _b)
+COLOR_DARK_TYRIAN = _token_rgb("theme.wada119.surfaceElevated.dark")
+COLOR_LIGHT_GLAUCOUS = _token_rgb("theme.wada119.accent.light")
+COLOR_WHITE = _token_rgb("color.surfaceElevated.light")
+COLOR_BLACK = _token_rgb("color.ink100.light")
+COLOR_SLATE_GREY = _token_rgb("color.ink60.light")
+COLOR_MUTED_GREY = COLOR_SLATE_GREY
 
 COLOR_LIGHT_MUTED  = RGBColor(0x8A, 0xA3, 0xBA) # #8aa3ba (on dark)
 COLOR_CARD_LIGHT   = RGBColor(0xF8, 0xF9, 0xFA) # #f8f9fa
-_r, _g, _b = _oklch_to_rgb(_colors.get("surfaceRecessed", {}).get("light", {}).get("$value", "oklch(0.935 0.008 92)"))
-COLOR_CARD_ALT     = RGBColor(_r, _g, _b)       # Judarn surfaceRecessed
+COLOR_CARD_ALT     = _token_rgb("color.surfaceRecessed.light")       # Judarn surfaceRecessed
 COLOR_CALLOUT_TINT = RGBColor(0xF5, 0xF8, 0xFC) # #f5f8fc
 COLOR_BORDER_LIGHT = RGBColor(0xE5, 0xE7, 0xEB) # #e5e7eb
 COLOR_GREEN_STATUS = RGBColor(0x13, 0x73, 0x33) # #137333
