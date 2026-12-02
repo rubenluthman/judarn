@@ -5,7 +5,7 @@ Status: Active · 2026-11-06
 
 `@judarn/ui` ships compiled JavaScript, built by esbuild into `dist/` as ESM (`.mjs`) and CommonJS (`.cjs`) for the root and `sdui` entry points.
 
-- `main`, `module`, `types` and the `.` and `./sdui` exports point into `dist/`. The `styles/` exports, `./tailwind` and `./package.json` point at shipped files outside it. No target is a source file. `scripts/verify-consumption.ts` fails when a target is missing or uncompiled, and checks that only `main`, `module` and `types` start with `dist/`.
+- `main`, `module`, `types` and the `.` and `./sdui` exports point into `dist/`. The `styles/` exports, `./tailwind` and `./package.json` point at shipped files outside it. No target is a source file. `scripts/verify-consumption.ts` fails when a target is missing or uncompiled, or when `main`, `module` or `types` does not start with `dist/`.
 - `platforms/web/scripts/build.ts` is the only build step. React stays external with the automatic JSX runtime and is the only peer dependency. The package sets `"type": "module"`; the `./tailwind` export points at the generated CommonJS file `src/tailwind.cjs`.
 - `verify-unit.ts`, `verify-visual.ts`, and `verify-sdui.ts` render `dist/`. No test may substitute plain tags for a component that fails to load.
 - The tarball holds `dist/`, `styles/`, `src/tailwind.cjs`, `src/tailwind.d.cts`, `README.md`, and `LICENSE`. It never holds `.tsx` sources, `*.card.html` previews, `scripts/`, or `examples/`.

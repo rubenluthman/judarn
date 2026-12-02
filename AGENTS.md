@@ -3,7 +3,7 @@
 Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`, and past decisions in `docs/adr/`. Before changing anything visible, read the DESIGN.md sections the change touches. Its "never" rules bind work in this repository too, and no project profile or override relaxes them here.
 
 ## Setup and checks
-- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0016](docs/adr/0016-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
+- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0017](docs/adr/0017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
 - Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`).
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
 - When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS and web suites. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
@@ -22,6 +22,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - Every version gets a tag. A GitHub release, and so an npm version (ADR-0013), comes only when an app that loads `@judarn/ui` needs it, with the owner's yes.
 - `node scripts/consumers.ts --to vX.Y.Z` reports what a release changes for each app that loads Judarn. The pins and the private consumer list come from commit-checks (`--list FILE`, or `git config --global commit-checks.list`); see ARCHITECTURE.md.
 - Releases reach consumers through the shared commit-checks roll-out; never edit a consumer or file an item there.
+- Never rename or remove a published name (the `@judarn/ui` package and its export paths, the SwiftPM library `Judarn`, token names and the CSS variables built from them) without the owner's yes ([ADR-0018](docs/adr/0018-published-names-stay-stable.md)).
 
 ## Boundaries
 - Nothing in this repository writes to an agent's global configuration. The `judarn` skill lives outside it, as a short pointer to `docs/DESIGN.md`, `tokens/judarn-tokens.json` and `docs/profiles/`. Moving or renaming one of those needs a matching change to the skill, made in the shared configuration repository.

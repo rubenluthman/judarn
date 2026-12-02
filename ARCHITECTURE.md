@@ -39,7 +39,7 @@
   - Component, SDUI, and CSS tests (`platforms/web/scripts/*.ts`, run by Node) render the built `dist/` with `react-dom/server`; `npm test` type-checks the sources and scripts first.
   - Distribution packaging hygiene via explicit `files` whitelist, verified locally via `npm pack --dry-run` and `scripts/verify-consumption.ts`.
 - **Cross-Platform Tooling (`scripts/`)**:
-  - Language and checks ([ADR-0016](docs/adr/0016-code-is-strict-typescript-run-by-node.md)): the scripts, the token loader and the MCP server are strict TypeScript that Node runs directly, as ES modules. The root `package.json` and `tsconfig.json` exist only for the type check (`npx tsc --noEmit`, run by `./scripts/verify_commit.sh` and `ci.yml`). The two Python template builders (`scripts/build-*-template.py`) read the tokens through `scripts/lib/design-tokens.ts` and pin their libraries in `scripts/requirements.txt`.
+  - Language and checks ([ADR-0017](docs/adr/0017-code-is-strict-typescript-run-by-node.md)): the scripts, the token loader and the MCP server are strict TypeScript that Node runs directly, as ES modules. The root `package.json` and `tsconfig.json` exist only for the type check (`npx tsc --noEmit`, run by `./scripts/verify_commit.sh` and `ci.yml`). The two Python template builders (`scripts/build-*-template.py`) read the tokens through `scripts/lib/design-tokens.ts` and pin their libraries in `scripts/requirements.txt`.
   - Cross-platform token version synchronization CLI (`scripts/sync-version.ts`) enforcing version alignment across package manifests and documentation.
   - Artifact copy check (`scripts/artifact-copy.ts`, gate step 7b): `docs/claude-artifact/README.md` ends with a comment holding the SHA-256 of the `docs/DESIGN.md` it was last checked against. The step fails when the hashes differ, and `--stamp` records the new one after a re-check. It runs on docs-only changes too. Nothing checks that the re-check was done, only that it was asked for.
   - External consumption contract test engine (`scripts/verify-consumption.ts`) verifying package export maps, symbol manifests, and distribution readiness.
@@ -118,4 +118,5 @@ System architecture choices, token invariants, and platform boundaries are recor
 - [ADR-0011: Web package ships compiled JavaScript](docs/adr/0011-web-package-ships-compiled-javascript.md)
 - [ADR-0013: Apps consume @judarn/ui from the public npm registry](docs/adr/0013-apps-consume-judarn-ui-from-the-public-npm-registry.md)
 - [ADR-0014: Public repository starts from a fresh history](docs/adr/0014-public-repository-starts-from-a-fresh-history.md)
-- [ADR-0016: Code is strict TypeScript run by Node](docs/adr/0016-code-is-strict-typescript-run-by-node.md)
+- [ADR-0017: Code is strict TypeScript run by Node](docs/adr/0017-code-is-strict-typescript-run-by-node.md)
+- [ADR-0018: Published names stay stable](docs/adr/0018-published-names-stay-stable.md)
