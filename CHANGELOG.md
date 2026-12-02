@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VoiceOver reads the Apple components' built-in labels in the app's language, English or Swedish, and counts take the right plural.
 - `JudarnDataMatrix` takes a `label:` and says "Table" by default instead of "Data Matrix". The web `DataMatrix` does the same and takes `lang="sv"` for Swedish.
 
+### Added
+
+- `JudarnSearchField`, a search field for iOS and macOS content, with a clear button and an English or Swedish default prompt.
+
 ## [0.8.55] - 2026-12-01
 
 ### Changed

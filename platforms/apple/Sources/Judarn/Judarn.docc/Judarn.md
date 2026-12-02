@@ -39,6 +39,7 @@ Judarn sets color, spatial rhythm, and typography while respecting native platfo
 - ``JudarnMatrixColumn``
 - ``JudarnMatrixRow``
 - ``JudarnTextField``
+- ``JudarnSearchField``
 - ``JudarnFieldWell``
 - ``JudarnBadge``
 - ``JudarnBadgeVariant``

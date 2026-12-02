@@ -13,6 +13,14 @@ enum JudarnStrings {
         return String(localized: resource)
     }
 
+    static func search(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Search", bundle: bundle), locale)
+    }
+
+    static func clearSearch(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Clear search", bundle: bundle), locale)
+    }
+
     static func textInput(locale: Locale = .current) -> String {
         text(LocalizedStringResource("Text input", bundle: bundle), locale)
     }
