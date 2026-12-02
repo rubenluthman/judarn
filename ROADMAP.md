@@ -2,6 +2,8 @@
 
 ## Active
 
+- Make the gate's iOS test step fail only on the code: it has failed with no test failing, once when `simctl boot` returned "Invalid argument" and once when a run went silent past the 300 s limit while the first suite ran. Find the cause before changing the limit.
+
 ## Icebox
 
 - A web search field (`.jd-search`), when a web app needs one.
