@@ -25,7 +25,11 @@ STATUS=$?
 set -e
 
 grep -E 'error:|warning:|recorded an issue|Test run with|\*\* TEST|sim-run:' "$LOG" | sort -u || true
-if [ "$STATUS" -ne 0 ]; then
+# sim-run exits 75 when the simulator itself is broken; its own `sim-run:` line, printed above, says why.
+if [ "$STATUS" -eq 75 ]; then
+  echo "❌ the simulator failed to start (not a test failure). Log: $LOG" >&2
+  exit 1
+elif [ "$STATUS" -ne 0 ]; then
   echo "❌ iOS simulator tests failed or timed out (status $STATUS). Log: $LOG" >&2
   exit 1
 fi
