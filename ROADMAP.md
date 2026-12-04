@@ -2,10 +2,15 @@
 
 ## Active
 
+- On the web, a `.jd-stepper` written by hand with `disabled` on the button at a limit fades the value and, in high contrast, dashes the whole well: the CSS reads any `:disabled` button as a disabled stepper, while `Stepper` marks a limit with `aria-disabled`. DESIGN.md and the artifact copy say the limit button "is disabled", which points authors to `disabled`.
+- On the web, inside `.t-editorial-nums` the values of `.jd-stepper`, `.jd-facts` (`dd.num`) and `.jd-stat` inherit `"onum"` and `"pnum"`: with the system font they lose tabular spacing, and with a font that has old-style figures they turn old-style. `.t-data` sets the features itself and is not affected.
+- On Apple, the `JudarnStepper` focus ring clamps the accent to 3:1 against the well fill, but most of the ring lies on the surface around the control, where a custom accent can fall to 2.66:1 (dark card). `JudarnFieldWell`, `JudarnChip` and `JudarnButton` clamp against the surrounding surface.
+- On Apple, a fractional `JudarnStepper` stores rounding drift: three steps of 0.1 from 0 store 0.30000000000000004, which a caller's model and equality checks see. The web `Stepper` rounds, so the hosts also store different values.
+- On Apple, `JudarnStepper` over a signed integer crashes on overflow when its bounds span more than the type's maximum (an `Int8` in -100...100, or bounds at `Int.min`), against its doc comment.
 - On the web, `data-contrast="high"` set on an element below the root leaves a disabled `.jd-btn` with light text, because the `--ink-30` alias is not updated there. High contrast on the root is correct.
-- On iOS, `JudarnBadge` and `JudarnTag` draw a flat tab at each end of their Increase Contrast capsule outline. A circular capsule, as `JudarnChip` uses, draws none.
+- On iOS, `JudarnBadge` and `JudarnTag` draw a flat tab at each end of their Increase Contrast capsule outline. A circular capsule, as `JudarnChip` uses, draws none. The `judarnControlOutline(_:)` examples (its doc comment and `Judarn.docc/Judarn.md`) and DESIGN.md's "Tags use `Capsule()`" teach the same default capsule.
 - `JudarnButton` fades its content with opacity when pressed or disabled, which the "never fade its text" rule forbids. Give it ink steps, as `JudarnStepper` has.
-- On Apple, `judarnEditorialNumerals()` turns `data` and `mono` figures old-style, while web `.t-data` stays tabular lining. Make the two hosts agree.
+- On Apple, `judarnEditorialNumerals()` turns figures old-style outside prose: `data` and `mono` text, the `.judarnStacked` value and the `JudarnStepper` value (seen with a custom font that has old-style figures). Web `.t-data` stays tabular lining. Make the two hosts agree.
 - On Apple, a tabular role set in a custom font whose default figures are old-style does not force lining figures.
 - The Swift test targets warn `ActorIsolatedCall`: older spoken-text tests call main-actor helpers inside `#expect`.
 
