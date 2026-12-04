@@ -93,7 +93,7 @@ flowchart TD
    - **Shape**: corner radii are `JudarnRadius` on Apple (`card`, `control`, `subtle`, with continuous corners) and `--jd-radius-card`, `--jd-radius-control`, `--jd-radius-badge`, `--jd-radius-subtle` in CSS. Values come from the tokens.
    - **Surfaces, fields, buttons**: `judarnOnElevatedSurface` (set by `JudarnCard`) switches wells to the card fill on Apple. On web, `--jd-well` inside `.jd-card` does the same.
    - **Lists in cards**: `judarnInCard` (set by every `JudarnCard`, flat or not) gives `JudarnTextList` the compact measure on Apple, like `.jd-card .jd-list` on web.
-   - **Web class names**: every component class in `platforms/web/styles/components.css` carries the `jd-` prefix (`jd-btn`, `jd-badge`, `jd-tag`, `jd-card`, `jd-field`, `jd-navbar`, `jd-footer`, `jd-table`, `jd-matrix`, `jd-lockup`, `jd-list`, `jd-stepper`, `jd-facts`, `jd-stat`, `jd-banner`).
+   - **Web class names**: every component class in `platforms/web/styles/components.css` carries the `jd-` prefix (`jd-btn`, `jd-badge`, `jd-tag`, `jd-card`, `jd-field`, `jd-navbar`, `jd-footer`, `jd-table`, `jd-matrix`, `jd-lockup`, `jd-list`, `jd-stepper`, `jd-control`, `jd-facts`, `jd-stat`, `jd-banner`).
    - **Label–value rows**: `jd-facts` and `jd-stat` on web are CSS only. Apple has two `LabeledContentStyle`s and no row view.
    - **Banner**: the web `Banner` and `JudarnBanner` both mix 7% of the error signal into white for the light error fill, so the web contrast test reads the share from the CSS and the Apple one from `errorTintAmount`.
    - **Lists**: `jd-list` and `jd-list--plain` on web, `JudarnTextList` on Apple.
@@ -122,3 +122,4 @@ System architecture choices, token invariants, and platform boundaries are recor
 - [ADR-0014: Public repository starts from a fresh history](docs/adr/0014-public-repository-starts-from-a-fresh-history.md)
 - [ADR-0017: Code is strict TypeScript run by Node](docs/adr/0017-code-is-strict-typescript-run-by-node.md)
 - [ADR-0018: Published names stay stable](docs/adr/0018-published-names-stay-stable.md)
+- [ADR-0019: Editing surfaces take their line height from the project](docs/adr/0019-editing-surfaces-take-line-height-from-the-project.md)
