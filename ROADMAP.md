@@ -33,6 +33,12 @@
   Check it by rendering the pieces in such a profile before and after, beside the profile's own hand-built pieces.
 - On the web, `.jd-control` sets the `border` shorthand, and its high-contrast rule changes only `border-color`, at specificity 0,2,0 (from `.jd-btn:not(.jd-btn--ghost)` in the same `:is()`). A component's own `border` on the same element at that specificity, loaded later, resets the color to transparent: a Svelte-scoped class is 0,2,0, so high contrast draws no outline. Say in the class's documentation that the element sets no border of its own, or make the rule win.
 - On the web, `.jd-stepper` is `inline-flex`, but a parent laid out as a flex column stretches it to the full width, which leaves a long empty well beside `+`. Give it `align-self: flex-start`, or say so where the stepper is documented.
+- Settle the uppercase-label limit with an analysis. DESIGN.md (section 2) sets a small label in uppercase only when it runs at most two words and holds no digit, unit or mixed-case term, and `docs/claude-artifact/README.md` repeats it. The digit, unit and mixed-case parts follow from the case-transform rule (a blanket transform garbles e1RM and kg), but nothing records why the cap is two words. A web consumer whose profile sets labels in a geometric sans at 12 px, weight 800, tracked +0.06em finds longer uppercase labels such as "E-POST SOM SKICKAS" and "INGEN SVENSK UTGÅVA" readable and wants them, and under the rule its labels split into two styles: the short ones uppercase and the long ones as written, side by side in one form. Questions to settle:
+  - What the two-word cap protects (reading speed, recognition, line length, growth in translation), with sources and how far they hold for short labels as opposed to running text.
+  - Whether the limit should count words, characters or nothing, and whether a project's profile may set its own.
+  - Whether a form whose labels fall on both sides of the limit may set them all one way, so a group of labels keeps one style.
+  - Whether digits (ISBN-13) and codes typed in lowercase (en, de, sv) stay excluded.
+  Compare renders of both rules in such a profile before changing the text, and keep DESIGN.md, the artifact copy and any checks in step.
 
 ## Icebox
 
