@@ -14,6 +14,8 @@
 - On Apple, a tabular role set in a custom font whose default figures are old-style does not force lining figures.
 - The Swift test targets warn `ActorIsolatedCall`: older spoken-text tests call main-actor helpers inside `#expect`.
 
+- Decide whether faded ink is allowed as a state cue, and at what floor. DESIGN.md forbids fading only a disabled control's text and the stepper value, and says nothing of a figure faded to show a state, such as a paused timer that dims and comes back to full ink on resume. That cue reads at a glance and shows the timer is running again. A measured case: a 72 pt timer at 35 % ink reads 2.43:1 on a light page and 3.00:1 on a dark one. One option: allow a faded state cue in large text down to 3:1 (WCAG's floor for large text), with the state also said in words beside it. Settle at the same time whether the disabled-control rule stays as written, and what `JudarnButton`'s fade item above should follow.
+
 ## Icebox
 
 - A selectable chip on web, when a web app needs one.
