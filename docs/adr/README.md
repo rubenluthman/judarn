@@ -12,3 +12,4 @@ A record has the line `Status: Active · Date` and the headings Decision, Why, W
 | [0014](0014-public-repository-starts-from-a-fresh-history.md) | Public repository starts from a fresh history | Active |
 | [0017](0017-code-is-strict-typescript-run-by-node.md) | Code is strict TypeScript run by Node | Active |
 | [0018](0018-published-names-stay-stable.md) | Published names stay stable | Active |
+| [0019](0019-editing-surfaces-take-line-height-from-the-project.md) | Editing surfaces take their line height from the project | Active |

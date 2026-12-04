@@ -191,6 +191,7 @@
   --jd-size-micro: 10px;
   --jd-size-data: 14px;
   --jd-size-mono: 12px;
+  --jd-size-figure: 64px;
 
   --size-display: var(--jd-size-display);
   --size-h1: var(--jd-size-h1);
@@ -204,6 +205,7 @@
   --size-micro: var(--jd-size-micro);
   --size-data: var(--jd-size-data);
   --size-mono: var(--jd-size-mono);
+  --size-figure: var(--jd-size-figure);
 
   /* Line height per text style, in the token's px value */
   --jd-lh-display: 96px;
@@ -218,6 +220,7 @@
   --jd-lh-micro: 12px;
   --jd-lh-data: 20px;
   --jd-lh-mono: 16px;
+  --jd-lh-figure: 64px;
 
   --lh-tight: 1;
   --lh-head: 1.0625;
@@ -337,6 +340,16 @@
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
   font-variant-ligatures: none;
+  color: var(--jd-ink-100);
+}
+.t-figure {
+  font-family: var(--jd-font-display);
+  font-weight: var(--jd-weight-bold);
+  font-size: var(--jd-size-figure);
+  line-height: var(--jd-lh-figure);
+  letter-spacing: var(--jd-track-head);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
   color: var(--jd-ink-100);
 }
 /* As-written casing for the uppercase label styles: statuses, counts, values, units, messages, controls. */

@@ -46,22 +46,34 @@ struct ComponentTests {
 
     @Test("Buttons, badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")
     func controlsSetApartByFill() {
-        for variant in [JudarnButtonVariant.primary, .secondary, .accent] {
-            let rest = JudarnButtonContent.border(variant: variant, increasedContrast: false)
-            #expect(rest.width == 0, "\(variant) draws no stroke at rest")
-            let contrast = JudarnButtonContent.border(variant: variant, increasedContrast: true)
-            #expect(contrast.color == JudarnColors.ink100 && contrast.width == JudarnSpacing.ruleBold, "\(variant) outline in Increase Contrast")
-            #expect(contrast.dash.isEmpty, "\(variant) enabled outline is solid")
-            // Increase Contrast promotes ink30 to ink100, so only the dashed outline tells a disabled button apart.
-            let disabled = JudarnButtonContent.border(variant: variant, increasedContrast: true, isEnabled: false)
-            #expect(disabled.color == JudarnColors.ink100 && disabled.width == JudarnSpacing.ruleBold, "\(variant) disabled keeps the outline")
-            #expect(!disabled.dash.isEmpty, "\(variant) disabled outline is dashed")
-            #expect(JudarnButtonContent.border(variant: variant, increasedContrast: false, isEnabled: false).width == 0, "\(variant) disabled draws no stroke at rest")
-        }
-        #expect(JudarnButtonContent.border(variant: .ghost, increasedContrast: true).width == 0, "ghost stays text")
-        #expect(JudarnButtonContent.border(variant: .ghost, increasedContrast: true, isEnabled: false).width == 0, "a disabled ghost stays text")
         #expect(judarnControlOutlineStyle(increasedContrast: false).width == 0)
-        #expect(judarnControlOutlineStyle(increasedContrast: true).color == JudarnColors.ink100)
+        #expect(judarnControlOutlineStyle(increasedContrast: false, isEnabled: false).width == 0, "disabled draws no stroke at rest")
+        let contrast = judarnControlOutlineStyle(increasedContrast: true)
+        #expect(contrast.color == JudarnColors.ink100 && contrast.width == JudarnSpacing.ruleBold)
+        #expect(contrast.dash.isEmpty, "an enabled outline is solid")
+        // Increase Contrast promotes ink30 to ink100, so only the dashed outline tells a disabled control apart.
+        let disabled = judarnControlOutlineStyle(increasedContrast: true, isEnabled: false)
+        #expect(disabled.color == JudarnColors.ink100 && disabled.width == JudarnSpacing.ruleBold)
+        #expect(disabled.dash == [JudarnSpacing.spaceHalf, JudarnSpacing.spaceHalf])
+        #expect(judarnControlOutlineStyle(increasedContrast: true, isEnabled: false, isDrawn: false).width == 0)
+        for variant in [JudarnButtonVariant.primary, .secondary, .accent] {
+            #expect(JudarnButtonContent.isOutlined(variant), "\(variant) takes the outline")
+        }
+        #expect(!JudarnButtonContent.isOutlined(.ghost), "ghost stays text")
+    }
+
+    @Test("The public control outline leaves a view's size alone, enabled and disabled")
+    func publicControlOutline() throws {
+        func image(enabled: Bool, outlined: Bool) throws -> CGImage {
+            let base = Color.clear.frame(width: 80, height: 32)
+            let view = outlined ? AnyView(base.judarnControlOutline(Capsule())) : AnyView(base)
+            return try #require(ImageRenderer(content: view.disabled(!enabled)).cgImage)
+        }
+        for enabled in [true, false] {
+            let plain = try image(enabled: enabled, outlined: false)
+            let outlined = try image(enabled: enabled, outlined: true)
+            #expect(plain.width == outlined.width && plain.height == outlined.height)
+        }
     }
 
     @Test("Badge fills: neutral well, solid ink, accent fill, accent tint in light mode only")

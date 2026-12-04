@@ -16,6 +16,7 @@ public enum JudarnTypographyStyle: Sendable, CaseIterable {
     case micro
     case data
     case mono
+    case figure
 }
 
 /// Casing for the uppercase label styles, label and micro.
@@ -58,6 +59,8 @@ extension JudarnTypographyStyle {
             return JudarnTypographyModifier(textStyle: .callout, weight: .regular, trackingEm: 0, leading: .standard, isUppercase: false, slot: .data, isMonospacedDigit: true, usesCaseForms: false)
         case .mono:
             return JudarnTypographyModifier(textStyle: .caption, weight: .regular, trackingEm: 0, leading: .standard, isUppercase: false, slot: .mono, isMonospacedDigit: true, usesCaseForms: false)
+        case .figure:
+            return JudarnTypographyModifier(startingSize: 64, textStyle: .largeTitle, weight: .heavy, trackingEm: -0.01, leading: .tight, isUppercase: false, slot: .display, isMonospacedDigit: true, usesCaseForms: false)
         }
     }
 }
@@ -119,6 +122,11 @@ private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: Dyna
     return NSFont.preferredFont(forTextStyle: nsStyle).pointSize
 }
 
+// macOS has no Dynamic Type, so a role with its own starting size keeps it.
+private func scaledPointSize(_ start: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    start
+}
+
 private func platformWeight(_ weight: Font.Weight) -> NSFont.Weight {
     switch weight {
     case .ultraLight: return .ultraLight
@@ -135,25 +143,36 @@ private func platformWeight(_ weight: Font.Weight) -> NSFont.Weight {
 #elseif canImport(UIKit)
 import UIKit
 
-private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
-    let uiStyle: UIFont.TextStyle
+private func platformTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
     switch style {
-    case .largeTitle: uiStyle = .largeTitle
-    case .title: uiStyle = .title1
-    case .title2: uiStyle = .title2
-    case .title3: uiStyle = .title3
-    case .headline: uiStyle = .headline
-    case .subheadline: uiStyle = .subheadline
-    case .body: uiStyle = .body
-    case .callout: uiStyle = .callout
-    case .footnote: uiStyle = .footnote
-    case .caption: uiStyle = .caption1
-    case .caption2: uiStyle = .caption2
-    @unknown default: uiStyle = .body
+    case .largeTitle: return .largeTitle
+    case .title: return .title1
+    case .title2: return .title2
+    case .title3: return .title3
+    case .headline: return .headline
+    case .subheadline: return .subheadline
+    case .body: return .body
+    case .callout: return .callout
+    case .footnote: return .footnote
+    case .caption: return .caption1
+    case .caption2: return .caption2
+    @unknown default: return .body
     }
+}
+
+private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    let uiStyle = platformTextStyle(style)
     guard let dynamicTypeSize else { return UIFont.preferredFont(forTextStyle: uiStyle).pointSize }
     let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
     return UIFont.preferredFont(forTextStyle: uiStyle, compatibleWith: traits).pointSize
+}
+
+/// A role's own starting size, scaled as the given text style scales under Dynamic Type.
+private func scaledPointSize(_ start: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    let metrics = UIFontMetrics(forTextStyle: platformTextStyle(style))
+    guard let dynamicTypeSize else { return metrics.scaledValue(for: start) }
+    let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+    return metrics.scaledValue(for: start, compatibleWith: traits)
 }
 
 private func platformWeight(_ weight: Font.Weight) -> UIFont.Weight {
@@ -173,6 +192,10 @@ private func platformWeight(_ weight: Font.Weight) -> UIFont.Weight {
 private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
     16
 }
+
+private func scaledPointSize(_ start: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    start
+}
 #endif
 
 /// Typographic scale modifiers for the Judarn design system with native text style scaling and pluggable font slots.
@@ -181,6 +204,8 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.judarnEditorialNumerals) private var editorialNumerals
     private let explicitSize: CGFloat?
+    /// The size at the default text size for a role no text style reaches; it scales as `textStyle` does.
+    private let startingSize: CGFloat?
     public let textStyle: Font.TextStyle
     public let weight: Font.Weight
     /// Tracking in em, as in the tokens. Points follow the rendered size, so Apple matches the web.
@@ -194,7 +219,14 @@ public struct JudarnTypographyModifier: ViewModifier {
     public let usesCaseForms: Bool
 
     public var size: CGFloat {
-        explicitSize ?? preferredPointSize(for: textStyle)
+        explicitSize ?? startingSize.map { scaledPointSize($0, relativeTo: textStyle) } ?? preferredPointSize(for: textStyle)
+    }
+
+    /// The rendered size at a Dynamic Type size; macOS has no Dynamic Type and uses its preferred size.
+    func resolvedSize(at dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        explicitSize
+            ?? startingSize.map { scaledPointSize($0, relativeTo: textStyle, dynamicTypeSize: dynamicTypeSize) }
+            ?? preferredPointSize(for: textStyle, dynamicTypeSize: dynamicTypeSize)
     }
 
     /// Tracking in points at the current preferred size.
@@ -204,17 +236,18 @@ public struct JudarnTypographyModifier: ViewModifier {
 
     /// Tracking in points at a Dynamic Type size; macOS has no Dynamic Type and uses its preferred size.
     func resolvedTracking(at dynamicTypeSize: DynamicTypeSize) -> CGFloat {
-        trackingEm * (explicitSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: dynamicTypeSize))
+        trackingEm * resolvedSize(at: dynamicTypeSize)
     }
 
     /// Base size for a custom font. Font.custom(_:size:relativeTo:) scales from the default Dynamic Type
     /// size itself, so the base must be the default size, not the current preferred size.
     var customFontBaseSize: CGFloat {
-        explicitSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: .large)
+        explicitSize ?? startingSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: .large)
     }
 
     public init(
         size: CGFloat? = nil,
+        startingSize: CGFloat? = nil,
         textStyle: Font.TextStyle = .body,
         weight: Font.Weight,
         trackingEm: CGFloat = 0,
@@ -225,6 +258,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         usesCaseForms: Bool = false
     ) {
         self.explicitSize = size
+        self.startingSize = startingSize
         self.textStyle = textStyle
         self.weight = weight
         self.trackingEm = trackingEm
@@ -244,10 +278,15 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
+    /// A role with its own starting size is a large figure and keeps tabular lining figures in editorial subtrees.
+    private var usesEditorialNumerals: Bool {
+        editorialNumerals && startingSize == nil
+    }
+
     /// True when the font must be built from a CoreText descriptor to carry OpenType features.
     private var needsFeatureFont: Bool {
         #if os(macOS) || canImport(UIKit)
-        return usesCaseForms || editorialNumerals
+        return usesCaseForms || usesEditorialNumerals
         #else
         return false
         #endif
@@ -256,7 +295,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     #if os(macOS) || canImport(UIKit)
     /// Font with OpenType features, sized from the current Dynamic Type size so scaling and style composition survive.
     private var featureFont: Font {
-        let pointSize = explicitSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: dynamicTypeSize)
+        let pointSize = resolvedSize(at: dynamicTypeSize)
         #if os(macOS)
         let base: NSFont
         if let name = customFontName, let custom = NSFont(name: name, size: pointSize) {
@@ -284,7 +323,7 @@ public struct JudarnTypographyModifier: ViewModifier {
                 kCaseSensitiveLayoutOnSelector as CFNumber
             )
         }
-        if editorialNumerals {
+        if usesEditorialNumerals {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor,
                 kNumberCaseType as CFNumber,
@@ -310,8 +349,8 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
 
         let design: Font.Design = (slot == .mono) ? .monospaced : .default
-        if let explicitSize {
-            return Font.system(size: explicitSize, weight: weight, design: design)
+        if explicitSize != nil || startingSize != nil {
+            return Font.system(size: resolvedSize(at: dynamicTypeSize), weight: weight, design: design)
         }
         return Font.system(textStyle, design: design).weight(weight)
     }
@@ -338,6 +377,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         guard casing == .asWritten else { return self }
         return JudarnTypographyModifier(
             size: explicitSize,
+            startingSize: startingSize,
             textStyle: textStyle,
             weight: weight,
             trackingEm: Self.bodyTrackingEm,
@@ -368,7 +408,7 @@ public extension View {
         environment(\.judarnFontConfig, config)
     }
 
-    // Semantic Text Style Mapping: Uses Apple system text styles to preserve platform density, optical variant selection (SF Pro Text vs SF Pro Display), and accessibility Dynamic Type scaling. A role takes a different style on macOS only where its own style would match a smaller role's size there: label is .footnote on iOS but .subheadline on macOS, where .footnote equals micro's .caption2. Apple has fewer sizes above .body than Judarn has roles above body, so some roles share a size; a shared size goes to roles of different weights, as bodyLg (regular) shares .title3 with h4 (heavy) and display (black) shares .largeTitle with h1 (heavy). Token weights map to the matching Font.Weight, so 800 is .heavy and 900 is .black, as in CSS.
+    // Semantic Text Style Mapping: Uses Apple system text styles to preserve platform density, optical variant selection (SF Pro Text vs SF Pro Display), and accessibility Dynamic Type scaling. A role takes a different style on macOS only where its own style would match a smaller role's size there: label is .footnote on iOS but .subheadline on macOS, where .footnote equals micro's .caption2. Apple has fewer sizes above .body than Judarn has roles above body, so some roles share a size; a shared size goes to roles of different weights, as bodyLg (regular) shares .title3 with h4 (heavy) and display (black) shares .largeTitle with h1 (heavy). Figure, the one large number on a screen, is larger than any text style, so it starts at its own 64pt and scales as .largeTitle does. Token weights map to the matching Font.Weight, so 800 is .heavy and 900 is .black, as in CSS.
     /// Applies a Judarn typographic style mapped to native platform text styles.
     func judarnTypography(_ style: JudarnTypographyStyle) -> some View {
         modifier(style.typographyModifier)
@@ -436,6 +476,12 @@ public extension View {
         judarnTypography(.mono)
     }
 
+    /// The one large number on a screen, such as an average rating or a running timer, with a small label beside
+    /// or under it. 64pt at the default text size, scaling as `.largeTitle` does; heavy, tabular figures.
+    func judarnFigure() -> some View {
+        judarnTypography(.figure)
+    }
+
     /// Applies proportional old-style figures to every Judarn typography style in this view subtree, for narrative editorial prose.
     /// Apply it after the style or on a container; the styles read it from the environment, so the size, weight, tracking,
     /// Dynamic Type scaling and any configured font family stay those of the style. Text without a Judarn style is unchanged.
@@ -474,7 +520,7 @@ public extension JudarnTypographyStyle {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kCaseSensitiveLayoutType as CFNumber, kCaseSensitiveLayoutOnSelector as CFNumber)
         }
-        if editorialNumerals {
+        if editorialNumerals && self != .figure {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kNumberCaseType as CFNumber, kLowerCaseNumbersSelector as CFNumber)
             descriptor = CTFontDescriptorCreateCopyWithFeature(

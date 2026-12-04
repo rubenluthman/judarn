@@ -104,6 +104,7 @@ if (fs.existsSync(webCssFile)) {
     '--jd-track-micro',
     '.t-data',
     '.t-mono',
+    '.t-figure',
     '.t-label',
     '.t-micro',
     '.t-as-written',

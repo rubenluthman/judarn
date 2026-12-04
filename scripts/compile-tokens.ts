@@ -236,6 +236,12 @@ function runCompilerProofGate() {
       process.exit(1);
     }
 
+    // Apple roles follow a text style's size; figure alone starts at its own, because no text style reaches it.
+    if (Boolean(spec.appleStartsAtFontSize) !== (styleKey === 'figure')) {
+      console.error(`✗ typography.${styleKey}: only figure sets appleStartsAtFontSize, and it must`);
+      process.exit(1);
+    }
+
     const expectedUpper = styleKey === 'label' || styleKey === 'micro';
     if (Boolean(spec.isUppercase) !== expectedUpper) {
       console.error(
@@ -916,7 +922,8 @@ function generateSwiftTypography() {
     const trackEm = parseEm(spec.tracking);
     const weight = swiftWeightMap[spec.fontWeight] || '.regular';
     const monoArg = spec.tabularNums ? ', isMonospacedDigit: true' : '';
-    const modifier = (textStyle: string) => `return JudarnTypographyModifier(textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
+    const startArg = spec.appleStartsAtFontSize ? `startingSize: ${sizePx}, ` : '';
+    const modifier = (textStyle: string) => `return JudarnTypographyModifier(${startArg}textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
     if (spec.appleTextStyleMacOS) {
       return `        case .${key}:\n            #if os(macOS)\n            ${modifier(spec.appleTextStyleMacOS)}\n            #else\n            ${modifier(spec.appleTextStyle)}\n            #endif`;
     }
@@ -942,6 +949,7 @@ public enum JudarnTypographyStyle: Sendable, CaseIterable {
     case micro
     case data
     case mono
+    case figure
 }
 
 /// Casing for the uppercase label styles, label and micro.
@@ -1018,6 +1026,11 @@ private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: Dyna
     return NSFont.preferredFont(forTextStyle: nsStyle).pointSize
 }
 
+// macOS has no Dynamic Type, so a role with its own starting size keeps it.
+private func scaledPointSize(_ start: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    start
+}
+
 private func platformWeight(_ weight: Font.Weight) -> NSFont.Weight {
     switch weight {
     case .ultraLight: return .ultraLight
@@ -1034,25 +1047,36 @@ private func platformWeight(_ weight: Font.Weight) -> NSFont.Weight {
 #elseif canImport(UIKit)
 import UIKit
 
-private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
-    let uiStyle: UIFont.TextStyle
+private func platformTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
     switch style {
-    case .largeTitle: uiStyle = .largeTitle
-    case .title: uiStyle = .title1
-    case .title2: uiStyle = .title2
-    case .title3: uiStyle = .title3
-    case .headline: uiStyle = .headline
-    case .subheadline: uiStyle = .subheadline
-    case .body: uiStyle = .body
-    case .callout: uiStyle = .callout
-    case .footnote: uiStyle = .footnote
-    case .caption: uiStyle = .caption1
-    case .caption2: uiStyle = .caption2
-    @unknown default: uiStyle = .body
+    case .largeTitle: return .largeTitle
+    case .title: return .title1
+    case .title2: return .title2
+    case .title3: return .title3
+    case .headline: return .headline
+    case .subheadline: return .subheadline
+    case .body: return .body
+    case .callout: return .callout
+    case .footnote: return .footnote
+    case .caption: return .caption1
+    case .caption2: return .caption2
+    @unknown default: return .body
     }
+}
+
+private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    let uiStyle = platformTextStyle(style)
     guard let dynamicTypeSize else { return UIFont.preferredFont(forTextStyle: uiStyle).pointSize }
     let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
     return UIFont.preferredFont(forTextStyle: uiStyle, compatibleWith: traits).pointSize
+}
+
+/// A role's own starting size, scaled as the given text style scales under Dynamic Type.
+private func scaledPointSize(_ start: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    let metrics = UIFontMetrics(forTextStyle: platformTextStyle(style))
+    guard let dynamicTypeSize else { return metrics.scaledValue(for: start) }
+    let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+    return metrics.scaledValue(for: start, compatibleWith: traits)
 }
 
 private func platformWeight(_ weight: Font.Weight) -> UIFont.Weight {
@@ -1072,6 +1096,10 @@ private func platformWeight(_ weight: Font.Weight) -> UIFont.Weight {
 private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
     16
 }
+
+private func scaledPointSize(_ start: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
+    start
+}
 #endif
 
 /// Typographic scale modifiers for the Judarn design system with native text style scaling and pluggable font slots.
@@ -1080,6 +1108,8 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\\.judarnEditorialNumerals) private var editorialNumerals
     private let explicitSize: CGFloat?
+    /// The size at the default text size for a role no text style reaches; it scales as \`textStyle\` does.
+    private let startingSize: CGFloat?
     public let textStyle: Font.TextStyle
     public let weight: Font.Weight
     /// Tracking in em, as in the tokens. Points follow the rendered size, so Apple matches the web.
@@ -1093,7 +1123,14 @@ public struct JudarnTypographyModifier: ViewModifier {
     public let usesCaseForms: Bool
 
     public var size: CGFloat {
-        explicitSize ?? preferredPointSize(for: textStyle)
+        explicitSize ?? startingSize.map { scaledPointSize($0, relativeTo: textStyle) } ?? preferredPointSize(for: textStyle)
+    }
+
+    /// The rendered size at a Dynamic Type size; macOS has no Dynamic Type and uses its preferred size.
+    func resolvedSize(at dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        explicitSize
+            ?? startingSize.map { scaledPointSize($0, relativeTo: textStyle, dynamicTypeSize: dynamicTypeSize) }
+            ?? preferredPointSize(for: textStyle, dynamicTypeSize: dynamicTypeSize)
     }
 
     /// Tracking in points at the current preferred size.
@@ -1103,17 +1140,18 @@ public struct JudarnTypographyModifier: ViewModifier {
 
     /// Tracking in points at a Dynamic Type size; macOS has no Dynamic Type and uses its preferred size.
     func resolvedTracking(at dynamicTypeSize: DynamicTypeSize) -> CGFloat {
-        trackingEm * (explicitSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: dynamicTypeSize))
+        trackingEm * resolvedSize(at: dynamicTypeSize)
     }
 
     /// Base size for a custom font. Font.custom(_:size:relativeTo:) scales from the default Dynamic Type
     /// size itself, so the base must be the default size, not the current preferred size.
     var customFontBaseSize: CGFloat {
-        explicitSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: .large)
+        explicitSize ?? startingSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: .large)
     }
 
     public init(
         size: CGFloat? = nil,
+        startingSize: CGFloat? = nil,
         textStyle: Font.TextStyle = .body,
         weight: Font.Weight,
         trackingEm: CGFloat = 0,
@@ -1124,6 +1162,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         usesCaseForms: Bool = false
     ) {
         self.explicitSize = size
+        self.startingSize = startingSize
         self.textStyle = textStyle
         self.weight = weight
         self.trackingEm = trackingEm
@@ -1143,10 +1182,15 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
+    /// A role with its own starting size is a large figure and keeps tabular lining figures in editorial subtrees.
+    private var usesEditorialNumerals: Bool {
+        editorialNumerals && startingSize == nil
+    }
+
     /// True when the font must be built from a CoreText descriptor to carry OpenType features.
     private var needsFeatureFont: Bool {
         #if os(macOS) || canImport(UIKit)
-        return usesCaseForms || editorialNumerals
+        return usesCaseForms || usesEditorialNumerals
         #else
         return false
         #endif
@@ -1155,7 +1199,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     #if os(macOS) || canImport(UIKit)
     /// Font with OpenType features, sized from the current Dynamic Type size so scaling and style composition survive.
     private var featureFont: Font {
-        let pointSize = explicitSize ?? preferredPointSize(for: textStyle, dynamicTypeSize: dynamicTypeSize)
+        let pointSize = resolvedSize(at: dynamicTypeSize)
         #if os(macOS)
         let base: NSFont
         if let name = customFontName, let custom = NSFont(name: name, size: pointSize) {
@@ -1183,7 +1227,7 @@ public struct JudarnTypographyModifier: ViewModifier {
                 kCaseSensitiveLayoutOnSelector as CFNumber
             )
         }
-        if editorialNumerals {
+        if usesEditorialNumerals {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor,
                 kNumberCaseType as CFNumber,
@@ -1209,8 +1253,8 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
 
         let design: Font.Design = (slot == .mono) ? .monospaced : .default
-        if let explicitSize {
-            return Font.system(size: explicitSize, weight: weight, design: design)
+        if explicitSize != nil || startingSize != nil {
+            return Font.system(size: resolvedSize(at: dynamicTypeSize), weight: weight, design: design)
         }
         return Font.system(textStyle, design: design).weight(weight)
     }
@@ -1237,6 +1281,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         guard casing == .asWritten else { return self }
         return JudarnTypographyModifier(
             size: explicitSize,
+            startingSize: startingSize,
             textStyle: textStyle,
             weight: weight,
             trackingEm: Self.bodyTrackingEm,
@@ -1267,7 +1312,7 @@ public extension View {
         environment(\\.judarnFontConfig, config)
     }
 
-    // Semantic Text Style Mapping: Uses Apple system text styles to preserve platform density, optical variant selection (SF Pro Text vs SF Pro Display), and accessibility Dynamic Type scaling. A role takes a different style on macOS only where its own style would match a smaller role's size there: label is .footnote on iOS but .subheadline on macOS, where .footnote equals micro's .caption2. Apple has fewer sizes above .body than Judarn has roles above body, so some roles share a size; a shared size goes to roles of different weights, as bodyLg (regular) shares .title3 with h4 (heavy) and display (black) shares .largeTitle with h1 (heavy). Token weights map to the matching Font.Weight, so 800 is .heavy and 900 is .black, as in CSS.
+    // Semantic Text Style Mapping: Uses Apple system text styles to preserve platform density, optical variant selection (SF Pro Text vs SF Pro Display), and accessibility Dynamic Type scaling. A role takes a different style on macOS only where its own style would match a smaller role's size there: label is .footnote on iOS but .subheadline on macOS, where .footnote equals micro's .caption2. Apple has fewer sizes above .body than Judarn has roles above body, so some roles share a size; a shared size goes to roles of different weights, as bodyLg (regular) shares .title3 with h4 (heavy) and display (black) shares .largeTitle with h1 (heavy). Figure, the one large number on a screen, is larger than any text style, so it starts at its own 64pt and scales as .largeTitle does. Token weights map to the matching Font.Weight, so 800 is .heavy and 900 is .black, as in CSS.
     /// Applies a Judarn typographic style mapped to native platform text styles.
     func judarnTypography(_ style: JudarnTypographyStyle) -> some View {
         modifier(style.typographyModifier)
@@ -1335,6 +1380,12 @@ public extension View {
         judarnTypography(.mono)
     }
 
+    /// The one large number on a screen, such as an average rating or a running timer, with a small label beside
+    /// or under it. 64pt at the default text size, scaling as \`.largeTitle\` does; heavy, tabular figures.
+    func judarnFigure() -> some View {
+        judarnTypography(.figure)
+    }
+
     /// Applies proportional old-style figures to every Judarn typography style in this view subtree, for narrative editorial prose.
     /// Apply it after the style or on a container; the styles read it from the environment, so the size, weight, tracking,
     /// Dynamic Type scaling and any configured font family stay those of the style. Text without a Judarn style is unchanged.
@@ -1373,7 +1424,7 @@ public extension JudarnTypographyStyle {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kCaseSensitiveLayoutType as CFNumber, kCaseSensitiveLayoutOnSelector as CFNumber)
         }
-        if editorialNumerals {
+        if editorialNumerals && self != .figure {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kNumberCaseType as CFNumber, kLowerCaseNumbersSelector as CFNumber)
             descriptor = CTFontDescriptorCreateCopyWithFeature(
@@ -1710,6 +1761,7 @@ function generateWebCss() {
   --jd-size-micro: ${t.micro.fontSize};
   --jd-size-data: ${t.data.fontSize};
   --jd-size-mono: ${t.mono.fontSize};
+  --jd-size-figure: ${t.figure.fontSize};
 
   --size-display: var(--jd-size-display);
   --size-h1: var(--jd-size-h1);
@@ -1723,6 +1775,7 @@ function generateWebCss() {
   --size-micro: var(--jd-size-micro);
   --size-data: var(--jd-size-data);
   --size-mono: var(--jd-size-mono);
+  --size-figure: var(--jd-size-figure);
 
   /* Line height per text style, in the token's px value */
 ${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: ${t[key].lineHeight};`).join('\n')}
@@ -2005,9 +2058,11 @@ function generateDesignMarkdown() {
   const fieldRange = `${Math.min(...fieldRatios).toFixed(2)} – ${Math.max(...fieldRatios).toFixed(2)}:1`;
 
   const typeRows = entries(t).map(([key, spec]) => {
-    const appleStyle = spec.appleTextStyleMacOS
-      ? `\`.${spec.appleTextStyle}\` (macOS \`.${spec.appleTextStyleMacOS}\`)`
-      : `\`.${spec.appleTextStyle}\``;
+    const appleStyle = spec.appleStartsAtFontSize
+      ? `\`.${spec.appleTextStyle}\`, from ${spec.fontSize.replace('px', 'pt')}`
+      : spec.appleTextStyleMacOS
+        ? `\`.${spec.appleTextStyle}\` (macOS \`.${spec.appleTextStyleMacOS}\`)`
+        : `\`.${spec.appleTextStyle}\``;
     return `| \`${key}\` | \`${spec.fontSize}\` | \`${spec.lineHeight}\` | \`${spec.appleLeading}\` | \`${spec.fontWeight}\` | \`${spec.tracking}\` | ${appleStyle} |`;
   }).join('\n');
 
@@ -2092,7 +2147,10 @@ These hold on every host.
    - Set a small label in uppercase only when it is an eyebrow, section label, column header, or value label, runs at most two words, and holds no digit, unit, or mixed-case term. A control's own name (what it does or which option it picks), statuses, counts, values, units, and messages in a small style are set as written.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.
-   - Wrapped lines in one paragraph or label add no space beyond the role's line height, because the owner reads open leading as gaps inside a paragraph. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text.
+   - In finished text, wrapped lines in one paragraph or label add no space beyond the role's line height, because the owner reads open leading as gaps inside a paragraph. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface.
+   - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor follows the reading rule, and an agent never picks one on its own.
+   - Anything printed, exported or previewed from an editing surface takes the reading leading. Why: an editor opened to 1.6 would otherwise print at 1.6.
+   - An editor that is itself the finished page, where what you see is what prints, follows the reading rule.
    - A heading belongs to the text it introduces. The space below a heading is smaller than the space between paragraphs, and the space above a heading is at least twice the space between paragraphs.
    - Say each thing once, in the shortest form that works. Where a chart or layout already shows the point, add no sentence that repeats it, and label chart marks only where the data needs a label.
    - Numbers in tables and metrics **must use tabular lining figures**.
@@ -2134,18 +2192,18 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Text fields fill with \`surfaceRecessed\`, or \`substrate\` inside a card (\`.jd-card\` on web, \`JudarnCard\` on Apple). At rest they keep a transparent border on web, so Windows high-contrast mode can still draw it, and no stroke on Apple. \`prefers-contrast: more\`, \`data-contrast="high"\`, and Apple's Increase Contrast turn it into an \`ink100\` outline.
   - On Apple, \`judarnFieldWell()\` gives any SwiftUI field (\`TextField\`, \`SecureField\`, \`TextEditor\`) this look, and \`JudarnTextField\` is built on it. It draws the focus ring on macOS only, one \`ruleBold\` ring \`ruleBold\` outside the field, and drops the edge outline while the ring shows; iOS shows focus with the caret and keyboard and keeps its edge. A form that tracks focus itself passes its binding, \`focused: $isFocused\` or \`focused: $field, equals: .email\`, so the field carries one \`.focused\` binding.
   - On Apple, use \`.searchable\` where search belongs to a navigation stack or sidebar, and \`JudarnSearchField\` for search inside content. It is a text field and follows the text-field rules.
-  - Buttons, badges, and tags follow the same rule: a transparent resting border on web, no stroke on Apple, and an \`ink100\` outline in the same high-contrast modes. The ghost button stays text with its hover underline. A disabled control dashes that outline: \`border-style: dashed\` on web buttons and fields, a dashed stroke on Apple buttons and fields.
+  - Buttons, badges, and tags follow the same rule: a transparent resting border on web, no stroke on Apple, and an \`ink100\` outline in the same high-contrast modes. The ghost button stays text with its hover underline. A control of a project's own takes the same outline from \`judarnControlOutline(_:)\` on Apple and \`.jd-control\` on web. A disabled control dashes that outline: \`border-style: dashed\` on web buttons and fields, a dashed stroke on Apple buttons and fields.
   - Web component classes carry the \`jd-\` prefix (\`.jd-btn\`, \`.jd-card\`, \`.jd-table\`), so a project's own class names never pick up Judarn's styles.
   - The focus ring takes the accent, or \`signalError\` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its \`signalError\` edge. Apple clamps the focus ring to 3:1 with \`contrastingAccent\`; on web a project that sets \`--jd-accent\` measures it.
   - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
 - **Type**:
-  - Use the 12-step scale in section 5, and the system font stack in the tokens.
+  - Use the type roles in section 5, and the system font stack in the tokens.
   - Figures are proportional and lining by default. Old-style figures (\`onum\`) are opt-in, for editorial prose only.
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, and never copy a value.
-  - Apple takes leading from the role's \`appleLeading\` through \`Font.leading\`, never \`lineSpacing\`, so text styles and Dynamic Type stay intact. Roles for running text and headings are \`tight\`, and \`label\`, \`micro\`, \`data\`, and \`mono\` are \`standard\`. Tight leading removes 2pt per line break and leaves single-line text unchanged (measured on iOS 27.2 and macOS, 2026-11-09).
-  - Apple roles never set a fixed point size. A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
+  - Apple takes leading from the role's \`appleLeading\` through \`Font.leading\`, never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The one exception is a text view on an editing surface (section 2), which may set \`lineSpacing\`, or a paragraph style's line height, to the amount in the project's profile, because \`Font.leading\` cannot open leading and the caret must stay on the glyphs. Roles for running text and headings are \`tight\`, and \`label\`, \`micro\`, \`data\`, and \`mono\` are \`standard\`. Tight leading removes 2pt per line break and leaves single-line text unchanged (measured on iOS 27.2 and macOS, 2026-11-09).
+  - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
   - Restrict uppercase transformations to \`label\` and \`micro\`, with tracking of \`+0.06em\` on label and \`+0.08em\` on micro. Both styles take an as-written casing (\`judarnLabel(casing: .asWritten)\`, \`.t-as-written\`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
   - Never pass a unit symbol or mixed-case term to the uppercase casing. A header row that mixes them sets each cell on its own.
@@ -2197,11 +2255,13 @@ A local variant keeps its own values, because the tool needs choices made up fro
 
 ---
 
-## 5. Typographic Scale (12-Step Canonical Descriptors)
+## 5. Typographic Scale (Canonical Descriptors)
 
 | Style | Size | Line Height | Apple Leading | Weight | Tracking | Apple TextStyle |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${typeRows}
+
+\`figure\` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures at line height 1. On web it is \`.t-figure\`, and on Apple \`judarnFigure()\`.
 
 ---
 

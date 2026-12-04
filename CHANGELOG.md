@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.57] - Unreleased
 
+### Added
+
+- A `figure` type role for the one large number on a screen: `.t-figure` on web and `judarnFigure()` on Apple, where it starts at 64 pt and scales with Dynamic Type.
+- The Increase Contrast control outline is public, as `judarnControlOutline(_:)` in SwiftUI and the `.jd-control` web class.
+
+### Changed
+
+- An editing surface may open its line height by an amount the project's profile records. Finished text and anything printed, exported or previewed keep the reading leading.
+
 ## [0.8.56] - 2026-12-02
 
 ### Added

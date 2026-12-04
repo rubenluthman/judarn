@@ -430,6 +430,7 @@ function validateResolvedMode(mode: string, tree: Json, problems: string[]) {
       if (Math.abs(tok.$value.letterSpacing.value - expected) > 1e-6) {
         problems.push(`${where}: typography.${name} letterSpacing ${tok.$value.letterSpacing.value}px must equal tracking ${track.$value}em x ${size}px = ${expected}px`);
       }
+      if (x.appleStartsAtFontSize !== undefined && typeof x.appleStartsAtFontSize !== 'boolean') problems.push(`${where}: typography.${name} extension "appleStartsAtFontSize" must be true or false`);
       if (x.appleLeading !== 'tight' && x.appleLeading !== 'standard') problems.push(`${where}: typography.${name} extension "appleLeading" must be "tight" or "standard" (got ${JSON.stringify(x.appleLeading)})`);
       const px = tok.$value.lineHeight * size;
       if (Math.abs(px - Math.round(px)) > 1e-6) problems.push(`${where}: typography.${name} lineHeight x fontSize must be whole pixels (got ${px})`);
@@ -515,6 +516,7 @@ function buildFlat(trees: Json) {
       appleTextStyle: x.appleTextStyle
     };
     if (x.appleTextStyleMacOS !== undefined) spec.appleTextStyleMacOS = x.appleTextStyleMacOS;
+    if (x.appleStartsAtFontSize) spec.appleStartsAtFontSize = true;
     spec.cssColor = x.cssColor;
     spec.textWrap = x.textWrap === undefined ? null : x.textWrap;
     flat.typography[k] = spec;

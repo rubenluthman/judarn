@@ -368,6 +368,29 @@
           "appleTextStyle": "caption"
         }
       }
+    },
+    "figure": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.display}",
+        "fontSize": { "value": 64, "unit": "px" },
+        "fontWeight": 800,
+        "letterSpacing": { "value": -0.64, "unit": "px" },
+        "lineHeight": 1
+      },
+      "$extensions": {
+        "design.judarn": {
+          "tracking": "{tracking.head}",
+          "appleLeading": "tight",
+          "cssColor": "var(--jd-ink-100)",
+          "isUppercase": false,
+          "caseFeature": 0,
+          "tabularNums": true,
+          "slot": "display",
+          "appleTextStyle": "largeTitle",
+          "appleStartsAtFontSize": true
+        }
+      }
     }
   },
   "theme": {

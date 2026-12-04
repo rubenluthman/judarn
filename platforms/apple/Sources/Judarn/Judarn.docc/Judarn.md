@@ -14,6 +14,18 @@ Judarn sets color, spatial rhythm, and typography while respecting native platfo
 - **Accessible Data Matrices**: Tabular VoiceOver rotor navigation, coordinate hints, and baseline-preserving cell geometry.
 - **Spoken in the app's language**: Built-in VoiceOver strings come in English and Swedish and follow the host app's language, with correct plurals. `JudarnDataMatrix` takes a `label:` for its spoken name.
 
+## Your own controls
+
+A control of your own that is set apart by fill takes the same Increase Contrast outline as Judarn's, dashed while disabled, with `judarnControlOutline(_:)`:
+
+```swift
+Text("Filter")
+    .padding(.horizontal, JudarnSpacing.space2)
+    .padding(.vertical, JudarnSpacing.space1)
+    .background(JudarnColors.surfaceRecessed, in: Capsule())
+    .judarnControlOutline(Capsule())
+```
+
 ## Topics
 
 ### Foundations

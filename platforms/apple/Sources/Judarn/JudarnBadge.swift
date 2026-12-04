@@ -18,7 +18,6 @@ public struct JudarnBadge: View {
     @Environment(\.judarnAccent) private var accentColor
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.self) private var environment
 
     public init(_ text: String, variant: JudarnBadgeVariant = .neutral) {
@@ -40,7 +39,7 @@ public struct JudarnBadge: View {
             .padding(.vertical, JudarnSpacing.spaceHalf)
             .background(colors.background, in: Capsule())
             .foregroundColor(colors.foreground)
-            .judarnControlOutline(Capsule(), increasedContrast: colorSchemeContrast == .increased)
+            .modifier(JudarnControlOutline(shape: Capsule(), dashesWhenDisabled: false))
     }
 
     static func colors(
@@ -114,7 +113,6 @@ public struct JudarnTag: View {
     public let text: String
 
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     public init(_ text: String) {
         self.text = text
@@ -127,18 +125,6 @@ public struct JudarnTag: View {
             .padding(.vertical, JudarnSpacing.spaceHalf)
             .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface), in: Capsule())
             .foregroundColor(JudarnColors.ink100)
-            .judarnControlOutline(Capsule(), increasedContrast: colorSchemeContrast == .increased)
-    }
-}
-
-/// The outline of a control set apart by fill: none at rest, `ink100` at `ruleBold` width in Increase Contrast.
-func judarnControlOutlineStyle(increasedContrast: Bool) -> (color: Color, width: CGFloat) {
-    increasedContrast ? (JudarnColors.ink100, JudarnSpacing.ruleBold) : (.clear, 0)
-}
-
-extension View {
-    func judarnControlOutline<S: InsettableShape>(_ shape: S, increasedContrast: Bool) -> some View {
-        let outline = judarnControlOutlineStyle(increasedContrast: increasedContrast)
-        return overlay(shape.strokeBorder(outline.color, lineWidth: outline.width))
+            .modifier(JudarnControlOutline(shape: Capsule(), dashesWhenDisabled: false))
     }
 }

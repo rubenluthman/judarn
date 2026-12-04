@@ -49,7 +49,6 @@ struct JudarnButtonContent: View {
     @Environment(\.isFocused) private var isFocused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     
     /// The accent, clamped so the focus ring reaches 3:1 against the surface around the button.
     private var focusRingColor: Color {
@@ -73,7 +72,6 @@ struct JudarnButtonContent: View {
             isHovered: activeHover,
             isOnElevatedSurface: isOnElevatedSurface
         )
-        let border = Self.border(variant: variant, increasedContrast: colorSchemeContrast == .increased, isEnabled: isEnabled)
         // Control Corner Curvature: macOS controls use subtle 6pt rounding; iOS controls use 10pt continuous squircles.
         #if os(macOS)
         let cornerRadius = JudarnRadius.subtle
@@ -87,9 +85,7 @@ struct JudarnButtonContent: View {
             .judarnButtonPadding(size: size)
             .background(colors.background, in: shape)
             .foregroundColor(colors.foreground)
-            .overlay(
-                shape.strokeBorder(border.color, style: StrokeStyle(lineWidth: border.width, dash: border.dash))
-            )
+            .modifier(JudarnControlOutline(shape: shape, isDrawn: Self.isOutlined(variant)))
             .overlay(
                 VStack {
                     Spacer()
@@ -160,13 +156,9 @@ struct JudarnButtonContent: View {
         }
     }
 
-    /// No stroke at rest; Increase Contrast adds an `ink100` outline. The ghost button stays text with its hover underline.
-    /// Increase Contrast promotes `ink30` to `ink100`, so a disabled button's outline is dashed to tell it from an enabled one.
-    static func border(variant: JudarnButtonVariant, increasedContrast: Bool, isEnabled: Bool = true) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-        if variant == .ghost { return (.clear, 0, []) }
-        let outline = judarnControlOutlineStyle(increasedContrast: increasedContrast)
-        let dash: [CGFloat] = isEnabled || outline.width == 0 ? [] : [JudarnSpacing.spaceHalf, JudarnSpacing.spaceHalf]
-        return (outline.color, outline.width, dash)
+    /// The ghost button stays text with its hover underline; every other variant takes the control outline.
+    static func isOutlined(_ variant: JudarnButtonVariant) -> Bool {
+        variant != .ghost
     }
 }
 

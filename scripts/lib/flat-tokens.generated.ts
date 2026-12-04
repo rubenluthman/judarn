@@ -50,7 +50,7 @@ export interface TrackingToken {
   $type: 'dimension';
 }
 
-export type TypographyName = 'display' | 'h1' | 'h2' | 'h3' | 'h4' | 'bodyLg' | 'body' | 'small' | 'label' | 'micro' | 'data' | 'mono';
+export type TypographyName = 'display' | 'h1' | 'h2' | 'h3' | 'h4' | 'bodyLg' | 'body' | 'small' | 'label' | 'micro' | 'data' | 'mono' | 'figure';
 
 export interface TypographyToken {
   $type: 'typography';
@@ -69,6 +69,7 @@ export interface TypographyToken {
   cssColor: string;
   textWrap: null | string;
   appleTextStyleMacOS?: string;
+  appleStartsAtFontSize?: boolean;
 }
 
 export interface ColorValue {

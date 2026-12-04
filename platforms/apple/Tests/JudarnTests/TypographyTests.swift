@@ -26,7 +26,7 @@ struct TypographyTests {
         let allStyles: [JudarnTypographyStyle] = [
             .display, .h1, .h2, .h3, .h4,
             .bodyLg, .body, .small, .label, .micro,
-            .data, .mono
+            .data, .mono, .figure
         ]
 
         for style in allStyles {
@@ -47,6 +47,7 @@ struct TypographyTests {
         _ = Text("BodyLg").judarnBodyLg()
         _ = Text("Body").judarnBody()
         _ = Text("Small").judarnSmall()
+        _ = Text("4.2").judarnFigure()
 
         // Test custom font configuration injection and resolution
         let customFontConfig = JudarnFontConfig(sans: "Helvetica", display: "Georgia", data: "Courier")
@@ -161,6 +162,46 @@ struct TypographyTests {
         #expect(label.resolvedTracking(at: .accessibility3) > label.resolvedTracking(at: .large))
         #endif
     }
+
+    @Test("Figure starts at 64pt and keeps tabular lining figures")
+    func figureRole() {
+        let figure = JudarnTypographyStyle.figure.typographyModifier
+        #expect(figure.textStyle == .largeTitle)
+        #expect(figure.weight == .heavy)
+        #expect(figure.slot == .display)
+        #expect(figure.isMonospacedDigit)
+        #expect(figure.leading == .tight)
+        #expect(figure.customFontBaseSize == 64)
+        #expect(figure.resolvedSize(at: .large) == 64)
+        #expect(figure.casing(.asWritten).resolvedSize(at: .large) == 64)
+        #if os(macOS)
+        #expect(figure.size == 64)
+        #expect(figure.resolvedSize(at: .accessibility5) == 64)
+        #expect(JudarnTypographyStyle.figure.nsFont().pointSize == 64)
+        #endif
+    }
+
+    #if os(iOS)
+    @Test("Figure grows at the accessibility text sizes, in its size and on screen")
+    func figureScalesWithDynamicType() throws {
+        let figure = JudarnTypographyStyle.figure.typographyModifier
+        let large = figure.resolvedSize(at: .large)
+        let accessible = figure.resolvedSize(at: .accessibility3)
+        #expect(accessible > large)
+        #expect(figure.resolvedSize(at: .accessibility5) > accessible)
+        #expect(figure.resolvedTracking(at: .accessibility3) == figure.trackingEm * accessible)
+
+        func height(_ size: DynamicTypeSize, config: JudarnFontConfig = .default) throws -> CGFloat {
+            let renderer = ImageRenderer(content: Text(verbatim: "8.8").judarnFigure()
+                .judarnFontConfig(config)
+                .environment(\.dynamicTypeSize, size))
+            return try #require(renderer.uiImage).size.height
+        }
+        #expect(try height(.accessibility3) > height(.large) * 1.2)
+        let custom = JudarnFontConfig(display: "Courier")
+        #expect(try height(.accessibility3, config: custom) > height(.large, config: custom) * 1.2)
+    }
+    #endif
 
     @Test("Custom fonts take the default-size base so Dynamic Type scales them once")
     func customFontBaseSize() {

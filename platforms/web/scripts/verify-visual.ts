@@ -170,7 +170,7 @@ test('fields are wells set apart by fill, outlined only in high contrast', () =>
 });
 
 test('buttons, badges and tags are set apart by fill, outlined only in high contrast', () => {
-  for (const sel of ['.jd-btn', '.jd-badge', '.jd-tag']) {
+  for (const sel of ['.jd-btn', '.jd-badge', '.jd-tag', '.jd-control']) {
     assert.match(rule(components, sel), /border: var\(--rule\) solid transparent;/, `${sel}: the resting border is transparent`);
   }
   // Outside the high-contrast rules, no control rule may give its border a color.
@@ -178,7 +178,7 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   const highContrast = /prefers-contrast|data-contrast/;
   for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const sel = m[1].trim();
-    if (!/\.jd-(btn|badge|tag)\b/.test(sel) || highContrast.test(sel)) continue;
+    if (!/\.jd-(btn|badge|tag|control)\b/.test(sel) || highContrast.test(sel)) continue;
     const ghostHover = /\.jd-btn--ghost:(hover|active)/.test(sel);
     for (const decl of m[2].matchAll(/(border(?:-[a-z]+)*)\s*:\s*([^;]+);/g)) {
       if (ghostHover && decl[1] === 'border-bottom-color') continue; // the ghost button's underline
@@ -186,11 +186,11 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
     }
   }
   assert.ok(!/--outline\b/.test(bare), 'no outline variants remain');
-  assert.match(components, /:where\(\[data-contrast="high"\]\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag\) \{ border-color: var\(--ink-100\); \}/);
-  assert.match(components, /:where\(:root:not\(\[data-contrast="normal"\]\)\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag\) \{ border-color: var\(--ink-100\); \}/);
+  assert.match(components, /:where\(\[data-contrast="high"\]\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\); \}/);
+  assert.match(components, /:where\(:root:not\(\[data-contrast="normal"\]\)\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\); \}/);
   assert.match(rule(components, '.jd-card'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
   // High contrast promotes ink-30 to ink-100, so only a dashed outline tells a disabled control apart.
-  const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled\\) \\{ border-style: dashed; \\}';
+  const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled, \\.jd-control:disabled, \\.jd-control\\[aria-disabled="true"\\]\\) \\{ border-style: dashed; \\}';
   assert.match(components, new RegExp(`@media \\(prefers-contrast: more\\) \\{\\n  :where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${disabled}`), 'disabled outline is dashed under prefers-contrast');
   assert.match(components, new RegExp(`\\n:where\\(\\[data-contrast="high"\\]\\) ${disabled}`), 'disabled outline is dashed under data-contrast="high"');
   assert.ok(!/opacity/.test(rule(components, '.jd-btn:disabled, .jd-btn[aria-disabled="true"]')), 'disabled text never takes opacity');

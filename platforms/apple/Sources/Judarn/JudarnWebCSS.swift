@@ -139,6 +139,7 @@ public enum JudarnWebCSS {
       --jd-size-micro: 10px;
       --jd-size-data: 14px;
       --jd-size-mono: 12px;
+      --jd-size-figure: 64px;
       --size-display: var(--jd-size-display);
       --size-h1: var(--jd-size-h1);
       --size-h2: var(--jd-size-h2);
@@ -151,6 +152,7 @@ public enum JudarnWebCSS {
       --size-micro: var(--jd-size-micro);
       --size-data: var(--jd-size-data);
       --size-mono: var(--jd-size-mono);
+      --size-figure: var(--jd-size-figure);
       --jd-lh-display: 96px;
       --jd-lh-h1: 68px;
       --jd-lh-h2: 48px;
@@ -163,6 +165,7 @@ public enum JudarnWebCSS {
       --jd-lh-micro: 12px;
       --jd-lh-data: 20px;
       --jd-lh-mono: 16px;
+      --jd-lh-figure: 64px;
       --lh-tight: 1;
       --lh-head: 1.0625;
       --lh-body: 1.25;

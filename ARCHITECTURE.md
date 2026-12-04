@@ -102,7 +102,7 @@ flowchart TD
 5. **Apple Platform HIG Bindings & Upstream Maintenance**:
    - To streamline auditing when Apple updates its Human Interface Guidelines (e.g., annual WWDC releases), every code location directly binding to Apple platform norms is tagged with `// MARK: - [Apple HIG Alignment]`.
    - Grepping `grep -rn "Apple HIG Alignment" platforms/apple/` surfaces all platform-dependent assumptions:
-     - **System Typography**: Semantic text style mapping (`Font.TextStyle`) and AppKit (`NSFont`)/UIKit (`UIFont`) preferred point size bridges. A role takes a macOS style (`appleTextStyleMacOS`) only where its own style would match a smaller role's size on macOS.
+     - **System Typography**: Semantic text style mapping (`Font.TextStyle`) and AppKit (`NSFont`)/UIKit (`UIFont`) preferred point size bridges. A role takes a macOS style (`appleTextStyleMacOS`) only where its own style would match a smaller role's size on macOS. A role with `appleStartsAtFontSize` (only `figure`) starts at its own size and scales as its text style does.
      - **Button Density**: Desktop push button height (20–22pt `.sm`, 28pt `.md`) vs iOS 44pt touch floors (`spaceTouch`).
      - **Control Metrics**: Desktop text field 24pt height, 8pt side padding and 6pt subtle corner radius vs iOS 44pt height, 16pt side padding and 10pt squircles. `judarnFieldWell()` holds these for every field. `JudarnSearchField` wraps its whole row (icon, field, clear button) in the well and passes it the inner field's focus, so the focus ring follows the field.
      - **Grid Density**: Desktop tabular cell insets (8pt) vs touch cell insets (16pt).

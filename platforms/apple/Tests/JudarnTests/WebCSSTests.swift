@@ -16,7 +16,7 @@ struct WebCSSTests {
     @Test("Every scale token has a value in :root")
     func rootHasScaleTokens() throws {
         let root = try block(":root")
-        let styles = ["display", "h1", "h2", "h3", "h4", "body-lg", "body", "small", "label", "micro", "data", "mono"]
+        let styles = ["display", "h1", "h2", "h3", "h4", "body-lg", "body", "small", "label", "micro", "data", "mono", "figure"]
         let names = [
             "space-half", "space-1", "space-2", "space-3", "space-4", "space-touch", "space-6", "space-8",
             "space-12", "space-16", "rule", "rule-bold", "rule-heavy", "measure-body", "measure-compact",

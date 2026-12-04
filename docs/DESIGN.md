@@ -79,7 +79,10 @@ These hold on every host.
    - Set a small label in uppercase only when it is an eyebrow, section label, column header, or value label, runs at most two words, and holds no digit, unit, or mixed-case term. A control's own name (what it does or which option it picks), statuses, counts, values, units, and messages in a small style are set as written.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.
-   - Wrapped lines in one paragraph or label add no space beyond the role's line height, because the owner reads open leading as gaps inside a paragraph. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text.
+   - In finished text, wrapped lines in one paragraph or label add no space beyond the role's line height, because the owner reads open leading as gaps inside a paragraph. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface.
+   - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor follows the reading rule, and an agent never picks one on its own.
+   - Anything printed, exported or previewed from an editing surface takes the reading leading. Why: an editor opened to 1.6 would otherwise print at 1.6.
+   - An editor that is itself the finished page, where what you see is what prints, follows the reading rule.
    - A heading belongs to the text it introduces. The space below a heading is smaller than the space between paragraphs, and the space above a heading is at least twice the space between paragraphs.
    - Say each thing once, in the shortest form that works. Where a chart or layout already shows the point, add no sentence that repeats it, and label chart marks only where the data needs a label.
    - Numbers in tables and metrics **must use tabular lining figures**.
@@ -121,18 +124,18 @@ Apple and web take their values from `tokens/judarn-tokens.json`, with zero drif
   - Text fields fill with `surfaceRecessed`, or `substrate` inside a card (`.jd-card` on web, `JudarnCard` on Apple). At rest they keep a transparent border on web, so Windows high-contrast mode can still draw it, and no stroke on Apple. `prefers-contrast: more`, `data-contrast="high"`, and Apple's Increase Contrast turn it into an `ink100` outline.
   - On Apple, `judarnFieldWell()` gives any SwiftUI field (`TextField`, `SecureField`, `TextEditor`) this look, and `JudarnTextField` is built on it. It draws the focus ring on macOS only, one `ruleBold` ring `ruleBold` outside the field, and drops the edge outline while the ring shows; iOS shows focus with the caret and keyboard and keeps its edge. A form that tracks focus itself passes its binding, `focused: $isFocused` or `focused: $field, equals: .email`, so the field carries one `.focused` binding.
   - On Apple, use `.searchable` where search belongs to a navigation stack or sidebar, and `JudarnSearchField` for search inside content. It is a text field and follows the text-field rules.
-  - Buttons, badges, and tags follow the same rule: a transparent resting border on web, no stroke on Apple, and an `ink100` outline in the same high-contrast modes. The ghost button stays text with its hover underline. A disabled control dashes that outline: `border-style: dashed` on web buttons and fields, a dashed stroke on Apple buttons and fields.
+  - Buttons, badges, and tags follow the same rule: a transparent resting border on web, no stroke on Apple, and an `ink100` outline in the same high-contrast modes. The ghost button stays text with its hover underline. A control of a project's own takes the same outline from `judarnControlOutline(_:)` on Apple and `.jd-control` on web. A disabled control dashes that outline: `border-style: dashed` on web buttons and fields, a dashed stroke on Apple buttons and fields.
   - Web component classes carry the `jd-` prefix (`.jd-btn`, `.jd-card`, `.jd-table`), so a project's own class names never pick up Judarn's styles.
   - The focus ring takes the accent, or `signalError` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its `signalError` edge. Apple clamps the focus ring to 3:1 with `contrastingAccent`; on web a project that sets `--jd-accent` measures it.
   - `.jd-table` keeps its first column fixed (`position: sticky; left: 0`) when a wrapper scrolls it sideways. The cell fills with `--jd-table-fill`, which follows the row (substrate, `surfaceElevated` inside a card, `surfaceRecessed` on hover), so scrolled content never shows through. Figure cells (`.num` and `<time>`) never wrap, so a date does not split at a hyphen.
 - **Type**:
-  - Use the 12-step scale in section 5, and the system font stack in the tokens.
+  - Use the type roles in section 5, and the system font stack in the tokens.
   - Figures are proportional and lining by default. Old-style figures (`onum`) are opt-in, for editorial prose only.
   - Set `font-optical-sizing: auto` so variable fonts pick their optical size, and `font-variant-ligatures: none` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (`"case" 1`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load `JudarnWebCSS.variables`, the web custom properties including `--jd-lh-*` line heights, and never copy a value.
-  - Apple takes leading from the role's `appleLeading` through `Font.leading`, never `lineSpacing`, so text styles and Dynamic Type stay intact. Roles for running text and headings are `tight`, and `label`, `micro`, `data`, and `mono` are `standard`. Tight leading removes 2pt per line break and leaves single-line text unchanged (measured on iOS 27.2 and macOS, 2026-11-09).
-  - Apple roles never set a fixed point size. A role names `appleTextStyleMacOS` only where its own style would render at the same size on macOS as a smaller role (`.footnote`, `.caption`, and `.caption2` are all 10pt there), so each role keeps its size rank on every Apple host.
+  - Apple takes leading from the role's `appleLeading` through `Font.leading`, never `lineSpacing`, so text styles and Dynamic Type stay intact. The one exception is a text view on an editing surface (section 2), which may set `lineSpacing`, or a paragraph style's line height, to the amount in the project's profile, because `Font.leading` cannot open leading and the caret must stay on the glyphs. Roles for running text and headings are `tight`, and `label`, `micro`, `data`, and `mono` are `standard`. Tight leading removes 2pt per line break and leaves single-line text unchanged (measured on iOS 27.2 and macOS, 2026-11-09).
+  - Apple roles never set a fixed point size. The one exception is `figure`, which no Apple text style reaches: it starts at 64pt and scales as `.largeTitle` does under Dynamic Type (macOS has none, so it stays there). A role names `appleTextStyleMacOS` only where its own style would render at the same size on macOS as a smaller role (`.footnote`, `.caption`, and `.caption2` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with `.flow`, a class on the container that spaces its direct children: `space2` (16px) between items, `space4` (32px) above a heading, and `space1` (8px) below a heading, which wins when a heading follows a heading. Headings are `h1` to `h6` and the `.t-display` and `.t-h1` to `.t-h4` classes. Top-level sections sit `space6` (48px) apart. Never combine `.flow` with `gap` on the same container, because the two add up.
   - Restrict uppercase transformations to `label` and `micro`, with tracking of `+0.06em` on label and `+0.08em` on micro. Both styles take an as-written casing (`judarnLabel(casing: .asWritten)`, `.t-as-written`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
   - Never pass a unit symbol or mixed-case term to the uppercase casing. A header row that mixes them sets each cell on its own.
@@ -184,7 +187,7 @@ A local variant keeps its own values, because the tool needs choices made up fro
 
 ---
 
-## 5. Typographic Scale (12-Step Canonical Descriptors)
+## 5. Typographic Scale (Canonical Descriptors)
 
 | Style | Size | Line Height | Apple Leading | Weight | Tracking | Apple TextStyle |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -200,6 +203,9 @@ A local variant keeps its own values, because the tool needs choices made up fro
 | `micro` | `10px` | `12px` | `standard` | `500` | `0.08em` | `.caption2` |
 | `data` | `14px` | `20px` | `standard` | `400` | `0em` | `.callout` |
 | `mono` | `12px` | `16px` | `standard` | `400` | `0em` | `.caption` |
+| `figure` | `64px` | `64px` | `tight` | `800` | `-0.01em` | `.largeTitle`, from 64pt |
+
+`figure` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures at line height 1. On web it is `.t-figure`, and on Apple `judarnFigure()`.
 
 ---
 
