@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Increase Contrast control outline is public, as `judarnControlOutline(_:)` in SwiftUI and the `.jd-control` web class.
 - Label–value rows, beside and stacked: `.jd-facts` and `.jd-stat` on the web, and the `.judarnBeside` and `.judarnStacked` styles for `LabeledContent` outside `List` and `Form` on Apple.
 - A notice banner for messages in the content: `Banner` (`.jd-banner`) on the web and `JudarnBanner` on Apple, with an icon for the kind, an optional action and a ✕ named "Dismiss" ("Stäng"). Errors announce themselves.
+- A stepper, `JudarnStepper` on Apple and `Stepper` on web: one well with −, the value and +, 44 pt buttons, and a button disabled at its limit.
+- `JudarnChip`, a selectable chip on Apple that fills with the app's accent when selected.
 
 ### Changed
 

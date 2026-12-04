@@ -168,6 +168,23 @@
         }
       }
     },
+    "Decrease": {
+      "comment": "Default VoiceOver name of JudarnStepper's minus action, when the caller gives none.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decrease"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minska"
+          }
+        }
+      }
+    },
     "Dismiss": {
       "comment": "VoiceOver name of the ✕ button in a JudarnBanner.",
       "localizations": {
@@ -232,6 +249,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rubrikrad"
+          }
+        }
+      }
+    },
+    "Increase": {
+      "comment": "Default VoiceOver name of JudarnStepper's plus action, when the caller gives none.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Increase"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öka"
           }
         }
       }

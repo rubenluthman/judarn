@@ -1,0 +1,204 @@
+import Testing
+import SwiftUI
+#if canImport(AppKit)
+import AppKit
+#elseif canImport(UIKit)
+import UIKit
+#endif
+@testable import Judarn
+
+/// Holds a value a stepper can write to.
+@MainActor
+private final class Box<Value: Sendable> {
+    var value: Value
+    init(_ value: Value) { self.value = value }
+    var binding: Binding<Value> {
+        Binding(get: { MainActor.assumeIsolated { self.value } }, set: { new in MainActor.assumeIsolated { self.value = new } })
+    }
+}
+
+@Suite("Judarn stepper")
+@MainActor
+struct StepperTests {
+    let en = Locale(identifier: "en")
+    let sv = Locale(identifier: "sv")
+
+    @Test("Only the button at a limit is off")
+    func limits() {
+        func enabled(_ value: Int) -> [Bool] {
+            let model = JudarnStepper("Sets", value: .constant(value), in: 1...10).model
+            return [model.canDecrease, model.canIncrease]
+        }
+        #expect(enabled(1) == [false, true])
+        #expect(enabled(5) == [true, true])
+        #expect(enabled(10) == [true, false])
+    }
+
+    @Test("Steps write the value and stop at the bounds")
+    func stepping() {
+        let box = Box(9)
+        func model() -> JudarnStepperModel { JudarnStepper("Sets", value: box.binding, in: 1...10, step: 4).model }
+        model().increase()
+        #expect(box.value == 10)
+        model().decrease()
+        #expect(box.value == 6)
+        model().decrease()
+        model().decrease()
+        #expect(box.value == 1)
+    }
+
+    @Test("Integer steps never overflow or underflow")
+    func integerExtremes() {
+        #expect(JudarnStepper.stepped(UInt8(1), by: 5, up: false, in: 0...255) == 0)
+        #expect(JudarnStepper.stepped(UInt8(254), by: 5, up: true, in: 0...255) == 255)
+        #expect(JudarnStepper.stepped(Int.max - 1, by: 5, up: true, in: 0...Int.max) == Int.max)
+        #expect(JudarnStepper.stepped(20, by: 1, up: true, in: 1...10) == 10, "a value outside the bounds steps back in")
+    }
+
+    @Test("Rounding drift ends on the bound, not just short of it")
+    func fractionDrift() {
+        var value = 0.0
+        for _ in 0..<3 { value = JudarnStepper.stepped(value, by: 0.1, up: true, in: 0...0.3) }
+        #expect(value == 0.3)
+        for _ in 0..<3 { value = JudarnStepper.stepped(value, by: 0.1, up: false, in: 0...0.3) }
+        #expect(value == 0)
+    }
+
+    @Test("The value reads in the app's language, or as the caller formats it")
+    func valueText() {
+        let weight = JudarnStepper("Weight", value: .constant(62.5), in: 0...300, step: 2.5).model
+        #expect(weight.text(en) == "62.5")
+        #expect(weight.text(sv) == "62,5")
+        #expect(JudarnStepper("Sets", value: .constant(3), in: 0...9).model.text(sv) == "3")
+        #expect(JudarnStepper("Weight", value: .constant(5), in: 0...9, format: { "\($0) kg" }).model.text(en) == "5 kg")
+    }
+
+    @Test("Default action names in both languages, and the caller's names win")
+    func names() {
+        #expect(JudarnStrings.decrease(locale: en) == "Decrease")
+        #expect(JudarnStrings.decrease(locale: sv) == "Minska")
+        #expect(JudarnStrings.increase(locale: en) == "Increase")
+        #expect(JudarnStrings.increase(locale: sv) == "Öka")
+        #expect(JudarnStepper.actionName(nil, default: "Minska") == Text(verbatim: "Minska"))
+        #expect(JudarnStepper.actionName("Fewer sets", default: "Decrease") == Text(LocalizedStringKey("Fewer sets")))
+    }
+
+    @Test("A button at a limit takes ink30 on a bare ground; the value keeps ink100")
+    func colors() {
+        let atLimit = JudarnStepperButtonStyle.colors(isEnabled: false, isPressed: false, isHovered: true)
+        #expect(atLimit.foreground == JudarnColors.ink30)
+        #expect(atLimit.background == Color.clear)
+        let pressed = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: true, isHovered: true)
+        #expect(pressed.background == JudarnColors.ink60)
+        #expect(pressed.foreground == JudarnColors.substrate)
+        let hovered = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: false, isHovered: true)
+        #expect(hovered.background == JudarnColors.ink100)
+        #expect(JudarnStepper.valueColor(isEnabled: true) == JudarnColors.ink100)
+        #expect(JudarnStepper.valueColor(isEnabled: false) == JudarnColors.ink30)
+    }
+
+    @Test("Increase Contrast dashes a button at a limit, and nothing is outlined at rest")
+    func limitOutline() {
+        let dashed = JudarnStepperButtonStyle.limitOutline(increasedContrast: true, isControlEnabled: true, isEnabled: false)
+        #expect(dashed.color == JudarnColors.ink100)
+        #expect(!dashed.dash.isEmpty)
+        for (contrast, control, button) in [(false, true, false), (true, true, true), (true, false, false)] {
+            #expect(JudarnStepperButtonStyle.limitOutline(increasedContrast: contrast, isControlEnabled: control, isEnabled: button).width == 0)
+        }
+    }
+
+    #if os(iOS)
+    @Test("Both buttons keep a 44pt target")
+    func touchSize() {
+        let host = UIHostingController(rootView: JudarnStepper("Sets", value: .constant(3), in: 0...9))
+        let size = host.sizeThatFits(in: CGSize(width: 400, height: 400))
+        #expect(size.height >= 44)
+        #expect(size.width >= 44 * 3)
+    }
+    #elseif os(macOS)
+    @Test("Both buttons are 44pt on macOS too")
+    func size() {
+        let host = NSHostingView(rootView: JudarnStepper("Sets", value: .constant(3), in: 0...9))
+        #expect(host.fittingSize.height == 44)
+        #expect(host.fittingSize.width >= 44 * 3)
+    }
+    #endif
+}
+
+@Suite("Judarn chip")
+@MainActor
+struct ChipTests {
+    private func colors(selected: Bool, enabled: Bool = true, pressed: Bool = false, hovered: Bool = false, elevated: Bool = false) -> (background: Color, foreground: Color) {
+        JudarnChipButtonStyle.colors(isSelected: selected, accentColor: .red, isEnabled: enabled, isPressed: pressed, isHovered: hovered, isOnElevatedSurface: elevated)
+    }
+
+    @Test("Unselected is a well with ink100; selected is the accent with its contrasting ink")
+    func selection() {
+        #expect(colors(selected: false).background == JudarnColors.surfaceRecessed)
+        #expect(colors(selected: false, elevated: true).background == JudarnColors.substrate)
+        #expect(colors(selected: false).foreground == JudarnColors.ink100)
+        #expect(colors(selected: true).background == Color.red)
+        #expect(colors(selected: true).foreground.relativeLuminance(in: .light) == Color.red.contrastingInk.relativeLuminance(in: .light))
+    }
+
+    @Test("Hover inverts only an unselected chip; press is flat ink60")
+    func states() {
+        #expect(colors(selected: false, hovered: true).background == JudarnColors.ink100)
+        #expect(colors(selected: true, hovered: true).background == Color.red)
+        #expect(colors(selected: true, pressed: true).background == JudarnColors.ink60)
+    }
+
+    @Test("Disabled takes ink30 and a selected chip stays visibly selected")
+    func disabled() {
+        let off = colors(selected: false, enabled: false, hovered: true)
+        #expect(off.background == JudarnColors.surfaceRecessed)
+        #expect(off.foreground == JudarnColors.ink30)
+        #expect(colors(selected: true, enabled: false).background == JudarnColors.ink30)
+        #expect(colors(selected: true, enabled: false).foreground == JudarnColors.substrate)
+    }
+
+    @Test("Increase Contrast outlines, dashed when disabled, visible on a disabled selected fill")
+    func outline() {
+        #expect(JudarnChipButtonStyle.border(isSelected: false, increasedContrast: false, isEnabled: true).width == 0)
+        let on = JudarnChipButtonStyle.border(isSelected: true, increasedContrast: true, isEnabled: true)
+        #expect(on.color == JudarnColors.ink100)
+        #expect(on.dash.isEmpty)
+        #expect(!JudarnChipButtonStyle.border(isSelected: false, increasedContrast: true, isEnabled: false).dash.isEmpty)
+        #expect(JudarnChipButtonStyle.border(isSelected: true, increasedContrast: true, isEnabled: false).color == JudarnColors.substrate)
+    }
+
+    @Test("Only a selected chip carries the selected trait")
+    func trait() {
+        #expect(JudarnChip.traits(isSelected: true) == .isSelected)
+        #expect(JudarnChip.traits(isSelected: false) == AccessibilityTraits())
+    }
+
+    @Test("Selecting a chip never changes its width")
+    func steadyWidth() {
+        func width(_ selected: Bool) -> CGFloat {
+            let chip = JudarnChip("Shoulders", isSelected: selected) {}
+            #if os(macOS)
+            return NSHostingView(rootView: chip).fittingSize.width
+            #elseif os(iOS)
+            return UIHostingController(rootView: chip).sizeThatFits(in: CGSize(width: 400, height: 400)).width
+            #else
+            return 0
+            #endif
+        }
+        #expect(width(true) == width(false))
+    }
+
+    #if os(iOS)
+    @Test("A short chip keeps a 44 x 44 target")
+    func touchFloor() {
+        let size = UIHostingController(rootView: JudarnChip("A", isSelected: false) {}).sizeThatFits(in: CGSize(width: 400, height: 400))
+        #expect(size.height >= 44)
+        #expect(size.width >= 44)
+    }
+    #elseif os(macOS)
+    @Test("A chip stays compact on macOS")
+    func compact() {
+        #expect(NSHostingView(rootView: JudarnChip("Legs", isSelected: false) {}).fittingSize.height <= 30)
+    }
+    #endif
+}

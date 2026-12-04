@@ -109,6 +109,43 @@
 textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--lh-body); }
 select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
 
+/* ---- STEPPER ----------------------------------------------------------- */
+/* One well, like a field: surfaceRecessed on the page, substrate inside a card. The buttons are bare
+   ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. */
+.jd-stepper {
+  display: inline-flex; align-items: stretch;
+  background: var(--jd-well, var(--jd-surface-recessed));
+  border: var(--rule) solid transparent;
+  border-radius: var(--radius-control);
+}
+.jd-stepper__btn {
+  -webkit-appearance: none; appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--space-touch); min-height: var(--space-touch); padding: 0;
+  border: var(--rule) solid transparent; border-radius: var(--radius-control);
+  background: transparent; color: var(--black);
+  font-family: var(--font-sans); font-size: var(--size-body-lg); line-height: 1;
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+.jd-stepper__btn:hover { background: var(--black); color: var(--paper); }
+.jd-stepper__btn:active { background: var(--ink-60); color: var(--paper); }
+.jd-stepper__btn:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-stepper__btn:disabled, .jd-stepper__btn[aria-disabled="true"] { background: transparent; color: var(--ink-30); cursor: not-allowed; }
+.jd-stepper__value {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 3ch; padding: 0 var(--space-1);
+  font-family: var(--font-sans); font-size: var(--size-body); color: var(--black);
+  font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
+}
+.jd-stepper:has(> .jd-stepper__btn:disabled) > .jd-stepper__value { color: var(--ink-30); }
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100); }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed; }
+}
+:where([data-contrast="high"]) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100); }
+:where([data-contrast="high"]) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed; }
+
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
   --jd-well: var(--paper); /* wells inside a card (secondary buttons, neutral badges, tags) fill with substrate */

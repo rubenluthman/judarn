@@ -7,8 +7,6 @@
 - A public control outline (a SwiftUI modifier and a `.jd-control` web class) for the Increase Contrast outline. Three apps copy it by hand, and each copy can drift.
 - Label–value rows, beside and stacked, as web classes and an Apple `LabeledContent` style. Three apps build them by hand.
 - A notice banner for web and Apple, with errors tinted in light mode and an ✕ to dismiss. Three apps build their own.
-- A stepper for web and Apple with 44 pt buttons. Two apps build one, and one misses the touch floor.
-- A selectable chip on Apple, selected in the app's accent. Two apps build one.
 
 ## Icebox
 

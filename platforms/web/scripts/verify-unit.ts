@@ -14,7 +14,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -206,6 +206,38 @@ test('DataMatrix speaks its built-in strings in the chosen language', () => {
   // lang reaches the table only when the caller passed one, so a page's own lang is not overridden.
   assert.ok(!/<table[^>]* lang=/.test(en), en);
   assert.match(sv, /<table[^>]* lang="sv"/);
+});
+
+test('Stepper names its group and buttons, in English or Swedish, and the caller can name them', () => {
+  const stepper = (props: Record<string, unknown> = {}): string => render(h(Stepper, { label: 'Sets', defaultValue: 3, ...props }));
+  const en = stepper();
+  assert.match(en, /^<div class="jd-stepper" role="group" aria-label="Sets">/);
+  assert.match(en, /aria-label="Decrease"[^]*<output class="jd-stepper__value" aria-live="polite">3<\/output>[^]*aria-label="Increase"/);
+  const sv = stepper({ lang: 'sv', defaultValue: 2.5 });
+  assert.match(sv, /aria-label="Minska"[^]*>2,5<\/output>[^]*aria-label="Öka"/);
+  assert.match(sv, /^<div lang="sv"/);
+  assert.match(stepper({ lang: 'sv', decreaseLabel: 'Färre set', increaseLabel: 'Fler set' }), /aria-label="Färre set"[^]*aria-label="Fler set"/);
+  assert.match(stepper({ format: (v: number) => `${v} kg` }), />3 kg<\/output>/);
+  assert.match(stepper({ className: 'extra' }), /class="jd-stepper extra"/);
+});
+
+test('Stepper disables only the button at a limit, with aria-disabled so it keeps focus', () => {
+  const buttons = (props: Record<string, unknown>): string[] =>
+    render(h(Stepper, { label: 'Sets', min: 1, max: 10, ...props })).match(/<button[^>]*>/g)!;
+  const [lowMinus, lowPlus] = buttons({ value: 1 });
+  assert.match(lowMinus, /aria-disabled="true"/);
+  assert.ok(!/disabled/.test(lowPlus), lowPlus);
+  assert.ok(!/ disabled=""/.test(lowMinus), lowMinus);
+  const [highMinus, highPlus] = buttons({ value: 10 });
+  assert.ok(!/disabled/.test(highMinus), highMinus);
+  assert.match(highPlus, /aria-disabled="true"/);
+  for (const b of buttons({ value: 5 })) assert.ok(!/disabled/.test(b), b);
+  for (const b of buttons({ value: 1, disabled: true })) {
+    assert.match(b, / disabled=""/);
+    assert.ok(!/aria-disabled/.test(b), b);
+  }
+  // Without a value or a defaultValue it starts at min.
+  assert.match(render(h(Stepper, { label: 'Sets', min: 4 })), />4<\/output>/);
 });
 
 test('every component folder has a guideline README that names each variant', () => {

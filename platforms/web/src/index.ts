@@ -16,6 +16,8 @@ export { default as LogoLockup } from './LogoLockup/LogoLockup.js';
 export type { LogoLockupProps } from './LogoLockup/LogoLockup.js';
 export { default as Navbar } from './Navbar/Navbar.js';
 export type { NavbarProps, NavLink } from './Navbar/Navbar.js';
+export { default as Stepper } from './Stepper/Stepper.js';
+export type { StepperProps } from './Stepper/Stepper.js';
 export { default as TextField } from './TextField/TextField.js';
 export type { TextFieldBaseProps, TextFieldProps, TextFieldInputProps, TextFieldTextareaProps, TextFieldSelectProps } from './TextField/TextField.js';
 export * as sdui from './sdui/index.js';

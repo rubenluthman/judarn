@@ -60,6 +60,8 @@ Text("Filter")
 - ``JudarnTextListStyle``
 - ``JudarnBanner``
 - ``JudarnBannerKind``
+- ``JudarnStepper``
+- ``JudarnChip``
 
 ### Label–value rows
 - ``JudarnBesideLabeledContentStyle``
