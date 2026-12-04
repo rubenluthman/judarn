@@ -4,6 +4,7 @@
  * Mathematical relative luminance and contrast ratio verification for OKLCh Display P3 tokens.
  */
 
+import fs from 'node:fs';
 import * as designTokens from '../../../scripts/lib/design-tokens.ts';
 import type { ColorModes, ColorName } from '../../../scripts/lib/flat-tokens.generated.ts';
 
@@ -82,6 +83,36 @@ export function auditCoreMatrix() {
   return results;
 }
 
+/** The share of the error signal color that Banner's error fill mixes with white, read from the stylesheet. */
+export function bannerTintShare(css: string): number {
+  const m = css.match(/\.jd-banner--error[^{]*\{ --jd-banner-fill: color-mix\(in oklch, var\(--jd-signal-error\) ([\d.]+)%, white\)/);
+  if (!m) throw new Error('The .jd-banner--error fill is not a tint of --jd-signal-error.');
+  return parseFloat(m[1]) / 100;
+}
+
+/** Banner's message (ink100) and icon on each of its fills: the light tint in light appearances, the
+ *  neutral surfaces everywhere. */
+export function auditBanner(css: string) {
+  const share = bannerTintShare(css);
+  const appearances: (keyof ColorModes)[] = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'];
+  const results = [];
+  for (const appearance of appearances) {
+    const [l, c, h] = resolveTokenCoords('signalError', appearance);
+    const tint = designTokens.oklchToLinearSrgb(share * l + (1 - share), share * c, h);
+    const fills: [string, number][] = [
+      ['surfaceElevated', getLuminance('surfaceElevated', appearance)],
+      ['substrate', getLuminance('substrate', appearance)],
+    ];
+    if (appearance.startsWith('light')) fills.push(['errorTint', 0.2126 * tint.r + 0.7152 * tint.g + 0.0722 * tint.b]);
+    for (const [fill, lum] of fills) {
+      for (const [part, fg, required] of [['message', 'ink100', 4.5], ['error icon', 'signalError', 3], ['notice icon and ✕', 'ink60', 3]] as const) {
+        results.push({ appearance, fill, part, required, ratio: contrastRatio(getLuminance(fg, appearance), lum) });
+      }
+    }
+  }
+  return results;
+}
+
 export function verifyContrast(): void {
   console.log('=== Judarn WCAG Contrast Check ===\n');
 
@@ -129,12 +160,20 @@ export function verifyContrast(): void {
     }
   }
 
+  const banner = auditBanner(fs.readFileSync(new URL('../styles/components.css', import.meta.url), 'utf8'));
+  for (const a of banner.filter((x) => x.ratio < x.required)) {
+    console.error(`✗ Banner ${a.part} on ${a.fill} in ${a.appearance} failed: got ${a.ratio.toFixed(2)}:1 (required >= ${a.required}:1)`);
+    errors++;
+  }
+
   if (errors > 0) {
     console.error(`\n✗ Contrast audit failed with ${errors} violation(s).`);
     process.exit(1);
   }
 
   console.log(`✓ ${asserted} pairings meet their WCAG thresholds.`);
+  const lowest = (part: string) => Math.min(...banner.filter((x) => x.fill === 'errorTint' && x.part === part).map((x) => x.ratio)).toFixed(2);
+  console.log(`✓ ${banner.length} Banner pairings pass; on the error tint the message reaches ${lowest('message')}:1 and the error icon ${lowest('error icon')}:1 at least.`);
   console.log('  - ink100: Guaranteed WCAG AAA (>= 7.0:1) across all surfaces and appearances.');
   console.log('  - ink60: WCAG AA (>= 4.5:1) in standard, reaching AAA (>= 7.0:1) in high contrast.');
   console.log('  - signalError: WCAG AA (>= 4.5:1) in standard, reaching AAA (>= 7.0:1) in high contrast.\n');

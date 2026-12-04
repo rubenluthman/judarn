@@ -14,7 +14,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -161,6 +161,29 @@ test('Card eyebrow, footer head and lockup tagline route through t-label with an
 
 test('Navbar marks the current link', () => {
   assert.match(render(h(Navbar, { links: ['A', 'B'], current: 'B' })), /<a class="jd-navbar__link" href="#" aria-current="page">B<\/a>/);
+});
+
+test('Banner announces an error at once and a notice politely', () => {
+  const error = render(h(Banner, { variant: 'error' }, 'Import failed.'));
+  assert.match(error, /class="jd-banner jd-banner--error"/);
+  assert.match(error, /role="alert"/);
+  assert.match(error, /role="img" aria-label="Error"/);
+  const notice = render(h(Banner, null, 'Saved.'));
+  assert.match(notice, /class="jd-banner"/);
+  assert.match(notice, /role="status"/);
+  assert.match(notice, /aria-hidden="true"/);
+});
+
+test('Banner shows an action and a ✕ only when asked, named in the chosen language', () => {
+  const bare = render(h(Banner, null, 'Saved.'));
+  assert.ok(!bare.includes('<button') && !bare.includes('jd-banner__action'));
+  const dismiss = render(h(Banner, { onDismiss: () => {} }, 'Saved.'));
+  assert.match(dismiss, /<button type="button" class="jd-banner__dismiss" aria-label="Dismiss"/);
+  const swedish = render(h(Banner, { variant: 'error', lang: 'sv', onDismiss: () => {} }, 'Fel.'));
+  assert.match(swedish, /aria-label="Fel"/);
+  assert.match(swedish, /aria-label="Stäng"/);
+  assert.match(swedish, / lang="sv"/);
+  assert.match(render(h(Banner, { action: h('a', { href: '#' }, 'Open') }, 'Saved.')), /class="jd-banner__action"><a href="#">Open<\/a>/);
 });
 
 test('DataMatrix keeps empty cells on the baseline', () => {

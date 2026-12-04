@@ -1,3 +1,5 @@
+export { default as Banner } from './Banner/Banner.js';
+export type { BannerProps } from './Banner/Banner.js';
 export { default as Badge, Tag, getContrastingInk, getContrastingAccent } from './Badge/Badge.js';
 export type { BadgeProps, TagProps } from './Badge/Badge.js';
 export { default as Button } from './Button/Button.js';

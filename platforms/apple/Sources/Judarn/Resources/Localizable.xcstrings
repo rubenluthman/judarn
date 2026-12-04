@@ -168,6 +168,23 @@
         }
       }
     },
+    "Dismiss": {
+      "comment": "VoiceOver name of the ✕ button in a JudarnBanner.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng"
+          }
+        }
+      }
+    },
     "Empty": {
       "comment": "VoiceOver value of an empty cell in a JudarnDataMatrix.",
       "localizations": {
@@ -181,6 +198,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tom"
+          }
+        }
+      }
+    },
+    "Error": {
+      "comment": "VoiceOver name of the warning triangle in an error JudarnBanner, also said first in its announcement.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fel"
           }
         }
       }

@@ -59,11 +59,21 @@ test('every component renders the markup the stylesheet targets', () => {
   ]) assert.ok(html.includes(needle), `missing ${JSON.stringify(needle)}`);
 });
 
+test('label-value rows take their type roles from the tokens', () => {
+  assert.match(rule(components, '.jd-facts > dt'), /--jd-size-small[^}]*--jd-ink-60/s);
+  assert.match(rule(components, '.jd-facts > dd.num'), /text-align: right/);
+  assert.match(rule(components, '.jd-facts > dd.num'), /--jd-font-data[^}]*tabular-nums/s);
+  assert.ok(!rule(components, '.jd-facts > dd.num').includes('font-weight'), 'a figure keeps the regular weight');
+  assert.match(rule(components, '.jd-stat__label'), /--jd-size-label[^}]*uppercase/s);
+  assert.match(rule(components, '.jd-stat__value'), /--jd-size-h4[^}]*--jd-weight-bold[^}]*tabular-nums lining-nums/s);
+});
+
 test('every class the components emit has a rule in components.css', () => {
   const html = render(h('div', null,
     h(ui.Button, { variant: 'accent', size: 'lg', block: true }, 'x'), h(ui.Button, { variant: 'secondary' }, 'x'), h(ui.Badge, { variant: 'accent-tint' }, 'x'),
     h(ui.Card, { eyebrow: 'e', media: h('i'), flat: true, compact: true }, 'x'), h(ui.LogoLockup, { variant: 'reversed', tagline: 't' }),
     h(ui.Footer, { columns: [{ head: 'h', links: ['a'] }] }),
+    h(ui.Banner, { variant: 'error', action: h(ui.Button, null, 'x'), onDismiss: () => {} }, 'x'), h(ui.Banner, null, 'x'),
   ));
   const used = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(' ')));
   const typeClasses = new Set(['t-label', 't-as-written']);

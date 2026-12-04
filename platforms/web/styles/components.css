@@ -277,6 +277,107 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
    Give the element role="list": Safari and VoiceOver drop list semantics without markers. */
 .jd-list.jd-list--plain { list-style: none; padding-inline-start: 0; }
 
+/* ---- LABEL-VALUE ROWS -------------------------------------------------- */
+/* Beside: put .jd-facts on a <dl> whose dt and dd are its direct children. Labels share one column as
+   wide as the longest, never more than half; a long label or value wraps in its own column. */
+:where(.jd-facts) { margin: 0; }
+.jd-facts {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  gap: var(--jd-space-1) var(--jd-space-3);
+  align-items: baseline;
+}
+.jd-facts > dt {
+  font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
+  color: var(--jd-ink-60);
+}
+.jd-facts > dd {
+  margin: 0; overflow-wrap: anywhere;
+  font-size: var(--jd-size-body); line-height: var(--jd-lh-body); letter-spacing: var(--jd-track-body);
+  color: var(--jd-ink-100);
+}
+/* A figure: the data role, right-aligned, at regular weight. */
+.jd-facts > dd.num {
+  text-align: right;
+  font-family: var(--jd-font-data); font-size: var(--jd-size-data); line-height: var(--jd-lh-data);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* A secondary part of a value, such as a rate or a grade, moves to its own line before it breaks. */
+.jd-facts__secondary { display: inline-block; margin-inline-start: var(--jd-space-half); color: var(--jd-ink-60); }
+
+/* Stacked: a label over one large figure, on a <dl> or a <div>. */
+:where(.jd-stat) { margin: 0; }
+.jd-stat { display: inline-flex; flex-direction: column; }
+.jd-stat__label {
+  font-family: var(--jd-font-body); font-weight: var(--jd-weight-bold);
+  font-size: var(--jd-size-label); line-height: var(--jd-lh-label); letter-spacing: var(--jd-track-label);
+  text-transform: uppercase; font-feature-settings: "case" 1;
+  color: var(--jd-ink-60);
+}
+.jd-stat__label.t-as-written { text-transform: none; letter-spacing: var(--jd-track-body); font-feature-settings: normal; }
+.jd-stat__value {
+  margin: 0;
+  font-size: var(--jd-size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--jd-track-head);
+  font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums;
+  color: var(--jd-ink-100);
+}
+.jd-stat__unit {
+  margin-inline-start: var(--jd-space-half);
+  font-weight: var(--jd-weight-regular); font-size: var(--jd-size-small); letter-spacing: var(--jd-track-body);
+  color: var(--jd-ink-60);
+}
+
+/* ---- NOTICE BANNER ----------------------------------------------------- */
+/* A message in the content: a box set apart by fill, like a card. The icon carries the kind and the
+   text stays ink-100. An error takes a light tint of the error signal in light mode; tints belong to
+   light mode, so in dark mode it is neutral like a notice. Wells inside the banner fill with substrate. */
+.jd-banner {
+  --jd-well: var(--paper);
+  display: flex; align-items: flex-start; gap: var(--jd-space-1);
+  padding: var(--jd-space-1) var(--jd-space-2);
+  background: var(--jd-banner-fill, var(--jd-surface-elevated));
+  border-radius: var(--radius-card);
+  color: var(--jd-ink-100);
+}
+.jd-card .jd-banner { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+.jd-banner--error,
+.jd-card .jd-banner--error { --jd-banner-fill: color-mix(in oklch, var(--jd-signal-error) 7%, white); --jd-well: var(--paper); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .jd-banner--error { --jd-banner-fill: var(--jd-surface-elevated); }
+  :root:not([data-theme="light"]) .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+}
+[data-theme="dark"] .jd-banner--error,
+.palette-dark .jd-banner--error { --jd-banner-fill: var(--jd-surface-elevated); }
+[data-theme="dark"] .jd-card .jd-banner--error,
+.palette-dark .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+/* The action sits beside the message and drops below it where the banner is narrow. */
+.jd-banner__content { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--jd-space-1) var(--jd-space-2); }
+.jd-banner__body { flex: 1 1 16ch; display: flex; align-items: flex-start; gap: var(--jd-space-1); }
+.jd-banner__icon { flex: none; display: block; width: var(--jd-space-2); height: var(--jd-space-2); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
+.jd-banner--error .jd-banner__icon { color: var(--jd-signal-error); }
+.jd-banner__message {
+  min-width: 0; padding-block: var(--jd-space-half); overflow-wrap: anywhere;
+  font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
+}
+/* A button in a banner is drawn as tall as one line with its space, and keeps the touch target. */
+.jd-banner__action .jd-btn { position: relative; min-height: 0; height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); }
+.jd-banner__dismiss {
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--jd-space-3); height: var(--jd-space-3); margin-inline-start: var(--jd-space-half); padding: 0;
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  border: var(--rule) solid transparent; border-radius: var(--radius-control);
+  background: transparent; color: var(--jd-ink-60);
+}
+.jd-banner__dismiss > svg { width: var(--jd-space-2); height: var(--jd-space-2); }
+.jd-banner__dismiss:hover { background: var(--black); color: var(--paper); }
+.jd-banner__dismiss:active { background: var(--ink-60); color: var(--paper); }
+.jd-banner__dismiss:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-banner__action .jd-btn::after,
+.jd-banner__dismiss::after {
+  content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: max(100%, var(--jd-space-touch)); height: var(--jd-space-touch);
+}
+
 /* ---- HIGH CONTRAST RULE SCALING ---------------------------------------- */
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) :is(.jd-matrix th, .jd-matrix td) {

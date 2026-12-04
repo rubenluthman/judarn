@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A `figure` type role for the one large number on a screen: `.t-figure` on web and `judarnFigure()` on Apple, where it starts at 64 pt and scales with Dynamic Type.
 - The Increase Contrast control outline is public, as `judarnControlOutline(_:)` in SwiftUI and the `.jd-control` web class.
+- Label–value rows, beside and stacked: `.jd-facts` and `.jd-stat` on the web, and the `.judarnBeside` and `.judarnStacked` styles for `LabeledContent` outside `List` and `Form` on Apple.
+- A notice banner for messages in the content: `Banner` (`.jd-banner`) on the web and `JudarnBanner` on Apple, with an icon for the kind, an optional action and a ✕ named "Dismiss" ("Stäng"). Errors announce themselves.
 
 ### Changed
 

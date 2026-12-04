@@ -1,0 +1,106 @@
+import SwiftUI
+
+/// A label beside its value, for `LabeledContent` outside `List` and `Form`, where Judarn's own rows stand.
+/// Inside a `List` or `Form` the host's row geometry stands, so set no style there.
+///
+/// The label is `small` in `ink60` and the value `body` in `ink100`, at the trailing edge. A figure takes the
+/// data role, which the value sets itself; a secondary part such as a rate takes `ink60`:
+///
+/// ```swift
+/// LabeledContent("Reading time") {
+///     HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.spaceHalf) {
+///         Text("5m 8s")
+///         Text("(238 wpm)").foregroundStyle(JudarnColors.ink60)
+///     }
+///     .judarnData()
+/// }
+/// .labeledContentStyle(.judarnBeside)
+/// ```
+///
+/// At accessibility text sizes the value moves under its label. VoiceOver reads label and value as one element.
+public struct JudarnBesideLabeledContentStyle: LabeledContentStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        JudarnBesideRow(configuration: configuration)
+    }
+}
+
+private struct JudarnBesideRow: View {
+    let configuration: LabeledContentStyle.Configuration
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: JudarnSpacing.spaceHalf))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: JudarnSpacing.space3))
+        layout {
+            configuration.label
+                .judarnSmall()
+                .foregroundStyle(JudarnColors.ink60)
+            configuration.content
+                .judarnBody()
+                .foregroundStyle(JudarnColors.ink100)
+                .multilineTextAlignment(isStacked ? .leading : .trailing)
+                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A label over one large figure, for `LabeledContent` outside `List` and `Form`.
+///
+/// The label takes the `label` role in `ink60` and the value the `h4` size at weight 800 in tabular figures.
+/// A unit takes `small` in `ink60`:
+///
+/// ```swift
+/// LabeledContent("Best") {
+///     HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.spaceHalf) {
+///         Text("102.5")
+///         Text("kg").judarnSmall().foregroundStyle(JudarnColors.ink60)
+///     }
+/// }
+/// .labeledContentStyle(.judarnStacked)
+/// ```
+///
+/// Several of these side by side need width, so a host stacks them at accessibility text sizes, or a figure
+/// breaks.
+///
+/// A label holding a unit, a digit or a mixed-case term, such as e1RM, takes `.judarnStacked(casing: .asWritten)`.
+/// VoiceOver reads label and value as one element.
+public struct JudarnStackedLabeledContentStyle: LabeledContentStyle {
+    private let casing: JudarnTextCasing
+
+    public init(casing: JudarnTextCasing = .uppercase) {
+        self.casing = casing
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            configuration.label
+                .judarnLabel(casing: casing)
+                .foregroundStyle(JudarnColors.ink60)
+            configuration.content
+                .judarnH4()
+                .monospacedDigit()
+                .foregroundStyle(JudarnColors.ink100)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+public extension LabeledContentStyle where Self == JudarnBesideLabeledContentStyle {
+    /// A label beside its value, outside `List` and `Form`.
+    static var judarnBeside: JudarnBesideLabeledContentStyle { JudarnBesideLabeledContentStyle() }
+}
+
+public extension LabeledContentStyle where Self == JudarnStackedLabeledContentStyle {
+    /// A label over one large figure, outside `List` and `Form`.
+    static var judarnStacked: JudarnStackedLabeledContentStyle { JudarnStackedLabeledContentStyle() }
+
+    /// The stacked style with the label set as written.
+    static func judarnStacked(casing: JudarnTextCasing) -> JudarnStackedLabeledContentStyle {
+        JudarnStackedLabeledContentStyle(casing: casing)
+    }
+}

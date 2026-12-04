@@ -58,6 +58,12 @@ Text("Filter")
 - ``JudarnTag``
 - ``JudarnTextList``
 - ``JudarnTextListStyle``
+- ``JudarnBanner``
+- ``JudarnBannerKind``
+
+### Label–value rows
+- ``JudarnBesideLabeledContentStyle``
+- ``JudarnStackedLabeledContentStyle``
 
 ### Accessibility & contrast engine
 - ``JudarnContrastVerifier``
