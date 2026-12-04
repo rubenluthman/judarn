@@ -2,11 +2,12 @@
 
 ## Active
 
-- A scoped line-spacing rule for editing surfaces: open leading while writing, by an amount each project records in its profile, and the reading leading in anything printed, exported or previewed. Two editors open their line spacing so the caret sits on the letters, which the current rule forbids.
-- A `figure` type role for the one large number on a screen, at the h1 size with tabular lining figures. Two apps set their own sizes, and one does not scale with the phone's text size.
-- A public control outline (a SwiftUI modifier and a `.jd-control` web class) for the Increase Contrast outline. Three apps copy it by hand, and each copy can drift.
-- Label–value rows, beside and stacked, as web classes and an Apple `LabeledContent` style. Three apps build them by hand.
-- A notice banner for web and Apple, with errors tinted in light mode and an ✕ to dismiss. Three apps build their own.
+- On the web, `data-contrast="high"` set on an element below the root leaves a disabled `.jd-btn` with light text, because the `--ink-30` alias is not updated there. High contrast on the root is correct.
+- On iOS, `JudarnBadge` and `JudarnTag` draw a flat tab at each end of their Increase Contrast capsule outline. A circular capsule, as `JudarnChip` uses, draws none.
+- `JudarnButton` fades its content with opacity when pressed or disabled, which the "never fade its text" rule forbids. Give it ink steps, as `JudarnStepper` has.
+- On Apple, `judarnEditorialNumerals()` turns `data` and `mono` figures old-style, while web `.t-data` stays tabular lining. Make the two hosts agree.
+- On Apple, a tabular role set in a custom font whose default figures are old-style does not force lining figures.
+- The Swift test targets warn `ActorIsolatedCall`: older spoken-text tests call main-actor helpers inside `#expect`.
 
 ## Icebox
 
