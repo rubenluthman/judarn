@@ -264,6 +264,11 @@ test('uppercase eyebrows route through t-label, not hand-rolled text-transform',
   }
 });
 
+test('table heads take the label face and the navbar brand the display face', () => {
+  assert.match(rule(components, '.jd-table th'), /font-family: var\(--font-sans\);/);
+  assert.match(rule(components, '.jd-navbar__brand'), /font-family: var\(--font-display\);/);
+});
+
 test('high-contrast rules match the dark-mode specificity and cover the scoped themes', () => {
   assert.match(colors, /:root\[data-contrast="high"\],/);
   assert.match(colors, /\[data-contrast="high"\] \.palette-dark,/);

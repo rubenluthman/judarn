@@ -210,7 +210,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   border-bottom: var(--rule-bold) solid var(--line);
   background: var(--white);
 }
-.jd-navbar__brand { font-weight: var(--weight-bold); font-size: var(--size-h4); letter-spacing: var(--track-head); }
+.jd-navbar__brand { font-family: var(--font-display); font-weight: var(--weight-bold); font-size: var(--size-h4); letter-spacing: var(--track-head); }
 .jd-navbar__links { display: flex; align-items: center; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
 .jd-navbar__link {
   font-size: var(--size-small); font-weight: var(--weight-medium);
@@ -236,7 +236,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- DATA TABLE -------------------------------------------------------- */
 .jd-table { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
 .jd-table th {
-  text-align: left; font-weight: var(--weight-bold); font-size: var(--size-label);
+  text-align: left; font-family: var(--font-sans); font-weight: var(--weight-bold); font-size: var(--size-label);
   letter-spacing: var(--track-label); text-transform: uppercase;
   padding: var(--space-1) var(--space-2); border-bottom: var(--rule-bold) solid var(--line); color: var(--black);
 }
