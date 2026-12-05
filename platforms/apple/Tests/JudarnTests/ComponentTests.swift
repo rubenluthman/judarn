@@ -44,6 +44,66 @@ struct ComponentTests {
         }
     }
 
+    /// The real button, with a square for its label: the square takes the button's ink, so its center is
+    /// the ink as drawn, and a point inside the padding is the fill as drawn.
+    private func drawn(_ variant: JudarnButtonVariant, pressed: Bool = false, enabled: Bool = true) throws -> (fill: [UInt8], ink: [UInt8]) {
+        var style = JudarnButtonStyle(variant: variant)
+        style.explicitPressed = pressed
+        let button = Button {} label: { Rectangle().frame(width: 40, height: 40) }
+            .buttonStyle(style)
+            .disabled(!enabled)
+            .environment(\.colorScheme, .light)
+        let renderer = ImageRenderer(content: button)
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        return (try rgba(of: image, x: 4, y: image.height / 2), try rgba(of: image, x: image.width / 2, y: image.height / 2))
+    }
+
+    /// A color as the same renderer draws it, to compare a button's pixels against.
+    private func drawn(_ color: Color) throws -> [UInt8] {
+        let renderer = ImageRenderer(content: color.frame(width: 4, height: 4).environment(\.colorScheme, .light))
+        renderer.scale = 1
+        return try rgba(of: try #require(renderer.cgImage), x: 2, y: 2)
+    }
+
+    private func rgba(of image: CGImage, x: Int, y: Int) throws -> [UInt8] {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        try pixel.withUnsafeMutableBytes { bytes in
+            let context = try #require(CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            context.draw(image, in: CGRect(x: -x, y: y + 1 - image.height, width: image.width, height: image.height))
+        }
+        return pixel
+    }
+
+    @Test("A button shows its state in ink and fill, never in opacity", arguments: [JudarnButtonVariant.primary, .secondary, .ghost, .accent])
+    func buttonStatesAreOpaque(variant: JudarnButtonVariant) throws {
+        let disabled = try drawn(variant, enabled: false)
+        #expect(disabled.fill == (try drawn(JudarnColors.surfaceRecessed)), "disabled keeps its fill")
+        #expect(disabled.ink == (try drawn(JudarnColors.ink30)), "disabled ink is ink30 as it stands")
+
+        let pressed = try drawn(variant, pressed: true)
+        #expect(pressed.fill == (try drawn(JudarnColors.ink60)), "pressed steps the fill")
+        #expect(pressed.ink == (try drawn(JudarnColors.substrate)), "pressed content is not faded")
+    }
+
+    @Test("In Increase Contrast, where ink60 is ink100, a press still changes the fill")
+    func pressInIncreasedContrast() {
+        typealias C = JudarnColors
+        func pressed(_ variant: JudarnButtonVariant, hovered: Bool = false) -> Palette {
+            JudarnButtonContent.resolveColors(variant: variant, accentColor: .red, isPressed: true, isEnabled: true, isHovered: hovered, increasedContrast: true)
+        }
+        expectPalette(pressed(.primary), (C.surfaceRecessed, C.ink100), "primary presses to the well")
+        expectPalette(pressed(.secondary, hovered: true), (C.surfaceRecessed, C.ink100), "a hovered secondary presses to the well")
+        expectPalette(pressed(.primary, hovered: true), (C.ink60, C.substrate), "a hovered primary")
+        expectPalette(pressed(.secondary), (C.ink60, C.substrate), "secondary")
+        expectPalette(pressed(.ghost), (C.ink60, C.substrate), "ghost")
+        expectPalette(pressed(.accent), (C.ink60, C.substrate), "accent")
+    }
+
     @Test("Buttons, badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")
     func controlsSetApartByFill() {
         #expect(judarnControlOutlineStyle(increasedContrast: false).width == 0)
@@ -60,6 +120,7 @@ struct ComponentTests {
             #expect(JudarnButtonContent.isOutlined(variant), "\(variant) takes the outline")
         }
         #expect(!JudarnButtonContent.isOutlined(.ghost), "ghost stays text")
+        #expect(JudarnButtonContent.isOutlined(.ghost, isEnabled: false), "a disabled ghost has a fill, so Increase Contrast dashes it")
     }
 
     @Test("The public control outline leaves a view's size alone, enabled and disabled")

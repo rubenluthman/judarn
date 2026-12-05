@@ -2066,6 +2066,11 @@ function generateDesignMarkdown() {
     contrastRatio(parseOklch(c.substrate[m].$value), parseOklch(c.surfaceElevated[m].$value)),
     contrastRatio(parseOklch(c.surfaceRecessed[m].$value), parseOklch(c.substrate[m].$value))
   ]);
+  const secondaryInkFloor = `${Math.min(...(['light', 'dark'] as const).flatMap(m =>
+    (['substrate', 'surfaceElevated', 'surfaceRecessed'] as const).map(surface =>
+      contrastRatio(parseOklch(c.ink60[m].$value), parseOklch(c[surface][m].$value))
+    )
+  )).toFixed(2)}:1`;
   const fieldRange = `${Math.min(...fieldRatios).toFixed(2)} – ${Math.max(...fieldRatios).toFixed(2)}:1`;
 
   const typeRows = entries(t).map(([key, spec]) => {
@@ -2141,7 +2146,8 @@ These hold on every host.
    - **Text fields** are wells, set apart by fill alone: \`substrate\` inside an elevated surface or tint, and \`surfaceRecessed\` directly on the substrate. The label, the field's place in the form, and its focus ring identify it, so it draws no outline at rest. Draw the focus ring only where the host shows no focus of its own; where it does, as with a phone's caret and keyboard, the host's cue stands. A field shows at most one line: while its focus ring shows, the ring replaces the edge outline, in \`signalError\` when the field is invalid.
    - Every field has a visible label, and a placeholder is not a label. A search field is the exception: its magnifying glass is its visible label. The focus ring and the invalid ring each reach 3:1 against the surface around the field. High-contrast modes add an \`ink100\` outline.
    - The fill sits at ${fieldRange} against its surroundings, below the 3:1 that WCAG's Understanding document for 1.4.11 gives for fill-only inputs. That is an accepted cost, like white ink: **never darken a field fill or add an outline on ratios alone.** A project that must claim formal WCAG conformance records an outline in its profile.
-   - **Buttons, badges, and tags** are set apart by fill alone too, with no outline at rest and no outlined variant. A quiet control or a neutral badge is a well like a text field, an accent badge may take the light tint of its color, and high-contrast modes add an \`ink100\` outline. On Apple that outline, like a text field's, is \`ruleBold\` wide. High contrast turns disabled ink to \`ink100\`, so a disabled button or field keeps its fill and ink and draws that outline dashed. Never fade its text.
+   - **Buttons, badges, and tags** are set apart by fill alone too, with no outline at rest and no outlined variant. A quiet control or a neutral badge is a well like a text field, an accent badge may take the light tint of its color, and high-contrast modes add an \`ink100\` outline. On Apple that outline, like a text field's, is \`ruleBold\` wide. High contrast turns disabled ink to \`ink100\`, so a disabled button or field keeps its fill and ink and draws that outline dashed.
+   - **State shows in the ink, never in transparency.** A paused or stopped value takes \`ink60\`, and words beside it say the state. \`ink30\` text belongs to disabled controls alone, which WCAG exempts from contrast. Never fade text with opacity. Why: faded text takes its contrast from whatever lies under it, a faded container takes every label inside along, and the tokens cannot say what either comes to. \`ink60\` holds AA at any size on every surface, at ${secondaryInkFloor} or more.
 
 3. **Rhythm**:
    - Space things on an 8-unit grid, with a 4-unit subgrid for fine offsets.

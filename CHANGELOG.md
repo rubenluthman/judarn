@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - On the web, `.jd-table th` takes the sans face and `.jd-navbar__brand` the display face, instead of the page's face.
+- A state shows in the ink, never in transparency (a paused value takes `ink60` with the state in words), and `JudarnButton` no longer fades when pressed, disabled or in Increase Contrast, where a disabled ghost is now dashed and a press on an `ink100` fill steps to the well.
 
 ## [0.8.58] - 2026-12-05
 

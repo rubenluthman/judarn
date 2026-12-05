@@ -20,6 +20,8 @@ public struct JudarnButtonStyle: ButtonStyle {
     public let variant: JudarnButtonVariant
     public let size: JudarnButtonSize
     public let explicitHovered: Bool?
+    /// Forces the pressed state, which SwiftUI gives no way to set, for tests and renders.
+    var explicitPressed: Bool? = nil
     
     public init(variant: JudarnButtonVariant = .primary, size: JudarnButtonSize = .md, isHovered: Bool? = nil) {
         self.variant = variant
@@ -32,7 +34,8 @@ public struct JudarnButtonStyle: ButtonStyle {
             configuration: configuration,
             variant: variant,
             size: size,
-            explicitHovered: explicitHovered
+            explicitHovered: explicitHovered,
+            explicitPressed: explicitPressed
         )
     }
 }
@@ -42,11 +45,13 @@ struct JudarnButtonContent: View {
     let variant: JudarnButtonVariant
     let size: JudarnButtonSize
     let explicitHovered: Bool?
+    let explicitPressed: Bool?
     
     @State private var isHovered = false
     @Environment(\.judarnAccent) private var accentColor
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isFocused) private var isFocused
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
     
@@ -63,14 +68,15 @@ struct JudarnButtonContent: View {
     }
     
     var body: some View {
-        let isPressed = configuration.isPressed
+        let isPressed = explicitPressed ?? configuration.isPressed
         let colors = Self.resolveColors(
             variant: variant,
             accentColor: accentColor,
             isPressed: isPressed,
             isEnabled: isEnabled,
             isHovered: activeHover,
-            isOnElevatedSurface: isOnElevatedSurface
+            isOnElevatedSurface: isOnElevatedSurface,
+            increasedContrast: colorSchemeContrast == .increased
         )
         // Control Corner Curvature: macOS controls use subtle 6pt rounding; iOS controls use 10pt continuous squircles.
         #if os(macOS)
@@ -85,7 +91,7 @@ struct JudarnButtonContent: View {
             .judarnButtonPadding(size: size)
             .background(colors.background, in: shape)
             .foregroundColor(colors.foreground)
-            .modifier(JudarnControlOutline(shape: shape, isDrawn: Self.isOutlined(variant)))
+            .modifier(JudarnControlOutline(shape: shape, isDrawn: Self.isOutlined(variant, isEnabled: isEnabled)))
             .overlay(
                 VStack {
                     Spacer()
@@ -104,7 +110,6 @@ struct JudarnButtonContent: View {
                     .padding(-JudarnSpacing.spaceHalf / 2)
                     .opacity(isFocused ? 1.0 : 0.0)
             )
-            .opacity(isPressed ? 0.85 : (isEnabled ? 1.0 : 0.6))
             // Touch Target Floor: Apple's HIG sets a 44pt minimum touch target on iOS. On macOS, pointer precision allows compact heights.
             #if os(iOS)
             // Expand transparent layout bounding box to the 44pt touch floor without inflating visual box
@@ -123,14 +128,18 @@ struct JudarnButtonContent: View {
     }
     
     /// The button's colors. A secondary or disabled button is a well like a text field: `surfaceRecessed`
-    /// on the substrate, `substrate` on an elevated surface. Hover inverts the fill; press is flat `ink60`.
+    /// on the substrate, `substrate` on an elevated surface. Hover inverts the fill; press is flat `ink60`,
+    /// and a disabled button takes `ink30`. State shows in these colors alone, never in opacity.
+    /// Increase Contrast turns `ink60` into `ink100`, so there a button already filled with `ink100`
+    /// presses to the well instead.
     static func resolveColors(
         variant: JudarnButtonVariant,
         accentColor: Color,
         isPressed: Bool,
         isEnabled: Bool,
         isHovered: Bool,
-        isOnElevatedSurface: Bool = false
+        isOnElevatedSurface: Bool = false,
+        increasedContrast: Bool = false
     ) -> (background: Color, foreground: Color) {
         let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface)
         if !isEnabled {
@@ -138,6 +147,13 @@ struct JudarnButtonContent: View {
         }
         
         if isPressed {
+            if increasedContrast {
+                let released = resolveColors(
+                    variant: variant, accentColor: accentColor, isPressed: false, isEnabled: true,
+                    isHovered: isHovered, isOnElevatedSurface: isOnElevatedSurface
+                )
+                if released.background == JudarnColors.ink100 { return (well, JudarnColors.ink100) }
+            }
             return (JudarnColors.ink60, JudarnColors.substrate)
         }
         
@@ -157,8 +173,10 @@ struct JudarnButtonContent: View {
     }
 
     /// The ghost button stays text with its hover underline; every other variant takes the control outline.
-    static func isOutlined(_ variant: JudarnButtonVariant) -> Bool {
-        variant != .ghost
+    /// A disabled ghost has the disabled well like any other button, so it takes the dashed outline too:
+    /// Increase Contrast turns its ink to `ink100`, and nothing else would mark it as off.
+    static func isOutlined(_ variant: JudarnButtonVariant, isEnabled: Bool = true) -> Bool {
+        variant != .ghost || !isEnabled
     }
 }
 

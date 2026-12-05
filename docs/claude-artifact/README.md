@@ -35,7 +35,7 @@ The type, space, surface, motion and icon rules below are written for the web. O
 Judarn has no default color. Build every surface and all running text from the neutrals. Take accent colors from the owner when they give them, through the project's profile or the request. When the work uses accent color and the owner gives none, choose a Wada combination for that work; work that needs no accent stays neutral. Colors a project already uses count as the owner's, so an existing app never gets Wada accents added on top, and no single combination is ever a default. The one exception to neutral surfaces is a light tint of an accent color on a box or card. Colors that must be told apart differ in lightness, not only hue: compare their lightness or view the work in grayscale, and say so once if two blend. The Wada section says how to choose and check colors.
 
 - Set the page on `jd-substrate`, cards and panels on `jd-surface-elevated`, wells and hover states on `jd-surface-recessed`. A text field inside a card or tint fills with `jd-substrate` instead. In light mode the page is pure white and boxes step down from it. In dark mode `jd-surface-elevated` stays lighter than `jd-substrate`.
-- Set primary text in `jd-ink-100` and secondary text in `jd-ink-60`. Use `jd-ink-30` only for table hairlines and disabled states.
+- Set primary text in `jd-ink-100` and secondary text in `jd-ink-60`. Use `jd-ink-30` only for table hairlines and disabled controls.
 - Use `jd-signal-error` for errors and validation only.
 - Leave `jd-accent` neutral on a page that uses no accent color. When the page does use one and the owner gives none, it comes from a Wada combination chosen for that page.
 - Use flat fills only: no gradients or shadows. On the light substrate a box or card may take a light tint of an accent color instead of `jd-surface-elevated`, with no separate request. A deeper highlight tint of the same color may mark a highlighted item or a header row. The Wada section gives both ranges.
@@ -80,7 +80,7 @@ Judarn has no default color. Build every surface and all running text from the n
 - Separate surfaces by fill contrast: `jd-surface-elevated` or a light accent tint on `jd-substrate`. Never put a border or stroke around a card.
 - Keep hairlines (`jd-rule`, 1px) inside tables and divider rules. A table that scrolls sideways keeps its first column fixed (`.jd-table`: `position: sticky; left: 0`), filled to match its row so scrolled content never shows through, and figure cells never wrap.
 - Set text fields apart by fill alone: `jd-surface-recessed` on the page, `jd-substrate` inside a card or tint, and no outline at rest. Give every field a visible label; a placeholder is not a label. A search field is the exception: its magnifying glass is its visible label. Keep the accent focus ring and the `jd-signal-error` invalid ring, each at 3:1 or more against the surface around the field. Under `prefers-contrast: more` or `data-contrast="high"`, add a `jd-ink-100` outline. A field shows at most one line: while its focus ring shows, the ring replaces the edge outline, in `jd-signal-error` when the field is invalid. Draw the focus ring only where the host shows no focus of its own; in a phone screen mockup the caret and keyboard show focus, so draw no ring.
-- Set buttons, badges, and tags apart by fill alone too, with no outlined variant: a quiet button or neutral badge is a well like a text field, and an accent badge may take a light tint of its color. Add the same `jd-ink-100` outline only in high contrast; on a control of your own, `jd-control` does it. In high contrast a disabled button or field keeps its fill and ink and draws that outline dashed, because disabled ink turns `jd-ink-100` there. Never fade its text.
+- Set buttons, badges, and tags apart by fill alone too, with no outlined variant: a quiet button or neutral badge is a well like a text field, and an accent badge may take a light tint of its color. Add the same `jd-ink-100` outline only in high contrast; on a control of your own, `jd-control` does it. In high contrast a disabled button or field keeps its fill and ink and draws that outline dashed, because disabled ink turns `jd-ink-100` there.
 - The field fill sits at 1.06 – 1.13:1, below the 3:1 that WCAG's Understanding document for 1.4.11 gives for fill-only inputs. This is the owner's accepted cost, like white ink: never darken a field fill or add an outline on ratios alone. A project that must claim formal WCAG conformance records an outline in its profile.
 - A stepper (`Stepper`) is one well holding −, the value and +, with `jd-space-touch` buttons and the value in tabular figures. At a limit that button takes `jd-ink-30` and is disabled; never fade the value. Name the buttons after what they change.
 - Use `jd-radius-card` for cards, `jd-radius-control` for controls, `jd-radius-badge` for badges and tags, `jd-radius-subtle` for small inner elements. Never clip a card to a sharp rectangle.
@@ -96,6 +96,7 @@ Judarn deliberately favors white ink beyond what contrast ratios suggest, becaus
 ## Motion and states
 
 - Signal hover and active states with a contrast shift. Buttons invert their fill on hover.
+- Show a paused or stopped value in `jd-ink-60` and say the state in words beside it. `jd-ink-30` text belongs to disabled controls alone. Never fade text with opacity: its contrast then depends on what lies under it, and a faded container takes every label inside along. `jd-ink-60` holds AA at any size on every surface.
 - Leave springs, ripples, gesture curves and haptics to the host.
 - Never add decorative motion.
 
@@ -117,4 +118,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:43478a92019a1bbb62e9d7d810d0258618977b4bdea9e30c4b5015f3dec93e88 -->
+<!-- checked against docs/DESIGN.md: sha256:bb076b17a02e16c84e0a85955e111c54edc76ce59e62383685e172af108a8683 -->
