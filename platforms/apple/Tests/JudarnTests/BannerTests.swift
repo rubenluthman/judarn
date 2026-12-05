@@ -96,12 +96,62 @@ struct BannerTests {
         #expect(stacked > beside * 1.5, "beside \(beside), stacked \(stacked)")
     }
 
+    @Test("The beside style puts a value that does not fit beside its label under it")
+    func besideWhenItDoesNotFit() throws {
+        let label = Text("Reading time")
+        let value = HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.spaceHalf) {
+            Text("412")
+            Text("(130 wpm)")
+        }
+        .judarnData()
+        // The narrowest width that holds label, gap and value on one line, in this platform's fonts.
+        let needed = try idealWidth(of: label.judarnSmall()) + JudarnSpacing.space3 + idealWidth(of: value)
+
+        let wide = try frames(label: label, value: value, width: 400)
+        #expect(wide.value.minY < wide.label.maxY, "beside at 400: \(wide)")
+        #expect(abs(wide.value.maxX - 400) < 1, "at the trailing edge: \(wide)")
+
+        let fitting = try frames(label: label, value: value, width: needed.rounded(.up) + 1)
+        #expect(fitting.value.minY < fitting.label.maxY, "beside while it fits: \(fitting)")
+
+        let narrow = try frames(label: label, value: value, width: needed.rounded(.down) - 2)
+        #expect(narrow.value.minY >= narrow.label.maxY, "under the label: \(narrow)")
+        #expect(abs(narrow.value.minX) < 1, "at the leading edge: \(narrow)")
+        #expect(abs(narrow.value.height - wide.value.height) < 1, "on one line: \(narrow), wide \(wide)")
+    }
+
     @Test("The stacked style sets its label over the value in either casing")
     func stacked() {
         let row = LabeledContent("Best") { Text("102.5") }
         let beside = height(of: row.labeledContentStyle(.judarnBeside), width: 260)
         #expect(height(of: row.labeledContentStyle(.judarnStacked), width: 260) > beside)
         #expect(height(of: row.labeledContentStyle(.judarnStacked(casing: .asWritten)), width: 260) > beside)
+    }
+
+    private func idealWidth(of view: some View) throws -> CGFloat {
+        let renderer = ImageRenderer(content: view.fixedSize())
+        renderer.scale = 1
+        return CGFloat(try #require(renderer.cgImage).width)
+    }
+
+    /// Where the beside style places the label and the value in a row of the given width.
+    private func frames(label: some View, value: some View, width: CGFloat) throws -> (label: CGRect, value: CGRect) {
+        let found = FoundFrames()
+        let row = LabeledContent {
+            value.anchorPreference(key: PartFrames.self, value: .bounds) { ["value": $0] }
+        } label: {
+            label.anchorPreference(key: PartFrames.self, value: .bounds) { ["label": $0] }
+        }
+        .labeledContentStyle(.judarnBeside)
+        .frame(width: width)
+        .overlayPreferenceValue(PartFrames.self) { anchors in
+            GeometryReader { proxy in
+                let _ = found.frames = anchors.mapValues { proxy[$0] }
+                Color.clear
+            }
+        }
+        _ = try #require(ImageRenderer(content: row).cgImage)
+        return (try #require(found.frames["label"]), try #require(found.frames["value"]))
     }
 
     private func height(of view: some View, width: CGFloat) -> CGFloat {
@@ -114,4 +164,17 @@ struct BannerTests {
         return UIHostingController(rootView: sized).sizeThatFits(in: CGSize(width: width, height: 2000)).height
         #endif
     }
+}
+
+private struct PartFrames: PreferenceKey {
+    static let defaultValue: [String: Anchor<CGRect>] = [:]
+
+    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+@MainActor
+private final class FoundFrames {
+    var frames: [String: CGRect] = [:]
 }

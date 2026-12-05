@@ -17,7 +17,8 @@ import SwiftUI
 /// .labeledContentStyle(.judarnBeside)
 /// ```
 ///
-/// At accessibility text sizes the value moves under its label. VoiceOver reads label and value as one element.
+/// A value that does not fit beside its label on one line moves under it, at the leading edge, as every value
+/// does at accessibility text sizes. VoiceOver reads label and value as one element.
 public struct JudarnBesideLabeledContentStyle: LabeledContentStyle {
     public init() {}
 
@@ -31,21 +32,46 @@ private struct JudarnBesideRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: JudarnSpacing.spaceHalf))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: JudarnSpacing.space3))
-        layout {
-            configuration.label
-                .judarnSmall()
-                .foregroundStyle(JudarnColors.ink60)
-            configuration.content
-                .judarnBody()
-                .foregroundStyle(JudarnColors.ink100)
-                .multilineTextAlignment(isStacked ? .leading : .trailing)
-                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stacked
+            } else {
+                // It compares ideal widths, so the value's flexible frame does not count as fitting.
+                ViewThatFits(in: .horizontal) {
+                    beside
+                    stacked
+                }
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var beside: some View {
+        HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space3) {
+            label
+            value(alignment: .trailing, textAlignment: .trailing)
+        }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+            label
+            value(alignment: .leading, textAlignment: .leading)
+        }
+    }
+
+    private var label: some View {
+        configuration.label
+            .judarnSmall()
+            .foregroundStyle(JudarnColors.ink60)
+    }
+
+    private func value(alignment: Alignment, textAlignment: TextAlignment) -> some View {
+        configuration.content
+            .judarnBody()
+            .foregroundStyle(JudarnColors.ink100)
+            .multilineTextAlignment(textAlignment)
+            .frame(maxWidth: .infinity, alignment: alignment)
     }
 }
 

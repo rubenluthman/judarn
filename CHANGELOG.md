@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On the web, a project's own `border` on a `.jd-control`, field or stepper no longer removes its high-contrast outline or disabled dash.
 - On the web, `.jd-stepper` keeps its own width in a flex column instead of stretching the well past `+`.
+- On Apple, `.judarnBeside` puts a value that does not fit beside its label under it, where it broke mid-phrase in a narrow column.
 
 ## [0.8.57] - 2026-12-04
 
