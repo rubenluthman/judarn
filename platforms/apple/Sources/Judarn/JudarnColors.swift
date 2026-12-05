@@ -144,6 +144,99 @@ public extension Color {
         0.2126 * linearizeSrgbChannel(r) + 0.7152 * linearizeSrgbChannel(g) + 0.0722 * linearizeSrgbChannel(b)
     }
 
+    private typealias Channels = (r: Double, g: Double, b: Double)
+
+    /// OKLCh coordinates (lightness, chroma, hue in degrees) of gamma-encoded sRGB channels in 0..1.
+    private static func oklch(fromSrgb rgb: Channels) -> (l: Double, c: Double, h: Double) {
+        let r = linearizeSrgbChannel(rgb.r)
+        let g = linearizeSrgbChannel(rgb.g)
+        let b = linearizeSrgbChannel(rgb.b)
+        let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        let m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        let s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        let labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+        let labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+        let hue = atan2(labB, labA) * 180.0 / Double.pi
+        return (
+            l: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            c: hypot(labA, labB),
+            h: hue < 0 ? hue + 360.0 : hue
+        )
+    }
+
+    // A dark yellow at its own hue reads as olive, so yellows turn toward amber's orange side as they darken.
+    // The turn is full from hue 70 to 110, eases to none at 125, and grows with the lightness lost, in full at 0.15.
+    private static let yellowTargetHue = 70.0
+    private static let yellowFullHue = 110.0
+    private static let yellowEndHue = 125.0
+    private static let yellowFullDrop = 0.15
+
+    /// The hue of a color of hue `h` after losing `drop` of OKLCh lightness.
+    private static func darkenedHue(_ h: Double, drop: Double) -> Double {
+        if h <= yellowTargetHue || h >= yellowEndHue { return h }
+        let t = min(1.0, max(0.0, (h - yellowFullHue) / (yellowEndHue - yellowFullHue)))
+        let weight = 1.0 - t * t * (3.0 - 2.0 * t)
+        return h - (h - yellowTargetHue) * weight * min(1.0, drop / yellowFullDrop)
+    }
+
+    /// A channel in 0..1 on a whole byte, rounded toward the contrast side: down when darkening, up when lightening.
+    private static func contrastRounded(_ channel: Double, darker: Bool) -> Double {
+        let value = channel * 255.0
+        let nearest = value.rounded()
+        // Round-trip noise around a whole byte must not move it a step.
+        if abs(value - nearest) < 1e-4 { return nearest / 255.0 }
+        return (darker ? value.rounded(.down) : value.rounded(.up)) / 255.0
+    }
+
+    /// A `Color` holds its channels as `Float`, so a whole byte arrives a hair off and can move the result a step.
+    private static func snappedToBytes(_ color: Channels) -> Channels {
+        func snap(_ channel: Double) -> Double {
+            let nearest = (channel * 255.0).rounded()
+            return abs(channel * 255.0 - nearest) < 1e-3 ? nearest / 255.0 : channel
+        }
+        return (snap(color.r), snap(color.g), snap(color.b))
+    }
+
+    /// `contrastingAccent`'s clamp on sRGB channels: nil when `foreground` already reaches `minRatio` against `surface`.
+    /// The web's `getContrastingAccent` computes the same, so both give the same hex.
+    private static func clampedAccent(_ foregroundIn: Channels, against surfaceIn: Channels, minRatio: Double) -> Channels? {
+        let foreground = snappedToBytes(foregroundIn)
+        let surface = snappedToBytes(surfaceIn)
+        let yBg = srgbRelativeLuminance(r: surface.r, g: surface.g, b: surface.b)
+        func ratio(_ color: Channels) -> Double {
+            let y = srgbRelativeLuminance(r: color.r, g: color.g, b: color.b)
+            return (max(y, yBg) + 0.05) / (min(y, yBg) + 0.05)
+        }
+        if ratio(foreground) >= minRatio { return nil }
+        let darker = yBg > wcagLuminanceCrossover
+        let start = oklch(fromSrgb: foreground)
+        // `t` runs from the accent's own lightness (0) to black or white (1).
+        func candidate(_ t: Double) -> Channels {
+            let l = darker ? start.l * (1.0 - t) : start.l + (1.0 - start.l) * t
+            let h = darker ? darkenedHue(start.h, drop: start.l - l) : start.h
+            let linear: Channels
+            if l <= 0.0 {
+                linear = (0.0, 0.0, 0.0)
+            } else if l >= 1.0 {
+                linear = (1.0, 1.0, 1.0)
+            } else {
+                linear = linearSrgb(fromLms: gamutMappedLms(l: l, c: start.c, h: h))
+            }
+            return (
+                contrastRounded(encodeSrgbChannel(linear.r), darker: darker),
+                contrastRounded(encodeSrgbChannel(linear.g), darker: darker),
+                contrastRounded(encodeSrgbChannel(linear.b), darker: darker)
+            )
+        }
+        var low = 0.0, high = 1.0
+        for _ in 0..<24 {
+            let mid = 0.5 * (low + high)
+            // Judge the rounded channels, the color that is actually returned.
+            if ratio(candidate(mid)) >= minRatio { high = mid } else { low = mid }
+        }
+        return candidate(high)
+    }
+
     /// Resolves the foreground ink (pureBlack or pureWhite) for a filled surface from its linearized relative luminance and the perceptual crossover.
     var contrastingInk: Color {
         #if canImport(UIKit)
@@ -176,6 +269,9 @@ public extension Color {
     }
 
     /// Returns a contrast-clamped foreground color that reaches `minRatio` (default 4.5:1 WCAG AA) against `surface`.
+    /// A color that already reaches it comes back unchanged. Otherwise its OKLCh lightness moves toward black or white by the
+    /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
+    /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher `minRatio` can resolve to the strongest reachable ink instead.
     func contrastingAccent(against surface: Color = JudarnColors.surfaceElevated, minRatio: Double = 4.5) -> Color {
         #if canImport(UIKit)
@@ -188,26 +284,12 @@ public extension Color {
                   bgUIColor.getRed(&br, green: &bg, blue: &bb, alpha: &ba) else {
                 return UIColor(JudarnColors.ink100).resolvedColor(with: trait)
             }
-            let yFg = Self.srgbRelativeLuminance(r: Double(fr), g: Double(fg), b: Double(fb))
-            let yBg = Self.srgbRelativeLuminance(r: Double(br), g: Double(bg), b: Double(bb))
-            let ratio = (max(yFg, yBg) + 0.05) / (min(yFg, yBg) + 0.05)
-            if ratio >= minRatio { return fgUIColor }
-            let targetDarker = yBg > Self.wcagLuminanceCrossover
-            var low = 0.0, high = 1.0
-            for _ in 0..<20 {
-                let mid = 0.5 * (low + high)
-                let cr = targetDarker ? Double(fr) * (1.0 - mid) : Double(fr) + (1.0 - Double(fr)) * mid
-                let cg = targetDarker ? Double(fg) * (1.0 - mid) : Double(fg) + (1.0 - Double(fg)) * mid
-                let cb = targetDarker ? Double(fb) * (1.0 - mid) : Double(fb) + (1.0 - Double(fb)) * mid
-                let yCand = Self.srgbRelativeLuminance(r: cr, g: cg, b: cb)
-                let candRatio = (max(yCand, yBg) + 0.05) / (min(yCand, yBg) + 0.05)
-                if candRatio >= minRatio { high = mid } else { low = mid }
-            }
-            let t = high
-            let rr = targetDarker ? Double(fr) * (1.0 - t) : Double(fr) + (1.0 - Double(fr)) * t
-            let rg = targetDarker ? Double(fg) * (1.0 - t) : Double(fg) + (1.0 - Double(fg)) * t
-            let rb = targetDarker ? Double(fb) * (1.0 - t) : Double(fb) + (1.0 - Double(fb)) * t
-            return UIColor(red: CGFloat(rr), green: CGFloat(rg), blue: CGFloat(rb), alpha: fa)
+            guard let rgb = Self.clampedAccent(
+                (Double(fr), Double(fg), Double(fb)),
+                against: (Double(br), Double(bg), Double(bb)),
+                minRatio: minRatio
+            ) else { return fgUIColor }
+            return UIColor(red: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: fa)
         })
         #elseif canImport(AppKit)
         return Color(NSColor(name: nil) { appearance in
@@ -225,26 +307,12 @@ public extension Color {
             var br: CGFloat = 0, bg: CGFloat = 0, bb: CGFloat = 0, ba: CGFloat = 0
             fgRgb.getRed(&fr, green: &fg, blue: &fb, alpha: &fa)
             bgRgb.getRed(&br, green: &bg, blue: &bb, alpha: &ba)
-            let yFg = Self.srgbRelativeLuminance(r: Double(fr), g: Double(fg), b: Double(fb))
-            let yBg = Self.srgbRelativeLuminance(r: Double(br), g: Double(bg), b: Double(bb))
-            let ratio = (max(yFg, yBg) + 0.05) / (min(yFg, yBg) + 0.05)
-            if ratio >= minRatio { return fgRgb }
-            let targetDarker = yBg > Self.wcagLuminanceCrossover
-            var low = 0.0, high = 1.0
-            for _ in 0..<20 {
-                let mid = 0.5 * (low + high)
-                let cr = targetDarker ? Double(fr) * (1.0 - mid) : Double(fr) + (1.0 - Double(fr)) * mid
-                let cg = targetDarker ? Double(fg) * (1.0 - mid) : Double(fg) + (1.0 - Double(fg)) * mid
-                let cb = targetDarker ? Double(fb) * (1.0 - mid) : Double(fb) + (1.0 - Double(fb)) * mid
-                let yCand = Self.srgbRelativeLuminance(r: cr, g: cg, b: cb)
-                let candRatio = (max(yCand, yBg) + 0.05) / (min(yCand, yBg) + 0.05)
-                if candRatio >= minRatio { high = mid } else { low = mid }
-            }
-            let t = high
-            let rr = targetDarker ? Double(fr) * (1.0 - t) : Double(fr) + (1.0 - Double(fr)) * t
-            let rg = targetDarker ? Double(fg) * (1.0 - t) : Double(fg) + (1.0 - Double(fg)) * t
-            let rb = targetDarker ? Double(fb) * (1.0 - t) : Double(fb) + (1.0 - Double(fb)) * t
-            return NSColor(srgbRed: CGFloat(rr), green: CGFloat(rg), blue: CGFloat(rb), alpha: fa)
+            guard let rgb = Self.clampedAccent(
+                (Double(fr), Double(fg), Double(fb)),
+                against: (Double(br), Double(bg), Double(bb)),
+                minRatio: minRatio
+            ) else { return fgRgb }
+            return NSColor(srgbRed: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: fa)
         })
         #else
         return self
@@ -339,27 +407,37 @@ public extension Color {
             return
         }
 
+        let lms = Color.gamutMappedLms(l: l, c: c, h: h)
+
+        let p3 = Color.oklabLmsToLinearDisplayP3
+        let rLinear = p3[0][0] * lms.l + p3[0][1] * lms.m + p3[0][2] * lms.s
+        let gLinear = p3[1][0] * lms.l + p3[1][1] * lms.m + p3[1][2] * lms.s
+        let bLinear = p3[2][0] * lms.l + p3[2][1] * lms.m + p3[2][2] * lms.s
+
+        let r = max(0.0, min(1.0, Color.encodeSrgbChannel(rLinear)))
+        let g = max(0.0, min(1.0, Color.encodeSrgbChannel(gLinear)))
+        let blue = max(0.0, min(1.0, Color.encodeSrgbChannel(bLinear)))
+
+        self.init(.displayP3, red: r, green: g, blue: blue, opacity: opacity)
+    }
+
+    /// Cubed LMS of an OKLCh color, with chroma reduced by bisection until it fits the sRGB gamut (the CSS Color 4 approach).
+    fileprivate static func gamutMappedLms(l: Double, c: Double, h: Double) -> (l: Double, m: Double, s: Double) {
         let hRad = h * Double.pi / 180.0
         let cosH = cos(hRad)
         let sinH = sin(hRad)
 
-        let toLinearSrgb: (Double) -> (r: Double, g: Double, b: Double) = { chroma in
+        func lms(_ chroma: Double) -> (l: Double, m: Double, s: Double) {
             let a = chroma * cosH
             let b = chroma * sinH
-            let l_lms = l + 0.3963377774 * a + 0.2158037573 * b
-            let m_lms = l - 0.1055613458 * a - 0.0638541728 * b
-            let s_lms = l - 0.0894841775 * a - 1.2914855480 * b
-            let l_ = l_lms * l_lms * l_lms
-            let m_ = m_lms * m_lms * m_lms
-            let s_ = s_lms * s_lms * s_lms
-            return (
-                r: +4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
-                g: -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
-                b: -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_
-            )
+            let l_ = l + 0.3963377774 * a + 0.2158037573 * b
+            let m_ = l - 0.1055613458 * a - 0.0638541728 * b
+            let s_ = l - 0.0894841775 * a - 1.2914855480 * b
+            return (l_ * l_ * l_, m_ * m_ * m_, s_ * s_ * s_)
         }
 
-        let inSrgbGamut: ((r: Double, g: Double, b: Double)) -> Bool = { rgb in
+        func fitsSrgb(_ chroma: Double) -> Bool {
+            let rgb = linearSrgb(fromLms: lms(chroma))
             let eps = 1e-6
             return rgb.r >= -eps && rgb.r <= 1.0 + eps &&
                    rgb.g >= -eps && rgb.g <= 1.0 + eps &&
@@ -367,12 +445,12 @@ public extension Color {
         }
 
         var mappedC = max(0.0, c)
-        if !inSrgbGamut(toLinearSrgb(mappedC)) {
+        if !fitsSrgb(mappedC) {
             var low = 0.0
             var high = mappedC
             for _ in 0..<24 {
                 let mid = 0.5 * (low + high)
-                if inSrgbGamut(toLinearSrgb(mid)) {
+                if fitsSrgb(mid) {
                     low = mid
                 } else {
                     high = mid
@@ -380,35 +458,20 @@ public extension Color {
             }
             mappedC = low
         }
+        return lms(mappedC)
+    }
 
-        let a = mappedC * cosH
-        let b = mappedC * sinH
-        let l_lms = l + 0.3963377774 * a + 0.2158037573 * b
-        let m_lms = l - 0.1055613458 * a - 0.0638541728 * b
-        let s_lms = l - 0.0894841775 * a - 1.2914855480 * b
+    fileprivate static func linearSrgb(fromLms lms: (l: Double, m: Double, s: Double)) -> (r: Double, g: Double, b: Double) {
+        (
+            r: +4.0767416621 * lms.l - 3.3077115913 * lms.m + 0.2309699292 * lms.s,
+            g: -1.2684380046 * lms.l + 2.6097574011 * lms.m - 0.3413193965 * lms.s,
+            b: -0.0041960863 * lms.l - 0.7034186147 * lms.m + 1.7076147010 * lms.s
+        )
+    }
 
-        let l_ = l_lms * l_lms * l_lms
-        let m_ = m_lms * m_lms * m_lms
-        let s_ = s_lms * s_lms * s_lms
-
-        let p3 = Color.oklabLmsToLinearDisplayP3
-        let rLinear = p3[0][0] * l_ + p3[0][1] * m_ + p3[0][2] * s_
-        let gLinear = p3[1][0] * l_ + p3[1][1] * m_ + p3[1][2] * s_
-        let bLinear = p3[2][0] * l_ + p3[2][1] * m_ + p3[2][2] * s_
-
-        let f: (Double) -> Double = { val in
-            let clamped = max(0.0, min(1.0, val))
-            if clamped <= 0.0031308 {
-                return 12.92 * clamped
-            } else {
-                return 1.055 * pow(clamped, 1.0 / 2.4) - 0.055
-            }
-        }
-
-        let r = max(0.0, min(1.0, f(rLinear)))
-        let g = max(0.0, min(1.0, f(gLinear)))
-        let blue = max(0.0, min(1.0, f(bLinear)))
-
-        self.init(.displayP3, red: r, green: g, blue: blue, opacity: opacity)
+    /// The sRGB transfer function, clamping its input to 0..1.
+    fileprivate static func encodeSrgbChannel(_ value: Double) -> Double {
+        let clamped = max(0.0, min(1.0, value))
+        return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * pow(clamped, 1.0 / 2.4) - 0.055
     }
 }

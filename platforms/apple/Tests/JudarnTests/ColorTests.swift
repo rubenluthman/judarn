@@ -196,6 +196,88 @@ struct ColorTests {
         #expect(clamped.relativeLuminance(in: .light) == cerulean.relativeLuminance(in: .light))
     }
 
+    private static func color(_ hex: Int) -> Color {
+        Color(.sRGB, red: Double(hex >> 16) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+
+    /// The color as a whole sRGB byte per channel, as it reads in light mode.
+    private static func hex(_ color: Color) throws -> Int {
+        let rgb = try #require(JudarnContrastVerifier.sRGBComponents(of: color, in: .light))
+        return [rgb.red, rgb.green, rgb.blue].reduce(0) { $0 << 8 | Int(($1 * 255).rounded()) }
+    }
+
+    /// OKLCh hue in degrees of an sRGB color.
+    private static func hue(_ hex: Int) -> Double {
+        let channels = [hex >> 16, (hex >> 8) & 0xFF, hex & 0xFF].map { byte -> Double in
+            let c = Double(byte) / 255
+            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let (r, g, b) = (channels[0], channels[1], channels[2])
+        let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        let m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        let s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        let degrees = atan2(
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+        ) * 180 / .pi
+        return degrees < 0 ? degrees + 360 : degrees
+    }
+
+    private static func hueGap(_ a: Double, _ b: Double) -> Double {
+        abs((a - b + 540).truncatingRemainder(dividingBy: 360) - 180)
+    }
+
+    private static let accentSpread = [
+        0xE5484D, 0xC8102E, 0xFF0000, 0xFF7F50, 0xF76B15, 0xFF8C00, 0xFFBF00, 0xFBC02D, 0xFFD700, 0xFFF176, 0xFFFF00,
+        0x808000, 0xB5A642, 0x7FFF00, 0x00FF00, 0x2E8B57, 0x33CC99, 0x00BCD4, 0x0066CC, 0x5774B2, 0x0B3D91, 0x0000FF,
+        0x7B2FBE, 0xAF52DE, 0xFF00FF, 0x8A2E3C, 0x4A4000
+    ]
+
+    @Test("Contrasting accent darkens amber toward orange, not olive")
+    func contrastingAccentAmber() throws {
+        let clamped = Self.color(0xFFBF00).contrastingAccent(against: JudarnColors.pureWhite, minRatio: 3)
+        #expect(try Self.hex(clamped) == 0xD08400)
+    }
+
+    @Test(
+        "Contrasting accent meets its ratio on every Judarn surface, and holds the hue except where it darkens a yellow",
+        arguments: [JudarnAppearanceMode.light, .dark], [3.0, 4.5]
+    )
+    func contrastingAccentSpread(mode: JudarnAppearanceMode, minRatio: Double) throws {
+        for surface in [JudarnColors.substrate, JudarnColors.surfaceElevated, JudarnColors.surfaceRecessed] {
+            for hex in Self.accentSpread {
+                let clamped = Self.color(hex).contrastingAccent(against: surface, minRatio: minRatio)
+                let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: clamped, background: surface, in: mode))
+                #expect(ratio >= minRatio, "\(String(hex, radix: 16)) \(mode) \(ratio)")
+
+                let hue = Self.hue(hex)
+                if mode == .light && hue > 70 && hue < 125 { continue }
+                let rgb = try #require(JudarnContrastVerifier.sRGBComponents(of: clamped, in: mode))
+                let out = [rgb.red, rgb.green, rgb.blue].reduce(0) { $0 << 8 | Int(($1 * 255).rounded()) }
+                #expect(Self.hueGap(Self.hue(out), hue) <= 1, "\(String(hex, radix: 16)) became \(String(out, radix: 16)) \(mode)")
+            }
+        }
+    }
+
+    @Test("Contrasting accent turns darkened yellows toward 70, with no jump at the band edges")
+    func contrastingAccentYellowBand() throws {
+        func darkened(_ hue: Double) throws -> Double {
+            let clamped = Color(oklchL: 0.85, c: 0.12, h: hue).contrastingAccent(against: JudarnColors.pureWhite)
+            return Self.hue(try Self.hex(clamped))
+        }
+        #expect(try Self.hueGap(darkened(85), 70) <= 1)
+        #expect(try Self.hueGap(darkened(110), 70) <= 1)
+        for edge in [70.0, 110.0, 125.0] {
+            #expect(try Self.hueGap(darkened(edge - 0.1), darkened(edge + 0.1)) <= 1, "jump at \(edge)")
+        }
+        var last = try darkened(60)
+        for hue in stride(from: 60.25, through: 140, by: 0.25) {
+            let next = try darkened(hue)
+            #expect(Self.hueGap(next, last) <= 2.5, "jump at \(hue)")
+            last = next
+        }
+    }
+
     @Test("Secondary accent has one default: the dynamic ink60")
     func secondaryAccentDefault() {
         #expect(JudarnAccent2Key.defaultValue == JudarnColors.ink60)

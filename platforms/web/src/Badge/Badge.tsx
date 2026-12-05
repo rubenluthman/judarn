@@ -106,13 +106,53 @@ export function getContrastingInk(color: string): string {
 // Non-Negotiable Invariant: getContrastingAccent clamps by this crossover, never the perceptual one.
 const WCAG_CROSSOVER = Math.sqrt(1.05 * 0.05) - 0.05;
 
-const toHex = (rgb: number[]): string => "#" + rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("");
+/** OKLCh coordinates (lightness, chroma, hue in degrees) of gamma-encoded sRGB channels in 0..1. */
+function srgbToOklch(rgb: Rgb): [number, number, number] {
+  const [r, g, b] = rgb.map(linearize);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return [
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    Math.hypot(labA, labB),
+    ((Math.atan2(labB, labA) * 180) / Math.PI + 360) % 360,
+  ];
+}
+
+// A dark yellow at its own hue reads as olive, so yellows turn toward amber's orange side as they darken.
+// The turn is full from hue 70 to 110, eases to none at 125, and grows with the lightness lost, in full at 0.15.
+const YELLOW_TARGET_HUE = 70;
+const YELLOW_FULL_HUE = 110;
+const YELLOW_END_HUE = 125;
+const YELLOW_FULL_DROP = 0.15;
+
+/** The hue of a color of hue `h` after losing `drop` of OKLCh lightness. */
+function darkenedHue(h: number, drop: number): number {
+  if (h <= YELLOW_TARGET_HUE || h >= YELLOW_END_HUE) return h;
+  const t = Math.min(1, Math.max(0, (h - YELLOW_FULL_HUE) / (YELLOW_END_HUE - YELLOW_FULL_HUE)));
+  const weight = 1 - t * t * (3 - 2 * t);
+  return h - (h - YELLOW_TARGET_HUE) * weight * Math.min(1, drop / YELLOW_FULL_DROP);
+}
+
+/** A channel in 0..1 as a byte, rounded toward the contrast side: down when darkening, up when lightening. */
+function contrastByte(channel: number, darker: boolean): number {
+  const value = channel * 255;
+  const nearest = Math.round(value);
+  // Round-trip noise around a whole byte must not move it a step.
+  if (Math.abs(value - nearest) < 1e-4) return nearest;
+  return darker ? Math.floor(value) : Math.ceil(value);
+}
 
 /**
  * Clamps an accent used as a foreground (text, icon, link) to a contrast ratio against its surface.
  * Same algorithm as Apple's `contrastingAccent`: an accent that already reaches `minRatio` comes back
- * unchanged; otherwise it is mixed toward black (light surface) or white (dark surface) in sRGB,
- * by the smallest amount that reaches the ratio. Call it once per colour scheme, with that scheme's surface.
+ * unchanged; otherwise its OKLCh lightness moves toward black (light surface) or white (dark surface),
+ * by the smallest amount that reaches the ratio. Chroma and hue stay, with chroma reduced only as far
+ * as sRGB requires, except that a darkened yellow (hue about 70 – 110, fading out by 125) turns toward 70. The hex is
+ * rounded toward the contrast side, so it never lands under the ratio.
+ * Call it once per colour scheme, with that scheme's surface.
  * Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher `minRatio` can
  * resolve to the strongest reachable ink instead.
  * @param accent - Hex, rgb() or oklch() foreground.
@@ -134,15 +174,22 @@ export function getContrastingAccent(accent: string, surface: string, minRatio =
   };
   if (ratioOf(fg) >= minRatio) return accent;
   const darker = yBg > WCAG_CROSSOVER;
-  const mix = (t: number): number[] => fg.map((c) => (darker ? c * (1 - t) : c + (1 - c) * t));
+  const [l0, chroma, hue] = srgbToOklch(fg);
+  // `t` runs from the accent's own lightness (0) to black or white (1).
+  const bytesAt = (t: number): number[] => {
+    const l = darker ? l0 * (1 - t) : l0 + (1 - l0) * t;
+    const h = darker ? darkenedHue(hue, l0 - l) : hue;
+    return oklchToLinearRgb(l, chroma, h).map((c) => contrastByte(encode(c), darker));
+  };
   let low = 0;
   let high = 1;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 24; i++) {
     const mid = 0.5 * (low + high);
-    if (ratioOf(mix(mid) as Rgb) >= minRatio) high = mid;
+    // Judge the rounded bytes, the color that is actually returned.
+    if (ratioOf(bytesAt(mid).map((b) => b / 255) as Rgb) >= minRatio) high = mid;
     else low = mid;
   }
-  return toHex(mix(high));
+  return "#" + bytesAt(high).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /**

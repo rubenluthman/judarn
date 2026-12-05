@@ -82,11 +82,13 @@ struct WebCSSTests {
     @Test(
         "The CSS accent is contrastingAccent, and matches the web clamp",
         arguments: [
-            (accent: 0x0B3D91, web: ("#0b3d91", "#6b89bc")),
-            (accent: 0x2E8B57, web: ("#2b8251", "#45986a")),
-            (accent: 0xFFBF00, web: ("#926d00", "#ffbf00")),
-            (accent: 0xFFF176, web: ("#7b7439", "#fff176")),
-            (accent: 0x0066CC, web: ("#0066cc", "#3f8cd9"))
+            (accent: 0x0B3D91, web: ("#0b3d91", "#5388e2")),
+            (accent: 0x2E8B57, web: ("#23824f", "#3e9964")),
+            (accent: 0xFFBF00, web: ("#a16500", "#ffbf00")),
+            (accent: 0xFFF176, web: ("#a16500", "#fff176")),
+            (accent: 0x0066CC, web: ("#0066cc", "#3388f2")),
+            (accent: 0x0000FF, web: ("#0000ff", "#4c82ff")),
+            (accent: 0xFFFF00, web: ("#a16500", "#ffff00"))
         ]
     )
     func accentMatchesContrastingAccent(accent: Int, web: (String, String)) throws {

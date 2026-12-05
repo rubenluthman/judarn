@@ -1,5 +1,5 @@
 # Compile-time contrast checks and gamut mapping
-Status: Active · 2026-10-31
+Status: Active · 2026-12-05
 
 ## Decision
 
@@ -10,17 +10,20 @@ Status: Active · 2026-10-31
 - Luminance is computed on linearised sRGB with the same formulas in Swift and JavaScript.
 - Out-of-gamut OKLCh colours are mapped to sRGB by reducing chroma at constant lightness and hue (`oklchToLinearSrgb` in `scripts/lib/design-tokens.ts`). Never clamp channels.
 - Two crossovers coexist and must not be swapped. `contrastingInk` uses the perceptual crossover (`docs/DESIGN.md` section 2). `contrastingAccent` uses the WCAG crossover, the point where black and white reach equal ratios, and the gate proves it reaches its default ratio on every surface. Each crossover is defined once in the compiler, which emits it into Swift and fails when the web copy drifts.
+- `contrastingAccent` and the web's `getContrastingAccent` reach the ratio by moving OKLCh lightness only, so a color keeps its hue and, as far as sRGB allows, its chroma. The one exception: yellows turn toward orange as they darken. Both hosts return the same color, rounded toward the contrast side. The rule is in `docs/DESIGN.md` section 6.
 - Documentation never promises a contrast ratio above what `contrastingAccent` can reach on surfaces near the crossover.
 - Harmonies are outside the contrast gate ([ADR-0007](0007-sanzo-wada-dictionary-explorer-and-mcp-server.md)).
 
 ## Why
 
-Contrast on gamma-encoded values inverts ink choices around mid-greys, and clamping out-of-gamut colours shifts hue. Checking a small finite domain in the compiler catches both at build time with no toolchain to install. A solver (Z3) would add native tooling and still need non-linear arithmetic for OKLCh and the sRGB curve. A single shared crossover failed: `contrastingAccent` lightened toward white on mid-tone surfaces, where white cannot reach the ratio black reaches, so each function keeps the threshold that answers its own question. Undoing this would break something people rely on: readable text on every surface in every mode, and accent colors that keep their hue.
+Contrast on gamma-encoded values inverts ink choices around mid-greys, and clamping out-of-gamut colours shifts hue. Checking a small finite domain in the compiler catches both at build time with no toolchain to install. A solver (Z3) would add native tooling and still need non-linear arithmetic for OKLCh and the sRGB curve. Mixing toward black or white in sRGB failed too: lightening turned pure blue toward purple. A yellow darkened at its own hue reads as olive in any color space, so the hue has to turn. A single shared crossover failed: `contrastingAccent` lightened toward white on mid-tone surfaces, where white cannot reach the ratio black reaches, so each function keeps the threshold that answers its own question. Undoing this would break something people rely on: readable text on every surface in every mode, and accent colors that keep their hue.
 
 ## What we gave up
 
 - **Formal proof.** Exhaustive testing of a finite domain is not proof for unbounded ones.
 - **Free tuning.** Every new or retuned token must pass the contrast matrix before it compiles.
+- **One rule for every hue.** Yellows leave their own hue when darkened, olive included, and close yellows can clamp to the same color.
+- **Calmer results.** A clamped color keeps its chroma, so it reads more saturated than a mix with black or white would.
 - **One crossover.** On mid-tone surfaces `contrastingAccent` can return a darker foreground than the white `contrastingInk` picks. Readers must know which question each answers.
 
 ## Revisit if

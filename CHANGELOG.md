@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The uppercase-label rule covers field labels and replaces the two-word cap and the digit clause with two tests, a noun phrase on one line at the narrowest width shown, with one style per group, header rows included.
+- `contrastingAccent` (`getContrastingAccent` on web) clamps by OKLCh lightness at the accent's hue instead of mixing with black or white, turns darkened yellows toward orange so amber stops reading as olive, and rounds so the result never lands under its ratio.
 
 ## [0.8.59] - 2026-12-05
 

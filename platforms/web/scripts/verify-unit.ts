@@ -75,7 +75,7 @@ test('getContrastingAccent reaches 4.5:1 by darkening on light surfaces and ligh
     for (const accent of ['#ff5353', '#2f80ed', '#e8c200', '#6b6b6b', '#33cc99']) {
       const out = getContrastingAccent(accent, surface);
       assert.match(out, /^#[0-9a-f]{6}$|^#[0-9a-f]{3,8}$/);
-      assert.ok(ratio(out, surface) >= 4.5 - 0.02, `${accent} on ${surface} gave ${out} at ${ratio(out, surface).toFixed(2)}`);
+      assert.ok(ratio(out, surface) >= 4.5, `${accent} on ${surface} gave ${out} at ${ratio(out, surface).toFixed(2)}`);
     }
   }
   assert.ok(lumHex(getContrastingAccent('#e8c200', '#ffffff')) < lumHex('#e8c200'));
@@ -85,11 +85,13 @@ test('getContrastingAccent reaches 4.5:1 by darkening on light surfaces and ligh
 // The same table as the Swift test of `JudarnWebCSS.accentVariables`, so neither host's clamp can drift alone.
 test('getContrastingAccent matches the Apple CSS accent on surface-elevated', () => {
   const table: [string, string, string][] = [
-    ['#0b3d91', '#0b3d91', '#6b89bc'],
-    ['#2e8b57', '#2b8251', '#45986a'],
-    ['#ffbf00', '#926d00', '#ffbf00'],
-    ['#fff176', '#7b7439', '#fff176'],
-    ['#0066cc', '#0066cc', '#3f8cd9'],
+    ['#0b3d91', '#0b3d91', '#5388e2'],
+    ['#2e8b57', '#23824f', '#3e9964'],
+    ['#ffbf00', '#a16500', '#ffbf00'],
+    ['#fff176', '#a16500', '#fff176'],
+    ['#0066cc', '#0066cc', '#3388f2'],
+    ['#0000ff', '#0000ff', '#4c82ff'],
+    ['#ffff00', '#a16500', '#ffff00'],
   ];
   for (const [accent, light, dark] of table) {
     assert.strictEqual(getContrastingAccent(accent, 'oklch(0.980 0 0)'), light, accent);
@@ -97,8 +99,73 @@ test('getContrastingAccent matches the Apple CSS accent on surface-elevated', ()
   }
 });
 
+const hue = (hex: string): number => {
+  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return ((Math.atan2(labB, labA) * 180) / Math.PI + 360) % 360;
+};
+const hueGap = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
+const SPREAD = [
+  '#e5484d', '#c8102e', '#ff0000', '#ff7f50', '#f76b15', '#ff8c00', '#ffbf00', '#fbc02d', '#ffd700', '#fff176', '#ffff00',
+  '#808000', '#b5a642', '#7fff00', '#00ff00', '#2e8b57', '#33cc99', '#00bcd4', '#0066cc', '#5774b2', '#0b3d91', '#0000ff',
+  '#7b2fbe', '#af52de', '#ff00ff', '#8a2e3c',
+];
+const SURFACES = ['#ffffff', 'oklch(0.980 0 0)', 'oklch(0.958 0 0)', 'oklch(0.205 0 0)', 'oklch(0.252 0 0)', 'oklch(0.173 0 0)'];
+// A neutral OKLCh surface has a relative luminance of L cubed.
+const SURFACE_Y = [1, 0.98 ** 3, 0.958 ** 3, 0.205 ** 3, 0.252 ** 3, 0.173 ** 3];
+const ratioToY = (hex: string, y: number): number => (Math.max(lumHex(hex), y) + 0.05) / (Math.min(lumHex(hex), y) + 0.05);
+
+test('getContrastingAccent darkens amber toward orange, not olive', () => {
+  assert.strictEqual(getContrastingAccent('#ffbf00', '#ffffff', 3), '#d08400');
+});
+
+test('getContrastingAccent never lands under its ratio, on any Judarn surface', () => {
+  for (const [i, surface] of SURFACES.entries()) {
+    for (const accent of SPREAD) {
+      for (const min of [3, 4.5]) {
+        const out = getContrastingAccent(accent, surface, min);
+        assert.ok(ratioToY(out, SURFACE_Y[i]) >= min, `${accent} on ${surface} at ${min} gave ${out} at ${ratioToY(out, SURFACE_Y[i]).toFixed(4)}`);
+      }
+    }
+  }
+});
+
+test('getContrastingAccent holds the hue within 1°, except where it darkens a yellow', () => {
+  for (const [i, surface] of SURFACES.entries()) {
+    const darkens = i < 3;
+    // A dim yellow lightens on dark surfaces, where it keeps its hue.
+    for (const accent of [...SPREAD, '#4a4000']) {
+      for (const min of [3, 4.5]) {
+        const h = hue(accent);
+        if (darkens && h > 70 && h < 125) continue;
+        const out = getContrastingAccent(accent, surface, min);
+        assert.ok(hueGap(hue(out), h) <= 1, `${accent} on ${surface} at ${min}: hue ${h.toFixed(1)} became ${hue(out).toFixed(1)}`);
+      }
+    }
+  }
+});
+
+test('getContrastingAccent turns darkened yellows toward 70, with no jump at the band edges', () => {
+  const darkened = (h: number): number => hue(getContrastingAccent(`oklch(0.85 0.12 ${h})`, '#ffffff'));
+  assert.ok(hueGap(darkened(85), 70) <= 1);
+  assert.ok(hueGap(darkened(110), 70) <= 1);
+  for (const edge of [70, 110, 125]) {
+    assert.ok(hueGap(darkened(edge - 0.1), darkened(edge + 0.1)) <= 1, `jump at ${edge}`);
+  }
+  let last = darkened(60);
+  for (let h = 60.25; h <= 140; h += 0.25) {
+    const next = darkened(h);
+    assert.ok(hueGap(next, last) <= 2.5, `jump at ${h}: ${last.toFixed(1)} to ${next.toFixed(1)}`);
+    last = next;
+  }
+});
+
 test('getContrastingAccent honours minRatio and rejects unsupported formats', () => {
-  assert.ok(ratio(getContrastingAccent('#ff5353', '#ffffff', 7), '#ffffff') >= 6.95);
+  assert.ok(ratio(getContrastingAccent('#ff5353', '#ffffff', 7), '#ffffff') >= 7);
   assert.throws(() => getContrastingAccent('var(--accent)', '#fff'), TypeError);
   assert.throws(() => getContrastingAccent('#fff', 'red'), TypeError);
 });
