@@ -14,7 +14,8 @@ public struct JudarnTextField: View {
     public let hint: String?
     public let isInvalid: Bool
     public let isMultiline: Bool
-    /// Pass .asWritten for a label longer than two words or holding a digit, unit, or mixed-case term.
+    /// Pass .asWritten when this label, or any other in its group, is a sentence, question, or instruction,
+    /// wraps at the narrowest width shown, or holds a unit, mixed-case term, or lowercase code.
     public let labelCasing: JudarnTextCasing
 
     public init(

@@ -10,7 +10,8 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
     public let isFlat: Bool
     public let useGlassBackground: Bool
     public let isCompact: Bool
-    /// Pass .asWritten for an eyebrow longer than two words or holding a digit, unit, or mixed-case term.
+    /// Pass .asWritten when this eyebrow, or any other in its group, is a sentence, question, or instruction,
+    /// wraps at the narrowest width shown, or holds a unit, mixed-case term, or lowercase code.
     public let eyebrowCasing: JudarnTextCasing
     
     @Environment(\.judarnAccent) private var accentColor

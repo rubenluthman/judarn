@@ -4,7 +4,7 @@ import { cx } from "../internal/cx.js";
 export interface TextFieldBaseProps {
   /** Label above the control, uppercase unless labelCasing is "asWritten". */
   label?: string;
-  /** "asWritten" for a label longer than two words or holding a digit, unit, or mixed-case term. @default "uppercase" */
+  /** "asWritten" when this label, or any other in its group, is a sentence, question, or instruction, wraps at the narrowest width shown, or holds a unit, mixed-case term, or lowercase code. @default "uppercase" */
   labelCasing?: "uppercase" | "asWritten";
   /** Helper text below the control, linked with `aria-describedby`. */
   hint?: string;

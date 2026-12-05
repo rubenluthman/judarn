@@ -20,8 +20,9 @@ public enum JudarnTypographyStyle: Sendable, CaseIterable {
 }
 
 /// Casing for the uppercase label styles, label and micro.
-/// uppercase is for eyebrows, section labels, column headers, and value labels of at most two words
-/// with no digit, unit symbol, or mixed-case term. asWritten keeps size and weight with body tracking,
+/// uppercase is for eyebrows, section labels, column headers, value labels, and field labels that name
+/// something and stay on one line at the narrowest width shown, with no unit symbol, mixed-case term, or
+/// lowercase code. Labels in one group share one casing. asWritten keeps size and weight with body tracking,
 /// for statuses, counts, values, units, messages, and controls.
 public enum JudarnTextCasing: Sendable {
     case uppercase

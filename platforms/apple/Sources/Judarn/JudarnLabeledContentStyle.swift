@@ -93,7 +93,8 @@ private struct JudarnBesideRow: View {
 /// Several of these side by side need width, so a host stacks them at accessibility text sizes, or a figure
 /// breaks.
 ///
-/// A label holding a unit, a digit or a mixed-case term, such as e1RM, takes `.judarnStacked(casing: .asWritten)`.
+/// When any label in the group holds a unit or a mixed-case term, such as e1RM, or wraps, give each one
+/// `.judarnStacked(casing: .asWritten)`.
 /// VoiceOver reads label and value as one element.
 public struct JudarnStackedLabeledContentStyle: LabeledContentStyle {
     private let casing: JudarnTextCasing
