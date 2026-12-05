@@ -23,7 +23,7 @@ Contrast on gamma-encoded values inverts ink choices around mid-greys, and clamp
 - **Formal proof.** Exhaustive testing of a finite domain is not proof for unbounded ones.
 - **Free tuning.** Every new or retuned token must pass the contrast matrix before it compiles.
 - **One rule for every hue.** Yellows leave their own hue when darkened, olive included, and close yellows can clamp to the same color.
-- **Calmer results.** A clamped color keeps its chroma, so it reads more saturated than a mix with black or white would.
+- **Muted results.** A clamped color keeps its chroma, so it reads more saturated than a mix with black or white would.
 - **One crossover.** On mid-tone surfaces `contrastingAccent` can return a darker foreground than the white `contrastingInk` picks. Readers must know which question each answers.
 
 ## Revisit if
