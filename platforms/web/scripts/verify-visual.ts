@@ -196,16 +196,29 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
     }
   }
   assert.ok(!/--outline\b/.test(bare), 'no outline variants remain');
-  assert.match(components, /:where\(\[data-contrast="high"\]\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\); \}/);
-  assert.match(components, /:where\(:root:not\(\[data-contrast="normal"\]\)\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\); \}/);
+  assert.match(components, /:where\(\[data-contrast="high"\]\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\) !important; \}/);
+  assert.match(components, /:where\(:root:not\(\[data-contrast="normal"\]\)\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\) !important; \}/);
   assert.match(rule(components, '.jd-card'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
   // High contrast promotes ink-30 to ink-100, so only a dashed outline tells a disabled control apart.
-  const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled, \\.jd-control:disabled, \\.jd-control\\[aria-disabled="true"\\]\\) \\{ border-style: dashed; \\}';
+  const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled, \\.jd-control:disabled, \\.jd-control\\[aria-disabled="true"\\]\\) \\{ border-style: dashed !important; \\}';
   assert.match(components, new RegExp(`@media \\(prefers-contrast: more\\) \\{\\n  :where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${disabled}`), 'disabled outline is dashed under prefers-contrast');
   assert.match(components, new RegExp(`\\n:where\\(\\[data-contrast="high"\\]\\) ${disabled}`), 'disabled outline is dashed under data-contrast="high"');
   assert.ok(!/opacity/.test(rule(components, '.jd-btn:disabled, .jd-btn[aria-disabled="true"]')), 'disabled text never takes opacity');
   assert.match(rule(components, '.jd-badge--accent-tint'), /color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) 14%, white\)/);
   assert.match(components, /\[data-theme="dark"\] \.jd-badge--accent-tint,\n\.palette-dark \.jd-badge--accent-tint \{ background: var\(--jd-well/, 'tints belong to light mode');
+});
+
+// .jd-control goes on a project's own element, whose `border` shorthand at 0,2,0 (a scoped class),
+// loaded later, ties with these rules and would win on order. Only !important keeps the user's outline.
+test('a project border shorthand cannot undo the high-contrast outline', () => {
+  const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
+  const outline = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => /prefers-contrast|data-contrast/.test(m[1]) && /\.jd-control\b/.test(m[1]));
+  assert.strictEqual(outline.length, 4, 'outline color and disabled dash, each under the media query and data-contrast="high"');
+  for (const m of outline) {
+    assert.match(m[2].trim(), /^border-(color: var\(--ink-100\)|style: dashed) !important;$/, `${m[1].trim()}: ${m[2].trim()}`);
+  }
+  assert.ok(!/!important/.test(rule(bare, '.jd-control')), 'the resting border stays overridable');
 });
 
 test('every component class carries the jd- prefix', () => {

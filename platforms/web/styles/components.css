@@ -82,22 +82,24 @@
   transition: border-color 120ms linear, box-shadow 120ms linear;
 }
 .jd-card .jd-field__input { background: var(--paper); }
-/* A project's own control that is set apart by fill takes the same resting border and outline. */
+/* A project's own control that is set apart by fill takes the same resting border and outline. The
+   high-contrast outline color and the disabled dash are !important: they serve the user's setting, and
+   a project's own `border` shorthand, loaded later, would otherwise reset them. */
 .jd-control { border: var(--rule) solid transparent; }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) .jd-field__input { border-color: var(--ink-100); }
 }
 :where([data-contrast="high"]) .jd-field__input { border-color: var(--ink-100); }
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100); }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
 }
-:where([data-contrast="high"]) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100); }
+:where([data-contrast="high"]) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
 /* High contrast promotes ink-30 to ink-100, so a disabled control would match its enabled twin.
    Its outline turns dashed instead; text never takes opacity. */
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]) { border-style: dashed; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]) { border-style: dashed !important; }
 }
-:where([data-contrast="high"]) :is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]) { border-style: dashed; }
+:where([data-contrast="high"]) :is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]) { border-style: dashed !important; }
 .jd-field__input::placeholder { color: var(--ink-60); }
 /* One line, one color: while the focus ring shows it is the field's only line, so the edge goes. */
 .jd-field__input:focus, .jd-field__input:focus-visible { border-color: transparent; box-shadow: none; outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
