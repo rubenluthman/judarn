@@ -113,9 +113,10 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 
 /* ---- STEPPER ----------------------------------------------------------- */
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card. The buttons are bare
-   ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. */
+   ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. The width is set so a
+   flex column cannot stretch the well past +. */
 .jd-stepper {
-  display: inline-flex; align-items: stretch;
+  display: inline-flex; align-items: stretch; width: fit-content;
   background: var(--jd-well, var(--jd-surface-recessed));
   border: var(--rule) solid transparent;
   border-radius: var(--radius-control);

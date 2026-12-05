@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On the web, a project's own `border` on a `.jd-control` element no longer removes its high-contrast outline or disabled dash.
+- On the web, `.jd-stepper` keeps its own width in a flex column instead of stretching the well past `+`.
 
 ## [0.8.57] - 2026-12-04
 
