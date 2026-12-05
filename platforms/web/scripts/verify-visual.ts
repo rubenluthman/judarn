@@ -269,6 +269,34 @@ test('table heads take the label face and the navbar brand the display face', ()
   assert.match(rule(components, '.jd-navbar__brand'), /font-family: var\(--font-display\);/);
 });
 
+test('every rule that names a face names its size adjustment, off by default and never on a heading', () => {
+  const sans = 'var(--jd-font-sans-adjust, none)';
+  const byFace: Record<string, string> = {
+    'var(--font-sans)': sans,
+    'var(--jd-font-body)': `var(--jd-font-body-adjust, ${sans})`,
+    'var(--jd-font-data)': `var(--jd-font-data-adjust, ${sans})`,
+    'var(--jd-font-mono)': 'var(--jd-font-mono-adjust, none)',
+    'var(--font-display)': 'none',
+    'var(--jd-font-display)': 'none',
+  };
+  const headings = /^(\.t-h\d|h1, h2, h3, h4, h5, h6|\.jd-(card__title|navbar__brand|lockup__name|stat__value))$/;
+  const all = [colors, components, styles('styles.css')].join('\n');
+  const seen: string[] = [];
+  for (const m of all.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = m[1].trim();
+    const face = m[2].match(/(?<![\w-])font-family: (var\([^;]*\));/)?.[1];
+    const adjust = m[2].match(/font-size-adjust: ([^;]*);/)?.[1];
+    if (headings.test(selector)) assert.strictEqual(adjust, 'none', `${selector} is a heading`);
+    else if (face) assert.strictEqual(adjust, byFace[face], `${selector} sets ${face}`);
+    else assert.strictEqual(adjust, undefined, `${selector} names no face, so it inherits both`);
+    if (adjust) seen.push(selector);
+  }
+  for (const sel of ['body', '.t-body', '.t-h4', '.t-figure', '.t-data', '.t-mono', '.jd-btn', '.jd-table th', '.jd-navbar__brand', '.jd-stat__value']) {
+    assert.ok(seen.includes(sel), `${sel} must set font-size-adjust`);
+  }
+  assert.ok(!/--jd-font-\w+-adjust\s*:/.test(all), 'the adjust hooks are project settings and are never declared');
+});
+
 test('high-contrast rules match the dark-mode specificity and cover the scoped themes', () => {
   assert.match(colors, /:root\[data-contrast="high"\],/);
   assert.match(colors, /\[data-contrast="high"\] \.palette-dark,/);

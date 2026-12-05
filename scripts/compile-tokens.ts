@@ -1466,6 +1466,16 @@ function generateWebCss() {
   };
   const cssKey = (k: string) => (k === 'bodyLg' ? 'body-lg' : k);
 
+  // font-size-adjust per face, from project hooks that are never declared here. Body and data follow
+  // the sans hook, as their faces follow sans. Headings always reset it, because it inherits.
+  const adjustSans = 'var(--jd-font-sans-adjust, none)';
+  const cssAdjust : Record<string, string> = {
+    body: `var(--jd-font-body-adjust, ${adjustSans})`,
+    data: `var(--jd-font-data-adjust, ${adjustSans})`,
+    mono: 'var(--jd-font-mono-adjust, none)'
+  };
+  const isHeadingRole = (key: string) => /^(display|h\d|figure)$/.test(key);
+
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
   const fontSans = tokens.font.sans.$value;
@@ -1532,6 +1542,7 @@ function generateWebCss() {
       `  font-family: ${cssFontVar[spec.slot] || 'var(--jd-font-body)'};`,
       `  font-weight: ${cssWeightVar[spec.fontWeight] || 'var(--jd-weight-regular)'};`,
       `  font-size: var(--jd-size-${k});`,
+      `  font-size-adjust: ${isHeadingRole(key) ? 'none' : cssAdjust[spec.slot] || cssAdjust.body};`,
       `  line-height: var(--jd-lh-${k});`,
       `  letter-spacing: ${key === 'mono' ? '0em' : `var(--jd-track-${spec.trackingToken})`};`
     ];

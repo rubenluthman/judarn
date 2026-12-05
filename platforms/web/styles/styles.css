@@ -16,6 +16,7 @@ html, body {
 
 body {
   font-family: var(--font-sans);
+  font-size-adjust: var(--jd-font-sans-adjust, none);
   font-weight: var(--weight-regular);
   font-size: var(--size-body);
   line-height: var(--lh-body);
@@ -28,6 +29,7 @@ body {
 /* Headings default to bold neo-grotesque, tight tracking */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-sans);
+  font-size-adjust: none;
   font-weight: var(--weight-bold);
   letter-spacing: var(--track-head);
   margin: 0;

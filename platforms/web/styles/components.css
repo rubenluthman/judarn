@@ -11,6 +11,7 @@
    still draws it. High-contrast modes turn it into an ink-100 outline (end of file). */
 .jd-btn {
   font-family: var(--font-sans);
+  font-size-adjust: var(--jd-font-sans-adjust, none);
   font-weight: var(--weight-medium);
   letter-spacing: var(--track-body);
   -webkit-appearance: none;
@@ -61,6 +62,7 @@
 .jd-field { display: flex; flex-direction: column; gap: var(--gap-tight); }
 .jd-field__label {
   font-family: var(--font-sans);
+  font-size-adjust: var(--jd-font-sans-adjust, none);
   font-weight: var(--weight-bold);
   font-size: var(--size-label);
   letter-spacing: var(--track-label);
@@ -72,6 +74,7 @@
    Windows high-contrast mode still draws it. High-contrast modes turn it into an ink-100 outline. */
 .jd-field__input {
   font-family: var(--font-sans);
+  font-size-adjust: var(--jd-font-sans-adjust, none);
   font-size: var(--size-body);
   color: var(--black);
   background: var(--jd-surface-recessed);
@@ -129,7 +132,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   width: var(--space-touch); min-height: var(--space-touch); padding: 0;
   border: var(--rule) solid transparent; border-radius: var(--radius-control);
   background: transparent; color: var(--black);
-  font-family: var(--font-sans); font-size: var(--size-body-lg); line-height: 1;
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body-lg); line-height: 1;
   cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transition: background-color 120ms linear, color 120ms linear;
 }
@@ -140,7 +143,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-stepper__value {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 3ch; padding: 0 var(--space-1);
-  font-family: var(--font-sans); font-size: var(--size-body); color: var(--black);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body); color: var(--black);
   font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
 }
 .jd-stepper:has(> .jd-stepper__btn:disabled) > .jd-stepper__value { color: var(--ink-30); }
@@ -166,7 +169,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-card--compact { padding: var(--space-2); }
 .jd-card--field { background: var(--bg2); border: none; }
 .jd-card__eyebrow { color: var(--accent); } /* type comes from t-label */
-.jd-card__title { font-size: var(--size-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
+.jd-card__title { font-size-adjust: none; font-size: var(--size-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--lh-body); }
 .jd-card__media { aspect-ratio: 3 / 2; background: var(--jd-surface-recessed); border-radius: var(--radius-control); overflow: hidden; }
 
@@ -175,7 +178,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
    The neutral badge and the tag are wells: surfaceRecessed on the page, substrate inside a card. */
 .jd-badge {
   display: inline-flex; align-items: center; gap: var(--gap-tight);
-  font-family: var(--font-sans); font-weight: var(--weight-bold);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold);
   font-size: var(--size-label); letter-spacing: var(--track-body);
   padding: 4px var(--space-1); border: var(--rule) solid transparent;
   background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black);
@@ -210,7 +213,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   border-bottom: var(--rule-bold) solid var(--line);
   background: var(--white);
 }
-.jd-navbar__brand { font-family: var(--font-display); font-weight: var(--weight-bold); font-size: var(--size-h4); letter-spacing: var(--track-head); }
+.jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); letter-spacing: var(--track-head); }
 .jd-navbar__links { display: flex; align-items: center; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
 .jd-navbar__link {
   font-size: var(--size-small); font-weight: var(--weight-medium);
@@ -236,7 +239,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- DATA TABLE -------------------------------------------------------- */
 .jd-table { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
 .jd-table th {
-  text-align: left; font-family: var(--font-sans); font-weight: var(--weight-bold); font-size: var(--size-label);
+  text-align: left; font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold); font-size: var(--size-label);
   letter-spacing: var(--track-label); text-transform: uppercase;
   padding: var(--space-1) var(--space-2); border-bottom: var(--rule-bold) solid var(--line); color: var(--black);
 }
@@ -263,7 +266,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-lockup--reversed { background: var(--black); color: var(--paper); padding: var(--space-3); }
 .jd-lockup__mark { display: block; flex: none; }
 .jd-lockup__words { display: flex; flex-direction: column; }
-.jd-lockup__name { font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: 1; letter-spacing: var(--track-head); }
+.jd-lockup__name { font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: 1; letter-spacing: var(--track-head); }
 .jd-lockup__tag { color: var(--fg2); margin-top: 4px; } /* type comes from t-label */
 .jd-lockup--reversed .jd-lockup__tag { color: var(--ink-30); }
 
@@ -341,7 +344,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 /* A figure: the data role, right-aligned, at regular weight. */
 .jd-facts > dd.num {
   text-align: right;
-  font-family: var(--jd-font-data); font-size: var(--jd-size-data); line-height: var(--jd-lh-data);
+  font-family: var(--jd-font-data); font-size-adjust: var(--jd-font-data-adjust, var(--jd-font-sans-adjust, none)); font-size: var(--jd-size-data); line-height: var(--jd-lh-data);
   font-variant-numeric: tabular-nums lining-nums;
 }
 /* A secondary part of a value, such as a rate or a grade, moves to its own line before it breaks. */
@@ -351,7 +354,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 :where(.jd-stat) { margin: 0; }
 .jd-stat { display: inline-flex; flex-direction: column; }
 .jd-stat__label {
-  font-family: var(--jd-font-body); font-weight: var(--jd-weight-bold);
+  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-label); line-height: var(--jd-lh-label); letter-spacing: var(--jd-track-label);
   text-transform: uppercase; font-feature-settings: "case" 1;
   color: var(--jd-ink-60);
@@ -359,6 +362,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-stat__label.t-as-written { text-transform: none; letter-spacing: var(--jd-track-body); font-feature-settings: normal; }
 .jd-stat__value {
   margin: 0;
+  font-size-adjust: none;
   font-size: var(--jd-size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--jd-track-head);
   font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums;
   color: var(--jd-ink-100);

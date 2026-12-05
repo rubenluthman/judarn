@@ -234,6 +234,7 @@
   font-family: var(--jd-font-display);
   font-weight: var(--jd-weight-black);
   font-size: var(--jd-size-display);
+  font-size-adjust: none;
   line-height: var(--jd-lh-display);
   letter-spacing: var(--jd-track-display);
   text-wrap: balance;
@@ -243,6 +244,7 @@
   font-family: var(--jd-font-display);
   font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-h1);
+  font-size-adjust: none;
   line-height: var(--jd-lh-h1);
   letter-spacing: var(--jd-track-head);
   text-wrap: balance;
@@ -252,6 +254,7 @@
   font-family: var(--jd-font-display);
   font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-h2);
+  font-size-adjust: none;
   line-height: var(--jd-lh-h2);
   letter-spacing: var(--jd-track-head);
   text-wrap: balance;
@@ -261,6 +264,7 @@
   font-family: var(--jd-font-display);
   font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-h3);
+  font-size-adjust: none;
   line-height: var(--jd-lh-h3);
   letter-spacing: var(--jd-track-head);
   text-wrap: balance;
@@ -270,6 +274,7 @@
   font-family: var(--jd-font-body);
   font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-h4);
+  font-size-adjust: none;
   line-height: var(--jd-lh-h4);
   letter-spacing: var(--jd-track-head);
   text-wrap: balance;
@@ -279,6 +284,7 @@
   font-family: var(--jd-font-body);
   font-weight: var(--jd-weight-regular);
   font-size: var(--jd-size-body-lg);
+  font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   line-height: var(--jd-lh-body-lg);
   letter-spacing: var(--jd-track-body);
   text-wrap: pretty;
@@ -288,6 +294,7 @@
   font-family: var(--jd-font-body);
   font-weight: var(--jd-weight-regular);
   font-size: var(--jd-size-body);
+  font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   line-height: var(--jd-lh-body);
   letter-spacing: var(--jd-track-body);
   text-wrap: pretty;
@@ -297,6 +304,7 @@
   font-family: var(--jd-font-body);
   font-weight: var(--jd-weight-regular);
   font-size: var(--jd-size-small);
+  font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   line-height: var(--jd-lh-small);
   letter-spacing: var(--jd-track-body);
   color: var(--jd-ink-60);
@@ -305,6 +313,7 @@
   font-family: var(--jd-font-body);
   font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-label);
+  font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   line-height: var(--jd-lh-label);
   letter-spacing: var(--jd-track-label);
   text-transform: uppercase;
@@ -315,6 +324,7 @@
   font-family: var(--jd-font-body);
   font-weight: var(--jd-weight-medium);
   font-size: var(--jd-size-micro);
+  font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   line-height: var(--jd-lh-micro);
   letter-spacing: var(--jd-track-micro);
   text-transform: uppercase;
@@ -325,6 +335,7 @@
   font-family: var(--jd-font-data);
   font-weight: var(--jd-weight-regular);
   font-size: var(--jd-size-data);
+  font-size-adjust: var(--jd-font-data-adjust, var(--jd-font-sans-adjust, none));
   line-height: var(--jd-lh-data);
   letter-spacing: var(--jd-track-body);
   font-variant-numeric: tabular-nums lining-nums;
@@ -335,6 +346,7 @@
   font-family: var(--jd-font-mono);
   font-weight: var(--jd-weight-regular);
   font-size: var(--jd-size-mono);
+  font-size-adjust: var(--jd-font-mono-adjust, none);
   line-height: var(--jd-lh-mono);
   letter-spacing: 0em;
   font-variant-numeric: tabular-nums lining-nums;
@@ -346,6 +358,7 @@
   font-family: var(--jd-font-display);
   font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-figure);
+  font-size-adjust: none;
   line-height: var(--jd-lh-figure);
   letter-spacing: var(--jd-track-head);
   font-variant-numeric: tabular-nums lining-nums;
