@@ -19,6 +19,7 @@ public struct JudarnBadge: View {
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.self) private var environment
+    @Environment(\.judarnNeutrals) private var neutrals
 
     public init(_ text: String, variant: JudarnBadgeVariant = .neutral) {
         self.text = text
@@ -31,7 +32,8 @@ public struct JudarnBadge: View {
             accentColor: accentColor,
             isOnElevatedSurface: isOnElevatedSurface,
             isDark: colorScheme == .dark,
-            tint: { Self.tint($0, in: environment) }
+            tint: { Self.tint($0, in: environment) },
+            neutrals: neutrals
         )
         Text(text)
             .judarnLabel(casing: .asWritten)
@@ -47,18 +49,19 @@ public struct JudarnBadge: View {
         accentColor: Color,
         isOnElevatedSurface: Bool,
         isDark: Bool,
-        tint: (Color) -> Color
+        tint: (Color) -> Color,
+        neutrals: JudarnNeutrals
     ) -> (background: Color, foreground: Color) {
-        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface)
+        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
         switch variant {
         case .neutral:
-            return (well, JudarnColors.ink100)
+            return (well, neutrals.ink100)
         case .solid:
-            return (JudarnColors.ink100, JudarnColors.substrate)
+            return (neutrals.ink100, neutrals.substrate)
         case .accent:
             return (accentColor, accentColor.contrastingInk)
         case .accentTint:
-            return (isDark ? well : tint(accentColor), JudarnColors.ink100)
+            return (isDark ? well : tint(accentColor), neutrals.ink100)
         }
     }
 
@@ -113,6 +116,7 @@ public struct JudarnTag: View {
     public let text: String
 
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnNeutrals) private var neutrals
 
     public init(_ text: String) {
         self.text = text
@@ -123,8 +127,8 @@ public struct JudarnTag: View {
             .modifier(JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0, leading: .standard, isUppercase: false, slot: .body))
             .padding(.horizontal, JudarnSpacing.space1)
             .padding(.vertical, JudarnSpacing.spaceHalf)
-            .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface), in: Capsule())
-            .foregroundColor(JudarnColors.ink100)
+            .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: Capsule())
+            .foregroundColor(neutrals.ink100)
             .modifier(JudarnControlOutline(shape: Capsule(), dashesWhenDisabled: false))
     }
 }

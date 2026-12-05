@@ -34,6 +34,7 @@ public struct JudarnBanner<Action: View>: View {
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
     @Environment(\.locale) private var locale
     @Environment(\.self) private var environment
+    @Environment(\.judarnNeutrals) private var neutrals
 
     /// Creates a banner with an action. `message` is shown as given, so look it up in the app's strings first.
     public init(
@@ -80,7 +81,7 @@ public struct JudarnBanner<Action: View>: View {
         .background(
             isTinted
                 ? JudarnBanner.errorTint(in: environment)
-                : Self.neutralFill(isOnElevatedSurface: isOnElevatedSurface),
+                : Self.neutralFill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
             in: RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous)
         )
         .accessibilityElement(children: .contain)
@@ -97,11 +98,11 @@ public struct JudarnBanner<Action: View>: View {
                     .accessibilityLabel(Text(verbatim: JudarnStrings.error(locale: locale)))
             case .notice:
                 Image(systemName: "info.circle")
-                    .foregroundStyle(JudarnColors.ink60)
+                    .foregroundStyle(neutrals.ink60)
                     .accessibilityHidden(true)
             }
             Text(message)
-                .foregroundStyle(JudarnColors.ink100)
+                .foregroundStyle(neutrals.ink100)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .judarnSmall()
@@ -119,7 +120,7 @@ public struct JudarnBanner<Action: View>: View {
         Button(action: onDismiss) {
             Image(systemName: "xmark")
                 .judarnSmall()
-                .foregroundStyle(JudarnColors.ink60)
+                .foregroundStyle(neutrals.ink60)
                 .frame(minWidth: JudarnSpacing.space2)
                 #if os(iOS)
                 // Touch Target Floor: an overlay widens the tap area to 44pt without growing the banner.
@@ -148,8 +149,8 @@ public struct JudarnBanner<Action: View>: View {
         kind == .error && !isDark
     }
 
-    static func neutralFill(isOnElevatedSurface: Bool) -> Color {
-        isOnElevatedSurface ? JudarnColors.substrate : JudarnColors.surfaceElevated
+    static func neutralFill(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals) -> Color {
+        isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceElevated
     }
 
     static func wellsFillWithSubstrate(isTinted: Bool, isOnElevatedSurface: Bool) -> Bool {

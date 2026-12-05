@@ -44,8 +44,8 @@ struct SearchFieldTests {
 
     @Test("The well fills with surfaceRecessed on substrate and substrate in a card")
     func wellFill() {
-        #expect(JudarnFieldWell.fill(isOnElevatedSurface: false) == JudarnColors.surfaceRecessed)
-        #expect(JudarnFieldWell.fill(isOnElevatedSurface: true) == JudarnColors.substrate)
+        #expect(JudarnFieldWell.fill(isOnElevatedSurface: false, neutrals: .judarn) == JudarnColors.surfaceRecessed)
+        #expect(JudarnFieldWell.fill(isOnElevatedSurface: true, neutrals: .judarn) == JudarnColors.substrate)
     }
 
     @Test("Both inits build, with and without a focus binding, and lay out inside a card")

@@ -209,17 +209,22 @@ public enum JudarnContrastVerifier {
     
     /// Audits the entire core token matrix across all surfaces and appearances.
     public static func auditCoreMatrix() -> [JudarnContrastAuditResult] {
+        audit(.judarn)
+    }
+
+    /// Audits every ink and `signalError` on every surface of a set of neutrals, in every appearance.
+    public static func audit(_ neutrals: JudarnNeutrals) -> [JudarnContrastAuditResult] {
         let foregrounds: [(String, Color)] = [
-            ("ink100", JudarnColors.ink100),
-            ("ink60", JudarnColors.ink60),
-            ("ink30", JudarnColors.ink30),
+            ("ink100", neutrals.ink100),
+            ("ink60", neutrals.ink60),
+            ("ink30", neutrals.ink30),
             ("signalError", JudarnColors.signalError)
         ]
         
         let surfaces: [(String, Color)] = [
-            ("substrate", JudarnColors.substrate),
-            ("surfaceElevated", JudarnColors.surfaceElevated),
-            ("surfaceRecessed", JudarnColors.surfaceRecessed)
+            ("substrate", neutrals.substrate),
+            ("surfaceElevated", neutrals.surfaceElevated),
+            ("surfaceRecessed", neutrals.surfaceRecessed)
         ]
         
         var results: [JudarnContrastAuditResult] = []
@@ -239,6 +244,62 @@ public enum JudarnContrastVerifier {
             }
         }
         return results
+    }
+
+    /// Judarn's contrast checks on a set of neutrals: every pairing below its floor, empty when the set passes.
+    /// On every surface and in every appearance, `ink100` needs 7:1, and `ink60` and `signalError` need 4.5:1,
+    /// or 7:1 in Increase Contrast. `ink30` is disabled ink, which WCAG exempts. A color that cannot be
+    /// resolved reports a ratio of 0.
+    ///
+    /// A project with its own neutrals asserts this in a test:
+    ///
+    /// ```swift
+    /// #expect(JudarnContrastVerifier.shortfalls(in: .warm).isEmpty)
+    /// ```
+    public static func shortfalls(in neutrals: JudarnNeutrals) -> [JudarnContrastShortfall] {
+        let foregrounds: [(name: String, color: Color, normal: Double, high: Double)] = [
+            ("ink100", neutrals.ink100, 7.0, 7.0),
+            ("ink60", neutrals.ink60, 4.5, 7.0),
+            ("signalError", JudarnColors.signalError, 4.5, 7.0)
+        ]
+        let surfaces: [(name: String, color: Color)] = [
+            ("substrate", neutrals.substrate),
+            ("surfaceElevated", neutrals.surfaceElevated),
+            ("surfaceRecessed", neutrals.surfaceRecessed)
+        ]
+        var found: [JudarnContrastShortfall] = []
+        for appearance in JudarnAppearanceMode.allCases {
+            let isHigh = appearance == .lightHighContrast || appearance == .darkHighContrast
+            for surface in surfaces {
+                for foreground in foregrounds {
+                    let required = isHigh ? foreground.high : foreground.normal
+                    let ratio = contrastRatio(foreground: foreground.color, background: surface.color, in: appearance) ?? 0
+                    if ratio < required {
+                        found.append(JudarnContrastShortfall(
+                            foregroundName: foreground.name,
+                            backgroundName: surface.name,
+                            appearance: appearance,
+                            contrastRatio: ratio,
+                            requiredRatio: required
+                        ))
+                    }
+                }
+            }
+        }
+        return found
+    }
+}
+
+/// A pairing that misses Judarn's contrast floor.
+public struct JudarnContrastShortfall: Sendable, Equatable, CustomStringConvertible {
+    public let foregroundName: String
+    public let backgroundName: String
+    public let appearance: JudarnAppearanceMode
+    public let contrastRatio: Double
+    public let requiredRatio: Double
+
+    public var description: String {
+        "\(foregroundName) on \(backgroundName) in \(appearance.rawValue): \((contrastRatio * 100).rounded() / 100):1, needs \(requiredRatio):1"
     }
 }
 

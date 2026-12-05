@@ -18,7 +18,7 @@ struct ComponentTests {
         hovered: Bool = false,
         elevated: Bool = false
     ) -> Palette {
-        JudarnButtonContent.resolveColors(variant: variant, accentColor: accent, isPressed: pressed, isEnabled: enabled, isHovered: hovered, isOnElevatedSurface: elevated)
+        JudarnButtonContent.resolveColors(variant: variant, accentColor: accent, isPressed: pressed, isEnabled: enabled, isHovered: hovered, isOnElevatedSurface: elevated, neutrals: .judarn)
     }
 
     private func expectPalette(_ actual: Palette, _ expected: Palette, _ name: String) {
@@ -94,7 +94,7 @@ struct ComponentTests {
     func pressInIncreasedContrast() {
         typealias C = JudarnColors
         func pressed(_ variant: JudarnButtonVariant, hovered: Bool = false) -> Palette {
-            JudarnButtonContent.resolveColors(variant: variant, accentColor: .red, isPressed: true, isEnabled: true, isHovered: hovered, increasedContrast: true)
+            JudarnButtonContent.resolveColors(variant: variant, accentColor: .red, isPressed: true, isEnabled: true, isHovered: hovered, increasedContrast: true, neutrals: .judarn)
         }
         expectPalette(pressed(.primary), (C.surfaceRecessed, C.ink100), "primary presses to the well")
         expectPalette(pressed(.secondary, hovered: true), (C.surfaceRecessed, C.ink100), "a hovered secondary presses to the well")
@@ -106,16 +106,16 @@ struct ComponentTests {
 
     @Test("Buttons, badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")
     func controlsSetApartByFill() {
-        #expect(judarnControlOutlineStyle(increasedContrast: false).width == 0)
-        #expect(judarnControlOutlineStyle(increasedContrast: false, isEnabled: false).width == 0, "disabled draws no stroke at rest")
-        let contrast = judarnControlOutlineStyle(increasedContrast: true)
+        #expect(judarnControlOutlineStyle(increasedContrast: false, neutrals: .judarn).width == 0)
+        #expect(judarnControlOutlineStyle(increasedContrast: false, isEnabled: false, neutrals: .judarn).width == 0, "disabled draws no stroke at rest")
+        let contrast = judarnControlOutlineStyle(increasedContrast: true, neutrals: .judarn)
         #expect(contrast.color == JudarnColors.ink100 && contrast.width == JudarnSpacing.ruleBold)
         #expect(contrast.dash.isEmpty, "an enabled outline is solid")
         // Increase Contrast promotes ink30 to ink100, so only the dashed outline tells a disabled control apart.
-        let disabled = judarnControlOutlineStyle(increasedContrast: true, isEnabled: false)
+        let disabled = judarnControlOutlineStyle(increasedContrast: true, isEnabled: false, neutrals: .judarn)
         #expect(disabled.color == JudarnColors.ink100 && disabled.width == JudarnSpacing.ruleBold)
         #expect(disabled.dash == [JudarnSpacing.spaceHalf, JudarnSpacing.spaceHalf])
-        #expect(judarnControlOutlineStyle(increasedContrast: true, isEnabled: false, isDrawn: false).width == 0)
+        #expect(judarnControlOutlineStyle(increasedContrast: true, isEnabled: false, isDrawn: false, neutrals: .judarn).width == 0)
         for variant in [JudarnButtonVariant.primary, .secondary, .accent] {
             #expect(JudarnButtonContent.isOutlined(variant), "\(variant) takes the outline")
         }
@@ -143,7 +143,7 @@ struct ComponentTests {
         let accent = Color(red: 221.0 / 255.0, green: 64.0 / 255.0, blue: 39.0 / 255.0)
         let tinted = Color.green
         func colors(_ v: JudarnBadgeVariant, elevated: Bool = false, dark: Bool = false) -> (background: Color, foreground: Color) {
-            JudarnBadge.colors(variant: v, accentColor: accent, isOnElevatedSurface: elevated, isDark: dark, tint: { _ in tinted })
+            JudarnBadge.colors(variant: v, accentColor: accent, isOnElevatedSurface: elevated, isDark: dark, tint: { _ in tinted }, neutrals: .judarn)
         }
         #expect(colors(.neutral).background == C.surfaceRecessed)
         #expect(colors(.neutral, elevated: true).background == C.substrate)
@@ -330,19 +330,19 @@ struct ComponentTests {
 
     @Test("Text field fills with substrate inside an elevated surface and surfaceRecessed on the page")
     func textFieldFill() {
-        #expect(JudarnTextField.fill(isOnElevatedSurface: true) == JudarnColors.substrate)
-        #expect(JudarnTextField.fill(isOnElevatedSurface: false) == JudarnColors.surfaceRecessed)
-        #expect(JudarnTextField.surroundingSurface(isOnElevatedSurface: true) == JudarnColors.surfaceElevated)
-        #expect(JudarnTextField.surroundingSurface(isOnElevatedSurface: false) == JudarnColors.substrate)
+        #expect(JudarnTextField.fill(isOnElevatedSurface: true, neutrals: .judarn) == JudarnColors.substrate)
+        #expect(JudarnTextField.fill(isOnElevatedSurface: false, neutrals: .judarn) == JudarnColors.surfaceRecessed)
+        #expect(JudarnTextField.surroundingSurface(isOnElevatedSurface: true, neutrals: .judarn) == JudarnColors.surfaceElevated)
+        #expect(JudarnTextField.surroundingSurface(isOnElevatedSurface: false, neutrals: .judarn) == JudarnColors.substrate)
         #expect(EnvironmentValues().judarnOnElevatedSurface == false)
     }
 
     @Test("A disabled text field takes ink30 text and dashes its Increase Contrast outline")
     func textFieldDisabled() {
-        #expect(JudarnTextField.textColor(isEnabled: true) == nil)
-        #expect(JudarnTextField.textColor(isEnabled: false) == JudarnColors.ink30)
+        #expect(JudarnTextField.textColor(isEnabled: true, neutrals: .judarn) == nil)
+        #expect(JudarnTextField.textColor(isEnabled: false, neutrals: .judarn) == JudarnColors.ink30)
         func border(increased: Bool, enabled: Bool) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-            JudarnTextField.border(isInvalid: false, increasedContrast: increased, isEnabled: enabled)
+            JudarnTextField.border(isInvalid: false, increasedContrast: increased, isEnabled: enabled, neutrals: .judarn)
         }
         #expect(border(increased: true, enabled: true).dash.isEmpty, "an enabled outline is solid")
         // Increase Contrast promotes ink30 to ink100, so only the dashed outline tells a disabled field apart.
@@ -355,7 +355,7 @@ struct ComponentTests {
     @Test("Text field draws no outline at rest, an ink100 outline in Increase Contrast, and keeps the error ring (focus never sets it)")
     func textFieldBorder() {
         func border(invalid: Bool = false, increased: Bool = false, enabled: Bool = true) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-            JudarnTextField.border(isInvalid: invalid, increasedContrast: increased, isEnabled: enabled)
+            JudarnTextField.border(isInvalid: invalid, increasedContrast: increased, isEnabled: enabled, neutrals: .judarn)
         }
         let rest = border()
         #expect(rest.color == .clear)
@@ -373,7 +373,7 @@ struct ComponentTests {
     @Test("While the focus ring shows it is the field's only line; otherwise the edge stays")
     func fieldWellOneLine() {
         func edge(focused: Bool, invalid: Bool = false, increased: Bool = false, ring: Bool) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-            JudarnFieldWell.edge(isFocused: focused, isInvalid: invalid, increasedContrast: increased, isEnabled: true, showsRing: ring)
+            JudarnFieldWell.edge(isFocused: focused, isInvalid: invalid, increasedContrast: increased, isEnabled: true, showsRing: ring, neutrals: .judarn)
         }
         // Mac: a ring shows, so a focused field draws no edge.
         #expect(edge(focused: true, ring: true).width == 0, "focused valid: no edge")
@@ -388,27 +388,27 @@ struct ComponentTests {
         let ios = edge(focused: true, invalid: true, ring: false)
         #expect(ios.color == JudarnColors.signalError && ios.width == JudarnSpacing.ruleBold)
         // The default follows the platform.
-        let platform = JudarnFieldWell.edge(isFocused: true, isInvalid: true, increasedContrast: false)
+        let platform = JudarnFieldWell.edge(isFocused: true, isInvalid: true, increasedContrast: false, neutrals: .judarn)
         #expect((platform.width == 0) == JudarnFieldWell.showsFocusRing)
     }
 
     @Test("The field well and JudarnTextField give the same fill, border and radius for the same inputs")
     func fieldWellMatchesTextField() {
         for elevated in [false, true] {
-            #expect(JudarnFieldWell.fill(isOnElevatedSurface: elevated) == JudarnTextField.fill(isOnElevatedSurface: elevated))
-            #expect(JudarnFieldWell.surroundingSurface(isOnElevatedSurface: elevated) == JudarnTextField.surroundingSurface(isOnElevatedSurface: elevated))
+            #expect(JudarnFieldWell.fill(isOnElevatedSurface: elevated, neutrals: .judarn) == JudarnTextField.fill(isOnElevatedSurface: elevated, neutrals: .judarn))
+            #expect(JudarnFieldWell.surroundingSurface(isOnElevatedSurface: elevated, neutrals: .judarn) == JudarnTextField.surroundingSurface(isOnElevatedSurface: elevated, neutrals: .judarn))
         }
         for invalid in [false, true] {
             for increased in [false, true] {
                 for enabled in [false, true] {
-                    let well = JudarnFieldWell.border(isInvalid: invalid, increasedContrast: increased, isEnabled: enabled)
-                    let field = JudarnTextField.border(isInvalid: invalid, increasedContrast: increased, isEnabled: enabled)
+                    let well = JudarnFieldWell.border(isInvalid: invalid, increasedContrast: increased, isEnabled: enabled, neutrals: .judarn)
+                    let field = JudarnTextField.border(isInvalid: invalid, increasedContrast: increased, isEnabled: enabled, neutrals: .judarn)
                     #expect(well.color == field.color && well.width == field.width && well.dash == field.dash)
                 }
             }
         }
         #expect(JudarnFieldWell.cornerRadius == JudarnTextField.cornerRadius)
-        #expect(JudarnFieldWell.textColor(isEnabled: false) == JudarnTextField.textColor(isEnabled: false))
+        #expect(JudarnFieldWell.textColor(isEnabled: false, neutrals: .judarn) == JudarnTextField.textColor(isEnabled: false, neutrals: .judarn))
         #if os(macOS)
         #expect(JudarnFieldWell.cornerRadius == JudarnRadius.subtle)
         #expect(JudarnFieldWell.showsFocusRing)
@@ -528,7 +528,7 @@ struct ComponentTests {
         #expect(JudarnTextList.marker(at: 0, style: .bulleted) == "•")
         #expect(JudarnTextList.marker(at: 0, style: .numbered()) == "1.")
         #expect(JudarnTextList.marker(at: 2, style: .numbered(start: 8)) == "10.")
-        #expect(JudarnTextList.markerColor == JudarnColors.ink60)
+        #expect(JudarnTextList.markerColor(.judarn) == JudarnColors.ink60)
         #expect(JudarnTextList.itemSpacing == JudarnSpacing.space1)
         #expect(JudarnTextList.bulletColumnWidth + JudarnSpacing.space1 == JudarnSpacing.space3)
         #expect(JudarnTextList.numberColumnWidth + JudarnSpacing.space1 == JudarnSpacing.space4)

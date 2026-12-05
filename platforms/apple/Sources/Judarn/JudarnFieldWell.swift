@@ -26,6 +26,8 @@ public struct JudarnFieldWell: ViewModifier {
     }
 
     @FocusState private var ownFocus: Bool
+    @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnElevatedFill) private var elevatedFill
     @Environment(\.judarnAccent) private var accentColor
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
@@ -72,7 +74,8 @@ public struct JudarnFieldWell: ViewModifier {
             isFocused: isFocused,
             isInvalid: isInvalid,
             increasedContrast: colorSchemeContrast == .increased,
-            isEnabled: isEnabled
+            isEnabled: isEnabled,
+            neutrals: neutrals
         )
         return Group {
             if isMultiline {
@@ -99,10 +102,10 @@ public struct JudarnFieldWell: ViewModifier {
             }
         }
         // Disabled text takes `ink30`, never reduced opacity.
-        .foregroundColor(Self.textColor(isEnabled: isEnabled))
+        .foregroundColor(Self.textColor(isEnabled: isEnabled, neutrals: neutrals))
         // Input Corner Curvature: macOS text fields use subtle 6pt continuous rounding; iOS inputs use 10pt continuous squircles.
         .background(
-            Self.fill(isOnElevatedSurface: isOnElevatedSurface),
+            Self.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
             in: RoundedRectangle(cornerRadius: radius, style: .continuous)
         )
         .overlay(
@@ -126,18 +129,19 @@ public struct JudarnFieldWell: ViewModifier {
     // MARK: - Fill, border and radius
 
     /// The well fill: `substrate` inside an elevated surface, `surfaceRecessed` directly on the substrate.
-    static func fill(isOnElevatedSurface: Bool) -> Color {
-        isOnElevatedSurface ? JudarnColors.substrate : JudarnColors.surfaceRecessed
+    static func fill(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals) -> Color {
+        isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceRecessed
     }
 
     /// The surface around the field, which the focus ring must reach 3:1 against.
-    static func surroundingSurface(isOnElevatedSurface: Bool) -> Color {
-        isOnElevatedSurface ? JudarnColors.surfaceElevated : JudarnColors.substrate
+    /// `elevatedFill` is the fill of a tinted `JudarnCard`, which replaces the elevated surface inside it.
+    static func surroundingSurface(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals, elevatedFill: Color? = nil) -> Color {
+        isOnElevatedSurface ? elevatedFill ?? neutrals.surfaceElevated : neutrals.substrate
     }
 
     /// The text color: `nil` keeps the host's own ink while enabled, and a disabled field takes `ink30`.
-    static func textColor(isEnabled: Bool) -> Color? {
-        isEnabled ? nil : JudarnColors.ink30
+    static func textColor(isEnabled: Bool, neutrals: JudarnNeutrals) -> Color? {
+        isEnabled ? nil : neutrals.ink30
     }
 
     /// The field's edge outline. None at rest and none for focus; the invalid ring is `signalError`, and Increase
@@ -146,14 +150,15 @@ public struct JudarnFieldWell: ViewModifier {
     static func border(
         isInvalid: Bool,
         increasedContrast: Bool,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        neutrals: JudarnNeutrals
     ) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
         if isInvalid {
             return (JudarnColors.signalError, JudarnSpacing.ruleBold, [])
         }
         if increasedContrast {
             let dash: [CGFloat] = isEnabled ? [] : [JudarnSpacing.spaceHalf, JudarnSpacing.spaceHalf]
-            return (JudarnColors.ink100, JudarnSpacing.ruleBold, dash)
+            return (neutrals.ink100, JudarnSpacing.ruleBold, dash)
         }
         return (.clear, 0, [])
     }
@@ -165,12 +170,13 @@ public struct JudarnFieldWell: ViewModifier {
         isInvalid: Bool,
         increasedContrast: Bool,
         isEnabled: Bool = true,
-        showsRing: Bool = showsFocusRing
+        showsRing: Bool = showsFocusRing,
+        neutrals: JudarnNeutrals
     ) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
         if showsRing && isFocused {
             return (.clear, 0, [])
         }
-        return border(isInvalid: isInvalid, increasedContrast: increasedContrast, isEnabled: isEnabled)
+        return border(isInvalid: isInvalid, increasedContrast: increasedContrast, isEnabled: isEnabled, neutrals: neutrals)
     }
 
     /// Whether the focus ring is `signalError` (an invalid field) rather than the accent.
@@ -199,7 +205,7 @@ public struct JudarnFieldWell: ViewModifier {
     /// The accent, clamped so the focus ring reaches 3:1 against the surface around the field.
     private var focusRingColor: Color {
         accentColor.contrastingAccent(
-            against: Self.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface),
+            against: Self.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill),
             minRatio: 3.0
         )
     }

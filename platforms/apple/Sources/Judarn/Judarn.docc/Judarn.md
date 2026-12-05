@@ -14,6 +14,16 @@ Judarn sets color, spatial rhythm, and typography while respecting native platfo
 - **Accessible Data Matrices**: Tabular VoiceOver rotor navigation, coordinate hints, and baseline-preserving cell geometry.
 - **Spoken in the app's language**: Built-in VoiceOver strings come in English and Swedish and follow the host app's language, with correct plurals. `JudarnDataMatrix` takes a `label:` for its spoken name.
 
+## Your project's neutrals
+
+A project whose profile replaces the neutrals gives all six, light and dark, as one ``JudarnNeutrals`` and sets it with `judarnNeutrals(_:)`. Every Judarn component then draws it. Your own text and surfaces take their colors from the same set, and a test holds it to Judarn's contrast floors:
+
+```swift
+ContentView().judarnNeutrals(.warm)
+
+#expect(JudarnContrastVerifier.shortfalls(in: .warm).isEmpty)
+```
+
 ## Your own controls
 
 A control of your own that is set apart by fill takes the same Increase Contrast outline as Judarn's, dashed while disabled, with `judarnControlOutline(_:)`:
@@ -38,6 +48,7 @@ let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAcce
 
 ### Foundations
 - ``JudarnColors``
+- ``JudarnNeutrals``
 - ``JudarnSpacing``
 - ``JudarnRadius``
 - ``JudarnTypographyStyle``

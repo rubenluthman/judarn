@@ -38,6 +38,7 @@ public struct JudarnDataMatrix: View {
     
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.locale) private var locale
+    @Environment(\.judarnNeutrals) private var neutrals
 
     /// Per-instance prefix so two matrices on one screen never share view or rotor ids.
     @State private var instanceID = UUID().uuidString
@@ -128,7 +129,7 @@ public struct JudarnDataMatrix: View {
                 ForEach(Array(columns.enumerated()), id: \.element.id) { index, col in
                     Text(resolvedText(col.title))
                         .judarnLabel(casing: col.casing)
-                        .foregroundColor(JudarnColors.ink100)
+                        .foregroundColor(neutrals.ink100)
                         .frame(
                             minWidth: col.width,
                             maxWidth: col.width ?? .infinity,
@@ -144,19 +145,19 @@ public struct JudarnDataMatrix: View {
                     
                     if index < columns.count - 1 {
                         Rectangle()
-                            .fill(JudarnColors.ink100)
+                            .fill(neutrals.ink100)
                             .frame(width: dividerRule)
                             .accessibilityHidden(true)
                     }
                 }
             }
-            .background(JudarnColors.surfaceElevated)
+            .background(neutrals.surfaceElevated)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Self.headerRowAccessibilityLabel(columnsCount: columns.count, locale: locale))
             
             // Header bottom border (2px bold rule)
             Rectangle()
-                .fill(JudarnColors.ink100)
+                .fill(neutrals.ink100)
                 .frame(height: JudarnSpacing.ruleBold)
                 .accessibilityHidden(true)
             
@@ -174,7 +175,7 @@ public struct JudarnDataMatrix: View {
                             )
                             .padding(.horizontal, cellHorizontalPadding)
                             .padding(.vertical, JudarnSpacing.space1)
-                            .foregroundColor(JudarnColors.ink100)
+                            .foregroundColor(neutrals.ink100)
                             .id("\(instanceID)_cell_\(row.id)_\(col.id)")
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Self.cellAccessibilityLabel(column: col))
@@ -183,20 +184,20 @@ public struct JudarnDataMatrix: View {
                         
                         if colIndex < columns.count - 1 {
                             Rectangle()
-                                .fill(JudarnColors.ink30)
+                                .fill(neutrals.ink30)
                                 .frame(width: dividerRule)
                                 .accessibilityHidden(true)
                         }
                     }
                 }
-                .background(JudarnColors.surfaceElevated)
+                .background(neutrals.surfaceElevated)
                 .id("\(instanceID)_row_\(row.id)")
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Self.rowAccessibilityLabel(rowIndex: rowIndex, totalRows: rows.count, locale: locale))
                 
                 if rowIndex < rows.count - 1 {
                     Rectangle()
-                        .fill(JudarnColors.ink30)
+                        .fill(neutrals.ink30)
                         .frame(height: dividerRule)
                         .accessibilityHidden(true)
                 }

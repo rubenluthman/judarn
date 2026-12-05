@@ -7,10 +7,12 @@ import SwiftUI
 /// data role, which the value sets itself; a secondary part such as a rate takes `ink60`:
 ///
 /// ```swift
+/// @Environment(\.judarnNeutrals) private var neutrals
+/// // In `body`:
 /// LabeledContent("Reading time") {
 ///     HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.spaceHalf) {
 ///         Text("5m 8s")
-///         Text("(238 wpm)").foregroundStyle(JudarnColors.ink60)
+///         Text("(238 wpm)").foregroundStyle(neutrals.ink60)
 ///     }
 ///     .judarnData()
 /// }
@@ -30,6 +32,7 @@ public struct JudarnBesideLabeledContentStyle: LabeledContentStyle {
 private struct JudarnBesideRow: View {
     let configuration: LabeledContentStyle.Configuration
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.judarnNeutrals) private var neutrals
 
     var body: some View {
         Group {
@@ -63,13 +66,13 @@ private struct JudarnBesideRow: View {
     private var label: some View {
         configuration.label
             .judarnSmall()
-            .foregroundStyle(JudarnColors.ink60)
+            .foregroundStyle(neutrals.ink60)
     }
 
     private func value(alignment: Alignment, textAlignment: TextAlignment) -> some View {
         configuration.content
             .judarnBody()
-            .foregroundStyle(JudarnColors.ink100)
+            .foregroundStyle(neutrals.ink100)
             .multilineTextAlignment(textAlignment)
             .frame(maxWidth: .infinity, alignment: alignment)
     }
@@ -81,10 +84,12 @@ private struct JudarnBesideRow: View {
 /// A unit takes `small` in `ink60`:
 ///
 /// ```swift
+/// @Environment(\.judarnNeutrals) private var neutrals
+/// // In `body`:
 /// LabeledContent("Best") {
 ///     HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.spaceHalf) {
 ///         Text("102.5")
-///         Text("kg").judarnSmall().foregroundStyle(JudarnColors.ink60)
+///         Text("kg").judarnSmall().foregroundStyle(neutrals.ink60)
 ///     }
 /// }
 /// .labeledContentStyle(.judarnStacked)
@@ -104,14 +109,24 @@ public struct JudarnStackedLabeledContentStyle: LabeledContentStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
+        JudarnStackedFigure(configuration: configuration, casing: casing)
+    }
+}
+
+private struct JudarnStackedFigure: View {
+    let configuration: LabeledContentStyle.Configuration
+    let casing: JudarnTextCasing
+    @Environment(\.judarnNeutrals) private var neutrals
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             configuration.label
                 .judarnLabel(casing: casing)
-                .foregroundStyle(JudarnColors.ink60)
+                .foregroundStyle(neutrals.ink60)
             configuration.content
                 .judarnH4()
                 .monospacedDigit()
-                .foregroundStyle(JudarnColors.ink100)
+                .foregroundStyle(neutrals.ink100)
         }
         .accessibilityElement(children: .combine)
     }

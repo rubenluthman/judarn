@@ -28,7 +28,7 @@
   - Swift Package Index (SPI) manifest (`.spi.yml`) configuring automated builder and DocC documentation targets.
   - DocC documentation catalog (`platforms/apple/Sources/Judarn/Judarn.docc`) and a manual DocC build check (`.github/workflows/documentation.yml`, `workflow_dispatch` only, build-only: it publishes nothing).
   - GitHub Pages site (`.github/workflows/pages.yml`, source "GitHub Actions"): on pushes to `main` that change the explorer, its build script or the tokens, a build job fails if the committed explorer HTML is stale and uploads `site/` with `index.html` and a font folder; a separate deploy job publishes it once the upload is finished (if deploy fails, re-run only that job). The font is fetched at publish time from a pinned Offentlig release (version and sha256 are two env values at the top of the workflow; a mismatch fails the run), and the release's `LICENSE` is published beside it. Nothing is committed into this repository.
-  - Color Tokens & Contrast Engine (`JudarnColors.swift`, `JudarnContrastVerifier.swift`): Dual-tier OKLCh color models, Display P3 gamut support, dynamic light/dark trait adaptation, mathematical WCAG 2.1/2.2 AAA/AA relative luminance verification.
+  - Color Tokens & Contrast Engine (`JudarnColors.swift`, `JudarnNeutrals.swift`, `JudarnContrastVerifier.swift`): the neutrals the components draw come from one environment value, `judarnNeutrals`, which a project replaces as a whole; dual-tier OKLCh color models, Display P3 gamut support, dynamic light/dark trait adaptation, mathematical WCAG 2.1/2.2 AAA/AA relative luminance verification.
   - Typography (`JudarnTypography.swift`): Pluggable font slots (`JudarnFontConfig`), `JudarnTypographyStyle.nsFont` for AppKit labels and fields on macOS, semantic `Font.TextStyle` mapping with native platform density, tracking calibration, reading measure limits, tabular numeric data formatting.
   - Layout & Radii (`JudarnSpacing.swift`): 8/4 spatial grid, continuous squircle radii (`JudarnRadius`).
   - Web CSS variables (`JudarnWebCSS.swift`): `JudarnWebCSS.variables`, the custom-property rules of `colors_and_type.css` cut from the same generator output, for hosts that render HTML in WebKit. It styles no element.
@@ -60,7 +60,7 @@ flowchart TD
     end
 
     subgraph Targets["Platform Implementations"]
-        Apple["platforms/apple<br/>Swift Package (iOS 17+, macOS 14+)<br/>JudarnColors, JudarnSpacing, JudarnTypography<br/>JudarnWebCSS<br/>JudarnCard, JudarnButton, JudarnBadge<br/>JudarnTextField, JudarnSearchField, JudarnFieldWell, JudarnTextList, JudarnDataMatrix<br/>JudarnBanner, JudarnStepper, JudarnChip<br/>LabeledContent styles"]
+        Apple["platforms/apple<br/>Swift Package (iOS 17+, macOS 14+)<br/>JudarnColors, JudarnNeutrals, JudarnSpacing, JudarnTypography<br/>JudarnWebCSS<br/>JudarnCard, JudarnButton, JudarnBadge<br/>JudarnTextField, JudarnSearchField, JudarnFieldWell, JudarnTextList, JudarnDataMatrix<br/>JudarnBanner, JudarnStepper, JudarnChip<br/>LabeledContent styles"]
         Web["platforms/web<br/>@judarn/ui (React & CSS)<br/>CSS custom properties, Tailwind v4 @theme, SDUI"]
         AIDoc["docs/DESIGN.md<br/>Generated spec for AI tools"]
     end

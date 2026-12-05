@@ -9,11 +9,13 @@ public extension View {
     /// environment, so apply it before `disabled(_:)`:
     ///
     /// ```swift
+    /// @Environment(\.judarnNeutrals) private var neutrals
+    /// // In `body`:
     /// Button("Filter", action: filter)
     ///     .buttonStyle(.plain)
     ///     .padding(.horizontal, JudarnSpacing.space2)
     ///     .padding(.vertical, JudarnSpacing.space1)
-    ///     .background(JudarnColors.surfaceRecessed, in: Capsule())
+    ///     .background(neutrals.surfaceRecessed, in: Capsule())
     ///     .judarnControlOutline(Capsule())
     ///     .disabled(isLoading)
     /// ```
@@ -31,12 +33,14 @@ struct JudarnControlOutline<S: InsettableShape>: ViewModifier {
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.judarnNeutrals) private var neutrals
 
     func body(content: Content) -> some View {
         let style = judarnControlOutlineStyle(
             increasedContrast: colorSchemeContrast == .increased,
             isEnabled: isEnabled || !dashesWhenDisabled,
-            isDrawn: isDrawn
+            isDrawn: isDrawn,
+            neutrals: neutrals
         )
         content.overlay(shape.strokeBorder(style.color, style: StrokeStyle(lineWidth: style.width, dash: style.dash)))
     }
@@ -44,8 +48,8 @@ struct JudarnControlOutline<S: InsettableShape>: ViewModifier {
 
 /// No stroke at rest; Increase Contrast adds an `ink100` outline. It also promotes `ink30` to `ink100`, so a
 /// disabled control's outline is dashed to tell it from an enabled one.
-func judarnControlOutlineStyle(increasedContrast: Bool, isEnabled: Bool = true, isDrawn: Bool = true) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
+func judarnControlOutlineStyle(increasedContrast: Bool, isEnabled: Bool = true, isDrawn: Bool = true, neutrals: JudarnNeutrals) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
     guard increasedContrast, isDrawn else { return (.clear, 0, []) }
     let dash: [CGFloat] = isEnabled ? [] : [JudarnSpacing.spaceHalf, JudarnSpacing.spaceHalf]
-    return (JudarnColors.ink100, JudarnSpacing.ruleBold, dash)
+    return (neutrals.ink100, JudarnSpacing.ruleBold, dash)
 }

@@ -16,6 +16,7 @@ public struct JudarnTextList: View {
     public let style: JudarnTextListStyle
 
     @Environment(\.judarnInCard) private var isInCard
+    @Environment(\.judarnNeutrals) private var neutrals
 
     // The marker column scales with Dynamic Type, so wrapped lines keep hanging under the text.
     // Column plus the space1 gutter equals the indent: space3 for bullets, space4 for numbers.
@@ -25,7 +26,7 @@ public struct JudarnTextList: View {
     static let bulletColumnWidth: CGFloat = JudarnSpacing.space3 - JudarnSpacing.space1
     static let numberColumnWidth: CGFloat = JudarnSpacing.space4 - JudarnSpacing.space1
     static let itemSpacing: CGFloat = JudarnSpacing.space1
-    static let markerColor: Color = JudarnColors.ink60
+    static func markerColor(_ neutrals: JudarnNeutrals) -> Color { neutrals.ink60 }
 
     public init(_ items: [String], style: JudarnTextListStyle = .bulleted) {
         self.items = items
@@ -39,7 +40,7 @@ public struct JudarnTextList: View {
                     Text(Self.marker(at: index, style: style))
                         .judarnBody()
                         .monospacedDigit()
-                        .foregroundColor(Self.markerColor)
+                        .foregroundColor(Self.markerColor(neutrals))
                         .frame(width: style == .bulleted ? bulletColumn : numberColumn, alignment: .trailing)
                         .accessibilityHidden(style == .bulleted)
                     Text(item)

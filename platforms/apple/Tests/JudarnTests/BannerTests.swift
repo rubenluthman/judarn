@@ -35,8 +35,8 @@ struct BannerTests {
         #expect(!B.isTinted(kind: .error, isDark: true), "tints belong to light mode")
         #expect(!B.isTinted(kind: .notice, isDark: false))
         #expect(!B.isTinted(kind: .notice, isDark: true))
-        #expect(B.neutralFill(isOnElevatedSurface: false) == JudarnColors.surfaceElevated)
-        #expect(B.neutralFill(isOnElevatedSurface: true) == JudarnColors.substrate)
+        #expect(B.neutralFill(isOnElevatedSurface: false, neutrals: .judarn) == JudarnColors.surfaceElevated)
+        #expect(B.neutralFill(isOnElevatedSurface: true, neutrals: .judarn) == JudarnColors.substrate)
     }
 
     @Test("The action's well never fills with the banner's own fill")

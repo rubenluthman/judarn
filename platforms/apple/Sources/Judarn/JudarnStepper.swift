@@ -17,6 +17,7 @@ public struct JudarnStepper: View {
     @Environment(\.locale) private var locale
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnNeutrals) private var neutrals
 
     /// A stepper over whole numbers.
     ///
@@ -85,13 +86,13 @@ public struct JudarnStepper: View {
                 .judarnBody()
                 .monospacedDigit()
                 .lineLimit(1)
-                .foregroundColor(Self.valueColor(isEnabled: isEnabled))
+                .foregroundColor(Self.valueColor(isEnabled: isEnabled, neutrals: neutrals))
                 .padding(.horizontal, JudarnSpacing.space1)
                 .frame(minWidth: JudarnSpacing.spaceTouch)
             button("plus", enabled: model.canIncrease, action: model.increase)
         }
         .fixedSize()
-        .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface), in: shape)
+        .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: shape)
         .judarnControlOutline(shape)
         // One adjustable element: swipe up or down steps the value, and the named actions carry the button names.
         .accessibilityElement(children: .ignore)
@@ -135,8 +136,8 @@ public struct JudarnStepper: View {
     }
 
     /// The value keeps full ink at a limit; only a disabled control takes `ink30`.
-    static func valueColor(isEnabled: Bool) -> Color {
-        isEnabled ? JudarnColors.ink100 : JudarnColors.ink30
+    static func valueColor(isEnabled: Bool, neutrals: JudarnNeutrals) -> Color {
+        isEnabled ? neutrals.ink100 : neutrals.ink30
     }
 
     /// One step up or down, stopping at the bounds. Written so an integer never overflows or underflows.
@@ -179,17 +180,17 @@ struct JudarnStepperButtonStyle: ButtonStyle {
         Content(configuration: configuration, style: self)
     }
 
-    static func colors(isEnabled: Bool, isPressed: Bool, isHovered: Bool) -> (background: Color, foreground: Color) {
-        if !isEnabled { return (.clear, JudarnColors.ink30) }
-        if isPressed { return (JudarnColors.ink60, JudarnColors.substrate) }
-        if isHovered { return (JudarnColors.ink100, JudarnColors.substrate) }
-        return (.clear, JudarnColors.ink100)
+    static func colors(isEnabled: Bool, isPressed: Bool, isHovered: Bool, neutrals: JudarnNeutrals) -> (background: Color, foreground: Color) {
+        if !isEnabled { return (.clear, neutrals.ink30) }
+        if isPressed { return (neutrals.ink60, neutrals.substrate) }
+        if isHovered { return (neutrals.ink100, neutrals.substrate) }
+        return (.clear, neutrals.ink100)
     }
 
     /// Increase Contrast promotes `ink30` to `ink100`, so a button at a limit dashes its own outline to tell it
     /// from the other one. A disabled control already dashes the well's outline.
-    static func limitOutline(increasedContrast: Bool, isControlEnabled: Bool, isEnabled: Bool) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-        judarnControlOutlineStyle(increasedContrast: increasedContrast, isEnabled: false, isDrawn: isControlEnabled && !isEnabled)
+    static func limitOutline(increasedContrast: Bool, isControlEnabled: Bool, isEnabled: Bool, neutrals: JudarnNeutrals) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
+        judarnControlOutlineStyle(increasedContrast: increasedContrast, isEnabled: false, isDrawn: isControlEnabled && !isEnabled, neutrals: neutrals)
     }
 
     private struct Content: View {
@@ -202,6 +203,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
         @Environment(\.isFocused) private var environmentFocus
         @Environment(\.colorSchemeContrast) private var colorSchemeContrast
         @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+        @Environment(\.judarnNeutrals) private var neutrals
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
@@ -210,11 +212,12 @@ struct JudarnStepperButtonStyle: ButtonStyle {
             let isFocused = style.isFocused ?? environmentFocus
             let radius = JudarnFieldWell.cornerRadius
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            let colors = JudarnStepperButtonStyle.colors(isEnabled: isEnabled, isPressed: isPressed, isHovered: isHovered)
+            let colors = JudarnStepperButtonStyle.colors(isEnabled: isEnabled, isPressed: isPressed, isHovered: isHovered, neutrals: neutrals)
             let outline = JudarnStepperButtonStyle.limitOutline(
                 increasedContrast: colorSchemeContrast == .increased,
                 isControlEnabled: style.isControlEnabled,
-                isEnabled: isEnabled
+                isEnabled: isEnabled,
+                neutrals: neutrals
             )
 
             configuration.label
@@ -234,7 +237,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
                     RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
                         .strokeBorder(
                             accentColor.contrastingAccent(
-                                against: JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface),
+                                against: JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
                                 minRatio: 3.0
                             ),
                             lineWidth: JudarnSpacing.ruleBold

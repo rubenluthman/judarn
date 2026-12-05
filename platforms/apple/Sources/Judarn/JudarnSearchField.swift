@@ -14,6 +14,7 @@ public struct JudarnSearchField: View {
     private let callerFocus: FocusState<Bool>.Binding?
     @FocusState private var ownFocus: Bool
     @Environment(\.locale) private var locale
+    @Environment(\.judarnNeutrals) private var neutrals
 
     /// Creates a search field that keeps its own focus state. `prompt` is looked up in the app's strings.
     public init(prompt: LocalizedStringKey? = nil, text: Binding<String>) {
@@ -33,7 +34,7 @@ public struct JudarnSearchField: View {
         let focus = callerFocus ?? $ownFocus
         HStack(spacing: JudarnSpacing.space1) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(JudarnColors.ink60)
+                .foregroundStyle(neutrals.ink60)
                 .accessibilityHidden(true)
             field.focused(focus)
             if Self.showsClearButton(text: text) {
@@ -71,7 +72,7 @@ public struct JudarnSearchField: View {
             text = ""
         } label: {
             Image(systemName: "xmark.circle.fill")
-                .foregroundStyle(JudarnColors.ink60)
+                .foregroundStyle(neutrals.ink60)
                 #if os(iOS)
                 // Touch Target Floor: an overlay widens the tap area to 44pt without growing the well.
                 .overlay {

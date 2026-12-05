@@ -10,6 +10,7 @@ public struct JudarnTextField: View {
     public let label: String?
     public let placeholder: String
     @Environment(\.locale) private var locale
+    @Environment(\.judarnNeutrals) private var neutrals
     @Binding public var text: String
     public let hint: String?
     public let isInvalid: Bool
@@ -42,7 +43,7 @@ public struct JudarnTextField: View {
             if let label = label {
                 Text(label)
                     .judarnLabel(casing: labelCasing)
-                    .foregroundColor(JudarnColors.ink100)
+                    .foregroundColor(neutrals.ink100)
                     .accessibilityHidden(true)
             }
             
@@ -67,7 +68,7 @@ public struct JudarnTextField: View {
             if let hint = hint {
                 Text(hint)
                     .judarnSmall()
-                    .foregroundColor(isInvalid ? JudarnColors.signalError : JudarnColors.ink60)
+                    .foregroundColor(isInvalid ? JudarnColors.signalError : neutrals.ink60)
                     .accessibilityHidden(true)
             }
         }
@@ -99,27 +100,33 @@ public struct JudarnTextField: View {
     
     // MARK: - Fill and Border (forwarded to JudarnFieldWell)
 
-    static func fill(isOnElevatedSurface: Bool) -> Color {
-        JudarnFieldWell.fill(isOnElevatedSurface: isOnElevatedSurface)
+    static func fill(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals) -> Color {
+        JudarnFieldWell.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
     }
 
-    static func surroundingSurface(isOnElevatedSurface: Bool) -> Color {
-        JudarnFieldWell.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface)
+    static func surroundingSurface(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals, elevatedFill: Color? = nil) -> Color {
+        JudarnFieldWell.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill)
     }
 
-    static func textColor(isEnabled: Bool) -> Color? {
-        JudarnFieldWell.textColor(isEnabled: isEnabled)
+    static func textColor(isEnabled: Bool, neutrals: JudarnNeutrals) -> Color? {
+        JudarnFieldWell.textColor(isEnabled: isEnabled, neutrals: neutrals)
     }
 
     static func border(
         isInvalid: Bool,
         increasedContrast: Bool,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        neutrals: JudarnNeutrals
     ) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-        JudarnFieldWell.border(isInvalid: isInvalid, increasedContrast: increasedContrast, isEnabled: isEnabled)
+        JudarnFieldWell.border(isInvalid: isInvalid, increasedContrast: increasedContrast, isEnabled: isEnabled, neutrals: neutrals)
     }
 
     static var cornerRadius: CGFloat { JudarnFieldWell.cornerRadius }
+}
+
+extension EnvironmentValues {
+    /// The fill of a tinted `JudarnCard`, which a focus ring inside it is measured against.
+    @Entry var judarnElevatedFill: Color? = nil
 }
 
 public extension EnvironmentValues {

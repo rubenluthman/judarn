@@ -54,11 +54,13 @@ struct JudarnButtonContent: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnElevatedFill) private var elevatedFill
     
     /// The accent, clamped so the focus ring reaches 3:1 against the surface around the button.
     private var focusRingColor: Color {
         accentColor.contrastingAccent(
-            against: JudarnTextField.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface),
+            against: JudarnTextField.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill),
             minRatio: 3.0
         )
     }
@@ -76,7 +78,8 @@ struct JudarnButtonContent: View {
             isEnabled: isEnabled,
             isHovered: activeHover,
             isOnElevatedSurface: isOnElevatedSurface,
-            increasedContrast: colorSchemeContrast == .increased
+            increasedContrast: colorSchemeContrast == .increased,
+            neutrals: neutrals
         )
         // Control Corner Curvature: macOS controls use subtle 6pt rounding; iOS controls use 10pt continuous squircles.
         #if os(macOS)
@@ -139,34 +142,35 @@ struct JudarnButtonContent: View {
         isEnabled: Bool,
         isHovered: Bool,
         isOnElevatedSurface: Bool = false,
-        increasedContrast: Bool = false
+        increasedContrast: Bool = false,
+        neutrals: JudarnNeutrals
     ) -> (background: Color, foreground: Color) {
-        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface)
+        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
         if !isEnabled {
-            return (well, JudarnColors.ink30)
+            return (well, neutrals.ink30)
         }
         
         if isPressed {
             if increasedContrast {
                 let released = resolveColors(
                     variant: variant, accentColor: accentColor, isPressed: false, isEnabled: true,
-                    isHovered: isHovered, isOnElevatedSurface: isOnElevatedSurface
+                    isHovered: isHovered, isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals
                 )
-                if released.background == JudarnColors.ink100 { return (well, JudarnColors.ink100) }
+                if released.background == neutrals.ink100 { return (well, neutrals.ink100) }
             }
-            return (JudarnColors.ink60, JudarnColors.substrate)
+            return (neutrals.ink60, neutrals.substrate)
         }
         
         switch variant {
         case .primary:
-            return isHovered ? (JudarnColors.surfaceRecessed, JudarnColors.ink100) : (JudarnColors.ink100, JudarnColors.substrate)
+            return isHovered ? (neutrals.surfaceRecessed, neutrals.ink100) : (neutrals.ink100, neutrals.substrate)
         case .secondary:
-            return isHovered ? (JudarnColors.ink100, JudarnColors.substrate) : (well, JudarnColors.ink100)
+            return isHovered ? (neutrals.ink100, neutrals.substrate) : (well, neutrals.ink100)
         case .ghost:
-            return (Color.clear, JudarnColors.ink100)
+            return (Color.clear, neutrals.ink100)
         case .accent:
             if isHovered {
-                return (JudarnColors.surfaceRecessed, accentColor.contrastingAccent(against: JudarnColors.surfaceRecessed))
+                return (neutrals.surfaceRecessed, accentColor.contrastingAccent(against: neutrals.surfaceRecessed))
             }
             return (accentColor, accentColor.contrastingInk)
         }

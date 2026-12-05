@@ -85,25 +85,25 @@ struct StepperTests {
 
     @Test("A button at a limit takes ink30 on a bare ground; the value keeps ink100")
     func colors() {
-        let atLimit = JudarnStepperButtonStyle.colors(isEnabled: false, isPressed: false, isHovered: true)
+        let atLimit = JudarnStepperButtonStyle.colors(isEnabled: false, isPressed: false, isHovered: true, neutrals: .judarn)
         #expect(atLimit.foreground == JudarnColors.ink30)
         #expect(atLimit.background == Color.clear)
-        let pressed = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: true, isHovered: true)
+        let pressed = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: true, isHovered: true, neutrals: .judarn)
         #expect(pressed.background == JudarnColors.ink60)
         #expect(pressed.foreground == JudarnColors.substrate)
-        let hovered = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: false, isHovered: true)
+        let hovered = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: false, isHovered: true, neutrals: .judarn)
         #expect(hovered.background == JudarnColors.ink100)
-        #expect(JudarnStepper.valueColor(isEnabled: true) == JudarnColors.ink100)
-        #expect(JudarnStepper.valueColor(isEnabled: false) == JudarnColors.ink30)
+        #expect(JudarnStepper.valueColor(isEnabled: true, neutrals: .judarn) == JudarnColors.ink100)
+        #expect(JudarnStepper.valueColor(isEnabled: false, neutrals: .judarn) == JudarnColors.ink30)
     }
 
     @Test("Increase Contrast dashes a button at a limit, and nothing is outlined at rest")
     func limitOutline() {
-        let dashed = JudarnStepperButtonStyle.limitOutline(increasedContrast: true, isControlEnabled: true, isEnabled: false)
+        let dashed = JudarnStepperButtonStyle.limitOutline(increasedContrast: true, isControlEnabled: true, isEnabled: false, neutrals: .judarn)
         #expect(dashed.color == JudarnColors.ink100)
         #expect(!dashed.dash.isEmpty)
         for (contrast, control, button) in [(false, true, false), (true, true, true), (true, false, false)] {
-            #expect(JudarnStepperButtonStyle.limitOutline(increasedContrast: contrast, isControlEnabled: control, isEnabled: button).width == 0)
+            #expect(JudarnStepperButtonStyle.limitOutline(increasedContrast: contrast, isControlEnabled: control, isEnabled: button, neutrals: .judarn).width == 0)
         }
     }
 
@@ -129,7 +129,7 @@ struct StepperTests {
 @MainActor
 struct ChipTests {
     private func colors(selected: Bool, enabled: Bool = true, pressed: Bool = false, hovered: Bool = false, elevated: Bool = false) -> (background: Color, foreground: Color) {
-        JudarnChipButtonStyle.colors(isSelected: selected, accentColor: .red, isEnabled: enabled, isPressed: pressed, isHovered: hovered, isOnElevatedSurface: elevated)
+        JudarnChipButtonStyle.colors(isSelected: selected, accentColor: .red, isEnabled: enabled, isPressed: pressed, isHovered: hovered, isOnElevatedSurface: elevated, neutrals: .judarn)
     }
 
     @Test("Unselected is a well with ink100; selected is the accent with its contrasting ink")
@@ -159,12 +159,12 @@ struct ChipTests {
 
     @Test("Increase Contrast outlines, dashed when disabled, visible on a disabled selected fill")
     func outline() {
-        #expect(JudarnChipButtonStyle.border(isSelected: false, increasedContrast: false, isEnabled: true).width == 0)
-        let on = JudarnChipButtonStyle.border(isSelected: true, increasedContrast: true, isEnabled: true)
+        #expect(JudarnChipButtonStyle.border(isSelected: false, increasedContrast: false, isEnabled: true, neutrals: .judarn).width == 0)
+        let on = JudarnChipButtonStyle.border(isSelected: true, increasedContrast: true, isEnabled: true, neutrals: .judarn)
         #expect(on.color == JudarnColors.ink100)
         #expect(on.dash.isEmpty)
-        #expect(!JudarnChipButtonStyle.border(isSelected: false, increasedContrast: true, isEnabled: false).dash.isEmpty)
-        #expect(JudarnChipButtonStyle.border(isSelected: true, increasedContrast: true, isEnabled: false).color == JudarnColors.substrate)
+        #expect(!JudarnChipButtonStyle.border(isSelected: false, increasedContrast: true, isEnabled: false, neutrals: .judarn).dash.isEmpty)
+        #expect(JudarnChipButtonStyle.border(isSelected: true, increasedContrast: true, isEnabled: false, neutrals: .judarn).color == JudarnColors.substrate)
     }
 
     @Test("Only a selected chip carries the selected trait")

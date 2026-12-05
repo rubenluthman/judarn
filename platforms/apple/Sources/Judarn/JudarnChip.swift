@@ -60,24 +60,25 @@ struct JudarnChipButtonStyle: ButtonStyle {
         isEnabled: Bool,
         isPressed: Bool,
         isHovered: Bool,
-        isOnElevatedSurface: Bool = false
+        isOnElevatedSurface: Bool = false,
+        neutrals: JudarnNeutrals
     ) -> (background: Color, foreground: Color) {
-        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface)
+        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
         if !isEnabled {
-            return isSelected ? (JudarnColors.ink30, JudarnColors.substrate) : (well, JudarnColors.ink30)
+            return isSelected ? (neutrals.ink30, neutrals.substrate) : (well, neutrals.ink30)
         }
-        if isPressed { return (JudarnColors.ink60, JudarnColors.substrate) }
+        if isPressed { return (neutrals.ink60, neutrals.substrate) }
         if isSelected { return (accentColor, accentColor.contrastingInk) }
-        if isHovered { return (JudarnColors.ink100, JudarnColors.substrate) }
-        return (well, JudarnColors.ink100)
+        if isHovered { return (neutrals.ink100, neutrals.substrate) }
+        return (well, neutrals.ink100)
     }
 
     /// The Increase Contrast outline. On a disabled selected chip the fill is itself `ink100` there, so the
     /// dashes take `substrate` to stay visible.
-    static func border(isSelected: Bool, increasedContrast: Bool, isEnabled: Bool) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-        let border = judarnControlOutlineStyle(increasedContrast: increasedContrast, isEnabled: isEnabled)
+    static func border(isSelected: Bool, increasedContrast: Bool, isEnabled: Bool, neutrals: JudarnNeutrals) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
+        let border = judarnControlOutlineStyle(increasedContrast: increasedContrast, isEnabled: isEnabled, neutrals: neutrals)
         if isSelected && !isEnabled && border.width > 0 {
-            return (JudarnColors.substrate, border.width, border.dash)
+            return (neutrals.substrate, border.width, border.dash)
         }
         return border
     }
@@ -92,6 +93,8 @@ struct JudarnChipButtonStyle: ButtonStyle {
         @Environment(\.isFocused) private var environmentFocus
         @Environment(\.colorSchemeContrast) private var colorSchemeContrast
         @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+        @Environment(\.judarnNeutrals) private var neutrals
+        @Environment(\.judarnElevatedFill) private var elevatedFill
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         // A continuous capsule's strokeBorder draws a flat tab at each end on iOS, so the chip is circular.
@@ -107,12 +110,14 @@ struct JudarnChipButtonStyle: ButtonStyle {
                 isEnabled: isEnabled,
                 isPressed: isPressed,
                 isHovered: isHovered,
-                isOnElevatedSurface: isOnElevatedSurface
+                isOnElevatedSurface: isOnElevatedSurface,
+                neutrals: neutrals
             )
             let border = JudarnChipButtonStyle.border(
                 isSelected: style.isSelected,
                 increasedContrast: colorSchemeContrast == .increased,
-                isEnabled: isEnabled
+                isEnabled: isEnabled,
+                neutrals: neutrals
             )
 
             configuration.label
@@ -128,7 +133,7 @@ struct JudarnChipButtonStyle: ButtonStyle {
                     Self.shape
                         .strokeBorder(
                             accentColor.contrastingAccent(
-                                against: JudarnTextField.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface),
+                                against: JudarnTextField.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill),
                                 minRatio: 3.0
                             ),
                             lineWidth: JudarnSpacing.ruleBold

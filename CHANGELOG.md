@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.60] - Unreleased
 
+### Added
+
+- On Apple, `judarnNeutrals(_:)` gives the components a project's surfaces and inks as one set (`JudarnNeutrals`, light and dark, `JudarnColors` by default), `JudarnContrastVerifier.shortfalls(in:)` checks it, and `JudarnCard` takes `fill: .lightTint(of:)`.
+
 ### Changed
 
 - The uppercase-label rule covers field labels and replaces the two-word cap and the digit clause with two tests, a noun phrase on one line at the narrowest width shown, with one style per group, header rows included.
