@@ -157,7 +157,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
   --jd-well: var(--paper); /* wells inside a card (secondary buttons, neutral badges, tags) fill with substrate */
-  background: var(--white);
+  background: var(--jd-card-fill, var(--white));
   border: none;
   border-radius: var(--radius-card);
   padding: var(--space-3);
@@ -167,7 +167,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 }
 .jd-card--flat { border: none; padding: 0; border-radius: 0; }
 .jd-card--compact { padding: var(--space-2); }
-.jd-card--field { background: var(--bg2); border: none; }
+.jd-card--field { background: var(--jd-card-fill, var(--bg2)); border: none; }
 .jd-card__eyebrow { color: var(--accent); } /* type comes from t-label */
 .jd-card__title { font-size-adjust: none; font-size: var(--size-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--lh-body); }
@@ -244,6 +244,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   padding: var(--space-1) var(--space-2); border-bottom: var(--rule-bold) solid var(--line); color: var(--black);
 }
 .jd-table td { padding: var(--space-2); border-bottom: var(--rule) solid var(--ink-30); color: var(--fg1); }
+/* A project may tint the header row (--jd-table-head-fill) and pick its ink (--jd-table-head-ink). */
+.jd-table thead th { background: var(--jd-table-head-fill, transparent); color: var(--jd-table-head-ink, var(--black)); }
 .jd-table tbody tr:hover { background: var(--jd-surface-recessed); --jd-table-fill: var(--jd-surface-recessed); }
 .jd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 /* Figures never wrap: "2026-10-08" must not split at a hyphen. */
@@ -251,8 +253,9 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* In a sideways-scrolling wrapper the first column stays put. Its fill follows the row fill
    (--jd-table-fill: substrate, elevated inside a card, recessed on hover) so scrolled content never shows through. */
 .jd-table { --jd-table-fill: var(--paper); }
-.jd-card .jd-table { --jd-table-fill: var(--white); }
+.jd-card .jd-table { --jd-table-fill: var(--jd-card-fill, var(--white)); }
 .jd-table :is(th, td):first-child { position: sticky; left: 0; background: var(--jd-table-fill); }
+.jd-table thead th:first-child { background: var(--jd-table-head-fill, var(--jd-table-fill)); }
 
 /* As-written casing for a field label or column header that holds a unit, a mixed-case term,
    or more than two words. */
@@ -422,6 +425,16 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-banner__dismiss::after {
   content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
   width: max(100%, var(--jd-space-touch)); height: var(--jd-space-touch);
+}
+
+/* ---- HIGH CONTRAST DROPS PROJECT FILLS --------------------------------- */
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) :is(.jd-card, .jd-table, .jd-table thead th) {
+    --jd-card-fill: initial !important; --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
+  }
+}
+:where([data-contrast="high"]) :is(.jd-card, .jd-table, .jd-table thead th) {
+  --jd-card-fill: initial !important; --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
 }
 
 /* ---- HIGH CONTRAST RULE SCALING ---------------------------------------- */

@@ -297,6 +297,24 @@ test('every rule that names a face names its size adjustment, off by default and
   assert.ok(!/--jd-font-\w+-adjust\s*:/.test(all), 'the adjust hooks are project settings and are never declared');
 });
 
+test('table head and card colors are project hooks that default to today’s look and yield to high contrast', () => {
+  const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const use of [
+    '.jd-table thead th { background: var(--jd-table-head-fill, transparent); color: var(--jd-table-head-ink, var(--black)); }',
+    '.jd-table thead th:first-child { background: var(--jd-table-head-fill, var(--jd-table-fill)); }',
+    '.jd-card .jd-table { --jd-table-fill: var(--jd-card-fill, var(--white)); }',
+    'background: var(--jd-card-fill, var(--bg2));',
+  ]) assert.ok(bare.includes(use), `missing ${use}`);
+  assert.match(rule(bare, '\n.jd-card'), /background: var\(--jd-card-fill, var\(--white\)\);/);
+  assert.ok(bare.indexOf('.jd-table thead th:first-child') > bare.indexOf('.jd-table :is(th, td):first-child'), 'the head fill must follow the sticky column rule');
+  const resets = [...bare.matchAll(/(:where\([^{]*) :is\(\.jd-card, \.jd-table, \.jd-table thead th\) \{([^}]*)\}/g)];
+  assert.deepStrictEqual(resets.map((m) => m[1].trim()), [':where(:root:not([data-contrast="normal"]))', ':where([data-contrast="high"])']);
+  for (const m of resets) {
+    for (const hook of ['--jd-card-fill', '--jd-table-head-fill', '--jd-table-head-ink']) assert.ok(m[2].includes(`${hook}: initial !important;`), `high contrast must drop ${hook}`);
+  }
+  assert.ok(!/--jd-(card-fill|table-head-\w+)\s*:(?! initial !important)/.test(bare + colors), 'the color hooks are project settings and are never declared');
+});
+
 test('high-contrast rules match the dark-mode specificity and cover the scoped themes', () => {
   assert.match(colors, /:root\[data-contrast="high"\],/);
   assert.match(colors, /\[data-contrast="high"\] \.palette-dark,/);
