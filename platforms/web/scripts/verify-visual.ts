@@ -167,8 +167,8 @@ test('fields are wells set apart by fill, outlined only in high contrast', () =>
   assert.match(field, /border: var\(--rule\) solid transparent;/, 'the resting border is transparent');
   assert.match(rule(components, '.jd-card .jd-field__input'), /background: var\(--paper\);/, 'a field inside a card fills with substrate');
   assert.ok(!/border-color:\s*var\(--ink-30\)/.test(rule(components, '.jd-field__input:disabled')), 'a disabled field draws no outline');
-  assert.match(components, /@media \(prefers-contrast: more\) \{\n  :where\(:root:not\(\[data-contrast="normal"\]\)\) \.jd-field__input \{ border-color: var\(--ink-100\); \}/);
-  assert.match(components, /:where\(\[data-contrast="high"\]\) \.jd-field__input \{ border-color: var\(--ink-100\); \}/);
+  assert.match(components, /@media \(prefers-contrast: more\) \{\n  :where\(:root:not\(\[data-contrast="normal"\]\)\) \.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\) \{ border-color: var\(--ink-100\) !important; \}/);
+  assert.match(components, /:where\(\[data-contrast="high"\]\) \.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\) \{ border-color: var\(--ink-100\) !important; \}/);
   // One line, one color: the focus ring replaces the edge, in signal-error when the field is invalid.
   const focused = rule(components, '.jd-field__input:focus, .jd-field__input:focus-visible');
   assert.match(focused, /border-color: transparent/);
@@ -208,17 +208,20 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   assert.match(components, /\[data-theme="dark"\] \.jd-badge--accent-tint,\n\.palette-dark \.jd-badge--accent-tint \{ background: var\(--jd-well/, 'tints belong to light mode');
 });
 
-// .jd-control goes on a project's own element, whose `border` shorthand at 0,2,0 (a scoped class),
-// loaded later, ties with these rules and would win on order. Only !important keeps the user's outline.
+// A project's own `border` shorthand at 0,2,0 (a scoped class), loaded later, ties with these rules and
+// would win on order. Only !important keeps the user's outline on a control, field or stepper.
 test('a project border shorthand cannot undo the high-contrast outline', () => {
   const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
   const outline = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter((m) => /prefers-contrast|data-contrast/.test(m[1]) && /\.jd-control\b/.test(m[1]));
-  assert.strictEqual(outline.length, 4, 'outline color and disabled dash, each under the media query and data-contrast="high"');
-  for (const m of outline) {
-    assert.match(m[2].trim(), /^border-(color: var\(--ink-100\)|style: dashed) !important;$/, `${m[1].trim()}: ${m[2].trim()}`);
+    .map((m) => ({ sel: m[1].trim(), body: m[2].trim() }))
+    .filter((r) => /prefers-contrast|data-contrast/.test(r.sel) && /\.jd-(control|field__input|stepper)\b/.test(r.sel) && /border-(color|style)/.test(r.body));
+  assert.strictEqual(outline.length, 10, 'control, field and stepper colors and dashes, each under the media query and data-contrast="high"');
+  for (const r of outline) {
+    assert.match(r.body, /^border-(color: var\(--ink-100\)|style: dashed) !important;$/, `${r.sel}: ${r.body}`);
   }
-  assert.ok(!/!important/.test(rule(bare, '.jd-control')), 'the resting border stays overridable');
+  for (const sel of ['.jd-control', '.jd-field__input', '.jd-stepper']) {
+    assert.ok(!/!important/.test(rule(bare, sel)), `${sel}: the resting border stays overridable`);
+  }
 });
 
 test('every component class carries the jd- prefix', () => {

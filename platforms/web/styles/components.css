@@ -86,10 +86,12 @@
    high-contrast outline color and the disabled dash are !important: they serve the user's setting, and
    a project's own `border` shorthand, loaded later, would otherwise reset them. */
 .jd-control { border: var(--rule) solid transparent; }
+/* A field's edge is !important too, so it steps aside by selector where the focus ring or the invalid
+   edge takes over. */
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) .jd-field__input { border-color: var(--ink-100); }
+  :where(:root:not([data-contrast="normal"])) .jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid) { border-color: var(--ink-100) !important; }
 }
-:where([data-contrast="high"]) .jd-field__input { border-color: var(--ink-100); }
+:where([data-contrast="high"]) .jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid) { border-color: var(--ink-100) !important; }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
 }
@@ -143,11 +145,11 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 }
 .jd-stepper:has(> .jd-stepper__btn:disabled) > .jd-stepper__value { color: var(--ink-30); }
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100); }
-  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed !important; }
 }
-:where([data-contrast="high"]) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100); }
-:where([data-contrast="high"]) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed; }
+:where([data-contrast="high"]) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100) !important; }
+:where([data-contrast="high"]) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed !important; }
 
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
