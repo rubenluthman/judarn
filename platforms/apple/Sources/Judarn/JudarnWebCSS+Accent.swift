@@ -1,0 +1,59 @@
+import SwiftUI
+
+public extension JudarnWebCSS {
+    /// CSS that sets `--jd-accent-fg`, the accent as text (links, icons), to `contrastingAccent`'s value in light and in dark.
+    ///
+    /// ``variables`` cannot hold it, because the accent is the project's own. Load both, and use `var(--accent-fg)`:
+    ///
+    /// ```swift
+    /// let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAccent)
+    /// let html = "<style>\(css) a { color: var(--accent-fg); }</style><a href=\"#\">Read more</a>"
+    /// ```
+    ///
+    /// The rules use the same selectors as ``variables``, so `data-theme` and `.palette-dark` switch the value with the page.
+    /// Each value is an opaque sRGB hex color: an accent's opacity is dropped, and a color outside sRGB is clipped to it.
+    /// Increase Contrast has no rules of its own.
+    /// - Parameters:
+    ///   - accent: The project's accent. A dynamic color resolves once per scheme.
+    ///   - surface: The surface the accent sits on. The default, `surfaceElevated`, also covers `substrate` in both schemes.
+    ///   - minRatio: Target WCAG contrast ratio, as in `contrastingAccent`.
+    static func accentVariables(
+        _ accent: Color,
+        against surface: Color = JudarnColors.surfaceElevated,
+        minRatio: Double = 4.5
+    ) -> String {
+        let clamped = accent.contrastingAccent(against: surface, minRatio: minRatio)
+        func declaration(_ mode: JudarnAppearanceMode) -> String {
+            // `contrastingAccent` falls back to `ink100` for a color without sRGB components, so this resolves.
+            guard let rgb = JudarnContrastVerifier.sRGBComponents(of: clamped, in: mode) else { return "" }
+            let bytes = [rgb.red, rgb.green, rgb.blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+            return "--jd-accent-fg: #" + bytes.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined() + ";"
+        }
+        let light = declaration(.light)
+        let dark = declaration(.dark)
+        return """
+        :root {
+          \(light)
+        }
+
+        @media (prefers-color-scheme: dark) {
+          :root:not([data-theme="light"]) {
+            \(dark)
+          }
+        }
+
+        :root[data-theme="dark"] {
+          \(dark)
+        }
+
+        [data-theme="dark"],
+        .palette-dark {
+          \(dark)
+        }
+
+        [data-theme="light"] {
+          \(light)
+        }
+        """
+    }
+}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.59] - Unreleased
 
+### Added
+
+- On Apple, `JudarnWebCSS.accentVariables(_:)` gives an HTML host `--jd-accent-fg`, `contrastingAccent`'s value as CSS in light and dark.
+
 ## [0.8.58] - 2026-12-05
 
 ### Fixed

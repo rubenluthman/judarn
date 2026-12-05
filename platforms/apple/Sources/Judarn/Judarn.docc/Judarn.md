@@ -26,6 +26,14 @@ Text("Filter")
     .judarnControlOutline(Capsule())
 ```
 
+## Hosts that render HTML
+
+A WebKit preview or exported HTML loads ``JudarnWebCSS/variables``. Its accent is the project's own, so ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` adds the accent as text, `var(--accent-fg)`, clamped as `contrastingAccent` clamps it in light and dark:
+
+```swift
+let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAccent)
+```
+
 ## Topics
 
 ### Foundations

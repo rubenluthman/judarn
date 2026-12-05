@@ -82,6 +82,21 @@ test('getContrastingAccent reaches 4.5:1 by darkening on light surfaces and ligh
   assert.ok(lumHex(getContrastingAccent('#2f4f8f', '#1a1a1a')) > lumHex('#2f4f8f'));
 });
 
+// The same table as the Swift test of `JudarnWebCSS.accentVariables`, so neither host's clamp can drift alone.
+test('getContrastingAccent matches the Apple CSS accent on surface-elevated', () => {
+  const table: [string, string, string][] = [
+    ['#0b3d91', '#0b3d91', '#6b89bc'],
+    ['#2e8b57', '#2b8251', '#45986a'],
+    ['#ffbf00', '#926d00', '#ffbf00'],
+    ['#fff176', '#7b7439', '#fff176'],
+    ['#0066cc', '#0066cc', '#3f8cd9'],
+  ];
+  for (const [accent, light, dark] of table) {
+    assert.strictEqual(getContrastingAccent(accent, 'oklch(0.980 0 0)'), light, accent);
+    assert.strictEqual(getContrastingAccent(accent, 'oklch(0.252 0 0)'), dark, accent);
+  }
+});
+
 test('getContrastingAccent honours minRatio and rejects unsupported formats', () => {
   assert.ok(ratio(getContrastingAccent('#ff5353', '#ffffff', 7), '#ffffff') >= 6.95);
   assert.throws(() => getContrastingAccent('var(--accent)', '#fff'), TypeError);

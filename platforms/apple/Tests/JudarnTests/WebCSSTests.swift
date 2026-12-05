@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Judarn
 
@@ -59,5 +60,62 @@ struct WebCSSTests {
             }
         }
         #expect(depth == 0)
+    }
+
+    /// `--jd-accent-fg` for light and dark, read from the generated rules.
+    private func accentValues(_ accent: Color) throws -> (light: String, dark: String) {
+        let accentCSS = JudarnWebCSS.accentVariables(accent)
+        func value(after selector: String) throws -> String {
+            let start = try #require(accentCSS.range(of: selector + " {"))
+            let name = try #require(accentCSS.range(of: "--jd-accent-fg: ", range: start.upperBound..<accentCSS.endIndex))
+            return String(accentCSS[name.upperBound...].prefix(7))
+        }
+        return (try value(after: ":root"), try value(after: ".palette-dark"))
+    }
+
+    private func bytes(_ hex: String) throws -> [Int] {
+        let number = try #require(Int(hex.dropFirst(), radix: 16))
+        return [number >> 16, (number >> 8) & 0xFF, number & 0xFF]
+    }
+
+    // `web` holds what `getContrastingAccent` returns for the accent against `--jd-surface-elevated`, light then dark.
+    @Test(
+        "The CSS accent is contrastingAccent, and matches the web clamp",
+        arguments: [
+            (accent: 0x0B3D91, web: ("#0b3d91", "#6b89bc")),
+            (accent: 0x2E8B57, web: ("#2b8251", "#45986a")),
+            (accent: 0xFFBF00, web: ("#926d00", "#ffbf00")),
+            (accent: 0xFFF176, web: ("#7b7439", "#fff176")),
+            (accent: 0x0066CC, web: ("#0066cc", "#3f8cd9"))
+        ]
+    )
+    func accentMatchesContrastingAccent(accent: Int, web: (String, String)) throws {
+        let color = Color(
+            .sRGB,
+            red: Double(accent >> 16) / 255,
+            green: Double((accent >> 8) & 0xFF) / 255,
+            blue: Double(accent & 0xFF) / 255
+        )
+        let css = try accentValues(color)
+        let clamped = color.contrastingAccent(against: JudarnColors.surfaceElevated)
+        for (value, expected, mode) in [(css.light, web.0, JudarnAppearanceMode.light), (css.dark, web.1, .dark)] {
+            let rgb = try #require(JudarnContrastVerifier.sRGBComponents(of: clamped, in: mode))
+            #expect(try bytes(value) == [rgb.red, rgb.green, rgb.blue].map { Int(($0 * 255).rounded()) }, "\(mode)")
+            #expect(value == expected, "\(mode)")
+            let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: clamped, background: JudarnColors.surfaceElevated, in: mode))
+            #expect(ratio >= 4.5, "\(mode)")
+        }
+    }
+
+    @Test("Accent rules use only selectors that the variables use, and set only --jd-accent-fg")
+    func accentRulesMirrorVariables() {
+        for line in JudarnWebCSS.accentVariables(.blue).split(separator: "\n") {
+            let text = line.trimmingCharacters(in: .whitespaces)
+            if text.hasSuffix("{") || text.hasSuffix(",") {
+                #expect(css.contains(text), "unknown selector: \(text)")
+            } else if text != "}" {
+                #expect(text.hasPrefix("--jd-accent-fg: #"), "unexpected declaration: \(text)")
+            }
+        }
     }
 }
