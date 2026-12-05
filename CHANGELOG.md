@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - On Apple, `JudarnWebCSS.accentVariables(_:)` gives an HTML host `--jd-accent-fg`, `contrastingAccent`'s value as CSS in light and dark.
+- Web hooks for a project's own faces: `--jd-font-sans-adjust`, `--jd-font-body-adjust`, `--jd-font-data-adjust` and `--jd-font-mono-adjust` set `font-size-adjust` on text in that face, never on headings. Body and data follow the sans hook. Unset, nothing changes.
+- Web color hooks: `--jd-table-head-fill`, `--jd-table-head-ink` and `--jd-card-fill`. Unset, nothing changes, and high contrast ignores them.
+
+### Changed
+
+- On the web, `.jd-table th` takes the sans face and `.jd-navbar__brand` the display face, instead of the page's face.
 
 ## [0.8.58] - 2026-12-05
 

@@ -29,6 +29,22 @@ export function Status() {
 
 A project that sets its own `--jd-accent` also sets `--jd-accent-ink` to `#000000` or `#ffffff`, whichever stays readable on that fill. Accent buttons and badges read the resolved `--accent-ink`. The `--jd-accent*` hooks have no default, so a value set on `:root` carries into nested scopes.
 
+## Own typefaces and colors
+
+A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-font-display`, `--jd-font-body`, `--jd-font-data` and `--jd-font-mono`. The hooks below fit the pieces to them. Judarn declares none of them, so unset, nothing changes.
+
+| Hook | What it sets |
+| :--- | :--- |
+| `--jd-font-sans-adjust` | `font-size-adjust` for text in the sans face: the page body of `@judarn/ui/styles`, buttons, badges, fields, steppers and table heads |
+| `--jd-font-body-adjust`, `--jd-font-data-adjust` | The same for the body face (`.t-body-lg`, `.t-body`, `.t-small`, `.t-label`, `.t-micro`, `.jd-stat__label`) and the data face (`.t-data`, `.jd-facts > dd.num`). Unset, each follows the sans hook; `none` turns it off |
+| `--jd-font-mono-adjust` | The same for `.t-mono` |
+| `--jd-table-head-fill`, `--jd-table-head-ink` | The fill of a `.jd-table` header row and the ink on it |
+| `--jd-card-fill` | The fill of a card, and of the pinned first column of a table inside it |
+
+Judarn's sizes fit `system-ui`, whose x-height is about 0.51 of the font size on macOS. A face with a lower x-height reads small at the same size. Its adjust value is the x-height ratio to draw it at, not a scale factor: `0.51` draws a face with a 0.42 x-height 1.21 times larger. Headings, large figures and the navbar brand are never adjusted, and elements that set no face inherit both face and adjustment from their parent. Line height still follows the font size, so wrapped lines sit closer the more a face is scaled up; look at them, and use a smaller value if they crowd.
+
+Resolve the head ink with `getContrastingInk`. Tints belong to light mode, so set the color hooks where only light mode reads them. High contrast ignores all three color hooks.
+
 ## Guarantees and the checks behind them
 
 | Guarantee | Check |
