@@ -101,7 +101,6 @@ Judarn deliberately favors white ink beyond what contrast ratios suggest, becaus
 - Signal hover and active states with a contrast shift. Buttons invert their fill on hover.
 - Show a paused or stopped value in `jd-ink-60` and say the state in words beside it. `jd-ink-30` text belongs to disabled controls alone. Never fade text with opacity: its contrast then depends on what lies under it, and a faded container takes every label inside along. `jd-ink-60` holds AA at any size on the neutral surfaces and on light tints, but not on a highlight tint: text there is `jd-ink-100`.
 - Signal hover and active states with a contrast shift. Buttons invert their fill on hover. On the web, put hover rules under `@media (hover: hover)`, so a tap on a touch screen shows the press step and no hover fill.
-- Show a paused or stopped value in `jd-ink-60` and say the state in words beside it. `jd-ink-30` text belongs to disabled controls alone. Never fade text with opacity: its contrast then depends on what lies under it, and a faded container takes every label inside along. `jd-ink-60` holds AA at any size on every surface.
 - Leave springs, ripples, gesture curves and haptics to the host.
 - Never add decorative motion.
 
