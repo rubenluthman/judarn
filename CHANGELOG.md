@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The explorer's slide fills a weak white panel with the color that carries white best, colors its tag only where the tag's own ink holds 4.5:1, and gives the phone preview switch 44px buttons.
+- On Apple, `JudarnWebCSS.accentVariables` no longer rounds an accent that passes its ratio between two whole bytes to a hex just under it.
 
 ## [0.8.62] - 2026-12-06
 

@@ -11,7 +11,7 @@ public extension JudarnWebCSS {
     /// ```
     ///
     /// The rules use the same selectors as ``variables``, so `data-theme` and `.palette-dark` switch the value with the page.
-    /// Each value is an opaque sRGB hex color: an accent's opacity is dropped, and a color outside sRGB is clipped to it.
+    /// Each value is an opaque sRGB hex color: an accent's opacity is dropped, and a color outside sRGB is clipped to it. The hex keeps the ratio the accent passed at: a channel between two bytes rounds away from the surface when the nearest byte would fall under `minRatio`.
     /// Increase Contrast has no rules of its own.
     /// - Parameters:
     ///   - accent: The project's accent. A dynamic color resolves once per scheme.
@@ -26,7 +26,22 @@ public extension JudarnWebCSS {
         func declaration(_ mode: JudarnAppearanceMode) -> String {
             // `contrastingAccent` falls back to `ink100` for a color without sRGB components, so this resolves.
             guard let rgb = JudarnContrastVerifier.sRGBComponents(of: clamped, in: mode) else { return "" }
-            let bytes = [rgb.red, rgb.green, rgb.blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+            let channels = [rgb.red, rgb.green, rgb.blue].map { min(max($0, 0), 1) * 255 }
+            var bytes = channels.map { Int($0.rounded()) }
+            // An accent that passes unchanged can sit between whole bytes, and the nearest byte can fall under the ratio.
+            // Then round each channel away from the surface instead, which never lowers the ratio.
+            if let surfaceRGB = JudarnContrastVerifier.sRGBComponents(of: surface, in: mode) {
+                let surfaceY = JudarnContrastVerifier.relativeLuminance(red: surfaceRGB.red, green: surfaceRGB.green, blue: surfaceRGB.blue)
+                func ratio(_ values: [Double]) -> Double {
+                    let y = JudarnContrastVerifier.relativeLuminance(red: values[0] / 255, green: values[1] / 255, blue: values[2] / 255)
+                    return JudarnContrastVerifier.contrastRatio(luminance1: y, luminance2: surfaceY)
+                }
+                let nearest = bytes.map(Double.init)
+                if ratio(channels) >= minRatio, ratio(nearest) < minRatio {
+                    let lighter = JudarnContrastVerifier.relativeLuminance(red: channels[0] / 255, green: channels[1] / 255, blue: channels[2] / 255) > surfaceY
+                    bytes = channels.map { Int(lighter ? $0.rounded(.up) : $0.rounded(.down)) }
+                }
+            }
             return "--jd-accent-fg: #" + bytes.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined() + ";"
         }
         let light = declaration(.light)

@@ -110,6 +110,21 @@ struct WebCSSTests {
         }
     }
 
+    // 114.6/255 gray is just over 4.5:1 on the light surface, so `contrastingAccent` returns it unchanged,
+    // but nearest-byte rounding would give 115/255, which is under 4.5:1.
+    @Test("An accent that passes between whole bytes keeps its ratio in the emitted hex")
+    func unchangedAccentOffByteGridHoldsRatio() throws {
+        let gray = 114.6 / 255
+        let color = Color(.sRGB, red: gray, green: gray, blue: gray)
+        let css = try accentValues(color)
+        for (value, mode) in [(css.light, JudarnAppearanceMode.light), (css.dark, .dark)] {
+            let rgb = try bytes(value).map { Double($0) / 255 }
+            let fg = JudarnContrastVerifier.relativeLuminance(red: rgb[0], green: rgb[1], blue: rgb[2])
+            let bg = try #require(JudarnContrastVerifier.relativeLuminance(of: JudarnColors.surfaceElevated, in: mode))
+            #expect(JudarnContrastVerifier.contrastRatio(luminance1: fg, luminance2: bg) >= 4.5, "\(mode): \(value)")
+        }
+    }
+
     @Test("Accent rules use only selectors that the variables use, and set only --jd-accent-fg")
     func accentRulesMirrorVariables() {
         for line in JudarnWebCSS.accentVariables(.blue).split(separator: "\n") {
