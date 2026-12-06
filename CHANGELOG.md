@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.62] - Unreleased
 
+### Added
+
+- A slide color chain: a deck may change color slowly by making each slide's accent the next slide's main color, with each pair of neighbors from one combination and within 75° of hue (`docs/DESIGN.md`, section 7).
+
 ## [0.8.61] - 2026-12-06
 
 ### Changed
