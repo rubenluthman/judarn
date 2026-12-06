@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A stepper: one well holding −, the value and +, each button 44 × 44 pt.
 ///
-/// At a limit that button takes `ink30` and is disabled; the value never fades. The well is set apart by fill
+/// At a limit that button takes `ink30` and does nothing; the value never fades. The well is set apart by fill
 /// alone: `surfaceRecessed`, or `substrate` when `judarnOnElevatedSurface` is set. Increase Contrast adds an
 /// `ink100` outline, dashed when the control is disabled, and dashes a button's own outline at a limit.
 ///
@@ -140,23 +140,31 @@ public struct JudarnStepper: View {
         isEnabled ? neutrals.ink100 : neutrals.ink30
     }
 
-    /// One step up or down, stopping at the bounds. Written so an integer never overflows or underflows.
+    /// One step up or down, stopping at the bounds. Distances are compared as magnitudes, so no subtraction
+    /// overflows, even when the bounds span more than the type's maximum (an `Int8` in -100...100).
     static func stepped<Value: BinaryInteger>(_ value: Value, by step: Value, up: Bool, in bounds: ClosedRange<Value>) -> Value {
         let clamped = min(max(value, bounds.lowerBound), bounds.upperBound)
         if up {
-            return bounds.upperBound - clamped <= step ? bounds.upperBound : clamped + step
+            return distance(from: clamped, to: bounds.upperBound) <= step.magnitude ? bounds.upperBound : clamped + step
         }
-        return clamped - bounds.lowerBound <= step ? bounds.lowerBound : clamped - step
+        return distance(from: bounds.lowerBound, to: clamped) <= step.magnitude ? bounds.lowerBound : clamped - step
     }
 
-    /// The same for fractions. A result within a thousandth of a step from a bound is that bound, so rounding
-    /// drift never leaves a last press that changes nothing visible.
+    /// `high - low` for `low <= high`, as a magnitude. Across zero the two halves add up; the sum fits, since
+    /// the widest span of an n-bit type is 2^n - 1.
+    static func distance<Value: BinaryInteger>(from low: Value, to high: Value) -> Value.Magnitude {
+        if low < 0 && high >= 0 { return high.magnitude + low.magnitude }
+        return (high - low).magnitude
+    }
+
+    /// The same for fractions. Each result is rounded to ten decimals as the web `Stepper` rounds
+    /// (`Math.round(x * 1e10) / 1e10`, ties toward +infinity) and then clamped, so both hosts store the same
+    /// value and three steps of 0.1 store 0.3.
     static func stepped<Value: BinaryFloatingPoint>(_ value: Value, by step: Value, up: Bool, in bounds: ClosedRange<Value>) -> Value {
-        let next = up ? value + step : value - step
-        let slack = step / 1000
-        if next >= bounds.upperBound - slack { return bounds.upperBound }
-        if next <= bounds.lowerBound + slack { return bounds.lowerBound }
-        return next
+        let next = Double(up ? value + step : value - step) * 1e10
+        var rounded = next.rounded()
+        if rounded - next == -0.5 { rounded += 1 }
+        return min(bounds.upperBound, max(bounds.lowerBound, Value(rounded / 1e10)))
     }
 }
 
@@ -193,6 +201,16 @@ struct JudarnStepperButtonStyle: ButtonStyle {
         judarnControlOutlineStyle(increasedContrast: increasedContrast, isEnabled: false, isDrawn: isControlEnabled && !isEnabled, neutrals: neutrals)
     }
 
+    /// The focus ring's color. The ring sits outside a button that fills the well's height, so its outer edge
+    /// lies on the surface around the control and its inner edge on the well: the accent is clamped to 3:1
+    /// against the surrounding surface, then against the well. The second clamp never undoes the first, since a
+    /// well and the surface around it are both light or both dark.
+    static func ringColor(accent: Color, isOnElevatedSurface: Bool, neutrals: JudarnNeutrals, elevatedFill: Color?) -> Color {
+        let around = JudarnTextField.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill)
+        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
+        return accent.contrastingAccent(against: around, minRatio: 3.0).contrastingAccent(against: well, minRatio: 3.0)
+    }
+
     private struct Content: View {
         let configuration: Configuration
         let style: JudarnStepperButtonStyle
@@ -204,6 +222,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
         @Environment(\.colorSchemeContrast) private var colorSchemeContrast
         @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
         @Environment(\.judarnNeutrals) private var neutrals
+        @Environment(\.judarnElevatedFill) private var elevatedFill
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
@@ -236,9 +255,11 @@ struct JudarnStepperButtonStyle: ButtonStyle {
                 .overlay(
                     RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
                         .strokeBorder(
-                            accentColor.contrastingAccent(
-                                against: JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
-                                minRatio: 3.0
+                            JudarnStepperButtonStyle.ringColor(
+                                accent: accentColor,
+                                isOnElevatedSurface: isOnElevatedSurface,
+                                neutrals: neutrals,
+                                elevatedFill: elevatedFill
                             ),
                             lineWidth: JudarnSpacing.ruleBold
                         )

@@ -55,6 +55,125 @@ struct StepperTests {
         #expect(JudarnStepper.stepped(20, by: 1, up: true, in: 1...10) == 10, "a value outside the bounds steps back in")
     }
 
+    // On macOS each check runs in an exit test, so a trap fails the test instead of ending the run. Exit tests do
+    // not exist on iOS, where a trap ends the test host and fails the run.
+    @Test("Int8 in -100...100 steps up from the lower bound")
+    func int8WideBounds() async {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) {
+            #expect(JudarnStepper.stepped(Int8(-100), by: 1, up: true, in: -100...100) == -99)
+        }
+        #else
+        #expect(JudarnStepper.stepped(Int8(-100), by: 1, up: true, in: -100...100) == -99)
+        #endif
+    }
+
+    @Test("Int8 in -100...100 steps down from the upper bound")
+    func int8WideBoundsDown() async {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) {
+            #expect(JudarnStepper.stepped(Int8(100), by: 1, up: false, in: -100...100) == 99)
+        }
+        #else
+        #expect(JudarnStepper.stepped(Int8(100), by: 1, up: false, in: -100...100) == 99)
+        #endif
+    }
+
+    @Test("Bounds at Int.min step up")
+    func intMinUp() async {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) {
+            #expect(JudarnStepper.stepped(Int.min, by: 1, up: true, in: Int.min...0) == Int.min + 1)
+        }
+        #else
+        #expect(JudarnStepper.stepped(Int.min, by: 1, up: true, in: Int.min...0) == Int.min + 1)
+        #endif
+    }
+
+    @Test("Full Int range steps down from 0")
+    func fullRangeDown() async {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) {
+            #expect(JudarnStepper.stepped(0, by: 1, up: false, in: Int.min...Int.max) == -1)
+        }
+        #else
+        #expect(JudarnStepper.stepped(0, by: 1, up: false, in: Int.min...Int.max) == -1)
+        #endif
+    }
+
+    // The expected values are what the web Stepper stores (Math.round((value + step) * 1e10) / 1e10), checked with node.
+    @Test("Three steps of 0.1 from 0 in 0...1 store 0.3")
+    func tenthsStoreDecimal() {
+        var value = 0.0
+        for _ in 0..<3 { value = JudarnStepper.stepped(value, by: 0.1, up: true, in: 0...1) }
+        #expect(value == 0.3)
+    }
+
+    @Test("Ten steps of 0.1 store what the web stores at each step")
+    func tenthsMatchWeb() {
+        let web: [Double] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+        var value = 0.0
+        var stored: [Double] = []
+        for _ in 0..<10 {
+            value = JudarnStepper.stepped(value, by: 0.1, up: true, in: 0...2)
+            stored.append(value)
+        }
+        #expect(stored == web)
+    }
+
+    @Test("A tie rounds toward +infinity like Math.round, also below zero")
+    func negativeTie() {
+        // -2.5e-10 * 1e10 is exactly -2.5, which Math.round turns into -2 (node).
+        #expect(JudarnStepper.stepped(0, by: 2.5e-10, up: false, in: -1...1) == -2e-10)
+        #expect(JudarnStepper.stepped(0, by: 2.5e-10, up: true, in: -1...1) == 3e-10)
+    }
+
+    @Test("Bounds off the step grid are not snapped to")
+    func offGridBound() {
+        #expect(JudarnStepper.stepped(0.5, by: 0.5, up: true, in: 0...1.00005) == 1.0)
+        #expect(JudarnStepper.stepped(1.0, by: 0.5, up: true, in: 0...1.00005) == 1.00005)
+    }
+
+    @Test("The focus ring reaches 3:1 against the well and the surface around it")
+    func ringContrast() throws {
+        let n = JudarnNeutrals.judarn
+        let accents = [Color(oklchL: 0.225, c: 0.1, h: 240), Color(oklchL: 0.5, c: 0.15, h: 30), Color(oklchL: 0.9, c: 0.1, h: 100), Color(oklchL: 0.6, c: 0.0, h: 0)]
+        for mode in [JudarnAppearanceMode.light, .dark] {
+            for onCard in [true, false] {
+                let well = JudarnTextField.fill(isOnElevatedSurface: onCard, neutrals: n)
+                let around = JudarnTextField.surroundingSurface(isOnElevatedSurface: onCard, neutrals: n)
+                for accent in accents {
+                    let ring = JudarnStepperButtonStyle.ringColor(accent: accent, isOnElevatedSurface: onCard, neutrals: n, elevatedFill: nil)
+                    for surface in [well, around] {
+                        let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: ring, background: surface, in: mode))
+                        #expect(ratio >= 3.0 - 0.005, "\(mode) onCard=\(onCard): \(ratio)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("The old well-only clamp leaves oklch(0.225 0.1 240) short on a dark card")
+    func ringOldFormulaFails() throws {
+        let n = JudarnNeutrals.judarn
+        let accent = Color(oklchL: 0.225, c: 0.1, h: 240)
+        let well = JudarnTextField.fill(isOnElevatedSurface: true, neutrals: n)
+        let around = JudarnTextField.surroundingSurface(isOnElevatedSurface: true, neutrals: n)
+        let old = accent.contrastingAccent(against: well, minRatio: 3.0)
+        let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: old, background: around, in: .dark))
+        #expect(ratio < 3.0)
+    }
+
+    @Test("A tinted card's fill is the surface the ring is clamped against")
+    func ringOnTintedCard() throws {
+        let n = JudarnNeutrals.judarn
+        let tint = Color(oklchL: 0.3, c: 0.08, h: 150)
+        let accent = Color(oklchL: 0.35, c: 0.1, h: 150)
+        let ring = JudarnStepperButtonStyle.ringColor(accent: accent, isOnElevatedSurface: true, neutrals: n, elevatedFill: tint)
+        let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: ring, background: tint, in: .dark))
+        #expect(ratio >= 3.0 - 0.005, "\(ratio)")
+    }
+
     @Test("Rounding drift ends on the bound, not just short of it")
     func fractionDrift() {
         var value = 0.0

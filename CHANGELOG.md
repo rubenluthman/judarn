@@ -13,13 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The color dictionary is now the Judarn Color Dictionary, and every name that carried Sanzo Wada's name is renamed (Sanzo Wada stays credited as the author of the combinations; see [ADR-0018](docs/adr/0018-published-names-stay-stable.md)). Tokens: `theme.wada119` and `theme.wada264` are now `theme.combination119` and `theme.combination264` (the `theme` key stays), with titles "Combination 119 (Sanzo Wada)" and "Combination 264 (Sanzo Wada)". Template variables: `--wada-dark`, `--wada-accent`, `--wada-accent-tint` and `--wada-accent-wash` are now `--combination-dark`, `--combination-accent`, `--combination-accent-tint` and `--combination-accent-wash`. MCP server output: `--color-wada-N` is now `--combination-N`, the `wada-N` keys and `"theme": "wada-N"` are now `combination-N`, and the title is "Combination N (Sanzo Wada)". Explorer: `tools/wada-explorer/` is now `tools/color-dictionary/` (the data files keep their names under `data/`), its build script is `scripts/build-color-dictionary.ts`. The artifact copy `docs/claude-artifact/wada.md` is now `docs/claude-artifact/color-dictionary.md`, and ADR-0007 is now `0007-color-dictionary-explorer-and-mcp-server.md`.
 - The Judarn Color Dictionary explorer's previews keep pages neutral, pick accents by contrast per theme (4.5:1 for text, 3:1 for marks), and add dark previews with a Light | Dark switch. The slide and the web hero prefer white text on a color panel. They no longer fade text or claim Display P3 and WCAG AAA/AA, and the token export drops its `substrate` and `surfaceWash` keys in favor of an `accent` per theme and `fills`.
 
+### Fixed
+
+- On Apple, `JudarnStepper` over a signed integer no longer crashes when its bounds span more than the type's maximum (an `Int8` in -100...100, or bounds at `Int.min`).
+- On Apple, a fractional `JudarnStepper` rounds each step to ten decimals as the web `Stepper` does, so three steps of 0.1 store 0.3 on both hosts; a bound off the step grid is no longer snapped to.
+- On Apple, the `JudarnStepper` focus ring reaches 3:1 against both the well and the surface around it, on and off a card.
+- On the web, a stepper reads as disabled only when every button is `disabled`: a hand-written `.jd-stepper` with `disabled` on one button at a limit keeps its full-ink value and an undashed well in high contrast, and that button draws as a limit.
+
 ### Added
 
 - Color relay, the named slide design where a deck changes color slowly by making each slide's accent the next slide's main color: a circular cycle of at most 15 colors, with each pair of neighbors from one combination and within 75° of hue (`docs/DESIGN.md`, section 7).
-
-### Fixed
-
-- On the web, a stepper reads as disabled only when every button is `disabled`: a hand-written `.jd-stepper` with `disabled` on one button at a limit keeps its full-ink value and an undashed well in high contrast, and that button draws as a limit.
 
 ## [0.8.61] - 2026-12-06
 
