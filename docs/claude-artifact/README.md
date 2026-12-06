@@ -107,7 +107,7 @@ Judarn deliberately favors white ink beyond what contrast ratios suggest, becaus
 
 ## High contrast
 
-The high-contrast themes promote `jd-ink-60` and `jd-ink-30` to `jd-ink-100`, move `jd-signal-error` to its AAA value and widen hairlines to `jd-rule-bold`. They need no separate design.
+The high-contrast themes promote `jd-ink-60` and `jd-ink-30` to `jd-ink-100`, move `jd-signal-error` to its AAA value and widen hairlines to `jd-rule-bold`. They need no separate design. Keep a visible step between a button's states there: a button filled with `jd-ink-100` presses to the well, since `jd-ink-60` is now the same ink.
 
 ## Iconography
 
@@ -123,4 +123,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:426034f78bded069b42992876dafe7b94139c41a8e3738e1a551339d0ee01df5 -->
+<!-- checked against docs/DESIGN.md: sha256:24915ec05fa3c8d695ca5855f6a0e4f19bc7242bab79f54f23adf6ad181fbf86 -->

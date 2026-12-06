@@ -48,7 +48,6 @@
 
 .jd-btn--accent { background: var(--accent); color: var(--accent-ink); }
 @media (hover: hover) { .jd-btn--accent:hover { background: var(--jd-surface-recessed); color: var(--accent-fg); } }
-.jd-btn--accent:active { filter: none; background: var(--accent); color: var(--accent-ink); }
 
 .jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); min-height: var(--space-touch); }
 .jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); }
@@ -97,9 +96,15 @@
 }
 .jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
 }
-:is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+:is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-control):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+/* High contrast turns ink60 into ink100, so a primary button, filled with ink100, would press to its own
+   resting fill. It presses to the well instead, as Apple's JudarnButton does. */
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-btn:not(.jd-btn--secondary, .jd-btn--ghost, .jd-btn--accent):active { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
+.jd-btn:not(.jd-btn--secondary, .jd-btn--ghost, .jd-btn--accent):active:where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 /* High contrast promotes ink-30 to ink-100, so a disabled control would match its enabled twin.
    Its outline turns dashed instead; text never takes opacity. */
 @media (prefers-contrast: more) {
