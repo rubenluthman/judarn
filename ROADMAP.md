@@ -30,6 +30,7 @@
 - On Apple, `JudarnContrastVerifier.shortfalls(in:)` reports ratio 0 for both Increase Contrast modes outside a host app: its simulated high-contrast appearance comes from `NSAppearance(appearanceNamed:bundle: nil)`, which is nil in a bare executable.
 - A card's light tint shows under light Increase Contrast on Apple, while the web drops `--jd-card-fill` in high contrast. Decide which is right in section 2, then make the hosts agree.
 - Add a segmented control on Apple, then web: pick one of two to four options, with tokens for the well and the selected segment, labels that grow with text size, segments at least 44pt tall, the selection announced to VoiceOver, and an Increase Contrast outline. An app with no such piece builds its own at small sizes or falls back to the system control, whose labels stay small at the largest text sizes.
+- Add icon rules to `docs/DESIGN.md`, which has none: each platform's own symbol set first (SF Symbols on Apple, Material Symbols on Android); a source for the web, which has none, chosen by measuring candidates; icon sizes tied to the text roles; icons on one grid, in one line weight, drawn in the text color; and the 3:1 mark tier for contrast. OpenBridge's icon set (24 × 24 grid, about 2 px lines, `currentColor`) is a candidate for the web and for gaps the platform sets leave. Use only commits more than 180 days old, which are also under Apache-2.0; newer ones are AGPL-3.0 only.
 
 ## Icebox
 
