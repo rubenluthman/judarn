@@ -327,6 +327,19 @@ public enum JudarnWebCSS {
       --jd-ink-60: var(--jd-ink-100);
       --jd-ink-30: var(--jd-ink-100);
       --jd-signal-error: var(--jd-signal-error-hc);
+      --jd-ink60: var(--jd-ink-60);
+      --jd-ink30: var(--jd-ink-30);
+      --ink-60: var(--jd-ink-60);
+      --ink-30: var(--jd-ink-30);
+      --signal-error: var(--jd-signal-error);
+      --jd-secondary: var(--jd-ink-60);
+      --jd-tertiary: var(--jd-ink-30);
+      --secondary: var(--jd-secondary);
+      --tertiary: var(--jd-tertiary);
+      --jd-fg2: var(--jd-ink-60);
+      --jd-fg3: var(--jd-ink-30);
+      --fg2: var(--jd-fg2);
+      --fg3: var(--jd-fg3);
     }
     """
 }

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The explorer's slide fills a weak white panel with the color that carries white best, colors its tag only where the tag's own ink holds 4.5:1, and gives the phone preview switch 44px buttons.
 - On Apple, `JudarnWebCSS.accentVariables` no longer rounds an accent that passes its ratio between two whole bytes to a hex just under it.
+- On the web, `data-contrast="high"` on an element below the root now updates the ink aliases (`--ink-60`, `--ink-30`, `--signal-error` and the `fg`, `secondary` and `tertiary` aliases), so a disabled `.jd-btn` there matches the root case.
 - On the web, hover fills in `components.css` now apply only where the device can hover (`@media (hover: hover)`), so a tap on a touch screen no longer leaves the stepper's + black or lights a table or matrix row.
 - On the web, `color-scheme` is now set (`light dark` on `:root`, `dark` and `light` on the theme attributes), so native controls such as the date picker icon draw in the page's scheme in dark mode.
 
