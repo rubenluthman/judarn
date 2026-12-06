@@ -2,7 +2,6 @@
 
 ## Active
 
-- On the web, every `:hover` rule in `components.css` also applies on touch screens, where a tap shows the hover fill: the stepper's + turns black on each tap (`.jd-stepper__btn:hover`), and table and matrix rows light up when tapped while scrolling. Wrap the hover rules in `@media (hover: hover)` and keep `:active`, so touch keeps its press step; say so in section 3.
 - At 390px wide, the explorer's slide wraps its tag ("Public Domain Heritage") and its counter line ("Haishoku Sōkan · 1933") onto two lines each, where labels stay on one line (`docs/DESIGN.md`). Shorten or drop them at narrow widths, or let the slide's neutral side grow.
 - On the web, inside `.t-editorial-nums` the values of `.jd-stepper`, `.jd-facts` (`dd.num`) and `.jd-stat` inherit `"onum"` and `"pnum"`: with the system font they lose tabular spacing, and with a font that has old-style figures they turn old-style. `.t-data` sets the features itself and is not affected.
 - On Apple, `JudarnStepper` marks a button at its limit with `.disabled(_:)`. With a hardware keyboard (macOS, or iPad with Full Keyboard Access) focus on + may drop when the value reaches the maximum, the loss the web avoids with `aria-disabled`. Check it, and if focus drops, keep the button focusable and make it do nothing at the limit.
@@ -28,6 +27,9 @@
 - On the web, `TextField` renders its hint and error below the control. On a phone the keyboard and autofill bar cover what sits below a focused field, so a format hint or the error being fixed is hidden while typing. GOV.UK's text input and error message put both between the label and the input. Render label, hint, error, then control, after rendered examples; check `JudarnTextField` too. Screen readers are not affected, since `aria-describedby` links both.
 - Charts have no rule for more series than lightness can separate: other series stay in the neutrals, which give three grays, and `ink30` (2.01:1 on white) misses the 3:1 mark tier, so a fourth series blends in. Add one rule to section 2: when more series must be told apart than lightness steps allow, label each line at its end, vary line style or marker, or split the chart into small multiples, before adding any hue.
 - Section 2 sets the case of units but not their spacing, so "120 kg" can break between the number and the unit in running text, banners and narrow cards. Add that a number and its unit are joined with a no-break space (U+00A0).
+- On the web in high contrast, a disabled ghost `.jd-btn` draws its dashed outline right against its text, because the ghost has no side padding. Decide with a render whether the disabled ghost gets side padding in high contrast or keeps the tight box.
+- In `scripts/compile-tokens.ts`, the alias block for `[data-contrast="high"]` below the root repeats the list `scopedAliases()` writes, so a new alias added to one and not the other leaves that element with the wrong ink under high contrast. Build both from one list.
+- The Swift tests warn that a `#require` in `TypographyTests` is redundant, because `JudarnTypographyStyle.mono.lineHeight(for:)` never returns `nil`. Use `#expect`, so the test targets build without warnings.
 - Redesign the explorer's dark previews so they show how to design for a dark mode, not only how the light designs look on a dark page. Keep a dark slide among them as a source of ideas, though decks themselves are light.
 
 ## Icebox
