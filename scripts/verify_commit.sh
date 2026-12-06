@@ -29,6 +29,7 @@ node scripts/build-color-dictionary.ts --check
 
 echo "5. Color Dictionary MCP Server Stdio Tests..."
 node --test tools/color-dictionary/mcp/server.test.ts > /dev/null
+node --test tools/color-dictionary/preview-roles.test.ts > /dev/null
 
 echo "6. Consumer Status Tests..."
 node --test scripts/consumers.test.ts > /dev/null

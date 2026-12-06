@@ -7,11 +7,11 @@ This tool is an optional add-on, not part of Judarn's core identity ([ADR-0007](
 ## Overview
 The Judarn Color Dictionary provides three unified exploration tiers:
 1. **Combinations Gallery (348)**: Visual collection landing view displaying all 348 classic combinations with proportional split-color preview swatches, size filtering (`All (348)`, `2 Colors (120)`, `3 Colors (120)`, `4 Colors (108)`), instant search across color names and hex codes, multi-criteria sorting, and persistent favorites.
-2. **Live Multi-Context Explorer**: Real-time rendering of any combination simultaneously across 4 foundational Judarn design contexts:
-   - **Presentation Slide Master (16:9)**: Historical context on Sanzo Wada and *Haishoku Sōkan* (1933).
-   - **Technical Specification Document**: Data sources and licences in a table.
-   - **Native App Interface (macOS / iOS)**: Judarn's wide-gamut OKLCh perceptual calibration, squircle geometry, and contrast math.
-   - **Web Editorial Hero**: A landing-page hero set in the chosen palette.
+2. **Live Multi-Context Explorer**: Real-time rendering of any combination across 4 Judarn design contexts, with a Light | Dark switch above them. Pages stay neutral (`substrate`, `ink-100`, `ink-60`); a combination only fills panels, badges and marks, with text in each color's own ink. Per theme, the accent is the most chromatic color that holds 4.5:1 (text) or 3:1 (marks) on `substrate` and `surfaceElevated`, and a line under the previews names each accent with its measured ratio, or says that none holds.
+   - **Presentation Slide Master (16:9)**: A color panel with the headline in its ink, and the next color as the accent on a neutral side (the slide color chain).
+   - **Technical Specification Document**: A data table whose header row takes a light tint of the accent's hue (light mode only), and a measured accent contrast row.
+   - **Native App Interface (macOS / iOS)**: Cards on a light tint (light mode only), color-fill badges with their ink, and Judarn's neutral primary button.
+   - **Web Editorial Hero**: A color panel inside a neutral page; the button reverses the panel's colors.
 3. **All Colors Catalog (159)**: Individual catalog of all 159 historical colors with search and sorting by Index, Name (A – Z), Most combinations, Darkest first, Lightest first, and Hue.
 
 ## Color detail inspector

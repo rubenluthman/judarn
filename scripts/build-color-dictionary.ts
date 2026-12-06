@@ -6,6 +6,7 @@ const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../too
 // Resolved, validated Judarn tokens (tokens/judarn.resolver.json), flat view.
 import { loadFlatOrThrow } from './lib/design-tokens.ts';
 import { normalizeSearchText } from '../tools/color-dictionary/search-text.ts';
+import { buildTokenExport, computePreviewRoles, floorRatio } from '../tools/color-dictionary/preview-roles.ts';
 import type { Json } from './lib/json.ts';
 
 const judarnTokens = loadFlatOrThrow();
@@ -20,6 +21,19 @@ const tokenSurfaceRecessed = judarnTokens.color.surfaceRecessed.light.$value;
 const tokenInk100 = judarnTokens.color.ink100.light.$value;
 const tokenInk60 = judarnTokens.color.ink60.light.$value;
 const tokenInk30 = judarnTokens.color.ink30.light.$value;
+const darkNeutrals = {
+  substrate: judarnTokens.color.substrate.dark.$value,
+  surface: judarnTokens.color.surfaceElevated.dark.$value,
+  surfaceRecessed: judarnTokens.color.surfaceRecessed.dark.$value,
+  ink100: judarnTokens.color.ink100.dark.$value,
+  ink60: judarnTokens.color.ink60.dark.$value,
+  ink30: judarnTokens.color.ink30.dark.$value,
+};
+// The neutral surfaces every accent is measured against, per theme (substrate and surfaceElevated).
+const previewSurfaces = {
+  light: [judarnTokens.color.substrate.light.hex, judarnTokens.color.surfaceElevated.light.hex],
+  dark: [judarnTokens.color.substrate.dark.hex, judarnTokens.color.surfaceElevated.dark.hex],
+};
 
 // Build index.html
 const html = `<!DOCTYPE html>
@@ -595,58 +609,135 @@ const html = `<!DOCTYPE html>
     border-radius: var(--radius-badge);
   }
 
-  /* Stage 1: Slide (16:9) */
+  /* Preview themes: the four stages take Judarn's neutrals, light or dark, by the switch above them.
+     Only the stages change; the explorer's own chrome stays light. */
+  .contexts-grid[data-preview="dark"] .slide-stage,
+  .contexts-grid[data-preview="dark"] .doc-stage,
+  .contexts-grid[data-preview="dark"] .app-stage,
+  .contexts-grid[data-preview="dark"] .web-stage {
+    --substrate: ${darkNeutrals.substrate};
+    --surface: ${darkNeutrals.surface};
+    --surface-recessed: ${darkNeutrals.surfaceRecessed};
+    --ink-100: ${darkNeutrals.ink100};
+    --ink-60: ${darkNeutrals.ink60};
+    --ink-30: ${darkNeutrals.ink30};
+    --rule: ${darkNeutrals.ink30};
+  }
+  .preview-switch {
+    display: inline-flex;
+    gap: var(--space-half);
+    padding: var(--space-half);
+    background: var(--surface-recessed);
+    border-radius: var(--radius-control);
+    margin-bottom: var(--space-2);
+  }
+  .preview-switch button {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    padding: 6px 16px;
+    min-height: 32px;
+    border-radius: var(--radius-badge);
+    background: transparent;
+    color: var(--ink-60);
+  }
+  .preview-switch button[aria-pressed="true"] {
+    background: var(--ink-100);
+    color: var(--substrate);
+  }
+  .preview-switch button:focus-visible { outline: 2px solid var(--ink-100); outline-offset: 2px; }
+  .preview-ratios {
+    margin-top: var(--space-2);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-60);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Stage 1: Slide (16:9): a color panel and a neutral side, on a neutral page.
+     Sizes scale with the stage's own width (cqw), so the slide keeps 16:9 at any width; 540px is the reference. */
   .slide-stage {
     aspect-ratio: 16 / 9;
     width: 100%;
     border-radius: 12px;
-    padding: var(--space-4);
+    display: flex;
+    background: var(--substrate);
+    color: var(--ink-100);
+    position: relative;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .slide-panel {
+    flex: 0 0 64%;
+    padding: 4.4cqw;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
-    position: relative;
-    overflow: hidden;
   }
-  .slide-top {
+  .slide-side {
+    flex: 1;
+    min-width: 0;
+    padding: 4.4cqw 2.2cqw;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
   }
   .slide-category {
-    font-size: 11px;
+    font-size: max(9px, 2cqw);
   }
   .slide-counter {
-    font-size: 12px;
-    opacity: 0.7;
+    font-size: max(9px, 2cqw);
+    align-self: flex-end;
+    text-align: right;
+    color: var(--ink-60);
   }
   .slide-headline {
-    font-size: 22px;
+    font-size: max(11px, 3.7cqw);
     font-weight: 750;
     letter-spacing: -0.02em;
     line-height: 1.35;
-    max-width: 90%;
+  }
+  .slide-headline.large {
+    font-size: max(12px, 4.4cqw);
+    line-height: 1.3;
   }
   .slide-bottom {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2.2cqw;
+  }
+  .slide-rule {
+    height: max(2px, 0.55cqw);
+    width: 9cqw;
+    border-radius: 2px;
+    margin-bottom: 2.2cqw;
   }
   .slide-stat-num {
-    font-size: 38px;
+    font-size: 7cqw;
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1;
   }
   .slide-stat-lbl {
-    font-size: 11px;
-    opacity: 0.8;
+    font-size: max(8px, 2cqw);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--ink-60);
     margin-top: var(--space-half);
   }
   .slide-tag {
-    padding: 6px 14px;
+    padding: 1.1cqw 2.6cqw;
     border-radius: var(--radius-badge);
-    font-size: 11px;
+    font-size: max(9px, 2cqw);
+    background: var(--surface-recessed);
+    color: var(--ink-100);
+  }
+  /* A label stays on one line where the slide is wide enough for it. */
+  @container (min-width: 480px) {
+    .slide-counter, .slide-tag { white-space: nowrap; }
   }
 
   /* Stage 2: Technical Specification Document (Pure White Surface) */
@@ -659,6 +750,7 @@ const html = `<!DOCTYPE html>
     flex-direction: column;
     justify-content: flex-start;
     background: var(--substrate);
+    color: var(--ink-100);
   }
   .doc-eyebrow {
     font-size: 11px;
@@ -674,7 +766,7 @@ const html = `<!DOCTYPE html>
   .doc-body {
     font-size: 12.5px;
     line-height: 1.55;
-    color: var(--ink-80);
+    color: var(--ink-100);
     margin-bottom: 18px;
   }
   .doc-body a {
@@ -692,23 +784,16 @@ const html = `<!DOCTYPE html>
     padding: 7px 10px;
     font-weight: 700;
     border-bottom: 1px solid var(--rule);
-    color: var(--ink-60);
+    color: var(--ink-100);
     font-size: 10px;
   }
   .doc-table td {
     padding: 7px 10px;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 1px solid var(--rule);
     color: var(--ink-100);
   }
   .doc-table code {
     font-family: var(--font-mono);
-    font-size: 11px;
-  }
-  .doc-accent-pill {
-    display: inline-block;
-    padding: 3px var(--space-1);
-    border-radius: 4px;
-    font-weight: 700;
     font-size: 11px;
   }
 
@@ -721,8 +806,8 @@ const html = `<!DOCTYPE html>
     padding: 20px;
     display: flex;
     gap: var(--space-2);
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
     background: var(--substrate);
+    color: var(--ink-100);
   }
   .app-sidebar {
     width: 130px;
@@ -779,19 +864,28 @@ const html = `<!DOCTYPE html>
     border: none;
     cursor: pointer;
     text-align: center;
+    background: var(--ink-100);
+    color: var(--substrate);
   }
 
-  /* Stage 4: Web Editorial Hero */
+  /* Stage 4: Web Editorial Hero: a color panel inside a neutral page */
   .web-stage {
     min-height: 290px;
     width: 100%;
     border-radius: 12px;
-    padding: var(--space-4);
+    padding: 12px;
+    display: flex;
+    background: var(--substrate);
+    color: var(--ink-100);
+    position: relative;
+  }
+  .web-panel {
+    flex: 1;
+    border-radius: 10px;
+    padding: var(--space-3);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
-    position: relative;
   }
   .web-nav {
     display: flex;
@@ -799,7 +893,6 @@ const html = `<!DOCTYPE html>
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
-    opacity: 0.85;
   }
   .web-hero {
     margin: 20px 0;
@@ -814,7 +907,6 @@ const html = `<!DOCTYPE html>
   .web-hero p {
     font-size: 13px;
     line-height: 1.5;
-    opacity: 0.85;
     max-width: 85%;
   }
   .web-footer {
@@ -1333,13 +1425,7 @@ const html = `<!DOCTYPE html>
     .context-role-badge { max-width: 100%; overflow-wrap: anywhere; }
 
     /* Slide scales with its own width, so it keeps 16:9 and nothing runs out of the frame */
-    .slide-stage { container-type: inline-size; padding: 4.5cqw; }
-    .slide-category { font-size: 3.4cqw; }
-    .slide-counter { font-size: 3.4cqw; }
-    .slide-headline { font-size: 4.5cqw; max-width: 100%; }
-    .slide-stat-num { font-size: 9cqw; }
-    .slide-stat-lbl { font-size: 3cqw; }
-    .slide-tag { font-size: 3cqw; padding: 1.5cqw 3.5cqw; }
+    /* The slide scales with its own width (cqw), so it needs no override here */
 
     .doc-stage { padding: var(--space-2); min-height: 0; }
     .doc-table { table-layout: fixed; font-size: 11px; }
@@ -1354,7 +1440,8 @@ const html = `<!DOCTYPE html>
     .app-btn { min-height: 44px; }
     .app-card > div:first-child { min-width: 0; }
 
-    .web-stage { padding: var(--space-2); }
+    .web-stage { padding: var(--space-1); }
+    .web-panel { padding: var(--space-2); }
     .web-nav { flex-wrap: wrap; gap: var(--space-half) var(--space-2); }
     .web-hero p { max-width: 100%; }
     .web-footer { flex-wrap: wrap; }
@@ -1516,29 +1603,38 @@ const html = `<!DOCTYPE html>
       <div class="swatches-strip" id="swatchesStrip"></div>
     </div>
 
+    <!-- Preview theme: one switch sets all four previews -->
+    <div class="preview-switch" role="group" aria-label="Preview theme">
+      <button type="button" id="previewLightBtn" aria-pressed="true" onclick="setPreviewTheme('light')">Light</button>
+      <button type="button" id="previewDarkBtn" aria-pressed="false" onclick="setPreviewTheme('dark')">Dark</button>
+    </div>
+
     <!-- Multi-Context Preview Grid -->
-    <div class="contexts-grid">
+    <div class="contexts-grid" id="contextsGrid" data-preview="light">
 
       <!-- Context 1: Slide -->
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">1. Presentation Slide Master</span>
-          <span class="context-role-badge">Substrate Canvas + Accent Badge</span>
+          <span class="context-role-badge">Color Panel &amp; Next-Color Accent</span>
         </div>
         <div class="slide-stage" id="slideStage">
-          <div class="slide-top">
+          <div class="slide-panel" id="slidePanel">
             <span class="slide-category as-written" id="slideCat">Sanzo Wada (1883–1967)</span>
-            <span class="slide-counter mono-nums">Haishoku Sōkan &middot; 1933</span>
-          </div>
-          <div class="slide-headline" id="slideHead">
-            In 1930s Japan, painter and costume designer Sanzo Wada pioneered a systematic study of color combinations, creating a timeless reference for aesthetic balance.
-          </div>
-          <div class="slide-bottom">
-            <div class="slide-stat">
-              <div class="slide-stat-num mono-nums" id="slideStat">348</div>
-              <div class="slide-stat-lbl small-caps">Historic Harmonies</div>
+            <div class="slide-headline" id="slideHead">
+              In 1930s Japan, painter and costume designer Sanzo Wada pioneered a systematic study of color combinations, creating a timeless reference for aesthetic balance.
             </div>
-            <div class="slide-tag as-written" id="slideTag">Public Domain Heritage</div>
+          </div>
+          <div class="slide-side">
+            <span class="slide-counter mono-nums">Haishoku Sōkan &middot; 1933</span>
+            <div class="slide-bottom">
+              <div class="slide-stat">
+                <div class="slide-rule" id="slideRule"></div>
+                <div class="slide-stat-num mono-nums" id="slideStat">348</div>
+                <div class="slide-stat-lbl small-caps">Historic Harmonies</div>
+              </div>
+              <div class="slide-tag as-written" id="slideTag">Public Domain Heritage</div>
+            </div>
           </div>
         </div>
       </div>
@@ -1547,7 +1643,7 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">2. Technical Specification Document</span>
-          <span class="context-role-badge">Pure White Surface &amp; Tabular Matrix</span>
+          <span class="context-role-badge">Neutral Page &amp; Tinted Header Row</span>
         </div>
         <div class="doc-stage" id="docStage">
           <div class="doc-eyebrow small-caps" id="docEyebrow">Data Provenance</div>
@@ -1578,10 +1674,10 @@ const html = `<!DOCTYPE html>
                 <td class="mono-nums">Verified</td>
               </tr>
               <tr>
-                <td>Perceptual Gamut</td>
-                <td>Judarn OKLCh</td>
-                <td>Display P3</td>
-                <td><span class="doc-accent-pill mono-nums" id="docRatioPill">WCAG AAA/AA</span></td>
+                <td>Accent contrast</td>
+                <td>Measured on the page</td>
+                <td>—</td>
+                <td class="mono-nums" id="docRatio">12.0:1</td>
               </tr>
             </tbody>
           </table>
@@ -1592,21 +1688,21 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">3. Native App Interface</span>
-          <span class="context-role-badge">Substrate Wash, Squircle Surface &amp; Badges</span>
+          <span class="context-role-badge">Neutral Page, Tinted Cards &amp; Badges</span>
         </div>
         <div class="app-stage" id="appStage">
           <div class="app-sidebar">
             <div class="app-sidebar-item active">Philosophy</div>
-            <div class="app-sidebar-item">Wide Gamut</div>
+            <div class="app-sidebar-item">Gamut</div>
             <div class="app-sidebar-item">Invariants</div>
           </div>
           <div class="app-content">
             <div class="app-card">
               <div>
                 <div class="app-card-title">OKLCh Perceptual Uniformity</div>
-                <div class="app-card-sub">Mapped to Display P3 with sRGB fallbacks</div>
+                <div class="app-card-sub">Kept inside the sRGB gamut</div>
               </div>
-              <div class="app-badge mono-nums" id="appBadge">P3</div>
+              <div class="app-badge mono-nums" id="appBadge">sRGB</div>
             </div>
             <div class="app-card">
               <div>
@@ -1624,27 +1720,31 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">4. Web Editorial Hero</span>
-          <span class="context-role-badge">High-Contrast Canvas &amp; Accent CTA</span>
+          <span class="context-role-badge">Color Panel in a Neutral Page</span>
         </div>
         <div class="web-stage" id="webStage">
-          <div class="web-nav">
-            <span>Judarn Design</span>
-            <span>Documentation / Tokens</span>
-          </div>
-          <div class="web-hero">
-            <h2 id="webHead">Sanzo Wada's color combinations in OKLCh.</h2>
-            <p id="webSub">
-              Browse 348 combinations, inspect 159 colors, and copy their OKLCh values.
-            </p>
-          </div>
-          <div class="web-footer">
-            <button class="btn" id="webBtnPrimary" style="font-weight:700;">Explore Combinations</button>
-            <span style="font-size:11px; opacity:0.85;">Judarn Color Dictionary</span>
+          <div class="web-panel" id="webPanel">
+            <div class="web-nav">
+              <span>Judarn Design</span>
+              <span>Documentation / Tokens</span>
+            </div>
+            <div class="web-hero">
+              <h2 id="webHead">Sanzo Wada's color combinations in OKLCh.</h2>
+              <p id="webSub">
+                Browse 348 combinations, inspect 159 colors, and copy their OKLCh values.
+              </p>
+            </div>
+            <div class="web-footer">
+              <button class="btn" id="webBtnPrimary" style="font-weight:700; border:none;">Explore Combinations</button>
+              <span style="font-size:11px;">Judarn Color Dictionary</span>
+            </div>
           </div>
         </div>
       </div>
 
     </div>
+
+    <div class="preview-ratios" id="previewRatios"></div>
 
     <!-- Token Export Snippet -->
     <div class="export-section">
@@ -1653,7 +1753,7 @@ const html = `<!DOCTYPE html>
         <button class="btn btn-primary" onclick="copyThemeJson()">Copy JSON</button>
       </div>
       <div class="export-desc">
-        Outputs the Design Tokens Format Module 2025.10 with mathematically calculated <code>oklch(L C H)</code> coordinates and sRGB hex fallbacks, ready to integrate into Judarn or any design system.
+        Outputs the Design Tokens Format Module 2025.10: per theme, the accent that holds 4.5:1 (text) or 3:1 (marks) on Judarn's neutral surfaces, and the other colors as fills with their ink. A combination never replaces the page. Colors are <code>oklch(L C H)</code> coordinates with sRGB hex.
       </div>
       <pre><code id="exportCode"></code></pre>
     </div>
@@ -2009,6 +2109,10 @@ function setCombSizeFilter(size, tabElem) {
 
 ${normalizeSearchText.toString()}
 
+${floorRatio.toString()}
+${computePreviewRoles.toString()}
+${buildTokenExport.toString()}
+
 function onCombSearchInput(val) {
   combSearchQuery = normalizeSearchText(val);
   const clearBtn = document.getElementById('combSearchClearBtn');
@@ -2130,10 +2234,6 @@ function stepPalette(step) {
 }
 
 // -------------------------------------------------------------
-// Filled-surface ink: perceptual crossover Y* = 0.50, pure black or white.
-const PERCEPTUAL_LUMINANCE_CROSSOVER = 0.50;
-function inkFor(lum) { return lum > PERCEPTUAL_LUMINANCE_CROSSOVER ? '#000000' : '#FFFFFF'; }
-
 // Live Explorer & Context Engine
 // -------------------------------------------------------------
 function selectPalette(id) {
@@ -2154,30 +2254,21 @@ function selectPalette(id) {
     };
   });
 
-  const sorted = [...enriched].sort((a, b) => b.lum - a.lum);
-  const n = sorted.length;
-
-  const substrate = sorted[0];
-  const ink = sorted[n - 1];
-  let accent1, accent2;
-
-  if (n === 2) {
-    accent1 = substrate;
-    accent2 = ink;
-  } else if (n === 3) {
-    accent1 = sorted[1];
-    accent2 = ink;
-  } else {
-    accent1 = sorted[1];
-    accent2 = sorted[2];
-  }
-
+  const roles = computePreviewRoles(item.colors, PREVIEW_SURFACES);
+  const view = roles[previewTheme];
+  const accentOf = (r) => r.text || r.mark;
   const getRoleName = (color) => {
-    if (color.hex === substrate.hex) return 'Substrate / Tint';
-    if (color.hex === ink.hex) return 'Ink / Contrast';
-    if (color.hex === accent1.hex) return 'Accent 1';
-    if (color.hex === accent2.hex) return 'Accent 2';
-    return 'Harmony';
+    const roleIn = (r) => {
+      const a = accentOf(r);
+      if (a && a.hex === color.hex.toLowerCase()) return r.text ? 'text accent' : 'mark accent';
+      return null;
+    };
+    const light = roleIn(roles.light);
+    const dark = roleIn(roles.dark);
+    if (light && dark) return light === dark ? light + ' (both)' : 'light ' + light + ' · dark ' + dark;
+    if (light) return 'light ' + light;
+    if (dark) return 'dark ' + dark;
+    return 'Fill';
   };
 
   const strip = document.getElementById('swatchesStrip');
@@ -2199,87 +2290,95 @@ function selectPalette(id) {
     strip.appendChild(card);
   });
 
-  // 1. Context: Presentation Slide Master (Sanzo Wada History)
-  const slide = document.getElementById('slideStage');
-  slide.style.backgroundColor = substrate.hex;
-  const slideTextColor = inkFor(substrate.lum);
-  slide.style.color = slideTextColor;
-  document.getElementById('slideCat').style.color = ink.hex;
-  document.getElementById('slideHead').style.color = slideTextColor;
-  document.getElementById('slideStat').style.color = (n === 2) ? ink.hex : accent1.hex;
-  const slideTag = document.getElementById('slideTag');
-  slideTag.style.backgroundColor = (n === 2) ? ink.hex : accent2.hex;
-  slideTag.style.color = inkFor((n === 2) ? ink.lum : accent2.lum);
+  drawPreviews(roles);
 
-  // 2. Context: Technical Specification Document (Pure White Surface)
-  const doc = document.getElementById('docStage');
-  doc.style.backgroundColor = '#FFFFFF';
-  document.getElementById('docEyebrow').style.color = ink.hex;
-  
-  const ths = document.querySelectorAll('#docTable th');
-  ths.forEach(th => th.style.borderBottomColor = ink.hex);
-  
-  const pill = document.getElementById('docRatioPill');
-  pill.style.backgroundColor = accent1.hex;
-  pill.style.color = inkFor(accent1.lum);
-
-  // 3. Context: Native App Interface (Judarn Invariants)
-  const appStage = document.getElementById('appStage');
-  appStage.style.backgroundColor = substrate.hex + '35';
-  const appBadge = document.getElementById('appBadge');
-  appBadge.style.backgroundColor = accent1.hex;
-  appBadge.style.color = inkFor(accent1.lum);
-  const appBadge2 = document.getElementById('appBadge2');
-  appBadge2.style.backgroundColor = accent2.hex;
-  appBadge2.style.color = inkFor(accent2.lum);
-  const appBtn = document.getElementById('appBtn');
-  appBtn.style.backgroundColor = ink.hex;
-  appBtn.style.color = inkFor(ink.lum);
-
-  // 4. Context: Web Editorial Hero
-  const webStage = document.getElementById('webStage');
-  webStage.style.backgroundColor = ink.hex;
-  webStage.style.color = inkFor(ink.lum);
-  const webBtn = document.getElementById('webBtnPrimary');
-  webBtn.style.backgroundColor = accent1.hex;
-  webBtn.style.color = inkFor(accent1.lum);
-  webBtn.onclick = () => switchView('combinations');
-
-  // JSON export: Design Tokens Format Module 2025.10, colours as Color Module objects.
-  const dtcg = (c, extra) => ({
-    "$type": "color",
-    "$value": { colorSpace: "oklch", components: [Number(c.oklch.l), Number(c.oklch.c), Number(c.oklch.h)], ...(extra || {}), hex: c.hex.toLowerCase() }
-  });
-  const exportPayload = {
-    "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-    "color": {
-      "substrate": dtcg(substrate),
-      "surfaceWash": {
-        "$type": "color",
-        "$value": { colorSpace: "oklch", components: [Number(substrate.oklch.l), Number(substrate.oklch.c), Number(substrate.oklch.h)], alpha: 0.15 }
-      },
-      "accent": dtcg(accent1),
-      "accentSecondary": dtcg(accent2),
-      "inkContrast": dtcg(ink)
-    },
-    "$extensions": {
-      "design.judarn": {
-        "theme": \`combination-\${item.id}\`,
-        "title": \`Combination \${item.id} (Sanzo Wada)\`,
-        "paletteSize": item.colors.length,
-        "originalColors": enriched.map(c => ({
-          name: c.name,
-          hex: c.hex,
-          oklch: c.oklch.css
-        }))
-      }
-    }
-  };
+  const exportPayload = buildTokenExport(item.id, item.colors, roles);
   document.getElementById('exportCode').textContent = JSON.stringify(exportPayload, null, 2);
 
   if (currentView === 'live-explorer' && !location.hash.startsWith('#color=')) {
     history.replaceState(null, '', \`#palette=\${item.id}\`);
   }
+}
+
+const PREVIEW_SURFACES = ${JSON.stringify(previewSurfaces)};
+let previewTheme = 'light';
+let lastRoles = null;
+
+function setPreviewTheme(theme) {
+  previewTheme = theme;
+  document.getElementById('contextsGrid').dataset.preview = theme;
+  document.getElementById('previewLightBtn').setAttribute('aria-pressed', String(theme === 'light'));
+  document.getElementById('previewDarkBtn').setAttribute('aria-pressed', String(theme === 'dark'));
+  if (lastRoles) drawPreviews(lastRoles);
+}
+
+// Pages stay neutral: every stage reads substrate, ink-100 and ink-60 from the theme.
+// Colors fill panels, badges and marks, with text in each color's own ink.
+function drawPreviews(roles) {
+  lastRoles = roles;
+  const r = roles[previewTheme];
+  const light = previewTheme === 'light';
+  const NEUTRAL_MARK = 'var(--ink-100)';
+  const setColors = (el, fill, ink) => { el.style.backgroundColor = fill; el.style.color = ink; };
+
+  // 1. Slide: color panel (not the mark accent) + neutral side with the mark accent
+  const panel = r.slidePanel;
+  const slidePanel = document.getElementById('slidePanel');
+  setColors(slidePanel, panel.hex, panel.ink);
+  const cat = document.getElementById('slideCat');
+  const head = document.getElementById('slideHead');
+  const panelReadable = panel.inkRatio >= 4.5;
+  // Under 4.5:1 the panel carries only the headline, at 24px or more.
+  cat.style.display = panelReadable ? '' : 'none';
+  head.classList.toggle('large', !panelReadable);
+  const markColor = r.mark ? r.mark.hex : NEUTRAL_MARK;
+  document.getElementById('slideRule').style.backgroundColor = markColor;
+  document.getElementById('slideStat').style.color = markColor;
+
+  // 2. Document: eyebrow takes the text accent; light mode tints the header row
+  document.getElementById('docEyebrow').style.color = r.text ? r.text.hex : 'var(--ink-60)';
+  document.querySelectorAll('#docTable th').forEach(th => {
+    th.style.backgroundColor = light ? r.highlightTint : '';
+  });
+  const ratioCell = document.getElementById('docRatio');
+  const shown = (c) => floorRatio(c.ratio).toFixed(1) + ':1';
+  ratioCell.textContent = r.text ? shown(r.text) : (r.mark ? shown(r.mark) + ' (marks only)' : 'none ≥ 3:1');
+
+  // 3. App: cards on a light tint (light mode), badges as color fills, neutral button
+  document.querySelectorAll('.app-card').forEach(card => {
+    card.style.backgroundColor = light ? r.lightTint : '';
+  });
+  [['appBadge', r.badges[0]], ['appBadge2', r.badges[1] || r.badges[0]]].forEach(([id, c]) => {
+    setColors(document.getElementById(id), c.hex, c.ink);
+  });
+
+  // 4. Web hero: a color panel inside the neutral page; the button reverses the panel
+  const web = r.webPanel;
+  setColors(document.getElementById('webPanel'), web.hex, web.ink);
+  const webBtn = document.getElementById('webBtnPrimary');
+  setColors(webBtn, web.ink, web.hex);
+  webBtn.onclick = () => switchView('combinations');
+
+  // Measured ratios, per theme, so a fallback is visible rather than silent
+  const line = (name, t) => {
+    let text;
+    if (t.text) {
+      text = 'text accent ' + t.text.name + ' ' + shown(t.text);
+      if (t.mark && t.mark.hex !== t.text.hex) text += ' · mark accent ' + t.mark.name + ' ' + shown(t.mark);
+    } else if (t.mark) {
+      text = 'no color holds 4.5:1, text falls back to ink-60 · mark accent ' + t.mark.name + ' ' + shown(t.mark);
+    } else {
+      text = 'no color holds 3:1 in ' + name.toLowerCase() + (roles.tier === 'named' ? ' (named tier)' : '') + ', accents fall back to ink';
+    }
+    return name + ': ' + text;
+  };
+  const ratios = document.getElementById('previewRatios');
+  ratios.innerHTML = '';
+  [['Light', roles.light], ['Dark', roles.dark]].forEach(([name, t]) => {
+    const div = document.createElement('div');
+    div.textContent = line(name, t);
+    ratios.appendChild(div);
+  });
 }
 
 function copyThemeJson() {
