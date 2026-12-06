@@ -118,8 +118,9 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 
 /* ---- STEPPER ----------------------------------------------------------- */
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card. The buttons are bare
-   ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. The width is set so a
-   flex column cannot stretch the well past +. */
+   ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. A limit button does nothing;
+   on the web mark it aria-disabled, not disabled, so it keeps keyboard focus. The width is set so a flex column cannot
+   stretch the well past +. */
 .jd-stepper {
   display: inline-flex; align-items: stretch; width: fit-content;
   background: var(--jd-well, var(--jd-surface-recessed));
@@ -146,13 +147,15 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body); color: var(--black);
   font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
 }
-.jd-stepper:has(> .jd-stepper__btn:disabled) > .jd-stepper__value { color: var(--ink-30); }
+/* A stepper is disabled when no button can act. A button at a limit is aria-disabled, which keeps keyboard focus on it;
+   one written with disabled at a limit still reads as a limit, not as a disabled stepper. */
+.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))) > .jd-stepper__value { color: var(--ink-30); }
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100) !important; }
-  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed !important; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))), .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-style: dashed !important; }
 }
-:where([data-contrast="high"]) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"]) { border-color: var(--ink-100) !important; }
-:where([data-contrast="high"]) :is(.jd-stepper:has(> .jd-stepper__btn:disabled), .jd-stepper__btn[aria-disabled="true"]) { border-style: dashed !important; }
+:where([data-contrast="high"]) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-color: var(--ink-100) !important; }
+:where([data-contrast="high"]) :is(.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))), .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-style: dashed !important; }
 
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {

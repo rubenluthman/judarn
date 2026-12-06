@@ -224,6 +224,30 @@ test('a project border shorthand cannot undo the high-contrast outline', () => {
   }
 });
 
+// A hand-written stepper may mark a limit with `disabled` on one button. Only a stepper whose buttons are all
+// `disabled` reads as disabled: it fades the value and dashes the well. A `disabled` button beside an enabled one
+// draws as a limit, dashed like an aria-disabled one, with the value at full ink and the well undashed.
+test('a stepper reads as disabled only when every button is disabled', () => {
+  const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
+  const esc = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const allOff = '.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled)))';
+  const oneOff = '.jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled';
+  assert.ok(!/\.jd-stepper:has\(> \.jd-stepper__btn:disabled\)/.test(bare), 'one disabled button never marks the whole stepper');
+  assert.match(bare, new RegExp(`${esc(allOff)} > \\.jd-stepper__value \\{ color: var\\(--ink-30\\); \\}`), 'the value fades only when every button is disabled');
+  const outline = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map((m) => ({ sel: m[1].trim(), body: m[2].trim() }))
+    .filter((r) => /prefers-contrast|data-contrast/.test(r.sel) && /\.jd-stepper\b/.test(r.sel) && /border-(color|style)/.test(r.body));
+  assert.strictEqual(outline.length, 4);
+  for (const r of outline) {
+    assert.ok(r.sel.includes(oneOff), `${r.sel}: a disabled button beside an enabled one takes the limit outline`);
+    if (/border-style/.test(r.body)) {
+      assert.ok(r.sel.includes(allOff), `${r.sel}: the well is dashed only when every button is disabled`);
+    } else {
+      assert.ok(r.sel.includes('.jd-stepper,') || r.sel.includes(':is(.jd-stepper,'), `${r.sel}: the well keeps its ink outline`);
+    }
+  }
+});
+
 test('every component class carries the jd- prefix', () => {
   const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
   const classes = new Set([...bare.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]));
