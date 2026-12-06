@@ -5,6 +5,7 @@ import Foundation
 /// Every string a Judarn component speaks on its own, in both shipped languages.
 /// Lookups go through `LocalizedStringResource`, whose `locale` picks the language.
 @Suite("Judarn spoken strings")
+@MainActor
 struct LocalizationTests {
     let en = Locale(identifier: "en")
     let sv = Locale(identifier: "sv")

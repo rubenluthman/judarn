@@ -61,7 +61,9 @@ struct StepperTests {
     func int8WideBounds() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) {
-            #expect(JudarnStepper.stepped(Int8(-100), by: 1, up: true, in: -100...100) == -99)
+            await MainActor.run {
+                #expect(JudarnStepper.stepped(Int8(-100), by: 1, up: true, in: -100...100) == -99)
+            }
         }
         #else
         #expect(JudarnStepper.stepped(Int8(-100), by: 1, up: true, in: -100...100) == -99)
@@ -72,7 +74,9 @@ struct StepperTests {
     func int8WideBoundsDown() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) {
-            #expect(JudarnStepper.stepped(Int8(100), by: 1, up: false, in: -100...100) == 99)
+            await MainActor.run {
+                #expect(JudarnStepper.stepped(Int8(100), by: 1, up: false, in: -100...100) == 99)
+            }
         }
         #else
         #expect(JudarnStepper.stepped(Int8(100), by: 1, up: false, in: -100...100) == 99)
@@ -83,7 +87,9 @@ struct StepperTests {
     func intMinUp() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) {
-            #expect(JudarnStepper.stepped(Int.min, by: 1, up: true, in: Int.min...0) == Int.min + 1)
+            await MainActor.run {
+                #expect(JudarnStepper.stepped(Int.min, by: 1, up: true, in: Int.min...0) == Int.min + 1)
+            }
         }
         #else
         #expect(JudarnStepper.stepped(Int.min, by: 1, up: true, in: Int.min...0) == Int.min + 1)
@@ -94,7 +100,9 @@ struct StepperTests {
     func fullRangeDown() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) {
-            #expect(JudarnStepper.stepped(0, by: 1, up: false, in: Int.min...Int.max) == -1)
+            await MainActor.run {
+                #expect(JudarnStepper.stepped(0, by: 1, up: false, in: Int.min...Int.max) == -1)
+            }
         }
         #else
         #expect(JudarnStepper.stepped(0, by: 1, up: false, in: Int.min...Int.max) == -1)
