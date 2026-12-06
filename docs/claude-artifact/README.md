@@ -21,7 +21,7 @@ The rest follows the host the artifact depicts or ships to, not the artifact typ
 | Artifact | Host | Also follow | Leave out |
 | --- | --- | --- | --- |
 | Page, dashboard | Browser | The web rules below | – |
-| Slides | Projected screen, exported deck | The web rules for type and fills | Touch targets, hover states |
+| Slides | Projected screen, exported deck | The web rules for type and fills; light, dark only when the owner asks for a dark deck | Touch targets, hover states |
 | Design of an app screen | That app's host | The host's own face, icons, corner geometry and touch targets | The web font stack and pixel values |
 | Design of a web page | Browser | The web rules below | – |
 | Poster, invitation, printed piece | Print | A typeface chosen for the work, physical units on the 8-unit rhythm | Touch targets, motion, hover, dark and high-contrast themes |
@@ -120,4 +120,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:522ce54018450c03330d5a83a80a0f03ab03afc2e8786674aa67a3a170399916 -->
+<!-- checked against docs/DESIGN.md: sha256:1adda2d9e434097a9331efa56cb1a7d5596e31f2762518b1944432489eb124f4 -->

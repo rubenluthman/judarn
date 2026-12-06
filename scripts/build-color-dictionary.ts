@@ -1401,6 +1401,7 @@ const html = `<!DOCTYPE html>
     .filter-group .pill-tabs { flex: 1; }
     .pill-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .pill-tabs .pill-tab { min-height: 44px; padding: 4px 2px; line-height: 1.25; }
+    .preview-switch button { min-height: 44px; }
     .search-box { min-width: 0; max-width: none; width: 100%; }
     .search-box input { height: 44px; font-size: 16px; }
     .search-clear-btn { width: 44px; height: 44px; right: 0; font-size: 20px; }

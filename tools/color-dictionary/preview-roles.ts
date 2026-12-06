@@ -98,18 +98,32 @@ function computePreviewRoles(
       return pool.filter((c) => c.inkRatio >= 4.5).sort(byChroma)[0] || pool.slice().sort(byInk)[0];
     };
     // Slide: keep today's panel when white ink on it holds the headline ratio. Otherwise, when some
-    // color takes white ink at 4.5:1, that color fills the panel, the next color marks the "348" and
-    // the lightest remaining color fills the tag. Pale-only combinations keep today's slide.
+    // color takes white ink at 4.5:1, that color fills the panel; failing that, a panel whose white
+    // ink is under the headline ratio gives way to the color that carries white best. The next color
+    // marks the "348". The lightest remaining color whose own ink holds 4.5:1 fills the tag (small
+    // text); with none, the tag stays null and the page draws the neutral well.
     const white = colors.filter((c) => c.ink === '#ffffff' && c.inkRatio >= 4.5).sort(byChroma)[0] || null;
     let slidePanel = pickPanel(mark);
     let slideMark: Themed | null = mark;
     let slideTag: Themed | null = null;
-    if (!(slidePanel.ink === '#ffffff' && slidePanel.inkRatio >= WHITE_HEADLINE_RATIO) && white) {
-      slidePanel = white;
-      slideMark = colors.filter((c) => c.hex !== white.hex && c.ratio >= 3).sort(byChroma)[0] || null;
-      const rest = colors.filter((c) => c.hex !== white.hex && (!slideMark || c.hex !== slideMark.hex));
-      const pool = rest.length ? rest : colors.filter((c) => c.hex !== white.hex);
-      slideTag = pool.slice().sort((a, b) => b.oklch.l - a.oklch.l)[0] || null;
+    let newPanel: Themed | null = null;
+    if (!(slidePanel.ink === '#ffffff' && slidePanel.inkRatio >= WHITE_HEADLINE_RATIO)) {
+      if (white) {
+        newPanel = white;
+      } else if (slidePanel.ink === '#ffffff') {
+        const best = colors.filter((c) => c.ink === '#ffffff').sort(byInk)[0];
+        if (best && best.hex !== slidePanel.hex && best.inkRatio > slidePanel.inkRatio) newPanel = best;
+      }
+    }
+    if (newPanel) {
+      const panel = newPanel;
+      slidePanel = panel;
+      slideMark = colors.filter((c) => c.hex !== panel.hex && c.ratio >= 3).sort(byChroma)[0] || null;
+      const taken = slideMark;
+      slideTag =
+        colors
+          .filter((c) => c.hex !== panel.hex && (!taken || c.hex !== taken.hex) && c.inkRatio >= 4.5)
+          .sort((a, b) => b.oklch.l - a.oklch.l)[0] || null;
     }
     const tintSource = text || mark || colors.slice().sort(byChroma)[0];
     const fix = (n: number, d: number) => n.toFixed(d);

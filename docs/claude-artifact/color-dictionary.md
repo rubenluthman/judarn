@@ -66,7 +66,8 @@ Color relay is one slide design among several, used when asked for. The deck cha
 2. On slide n, color n fills the panel, with text in its `ink`, and color n + 1 is the accent: rules, key numbers, markers and one chart series on the neutral page.
 3. Every color serves as an accent before it fills a panel, so it holds 3:1 on the slide's page (the `mark` tier or better). A panel whose `ink` holds less than 4.5:1 carries only text of 24px or more.
 4. Keep page backgrounds, running text and other chart series in the neutrals.
-5. Name the cycle and its combination numbers in one line when you hand over the deck.
+5. Slides are light, and dark only when the owner asks for a dark deck.
+6. Name the cycle and its combination numbers in one line when you hand over the deck.
 
 ## Filled surfaces
 

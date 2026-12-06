@@ -79,5 +79,36 @@ test('slide and hero counts across all 348 combinations', () => {
     if (r.light.webPanel.ink === '#ffffff') n.webL++;
     if (r.dark.webPanel.ink === '#ffffff') n.webD++;
   }
-  assert.deepEqual(n, { slideL: 269, slideD: 284, markL: 247, markD: 332, webL: 269, webD: 269 });
+  assert.deepEqual(n, { slideL: 269, slideD: 284, markL: 244, markD: 332, webL: 269, webD: 269 });
+});
+
+test('#8: a weak white panel gives way to the color that carries white best', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    const p = roles(8).roles[theme].slidePanel;
+    assert.notEqual(p.name, 'Grayish Lavender - A');
+    assert.equal(p.name, 'Cinnamon Rufous');
+    assert.equal(p.ink, '#ffffff');
+    assert.ok(p.inkRatio >= 2.08);
+  }
+});
+
+test('#42 light and #257 dark: the tag holds 4.5:1 or is null', () => {
+  for (const [id, theme] of [[42, 'light'], [257, 'dark']] as const) {
+    const tag = roles(id).roles[theme].slideTag;
+    assert.ok(tag === null || tag.inkRatio >= 4.5);
+  }
+});
+
+test('every slide tag holds 4.5:1 and every white panel is the strongest or holds 2.08:1', () => {
+  for (const item of catalog) {
+    const r = computePreviewRoles(item.colors, surfaces);
+    for (const theme of ['light', 'dark'] as const) {
+      const x = r[theme];
+      if (x.slideTag) assert.ok(x.slideTag.inkRatio >= 4.5, `#${item.id} ${theme} tag`);
+      if (x.slidePanel.ink === '#ffffff' && x.slidePanel.inkRatio < 2.08) {
+        const best = Math.max(...x.colors.filter((c) => c.ink === '#ffffff').map((c) => c.inkRatio));
+        assert.ok(x.slidePanel.inkRatio >= best, `#${item.id} ${theme} panel`);
+      }
+    }
+  }
 });
