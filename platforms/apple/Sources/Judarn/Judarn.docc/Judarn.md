@@ -29,10 +29,12 @@ ContentView().judarnNeutrals(.warm)
 A control of your own that is set apart by fill takes the same Increase Contrast outline as Judarn's, dashed while disabled, with `judarnControlOutline(_:)`:
 
 ```swift
+@Environment(\.judarnNeutrals) private var neutrals
+// In `body`:
 Text("Filter")
     .padding(.horizontal, JudarnSpacing.space2)
     .padding(.vertical, JudarnSpacing.space1)
-    .background(JudarnColors.surfaceRecessed, in: Capsule())
+    .background(neutrals.surfaceRecessed, in: Capsule())
     .judarnControlOutline(Capsule())
 ```
 

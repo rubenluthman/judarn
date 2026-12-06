@@ -11,9 +11,9 @@
 // Every face is measured at every whole size from 6 to 200 pt: a variable font at each weight a
 // role uses (400, 500, 800, 900), an installed family in each of its upright faces. Italic faces
 // are skipped. The output is JSON. `entry` is what a font takes in the tokens
-// ($extensions["design.judarn"].lineExtent in tokens/judarn-tokens.json, with a `label` and
-// `names` added): the x-height share, which an adjusted web face needs, and the largest extent per
-// role weight in bands of sizes. `sizes` holds every face at every size.
+// ($extensions["design.judarn"].lineExtent in tokens/judarn-tokens.json, with a `label`, a
+// `match` list and a `note` added): the x-height share, which an adjusted web face needs, and
+// the largest extent per role weight in bands of sizes. `sizes` holds every face at every size.
 
 import AppKit
 import CoreText

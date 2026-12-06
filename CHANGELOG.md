@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `scripts/MeasureLineExtents.swift` measures a font, and the measured fonts are listed in `docs/DESIGN.md`, section 2.
+- `scripts/MeasureLineExtents.swift` measures a font, and the measured fonts are listed in `docs/DESIGN.md`, section 5.
 
 ## [0.8.60] - 2026-12-06
 
