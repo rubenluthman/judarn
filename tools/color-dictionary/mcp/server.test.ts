@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Stdio tests for the Wada MCP server: protocol behaviour, argument validation, light export polarity.
+// Stdio tests for the Color Dictionary MCP server: protocol behaviour, argument validation, light export polarity.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';

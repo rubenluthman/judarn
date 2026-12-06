@@ -24,11 +24,11 @@ npx tsc --noEmit
 echo "3. Token Loader Conformance Tests..."
 node --test scripts/lib/design-tokens.test.ts > /dev/null
 
-echo "4. Wada Explorer Build Drift Check..."
-node scripts/build-wada-explorer.ts --check
+echo "4. Color Dictionary Build Drift Check..."
+node scripts/build-color-dictionary.ts --check
 
-echo "5. Wada MCP Server Stdio Tests..."
-node --test tools/wada-explorer/mcp/server.test.ts > /dev/null
+echo "5. Color Dictionary MCP Server Stdio Tests..."
+node --test tools/color-dictionary/mcp/server.test.ts > /dev/null
 
 echo "6. Consumer Status Tests..."
 node --test scripts/consumers.test.ts > /dev/null

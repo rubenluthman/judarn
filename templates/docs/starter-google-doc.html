@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Judarn Document Starter – Pure Black Hierarchy with Wada Harmony</title>
+<title>Judarn Document Starter – Pure Black Hierarchy with Dictionary Accents</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -22,11 +22,11 @@
     --border-subtle: #E5E7EB;
     --border-strong: #D1D5DB;
 
-    /* Sanzo Wada Harmony: Combination 119 (Structural Accent Role) */
-    --wada-dark: #12354e;           /* Dark Tyrian Blue */
-    --wada-accent: #a5c8d1;         /* Light Glaucous Blue */
-    --wada-accent-tint: rgba(165, 200, 209, 0.22);
-    --wada-accent-wash: rgba(165, 200, 209, 0.08);
+    /* Judarn Color Dictionary: Combination 119 (Structural Accent Role) */
+    --combination-dark: #12354e;           /* Dark Tyrian Blue */
+    --combination-accent: #a5c8d1;         /* Light Glaucous Blue */
+    --combination-accent-tint: rgba(165, 200, 209, 0.22);
+    --combination-accent-wash: rgba(165, 200, 209, 0.08);
   }
 
   * {
@@ -66,7 +66,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     margin-bottom: 4pt;
     line-height: 1.15;
   }
@@ -175,12 +175,12 @@
     margin-bottom: 8pt;
   }
 
-  /* Decision Callout Block (Sanzo Wada Olympic Blue Border & Substrate) */
+  /* Decision Callout Block (Olympic Blue Border & Substrate) */
   .doc-callout {
-    border-left: 3.5px solid var(--wada-accent);
+    border-left: 3.5px solid var(--combination-accent);
     padding: 10pt 14pt;
     margin: 12pt 0 16pt 0;
-    background: var(--wada-accent-wash);
+    background: var(--combination-accent-wash);
   }
 
   .doc-callout-text {
@@ -190,10 +190,10 @@
   }
 
   .doc-callout-text strong {
-    color: var(--wada-dark);
+    color: var(--combination-dark);
   }
 
-  /* Milestone Matrix: Wada Dark Tyrian Blue Header Accent */
+  /* Milestone Matrix: Dark Tyrian Blue Header Accent */
   .doc-table {
     width: 100%;
     border-collapse: collapse;
@@ -207,10 +207,10 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     text-align: left;
     padding: 8pt 10pt;
-    border-top: 1.5px solid var(--wada-dark);
+    border-top: 1.5px solid var(--combination-dark);
     border-bottom: 1.5px solid var(--border-strong);
   }
 
@@ -238,7 +238,7 @@
     text-align: right;
   }
 
-  /* Status Badges with Wada Combination 119 Accents */
+  /* Status Badges with Combination 119 Accents */
   .status-badge {
     display: inline-block;
     padding: 2.5px 8px;
@@ -249,8 +249,8 @@
   }
 
   .status-progress {
-    background: var(--wada-accent-tint);
-    color: var(--wada-dark);
+    background: var(--combination-accent-tint);
+    color: var(--combination-dark);
   }
 
   .status-done {
@@ -291,8 +291,8 @@
   }
 
   .doc-checkbox.checked {
-    border-color: var(--wada-accent);
-    background: var(--wada-accent);
+    border-color: var(--combination-accent);
+    background: var(--combination-accent);
     color: #FFFFFF;
     font-size: 10px;
   }
@@ -360,9 +360,9 @@
   <!-- Heading 2: Serif -->
   <h3 class="doc-h2">1.2 Tabular Numbers &amp; Monospace Invariants</h3>
   <p class="doc-body-p">
-    For code snippets, technical hashes, and numeric data matrices, <strong>IBM Plex Mono</strong> provides equal-width tabular lining figures. Because IBM Plex Sans and Mono share identical vertical metrics (516 x-height, 698 cap height), inline code like <code style="font-family: var(--font-mono); font-size: 11pt; color: var(--wada-dark);">JudarnColors.substrate</code> sits on the 11 pt body baseline without changing the line height. Standalone code blocks are calibrated to 9.5 pt with single line leading to balance the wider horizontal advance of monospace glyphs and maximize column capacity:
+    For code snippets, technical hashes, and numeric data matrices, <strong>IBM Plex Mono</strong> provides equal-width tabular lining figures. Because IBM Plex Sans and Mono share identical vertical metrics (516 x-height, 698 cap height), inline code like <code style="font-family: var(--font-mono); font-size: 11pt; color: var(--combination-dark);">JudarnColors.substrate</code> sits on the 11 pt body baseline without changing the line height. Standalone code blocks are calibrated to 9.5 pt with single line leading to balance the wider horizontal advance of monospace glyphs and maximize column capacity:
   </p>
-  <p class="doc-body-p" style="font-family: var(--font-mono); font-size: 9.5pt; background: #F8F8F8; padding: 6pt 10pt; border-radius: 4px; border-left: 2px solid var(--wada-dark);">
+  <p class="doc-body-p" style="font-family: var(--font-mono); font-size: 9.5pt; background: #F8F8F8; padding: 6pt 10pt; border-radius: 4px; border-left: 2px solid var(--combination-dark);">
     const judarnTokens = {<br>
     &nbsp;&nbsp;body: "11pt",<br>
     &nbsp;&nbsp;heading1: "20pt",<br>
@@ -373,20 +373,20 @@
     };
   </p>
 
-  <!-- Decision Callout: Wada Accent -->
+  <!-- Decision Callout: Dictionary Accent -->
   <div class="doc-callout">
     <div class="doc-callout-text">
-      <strong>Core Architecture Principle:</strong> Color is strictly removed from body paragraphs and restricted to structural anchors: callout indicator rules, table header boundaries, and metadata status badges using Sanzo Wada Combination 119.
+      <strong>Core Architecture Principle:</strong> Color is strictly removed from body paragraphs and restricted to structural anchors: callout indicator rules, table header boundaries, and metadata status badges using Combination 119 (Sanzo Wada).
     </div>
   </div>
 
   <!-- Heading 1: Sans -->
-  <h2 class="doc-h1">2. Deliverables &amp; Sanzo Wada Harmony</h2>
+  <h2 class="doc-h1">2. Deliverables &amp; Dictionary Accents</h2>
   <p class="doc-body-p">
-    Sanzo Wada Combination 119 pairs Dark Tyrian Blue (#12354e) and Light Glaucous Blue (#a5c8d1) as structural anchors across tables and status badges.
+    Combination 119 (Sanzo Wada) pairs Dark Tyrian Blue (#12354e) and Light Glaucous Blue (#a5c8d1) as structural anchors across tables and status badges.
   </p>
 
-  <!-- Table with Wada Dark Header Rule -->
+  <!-- Table with Dark Header Rule -->
   <table class="doc-table">
     <thead>
       <tr>

@@ -104,13 +104,13 @@ function bisectLightnessForContrast(source: Oklch, target: Oklch, minRatio: numb
 }
 
 /**
- * Calibrates a Wada color combination into light/dark theme tokens satisfying:
+ * Calibrates a dictionary color combination into light/dark theme tokens satisfying:
  * 1. light polarity: substrate #FFFFFF, surfaceElevated #F8F8F8, surfaceRecessed below both (the
  *    palette colours never replace the light substrate). Dark mode keeps L(recessed) < L(substrate) < L(elevated).
  * 2. WCAG AAA (>= 7.0:1) for ink100 on all surfaces
  * 3. WCAG AA (>= 4.5:1) for accent foreground on surfaceElevated via 1D lightness bisection
  */
-function calibrateWadaTheme(paletteColors: Json) {
+function calibrateCombinationTheme(paletteColors: Json) {
   const sortedByLightness = [...paletteColors].sort((a, b) => b.coords.l - a.coords.l);
   const accentSource = (sortedByLightness[sortedByLightness.length - 1] || sortedByLightness[0]).coords;
   const accent2Source = (sortedByLightness[Math.min(2, sortedByLightness.length - 1)] || accentSource).coords;
@@ -357,12 +357,12 @@ function handleToolCall(name: string, args: Json) {
         };
       });
 
-      const calibrated = calibrateWadaTheme(enriched);
+      const calibrated = calibrateCombinationTheme(enriched);
 
       if (format === "css") {
-        let css = `/* Judarn Wada Combination #${item.id} (light polarity, WCAG AA/AAA calibrated) */\n:root {\n`;
+        let css = `/* Judarn Color Dictionary combination ${item.id} (light polarity, WCAG AA/AAA calibrated) */\n:root {\n`;
         enriched.forEach((c: Json, i: number) => {
-          css += `  --color-wada-${i + 1}: ${c.oklch}; /* ${c.name} (${c.hex}) */\n`;
+          css += `  --combination-${i + 1}: ${c.oklch}; /* ${c.name} (${c.hex}) */\n`;
         });
         css += `  --jd-substrate: ${calibrated.substrate.light};\n`;
         css += `  --jd-surface-elevated: ${calibrated.surfaceElevated.light};\n`;
@@ -388,7 +388,7 @@ function handleToolCall(name: string, args: Json) {
           'accent-2': calibrated.accentSecondary.light
         };
         enriched.forEach((c: Json, i: number) => {
-          colorsObj[`wada-${i + 1}`] = c.oklch;
+          colorsObj[`combination-${i + 1}`] = c.oklch;
         });
         return {
           tailwind: {
@@ -411,8 +411,8 @@ function handleToolCall(name: string, args: Json) {
       const role = (r: Json) => ({ light: dtcgColor(r.light), dark: dtcgColor(r.dark) });
       return {
         "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-        "theme": `wada-${item.id}`,
-        "title": `Sanzo Wada Harmony #${item.id}`,
+        "theme": `combination-${item.id}`,
+        "title": `Combination ${item.id} (Sanzo Wada)`,
         "roles": {
           "substrate": role(calibrated.substrate),
           "surfaceElevated": role(calibrated.surfaceElevated),

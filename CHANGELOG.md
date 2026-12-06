@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.62] - Unreleased
 
+### Changed
+
+- The color dictionary is now the Judarn Color Dictionary, and every name that carried Sanzo Wada's name is renamed (Sanzo Wada stays credited as the author of the combinations; see [ADR-0018](docs/adr/0018-published-names-stay-stable.md)). Tokens: `theme.wada119` and `theme.wada264` are now `theme.combination119` and `theme.combination264` (the `theme` key stays), with titles "Combination 119 (Sanzo Wada)" and "Combination 264 (Sanzo Wada)". Template variables: `--wada-dark`, `--wada-accent`, `--wada-accent-tint` and `--wada-accent-wash` are now `--combination-dark`, `--combination-accent`, `--combination-accent-tint` and `--combination-accent-wash`. MCP server output: `--color-wada-N` is now `--combination-N`, the `wada-N` keys and `"theme": "wada-N"` are now `combination-N`, and the title is "Combination N (Sanzo Wada)". Explorer: `tools/wada-explorer/` is now `tools/color-dictionary/` (the data files keep their names under `data/`), its build script is `scripts/build-color-dictionary.ts`. The artifact copy `docs/claude-artifact/wada.md` is now `docs/claude-artifact/color-dictionary.md`, and ADR-0007 is now `0007-color-dictionary-explorer-and-mcp-server.md`.
+
 ### Added
 
 - A slide color chain: a deck may change color slowly by making each slide's accent the next slide's main color, with each pair of neighbors from one combination and within 75° of hue (`docs/DESIGN.md`, section 7).

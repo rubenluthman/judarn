@@ -55,8 +55,8 @@ def _token_rgb(path):
     h = _token_hex(path)
     return RGBColor(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
-COLOR_DARK_TYRIAN = _token_rgb("theme.wada119.surfaceElevated.dark")
-COLOR_LIGHT_GLAUCOUS = _token_rgb("theme.wada119.accent.light")
+COLOR_DARK_TYRIAN = _token_rgb("theme.combination119.surfaceElevated.dark")
+COLOR_LIGHT_GLAUCOUS = _token_rgb("theme.combination119.accent.light")
 COLOR_WHITE = _token_rgb("color.surfaceElevated.light")
 COLOR_BLACK = _token_rgb("color.ink100.light")
 COLOR_SLATE_GREY = _token_rgb("color.ink60.light")
@@ -176,7 +176,7 @@ def build_presentation(output_path):
     line1.line.fill.background()
 
     metrics_s1 = [
-        ("348", "Combinations", "Sanzo Wada color dictionary"),
+        ("348", "Combinations", "Judarn Color Dictionary"),
         ("159", "Colors", "Named in the dictionary"),
         ("2", "Compiled hosts", "Apple and web, from one token set")
     ]
@@ -238,7 +238,7 @@ def build_presentation(output_path):
     p2_title.space_before = Pt(8)
 
     p2_desc = tf2.add_paragraph()
-    p2_desc.text = "Scope, type scale, spacing grid, and optional Sanzo Wada color combinations."
+    p2_desc.text = "Scope, type scale, spacing grid, and optional Judarn Color Dictionary combinations."
     p2_desc.font.name = FONT_SANS
     p2_desc.font.size = Pt(16)
     p2_desc.font.color.rgb = COLOR_LIGHT_MUTED
@@ -297,7 +297,7 @@ def build_presentation(output_path):
     p_body_2.font.color.rgb = COLOR_BLACK
     p_body_2.space_before = Pt(8)
 
-    # Wada Callout Box at bottom
+    # Dictionary Callout Box at bottom
     add_card(s3, Inches(0.8), Inches(5.6), Inches(11.733), Inches(1.2), COLOR_CALLOUT_TINT)
     # Left indicator rule
     rule_s3 = s3.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(5.6), Inches(0.06), Inches(1.2))
@@ -335,8 +335,8 @@ def build_presentation(output_path):
          "Colors are authored in OKLCh for light and dark appearances. Spacing snaps to an 8 pt grid with a 4 pt subgrid."),
         ("02", "Native Curve Authority", 
          "Judarn never overrides host platform physics, hardware curves, or native interaction states. Squircle geometry and corner radii belong to the operating system."),
-        ("03", "Sanzo Wada Harmony", 
-         "Optional accents from Sanzo Wada's color combinations (Tyrian Blue and Olympic Blue), used here for indicators, data tables, and badges.")
+        ("03", "Dictionary Accents", 
+         "Optional accents from the Judarn Color Dictionary's combinations (Tyrian Blue and Olympic Blue), used here for indicators, data tables, and badges.")
     ]
 
     card_w = Inches(3.75)
@@ -544,8 +544,8 @@ def build_presentation(output_path):
     add_header_group(s8, "VERIFICATION", "What the Checks Cover", "Figures come from the token set and the web test suite", is_dark=True)
 
     metrics = [
-        ("348", "WADA COMBINATIONS", "From the dictionary, calibrated in OKLCh"),
-        ("159", "WADA COLORS", "Named in the dictionary"),
+        ("348", "COMBINATIONS", "From the dictionary, calibrated in OKLCh"),
+        ("159", "COLORS", "Named in the dictionary"),
         ("15:1", "MINIMUM INK CONTRAST", "ink100 on surfaceElevated; WCAG AAA asks for 7:1"),
         ("2", "COMPILED HOSTS", "Apple and web, from one token set")
     ]

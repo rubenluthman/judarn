@@ -2,7 +2,7 @@
 
 Interactive multi-context visual dictionary for the 348 historic Japanese color combinations documented by Sanzo Wada (1883–1967) in *A Dictionary of Color Combinations* (*Haishoku Sōkan*, 1933–1934), calibrated in wide-gamut OKLCh for modern screens.
 
-This tool is an optional add-on, not part of Judarn's core identity ([ADR-0007](../../docs/adr/0007-sanzo-wada-dictionary-explorer-and-mcp-server.md)). Judarn's core contrast guarantees cover only its own surfaces.
+This tool is an optional add-on, not part of Judarn's core identity ([ADR-0007](../../docs/adr/0007-color-dictionary-explorer-and-mcp-server.md)). Judarn's core contrast guarantees cover only its own surfaces.
 
 ## Overview
 The Judarn Color Dictionary provides three unified exploration tiers:
@@ -20,7 +20,7 @@ Modal inspection for any color providing large swatch previews, one-click clipbo
 ## Model context protocol (MCP) server
 Judarn includes a local stdio MCP server with no dependencies for AI coding assistants (Claude Desktop, Cursor, Antigravity):
 ```bash
-node tools/wada-explorer/mcp/server.ts
+node tools/color-dictionary/mcp/server.ts
 ```
 It needs Node 22.18 or later on Node 22, or 24.2 or later, which runs the TypeScript file directly.
 
@@ -33,7 +33,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "judarn-color-dictionary": {
       "command": "node",
-      "args": ["<path-to-judarn>/tools/wada-explorer/mcp/server.ts"]
+      "args": ["<path-to-judarn>/tools/color-dictionary/mcp/server.ts"]
     }
   }
 }
@@ -50,9 +50,9 @@ Add to `claude_desktop_config.json`:
 ## Usage
 Open the explorer at https://rubenluthman.github.io/judarn/. It is set in [Offentlig Sans](https://github.com/rubenluthman/offentlig).
 
-The local file falls back to the system font unless Offentlig Sans is installed. Open `tools/wada-explorer/index.html` in any modern web browser or run:
+The local file falls back to the system font unless Offentlig Sans is installed. Open `tools/color-dictionary/index.html` in any modern web browser or run:
 ```bash
-open tools/wada-explorer/index.html
+open tools/color-dictionary/index.html
 ```
 
 ## Attribution & provenance

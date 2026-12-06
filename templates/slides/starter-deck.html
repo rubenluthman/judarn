@@ -13,11 +13,11 @@
     --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 
-    /* Sanzo Wada Combination 119 Palette */
-    --wada-dark: #12354e;           /* Dark Tyrian Blue */
-    --wada-accent: #a5c8d1;         /* Light Glaucous Blue */
-    --wada-accent-tint: rgba(165, 200, 209, 0.22);
-    --wada-accent-wash: rgba(165, 200, 209, 0.08);
+    /* Combination 119 Palette */
+    --combination-dark: #12354e;           /* Dark Tyrian Blue */
+    --combination-accent: #a5c8d1;         /* Light Glaucous Blue */
+    --combination-accent-tint: rgba(165, 200, 209, 0.22);
+    --combination-accent-wash: rgba(165, 200, 209, 0.08);
 
     /* Surfaces & Inks */
     --paper: #FFFFFF;
@@ -84,7 +84,7 @@
   }
 
   .deck-btn:hover {
-    background: var(--wada-accent);
+    background: var(--combination-accent);
   }
 
   .deck-indicator {
@@ -119,7 +119,7 @@
 
   /* Theme Modes */
   .slide.theme-dark {
-    background: var(--wada-dark);
+    background: var(--combination-dark);
     color: var(--ink-light);
   }
 
@@ -139,8 +139,8 @@
     margin-bottom: 6px;
     font-feature-settings: "case" 1;
   }
-  .theme-dark .slide-eyebrow { color: var(--wada-accent); }
-  .theme-light .slide-eyebrow { color: var(--wada-dark); }
+  .theme-dark .slide-eyebrow { color: var(--combination-accent); }
+  .theme-light .slide-eyebrow { color: var(--combination-dark); }
 
   .slide-title {
     font-family: var(--font-sans);
@@ -151,7 +151,7 @@
     margin-bottom: 6px;
   }
   .theme-dark .slide-title { color: var(--ink-light); }
-  .theme-light .slide-title { color: var(--wada-dark); }
+  .theme-light .slide-title { color: var(--combination-dark); }
 
   .slide-subtitle {
     font-family: var(--font-sans);
@@ -184,7 +184,7 @@
     margin-bottom: 16px;
   }
   .cover-title .accent-text {
-    color: var(--wada-accent);
+    color: var(--combination-accent);
   }
   .cover-subtitle {
     font-family: var(--font-sans);
@@ -208,7 +208,7 @@
     font-size: 32pt;
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: var(--wada-accent);
+    color: var(--combination-accent);
     font-variant-numeric: tabular-nums;
     line-height: 1.05;
     margin-bottom: 6px;
@@ -232,7 +232,7 @@
     font-family: var(--font-mono);
     font-size: 56pt;
     font-weight: 700;
-    color: var(--wada-accent);
+    color: var(--combination-accent);
     line-height: 1;
     margin-bottom: 12px;
   }
@@ -264,7 +264,7 @@
     font-family: var(--font-serif);
     font-size: 16pt;
     font-weight: 600;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     margin-bottom: 8px;
   }
   .col-body {
@@ -275,7 +275,7 @@
   .callout-box {
     margin-top: auto;
     background: var(--callout-bg);
-    border-left: 3px solid var(--wada-accent);
+    border-left: 3px solid var(--combination-accent);
     padding: 14px 18px;
     border-radius: 0 6px 6px 0;
     font-size: 11pt;
@@ -301,14 +301,14 @@
     font-family: var(--font-mono);
     font-size: 20pt;
     font-weight: 700;
-    color: var(--wada-accent);
+    color: var(--combination-accent);
     margin-bottom: 14px;
   }
   .pillar-title {
     font-family: var(--font-sans);
     font-size: 15pt;
     font-weight: 700;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     margin-bottom: 10px;
     line-height: 1.25;
   }
@@ -329,7 +329,7 @@
   }
   .quote-bar {
     width: 6px;
-    background: var(--wada-accent);
+    background: var(--combination-accent);
     border-radius: 3px;
     flex-shrink: 0;
   }
@@ -351,8 +351,8 @@
     font-size: 14pt;
     font-weight: 700;
   }
-  .theme-light .quote-author { color: var(--wada-dark); }
-  .theme-dark .quote-author { color: var(--wada-accent); }
+  .theme-light .quote-author { color: var(--combination-dark); }
+  .theme-dark .quote-author { color: var(--combination-accent); }
   .quote-role {
     font-family: var(--font-sans);
     font-size: 11pt;
@@ -370,7 +370,7 @@
   }
   .slide-table th {
     background: transparent;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     font-family: var(--font-sans);
     font-weight: 700;
     font-size: 9.5pt;
@@ -379,7 +379,7 @@
     padding: 10px 14px;
     text-align: left;
     border-top: 1px solid var(--border-subtle);
-    border-bottom: 2px solid var(--wada-dark);
+    border-bottom: 2px solid var(--combination-dark);
   }
   .slide-table td {
     padding: 12px 14px;
@@ -413,13 +413,13 @@
     color: #1B5E20;
   }
   .badge-progress {
-    background: var(--wada-accent-tint);
-    color: var(--wada-dark);
+    background: var(--combination-accent-tint);
+    color: var(--combination-dark);
   }
   .badge-active {
-    background: var(--wada-accent-wash);
-    color: var(--wada-dark);
-    border: 1px solid var(--wada-accent);
+    background: var(--combination-accent-wash);
+    color: var(--combination-dark);
+    border: 1px solid var(--combination-accent);
   }
 
   /* Slide 8: KPI Metrics */
@@ -441,7 +441,7 @@
     font-family: var(--font-mono);
     font-size: 38pt;
     font-weight: 700;
-    color: var(--wada-accent);
+    color: var(--combination-accent);
     line-height: 1;
     margin-bottom: 12px;
   }
@@ -464,13 +464,13 @@
   /* Slide 9: Code Block */
   .code-container {
     background: var(--substrate-light);
-    border-left: 3px solid var(--wada-dark);
+    border-left: 3px solid var(--combination-dark);
     padding: 20px 24px;
     border-radius: 0 6px 6px 0;
     font-family: var(--font-mono);
     font-size: 10pt;
     line-height: 1.5;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     white-space: pre;
   }
 
@@ -494,7 +494,7 @@
     font-family: var(--font-serif);
     font-size: 16pt;
     font-weight: 600;
-    color: var(--wada-dark);
+    color: var(--combination-dark);
     margin-bottom: 4px;
   }
   .comp-item {
@@ -569,7 +569,7 @@
       <div>
         <div class="focus-metric-val">348</div>
         <div class="focus-metric-lbl">Combinations</div>
-        <div class="focus-metric-sub">Sanzo Wada color dictionary</div>
+        <div class="focus-metric-sub">Judarn Color Dictionary</div>
       </div>
       <div>
         <div class="focus-metric-val">159</div>
@@ -590,7 +590,7 @@
     <div class="cover-body">
       <div class="divider-num">01</div>
       <h2 class="divider-title">Scope and Typographic Rhythm</h2>
-      <p class="divider-desc">Scope, type scale, spacing grid, and optional Sanzo Wada color combinations.</p>
+      <p class="divider-desc">Scope, type scale, spacing grid, and optional Judarn Color Dictionary combinations.</p>
     </div>
     <div class="slide-idx-slot">02 / 10</div>
   </div>
@@ -637,8 +637,8 @@
       </div>
       <div class="pillar-card">
         <div class="pillar-num">03</div>
-        <div class="pillar-title">Sanzo Wada Harmony</div>
-        <div class="pillar-desc">Optional accents from Sanzo Wada's color combinations (Tyrian Blue and Olympic Blue), used here for indicators, data tables, and badges.</div>
+        <div class="pillar-title">Dictionary Accents</div>
+        <div class="pillar-desc">Optional accents from the Judarn Color Dictionary's combinations (Tyrian Blue and Olympic Blue), used here for indicators, data tables, and badges.</div>
       </div>
     </div>
     <div class="slide-idx-slot">04 / 10</div>
@@ -748,12 +748,12 @@
     <div class="metrics-grid">
       <div class="metric-card">
         <div class="metric-num">348</div>
-        <div class="metric-label">Wada Combinations</div>
+        <div class="metric-label">Combinations</div>
         <div class="metric-detail">From the dictionary, calibrated in OKLCh</div>
       </div>
       <div class="metric-card">
         <div class="metric-num">159</div>
-        <div class="metric-label">Wada Colors</div>
+        <div class="metric-label">Colors</div>
         <div class="metric-detail">Named in the dictionary</div>
       </div>
       <div class="metric-card">
@@ -817,10 +817,10 @@ const judarnContract = {
       </div>
       <div class="comp-card judarn">
         <div class="comp-h">Judarn Design System</div>
-        <div class="comp-item"><span style="color: var(--wada-accent); font-weight: bold;">✓</span> <span><strong>Leaves platform physics</strong>, curves, and haptics to the host</span></div>
-        <div class="comp-item"><span style="color: var(--wada-accent); font-weight: bold;">✓</span> <span><strong>Groups surfaces by background fill</strong>, no perimeter borders</span></div>
-        <div class="comp-item"><span style="color: var(--wada-accent); font-weight: bold;">✓</span> <span><strong>8 pt grid</strong> with a 4 pt subgrid</span></div>
-        <div class="comp-item"><span style="color: var(--wada-accent); font-weight: bold;">✓</span> <span><strong>Every host compiled</strong> from one token source</span></div>
+        <div class="comp-item"><span style="color: var(--combination-accent); font-weight: bold;">✓</span> <span><strong>Leaves platform physics</strong>, curves, and haptics to the host</span></div>
+        <div class="comp-item"><span style="color: var(--combination-accent); font-weight: bold;">✓</span> <span><strong>Groups surfaces by background fill</strong>, no perimeter borders</span></div>
+        <div class="comp-item"><span style="color: var(--combination-accent); font-weight: bold;">✓</span> <span><strong>8 pt grid</strong> with a 4 pt subgrid</span></div>
+        <div class="comp-item"><span style="color: var(--combination-accent); font-weight: bold;">✓</span> <span><strong>Every host compiled</strong> from one token source</span></div>
       </div>
     </div>
     <div class="slide-idx-slot">10 / 10</div>
@@ -857,8 +857,8 @@ const judarnContract = {
 
   function toggleNumbers() {
     deckStage.classList.toggle('show-numbers');
-    numberBtn.style.background = deckStage.classList.contains('show-numbers') ? 'var(--wada-accent)' : '';
-    numberBtn.style.color = deckStage.classList.contains('show-numbers') ? 'var(--wada-dark)' : '';
+    numberBtn.style.background = deckStage.classList.contains('show-numbers') ? 'var(--combination-accent)' : '';
+    numberBtn.style.color = deckStage.classList.contains('show-numbers') ? 'var(--combination-dark)' : '';
   }
 
   document.getElementById('prevBtn').addEventListener('click', () => updateSlide(currentIdx - 1));

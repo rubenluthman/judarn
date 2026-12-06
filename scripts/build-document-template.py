@@ -48,8 +48,8 @@ def _token_hex(path):
         raise SystemExit(f"Token has no hex: {path}")
     return node["hex"].lstrip("#").upper()
 
-_hex_dark_tyrian = _token_hex("theme.wada119.surfaceElevated.dark")
-_hex_light_glaucous = _token_hex("theme.wada119.accent.light")
+_hex_dark_tyrian = _token_hex("theme.combination119.surfaceElevated.dark")
+_hex_light_glaucous = _token_hex("theme.combination119.accent.light")
 _hex_ink60 = _token_hex("color.ink60.light")
 
 def create_judarn_template(output_path):
@@ -217,7 +217,7 @@ def create_judarn_template(output_path):
     
     run_callout_text = p_callout.add_run(
         "Color is strictly removed from body paragraphs and restricted to structural anchors: "
-        "callout indicator rules, table header boundaries, and metadata status badges using Sanzo Wada Combination 119."
+        "callout indicator rules, table header boundaries, and metadata status badges using Combination 119 (Sanzo Wada)."
     )
     run_callout_text.font.name = "IBM Plex Sans"
     run_callout_text.font.size = Pt(10.5)
@@ -225,15 +225,15 @@ def create_judarn_template(output_path):
 
     # 13. Heading 1: Section 2
     p_h1_2 = doc.add_paragraph(style='Heading 1')
-    p_h1_2.add_run("2. Deliverables & Sanzo Wada Harmony")
+    p_h1_2.add_run("2. Deliverables & Dictionary Accents")
 
     p_body6 = doc.add_paragraph(style='Normal')
     p_body6.add_run(
-        "Sanzo Wada Combination 119 pairs Dark Tyrian Blue (#12354e) and Light Glaucous Blue (#a5c8d1) as structural anchors "
+        "Combination 119 (Sanzo Wada) pairs Dark Tyrian Blue (#12354e) and Light Glaucous Blue (#a5c8d1) as structural anchors "
         "across data tables and status indicators:"
     )
 
-    # 14. Data Table with Wada Combination 119 Borders
+    # 14. Data Table with Combination 119 Borders
     table = doc.add_table(rows=4, cols=4)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False

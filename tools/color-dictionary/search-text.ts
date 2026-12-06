@@ -1,5 +1,5 @@
 // Search text for the color dictionary, shared by the MCP server and the explorer page
-// (scripts/build-wada-explorer.ts inlines this function with `toString()`, so keep it self-contained).
+// (scripts/build-color-dictionary.ts inlines this function with `toString()`, so keep it self-contained).
 // Phones type curly apostrophes (iOS Smart Punctuation turns ' into ’), while the color
 // names use straight ones, as in "Pale King's Blue".
 

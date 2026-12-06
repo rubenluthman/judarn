@@ -27,4 +27,4 @@ Leave out any line the project does not change.
 
 ## Overrides
 
-When work departs from a Judarn default at the owner's word, the agent says so once, in one line, and the owner approves or reverts it. An approved override goes in the profile's `Overrides` list and is never raised again in that project. Choices Judarn leaves open, such as which Wada combination to use, are not overrides.
+When work departs from a Judarn default at the owner's word, the agent says so once, in one line, and the owner approves or reverts it. An approved override goes in the profile's `Overrides` list and is never raised again in that project. Choices Judarn leaves open, such as which dictionary combination to use, are not overrides.

@@ -6,5 +6,5 @@ root=$(git rev-parse --show-toplevel) || exit 1
 # Swift and web tests stay in ./scripts/verify_commit.sh.
 cd "$root" || exit 1
 node scripts/compile-tokens.ts --check || exit 1
-node scripts/build-wada-explorer.ts --check || exit 1
+node scripts/build-color-dictionary.ts --check || exit 1
 node scripts/sync-version.ts --check || exit 1

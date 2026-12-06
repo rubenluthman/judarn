@@ -3,13 +3,13 @@
 Vertical-page template for specifications and project documentation.
 
 > [!NOTE]
-> This is a local variant of Judarn, not a statement of its rules. Google Docs needs its fonts and colors chosen beforehand, so IBM Plex and Sanzo Wada Combination 119 are set here. They can change at any time, and a change here affects only these files.
+> This is a local variant of Judarn, not a statement of its rules. Google Docs needs its fonts and colors chosen beforehand, so IBM Plex and Combination 119 (Sanzo Wada) are set here. They can change at any time, and a change here affects only these files.
 
 ## Features & template choices
 - **Canvas**: Standard Letter ($8.5 \times 11\,\text{in}$, $1\,\text{in}$ margins) calibrated for screen reading, direct copy-pasting, and clean print-to-PDF generation (`@media print`).
 - **Typography**: Authored with an alternating **IBM Plex Serif** (Title 28 pt, Heading 2 16 pt) and **IBM Plex Sans** (Heading 1 20 pt, Heading 3 13 pt, Subtitle 13 pt, 11 pt Normal text) hierarchy paired with **IBM Plex Mono** (9.5 pt block / 11 pt inline) for tabular numbers.
 - **Black text and spacing**: Body text is `#000000` with single line leading and 8 pt after each paragraph.
-- **Structural Wada Harmony**: Employs Sanzo Wada Combination 119 (Light Glaucous Blue `#a5c8d1` and Dark Tyrian Blue `#12354e`) for callout borders, status badges, and table header boundaries.
+- **Structural Dictionary Accents**: Employs Combination 119 (Sanzo Wada) (Light Glaucous Blue `#a5c8d1` and Dark Tyrian Blue `#12354e`) for callout borders, status badges, and table header boundaries.
 - **Tabular Alignment**: Task ownership matrices pair left-aligned text with right-aligned dates and status pills.
 - **No page furniture**: No running headers, footers, confidentiality stamps, or watermarks.
 
@@ -49,4 +49,4 @@ Vertical-page template for specifications and project documentation.
 To reformat existing unformatted or draft prose directly into a Judarn document via an LLM chatbot, use the copy-paste prompt in [`prompt-implement-judarn.md`](prompt-implement-judarn.md) (also synchronized with the Google Drive document `Prompt to implement Judarn`).
 
 ## Customizing palettes
-To switch to a different Sanzo Wada color harmony, update the `--accent` variables in the `:root` block of [`starter-google-doc.html`](starter-google-doc.html) using any palette exported from `tools/wada-explorer/index.html`.
+To switch to a different Judarn Color Dictionary combination, update the `--accent` variables in the `:root` block of [`starter-google-doc.html`](starter-google-doc.html) using any palette exported from `tools/color-dictionary/index.html`.

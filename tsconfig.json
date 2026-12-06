@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["scripts/**/*.ts", "tools/wada-explorer/**/*.ts"]
+  "include": ["scripts/**/*.ts", "tools/color-dictionary/**/*.ts"]
 }

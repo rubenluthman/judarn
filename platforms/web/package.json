@@ -46,7 +46,7 @@
     "test:contrast": "node scripts/verify-contrast.ts",
     "test:visual": "node scripts/verify-visual.ts",
     "test:sdui": "node scripts/verify-sdui.ts",
-    "explorer": "open ../../tools/wada-explorer/index.html",
+    "explorer": "open ../../tools/color-dictionary/index.html",
     "prepack": "node scripts/build.ts",
     "prepublishOnly": "npm test",
     "typecheck": "tsc --noEmit"

@@ -12,7 +12,7 @@ Status: Active · 2026-12-05
 - Two crossovers coexist and must not be swapped. `contrastingInk` uses the perceptual crossover (`docs/DESIGN.md` section 2). `contrastingAccent` uses the WCAG crossover, the point where black and white reach equal ratios, and the gate proves it reaches its default ratio on every surface. Each crossover is defined once in the compiler, which emits it into Swift and fails when the web copy drifts.
 - `contrastingAccent` and the web's `getContrastingAccent` reach the ratio by moving OKLCh lightness only, so a color keeps its hue and, as far as sRGB allows, its chroma. The one exception: yellows turn toward orange as they darken. Both hosts return the same color, rounded toward the contrast side. The rule is in `docs/DESIGN.md` section 6.
 - Documentation never promises a contrast ratio above what `contrastingAccent` can reach on surfaces near the crossover.
-- Harmonies are outside the contrast gate ([ADR-0007](0007-sanzo-wada-dictionary-explorer-and-mcp-server.md)).
+- Harmonies are outside the contrast gate ([ADR-0007](0007-color-dictionary-explorer-and-mcp-server.md)).
 
 ## Why
 

@@ -504,15 +504,15 @@
     }
   },
   "theme": {
-    "$description": "Optional Sanzo Wada color harmonies: an opt-in add-on, not part of Judarn's core identity. Core contrast guarantees cover only Judarn's own surfaces.",
-    "wada119": {
+    "$description": "The Judarn Color Dictionary, an optional set of color combinations: an opt-in add-on, not part of Judarn's core identity. Core contrast guarantees cover only Judarn's own surfaces.",
+    "combination119": {
       "$extensions": {
-        "design.judarn": { "id": 119, "title": "Sanzo Wada Harmony #119" }
+        "design.judarn": { "id": 119, "title": "Combination 119 (Sanzo Wada)" }
       }
     },
-    "wada264": {
+    "combination264": {
       "$extensions": {
-        "design.judarn": { "id": 264, "title": "Sanzo Wada Harmony #264" }
+        "design.judarn": { "id": 264, "title": "Combination 264 (Sanzo Wada)" }
       }
     }
   }

@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 
-const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tools/wada-explorer/data/wada-catalog.json'), 'utf8'));
-const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tools/wada-explorer/data/wada-colors.json'), 'utf8'));
+const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tools/color-dictionary/data/wada-catalog.json'), 'utf8'));
+const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tools/color-dictionary/data/wada-colors.json'), 'utf8'));
 // Resolved, validated Judarn tokens (tokens/judarn.resolver.json), flat view.
 import { loadFlatOrThrow } from './lib/design-tokens.ts';
-import { normalizeSearchText } from '../tools/wada-explorer/search-text.ts';
+import { normalizeSearchText } from '../tools/color-dictionary/search-text.ts';
 import type { Json } from './lib/json.ts';
 
 const judarnTokens = loadFlatOrThrow();
@@ -2264,8 +2264,8 @@ function selectPalette(id) {
     },
     "$extensions": {
       "design.judarn": {
-        "theme": \`wada-\${item.id}\`,
-        "title": \`Sanzo Wada Harmony #\${item.id}\`,
+        "theme": \`combination-\${item.id}\`,
+        "title": \`Combination \${item.id} (Sanzo Wada)\`,
         "paletteSize": item.colors.length,
         "originalColors": enriched.map(c => ({
           name: c.name,
@@ -2592,18 +2592,18 @@ if (document.readyState === 'loading') {
 </html>
 `;
 
-const outputPath = path.join(import.meta.dirname, '../tools/wada-explorer/index.html');
+const outputPath = path.join(import.meta.dirname, '../tools/color-dictionary/index.html');
 
 if (process.argv.includes('--check')) {
   // index.html is generated output: hand edits to it are lost on the next build.
   const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf8') : null;
   if (current !== html) {
-    console.error('✗ tools/wada-explorer/index.html differs from scripts/build-wada-explorer.ts output.');
-    console.error('  Make the change in the build script, then run: node scripts/build-wada-explorer.ts');
+    console.error('✗ tools/color-dictionary/index.html differs from scripts/build-color-dictionary.ts output.');
+    console.error('  Make the change in the build script, then run: node scripts/build-color-dictionary.ts');
     process.exit(1);
   }
-  console.log('✓ tools/wada-explorer/index.html matches its build script.');
+  console.log('✓ tools/color-dictionary/index.html matches its build script.');
 } else {
   fs.writeFileSync(outputPath, html);
-  console.log('Successfully wrote tools/wada-explorer/index.html');
+  console.log('Successfully wrote tools/color-dictionary/index.html');
 }

@@ -8,7 +8,7 @@ Judarn is named after a small lake in the Judarskogen nature reserve in western 
 
 Judarn sets colors, spatial cadence, and typography, leaving curves, depth, and touch mechanics to each host. [`docs/DESIGN.md`](docs/DESIGN.md) holds the rules, and compiled packages cover Apple and web. Android is parked.
 
-The Wada color explorer is online at https://rubenluthman.github.io/judarn/.
+The Judarn Color Dictionary is online at https://rubenluthman.github.io/judarn/.
 
 ---
 
@@ -41,8 +41,8 @@ Judarn never fights platform curves or physics:
 ## Components & tools
 
 - **Design Tokens**: Tokens for color, spatial cadence, and typography available as native packages for Apple (SwiftUI) and web (React / CSS), alongside the AI reference in [`docs/DESIGN.md`](docs/DESIGN.md).
-- **Judarn Color Dictionary & MCP Server** (optional add-on): Curated Japanese color harmonies derived from Sanzo Wada's 1930s dictionary (*Haishoku Sōkan*), calibrated in wide-gamut OKLCh. The colour data derives from Matt DesLauriers' [dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT), itself built on Dain M. Blodorn Kim's dataset; the licence sits in [`tools/wada-explorer/data/LICENSE`](tools/wada-explorer/data/LICENSE). Browse all 348 combinations and 159 individual colors in an interactive combinations gallery and multi-context previewer ([`tools/wada-explorer/`](tools/wada-explorer/README.md)), with a local Model Context Protocol (MCP) server for AI coding assistants.
-- **Presentation & Document Starters**: Local variants of Judarn for Google Docs, Slides, Word, and PowerPoint ([`templates/`](templates/docs/README.md)). Formats with pre-selected IBM Plex typography and Wada harmonies for document and deck authoring:
+- **Judarn Color Dictionary & MCP Server** (optional add-on): Curated Japanese color harmonies derived from Sanzo Wada's 1930s dictionary (*Haishoku Sōkan*), calibrated in wide-gamut OKLCh. The colour data derives from Matt DesLauriers' [dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT), itself built on Dain M. Blodorn Kim's dataset; the licence sits in [`tools/color-dictionary/data/LICENSE`](tools/color-dictionary/data/LICENSE). Browse all 348 combinations and 159 individual colors in an interactive combinations gallery and multi-context previewer ([`tools/color-dictionary/`](tools/color-dictionary/README.md)), with a local Model Context Protocol (MCP) server for AI coding assistants.
+- **Presentation & Document Starters**: Local variants of Judarn for Google Docs, Slides, Word, and PowerPoint ([`templates/`](templates/docs/README.md)). Formats with pre-selected IBM Plex typography and dictionary combinations for document and deck authoring:
   - `templates/slides/`: 16:9 presentation slide templates covering dark focus headline and light technical data archetypes.
   - `templates/docs/`: Vertical letter specification template for group projects and architecture decisions, copy-pasteable into Google Docs and calibrated for PDF export.
 - **Documentation & Native Support**: DocC documentation catalog for Apple platforms, and npm package distribution for web applications. Android is parked outside this repository's public history ([ADR-0001](docs/adr/0001-design-tokens-are-the-single-source-of-truth.md)).

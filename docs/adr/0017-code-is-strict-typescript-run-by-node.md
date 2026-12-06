@@ -3,7 +3,7 @@ Status: Active · 2026-11-30
 
 ## Decision
 
-The Node scripts, the token loader and the Wada MCP server are TypeScript, and Node runs the `.ts` files directly.
+The Node scripts, the token loader and the Color Dictionary MCP server are TypeScript, and Node runs the `.ts` files directly.
 
 - Node strips the types at load time (type stripping), so there is no build step. It does not check types: `tsc --noEmit` with `strict` is its own step in `./scripts/verify_commit.sh` and in `ci.yml`.
 - Only erasable syntax. `erasableSyntaxOnly` and `verbatimModuleSyntax` are on, so a file means the same to `tsc` and to Node. Enums, namespaces and parameter properties are not used. Type-only imports say `import type`, and relative imports name the `.ts` extension.
@@ -14,7 +14,7 @@ The Node scripts, the token loader and the Wada MCP server are TypeScript, and N
 
 ## Why
 
-The big scripts (`compile-tokens`, `build-wada-explorer`, `consumers`, the token loader) carry most of the repository's logic and had no type checking. Type stripping gives types without a compile step or generated files to keep in sync. Erasable-only syntax keeps that true. ES modules let `tsc` type every import, where `require()` in a `.ts` file returns untyped values. Undoing this would throw away more than a day of work: the scripts would lose their type check, and the code would need rewriting back.
+The big scripts (`compile-tokens`, `build-color-dictionary`, `consumers`, the token loader) carry most of the repository's logic and had no type checking. Type stripping gives types without a compile step or generated files to keep in sync. Erasable-only syntax keeps that true. ES modules let `tsc` type every import, where `require()` in a `.ts` file returns untyped values. Undoing this would throw away more than a day of work: the scripts would lose their type check, and the code would need rewriting back.
 
 ## What we gave up
 

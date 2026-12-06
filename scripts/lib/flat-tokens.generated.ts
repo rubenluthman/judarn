@@ -108,7 +108,7 @@ export interface ColorModes {
 
 export type HarmonyColorName = 'substrate' | 'surfaceElevated' | 'surfaceRecessed' | 'accent' | 'accentSecondary';
 
-export type HarmonyName = 'wada119' | 'wada264';
+export type HarmonyName = 'combination119' | 'combination264';
 
 export interface Harmony {
   id: number;
@@ -144,6 +144,6 @@ export interface FlatTokens {
   color: Record<ColorName, ColorModes>;
   /** Measured line extents per font (typography group), read by the line height emitters. */
   lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
-  /** Optional add-on harmonies (ADR-0007), keyed by name such as `wada119`. */
+  /** Optional add-on harmonies (ADR-0007), keyed by name such as `combination119`. */
   theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }

@@ -50,7 +50,7 @@ const targets: Record<string, Target> = {
     }
   },
   mcpServer: {
-    path: path.join(rootDir, 'tools/wada-explorer/mcp/server.ts'),
+    path: path.join(rootDir, 'tools/color-dictionary/mcp/server.ts'),
     get: (content: string) => {
       const match = content.match(/name:\s*"judarn-color-dictionary",\s*version:\s*"([^"]+)"/);
       return match ? match[1] : null;

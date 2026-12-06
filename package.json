@@ -2,7 +2,7 @@
   "name": "judarn-tooling",
   "private": true,
   "type": "module",
-  "description": "Scripts, token loader and Wada MCP server for the Judarn Design System repository",
+  "description": "Scripts, token loader and Color Dictionary MCP server for the Judarn Design System repository",
   "engines": {
     "node": "^22.18.0 || >=24.2.0"
   },

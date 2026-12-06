@@ -10,7 +10,7 @@
     "signalError": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.68, 0.2, 25], "hex": "#fc5855" } }
   },
   "theme": {
-    "wada119": {
+    "combination119": {
       "substrate": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.25, 0.04, 243.1], "hex": "#0f2433" } },
       "surfaceElevated": {
         "$type": "color",
@@ -21,7 +21,7 @@
       },
       "surfaceRecessed": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.18, 0.03, 243.1], "hex": "#05131e" } }
     },
-    "wada264": {
+    "combination264": {
       "substrate": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.18, 0.02, 14.8], "hex": "#1a0e0f" } },
       "surfaceElevated": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.22, 0.015, 125.6], "hex": "#191c14" } },
       "surfaceRecessed": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.12, 0.015, 14.8], "hex": "#0a0404" } }

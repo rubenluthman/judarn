@@ -10,7 +10,7 @@ Every rule here is the owner's default: how they want things when they ask for n
 - When the work departs from a Judarn default at the owner's word, say so once, in one line when you hand it over: Judarn's default and what the work uses instead. Include any measured cost, such as a contrast ratio below its tier. Never argue, recommend reverting or ask again.
 - Once the owner approves an override, it is settled. Note it in the project's profile under `Overrides`, and never raise it again in that project.
 - Every "never", "only" and "must" here binds your own initiative. Depart from a default only at the owner's word.
-- Choices Judarn leaves open, such as which Wada combination to use, are not overrides.
+- Choices Judarn leaves open, such as which dictionary combination to use, are not overrides.
 
 ## Which rules apply
 
@@ -32,13 +32,13 @@ The type, space, surface, motion and icon rules below are written for the web. O
 
 ## Color in one rule
 
-Judarn has no default color. Build every surface and all running text from the neutrals. Take accent colors from the owner when they give them, through the project's profile or the request. When the work uses accent color and the owner gives none, choose a Wada combination for that work; work that needs no accent stays neutral. Colors a project already uses count as the owner's, so an existing app never gets Wada accents added on top, and no single combination is ever a default. The one exception to neutral surfaces is a light tint of an accent color on a box or card. Colors that must be told apart differ in lightness, not only hue: compare their lightness or view the work in grayscale, and say so once if two blend. The Wada section says how to choose and check colors.
+Judarn has no default color. Build every surface and all running text from the neutrals. Take accent colors from the owner when they give them, through the project's profile or the request. When the work uses accent color and the owner gives none, choose a dictionary combination for that work; work that needs no accent stays neutral. Colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top, and no single combination is ever a default. The one exception to neutral surfaces is a light tint of an accent color on a box or card. Colors that must be told apart differ in lightness, not only hue: compare their lightness or view the work in grayscale, and say so once if two blend. The dictionary section says how to choose and check colors.
 
 - Set the page on `jd-substrate`, cards and panels on `jd-surface-elevated`, wells and hover states on `jd-surface-recessed`. A text field inside a card or tint fills with `jd-substrate` instead. In light mode the page is pure white and boxes step down from it. In dark mode `jd-surface-elevated` stays lighter than `jd-substrate`.
 - Set primary text in `jd-ink-100` and secondary text in `jd-ink-60`. Use `jd-ink-30` only for table hairlines and disabled controls.
 - Use `jd-signal-error` for errors and validation only.
-- Leave `jd-accent` neutral on a page that uses no accent color. When the page does use one and the owner gives none, it comes from a Wada combination chosen for that page.
-- Use flat fills only: no gradients or shadows. On the light substrate a box or card may take a light tint of an accent color instead of `jd-surface-elevated`, with no separate request. A deeper highlight tint of the same color may mark a highlighted item or a header row. The Wada section gives both ranges.
+- Leave `jd-accent` neutral on a page that uses no accent color. When the page does use one and the owner gives none, it comes from a dictionary combination chosen for that page.
+- Use flat fills only: no gradients or shadows. On the light substrate a box or card may take a light tint of an accent color instead of `jd-surface-elevated`, with no separate request. A deeper highlight tint of the same color may mark a highlighted item or a header row. The dictionary section gives both ranges.
 - Replace the substrate with a full harmony theme, or with a project's own page color, only when the owner asks for one.
 
 ## Content
@@ -120,4 +120,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:8230955282f0a011bed736706be2bc34829f97675c3668a3b8e2d95af97fcc73 -->
+<!-- checked against docs/DESIGN.md: sha256:666784933d95339e54bafbed25a973b559df8619eb6b3c528f91b07315d31995 -->

@@ -166,11 +166,11 @@ struct ColorTests {
         // High-lightness pastel washes (Y > 0.50) resolve to pureBlack (0.0)
         let crossoverGrayAbove = Color(red: 189.0 / 255.0, green: 189.0 / 255.0, blue: 189.0 / 255.0)
         let lemonYellow = Color(red: 255.0 / 255.0, green: 241.0 / 255.0, blue: 118.0 / 255.0)
-        let wadaGold = Color(red: 251.0 / 255.0, green: 192.0 / 255.0, blue: 45.0 / 255.0)
+        let dictionaryGold = Color(red: 251.0 / 255.0, green: 192.0 / 255.0, blue: 45.0 / 255.0)
 
         #expect(crossoverGrayAbove.contrastingInk.relativeLuminance(in: .light) == 0.0)
         #expect(lemonYellow.contrastingInk.relativeLuminance(in: .light) == 0.0)
-        #expect(wadaGold.contrastingInk.relativeLuminance(in: .light) == 0.0)
+        #expect(dictionaryGold.contrastingInk.relativeLuminance(in: .light) == 0.0)
     }
 
     // The middle gray levels span Y = 0.19 to 0.50, where the WCAG and perceptual crossovers disagree (ADR-0005).

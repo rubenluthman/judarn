@@ -45,7 +45,7 @@ These hold on every host.
 1. **Color Roles**:
    - Build surfaces and running text from Judarn's neutrals: a substrate, an elevated surface, a recessed surface, and primary and secondary ink.
    - In light mode, the reading substrate is pure white (`#FFFFFF`), while boxes and cards step down to the subtle elevated surface (`#F8F8F8`) or a light tint of an accent color. Replace the substrate only when the owner asks.
-   - Take accent colors from the owner when they give them, through the project's profile or the request. When work uses accent color and the owner gives none, take it from a Sanzo Wada combination chosen for that work (section 7). Work that needs no accent stays neutral. Colors a project already uses count as the owner's, so an existing app never gets Wada accents added on top. No single combination is ever a default.
+   - Take accent colors from the owner when they give them, through the project's profile or the request. When work uses accent color and the owner gives none, take it from a Judarn Color Dictionary combination chosen for that work (section 7). Work that needs no accent stays neutral. Colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. No single combination is ever a default.
    - Measure every accent color, the owner's or the dictionary's, against the same ratios per use, and report any shortfall to the owner.
    - Colors that must be told apart, such as an accent against its tint, two accents side by side, or a fill against its surround, differ in lightness and not only in hue. Check by comparing their OKLCh `L` or by viewing the work in grayscale. When two such colors blend, say so once, in the disclosure line, and use the owner's colors anyway.
    - Keep the signal color for errors and validation.
@@ -155,7 +155,7 @@ Apple and web take their values from `tokens/judarn-tokens.json`, with zero drif
   - `contrastingInk` is `getContrastingInk` on web.
   - `contrastingAccent` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([ADR-0005](adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. A yellow (hue about 70 – 110) turns toward 70 as it darkens, and the turn fades out by 125, because a dark yellow at its own hue reads as olive: amber `#FFBF00` clamped to 3:1 on white is dark amber `#D08400`. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is `getContrastingAccent(accent, surface, minRatio)` on web, which has no color scheme to read, so call it once per scheme with that scheme's surface and never hand-mix an accent with ink.
 - **Touch**: Keep touch targets at or above `spaceTouch`.
-- **Rendered AI artifacts**: An artifact follows the rules of the host it depicts or ships to, not the container it is delivered in. A page, deck, or dashboard rendered in a browser follows the web rules, a mockup of an app screen follows that app's host, and a poster or invitation follows print. For any visual or HTML artifact created solely for the owner (pages, dashboards, decks, widgets, and local documents) with no other named typeface, put `"Offentlig Sans"` ahead of the system sans-serif stack so a locally installed copy resolves and sandboxed browsers fall back cleanly. Judarn's own public pages (such as the Wada explorer) serve Offentlig Sans from their own files, pinned to an Offentlig release with its OFL licence beside it, with `local("Offentlig Sans")` tried first. Loading it from outside servers or Google Fonts stays banned. Native OS screen mockups keep the depicted host's own typeface, and tools that cannot load local fonts (such as Google Docs) keep their own font choices.
+- **Rendered AI artifacts**: An artifact follows the rules of the host it depicts or ships to, not the container it is delivered in. A page, deck, or dashboard rendered in a browser follows the web rules, a mockup of an app screen follows that app's host, and a poster or invitation follows print. For any visual or HTML artifact created solely for the owner (pages, dashboards, decks, widgets, and local documents) with no other named typeface, put `"Offentlig Sans"` ahead of the system sans-serif stack so a locally installed copy resolves and sandboxed browsers fall back cleanly. Judarn's own public pages (such as the Judarn Color Dictionary) serve Offentlig Sans from their own files, pinned to an Offentlig release with its OFL licence beside it, with `local("Offentlig Sans")` tried first. Loading it from outside servers or Google Fonts stays banned. Native OS screen mockups keep the depicted host's own typeface, and tools that cannot load local fonts (such as Google Docs) keep their own font choices.
 
 ### Print
 
@@ -259,26 +259,26 @@ A font with no 800 or 900 face takes the heaviest face it has. On the web, a pro
 | `ink30` | `oklch(0.780 0.005 92)` | `oklch(0.350 0.004 92)` | Hairlines & disabled |
 | `signalError` | `oklch(0.530 0.214 25)` | `oklch(0.680 0.200 25)` | Error & validation |
 
-## 7. Optional Sanzo Wada Harmonies
+## 7. Judarn Color Dictionary
 
-Optional Sanzo Wada color harmonies: an opt-in add-on, not part of Judarn's core identity. Core contrast guarantees cover only Judarn's own surfaces. See [ADR-0007](adr/0007-sanzo-wada-dictionary-explorer-and-mcp-server.md).
+The Judarn Color Dictionary, an optional set of color combinations: an opt-in add-on, not part of Judarn's core identity. Core contrast guarantees cover only Judarn's own surfaces. See [ADR-0007](adr/0007-color-dictionary-explorer-and-mcp-server.md).
 
-- When work uses accent color and the owner gives none, take it from a Sanzo Wada combination chosen for that work. Work that needs no accent stays neutral. Colors the owner gives take precedence, and colors a project already uses count as the owner's, so an existing app never gets Wada accents added on top. No single combination is ever a default.
+- When work uses accent color and the owner gives none, take it from a Judarn Color Dictionary combination chosen for that work. Work that needs no accent stays neutral. Colors the owner gives take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. No single combination is ever a default.
 - Light tints of accent colors, the owner's or the dictionary's (for example, `L ≈ 0.968 – 0.980` at the color's hue or mixing `10% – 18%` of the color with white in OKLCh), are welcome in general work as box and card fills on the white light-mode substrate. The deeper highlight tint in section 2 (`L ≈ 0.90 – 0.95`) follows the same rule, with at most two tint steps per color.
 - A slide deck may change color slowly by passing its accent along. Build a chain of one color more than there are slides, where each pair of neighbors appears together in one combination and sits within 75° of hue. Slide n fills its panel with color n and uses color n + 1 as its accent. Every chain color after the first holds 3:1 on the page, and a panel whose ink holds less than 4.5:1 carries only text of 24px or more. Pages, running text and other chart series stay in the neutrals.
-- Use a full harmony theme (replacing the substrate) only when a project or its owner asks for one ([ADR-0007](adr/0007-sanzo-wada-dictionary-explorer-and-mcp-server.md)).
+- Use a full harmony theme (replacing the substrate) only when a project or its owner asks for one ([ADR-0007](adr/0007-color-dictionary-explorer-and-mcp-server.md)).
 - Core inks are not guaranteed on a harmony's surfaces. Resolve foregrounds with `contrastingInk` (`getContrastingInk` on web) or `contrastingAccent` (Apple), then verify the resulting ratio per use, because the compile-time checks do not cover harmony contrast.
 - That check does not relax the filled surface ink invariant in section 2. A low ratio from `contrastingInk` is a finding to report to the project's owner, not a reason to replace the ink.
-- These palettes derive from Sanzo Wada's 1930s dictionary (*Haishoku Sōkan*), calibrated in OKLCh. The full 348-combination dictionary is queryable via the `tools/wada-explorer/` MCP server.
-- Harmony #264 carries calibration offsets from the dictionary hex: the substrate (dictionary `#b7c2a9`), Cerulian Blue (`#0093a5`) and Red Orange (`#dd4027`) are hand-tuned in OKLCh, and the two accents are pulled into sRGB (ADR-0007). Each token's `hex` is the sRGB value of its own OKLCh components, so values and `hex` agree; the dictionary hex survives only in `tools/wada-explorer/data/`.
+- The dictionary's combinations come from Sanzo Wada's *Haishoku Sōkan* (1930s), calibrated in OKLCh. The full 348-combination dictionary is queryable via the `tools/color-dictionary/` MCP server.
+- Combination 264 carries calibration offsets from the dictionary hex: the substrate (dictionary `#b7c2a9`), Cerulian Blue (`#0093a5`) and Red Orange (`#dd4027`) are hand-tuned in OKLCh, and the two accents are pulled into sRGB (ADR-0007). Each token's `hex` is the sRGB value of its own OKLCh components, so values and `hex` agree; the dictionary hex survives only in `tools/color-dictionary/data/`.
 
-### Sanzo Wada Harmony #119
+### Combination 119 (Sanzo Wada)
 - **Substrate (Light)**: `oklch(1.000 0.000 0)` (Tint)
 - **Surface Elevated (Light)**: `oklch(0.980 0.000 0)` (Surface)
 - **Primary Accent**: `oklch(0.810 0.039 215.1)` (Light Glaucous Blue, `#a5c8d1`)
 - **Secondary Accent**: `oklch(0.317 0.060 243.1)` (Dark Tyrian Blue, `#12354e`)
 
-### Sanzo Wada Harmony #264
+### Combination 264 (Sanzo Wada)
 - **Substrate (Light)**: `oklch(0.784 0.035 125.6)` (Dark Greenish Glaucous, `#b3bda5`)
 - **Surface Elevated (Light)**: `oklch(0.838 0.077 14.8)` (Corinthian Pink, `#f8b6ba`)
 - **Primary Accent**: `oklch(0.575 0.118 214.5)` (Cerulian Blue, `#00879e`)

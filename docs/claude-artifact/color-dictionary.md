@@ -1,10 +1,10 @@
-# Accent colors and the Wada dictionary
+# Accent colors and the Judarn color dictionary
 
-Sanzo Wada's *Haishoku Sōkan* holds 348 color combinations built from 159 colors. In this design system they are the source of accent colors when work uses accent color and the owner gives none. Work that needs no accent stays neutral. Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets Wada accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
+Sanzo Wada's *Haishoku Sōkan* holds 348 color combinations built from 159 colors. In this design system they are the source of accent colors when work uses accent color and the owner gives none. Work that needs no accent stays neutral. Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
 
 ## Owner colors
 
-- When the owner gives colors, use them in place of a combination. Add Wada colors only when the owner asks.
+- When the owner gives colors, use them in place of a combination. Add dictionary colors only when the owner asks.
 - Measure each owner color as the dictionary is measured: its lowest ratio against `jd-substrate` and `jd-surface-elevated` in each theme, its `getContrastingInk` ink and that ink's ratio.
 - Give each color the tier its ratio meets, and use it for that tier's uses. Report every shortfall to the owner in one line, then use the color as asked.
 
@@ -13,7 +13,7 @@ Sanzo Wada's *Haishoku Sōkan* holds 348 color combinations built from 159 color
 Choose a combination only when the work uses accent color, the owner gives no colors and the project has none of its own. Choosing one per piece of work is a source rule: no combination is a default palette, and a full harmony theme still needs asking.
 
 1. If the request names a combination, use it, whatever its tier. Report any ratio it misses.
-2. Otherwise read `assets/Wada/wada-accents.json` and choose one for this artifact's subject. Choose afresh each time. Never settle on one combination out of habit.
+2. Otherwise read `assets/color-dictionary/wada-accents.json` and choose one for this artifact's subject. Choose afresh each time. Never settle on one combination out of habit.
 3. Choose from the tier that fits the use. The tiers apply to any accent color:
 
 | Tier | Combinations | Holds | Use for |
@@ -32,7 +32,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 - `ink`: the result of `getContrastingInk` for that fill.
 - `inkRatio`: that ink's contrast on the fill.
 
-`wada-accents.json` is a measured copy of the dictionary, kept in the design system's `assets/Wada/` folder. No script in this repository generates it. It is derived from `wada-colors.json` by measuring each color against `jd-substrate` and `jd-surface-elevated` in light and dark and resolving `getContrastingInk` at the 0.50 perceptual crossover, then grouping combinations into the three tiers. Regenerate it by repeating that measurement whenever the surface or ink tokens change.
+`wada-accents.json` is a measured copy of the dictionary, kept in the design system's `assets/color-dictionary/` folder. No script in this repository generates it. It is derived from `wada-colors.json` by measuring each color against `jd-substrate` and `jd-surface-elevated` in light and dark and resolving `getContrastingInk` at the 0.50 perceptual crossover, then grouping combinations into the three tiers. Regenerate it by repeating that measurement whenever the surface or ink tokens change.
 
 `wada-catalog.json` is the plain combination list. `wada-colors.json` holds each color's full specification: HEX, RGB, CMYK, CIE L\*a\*b\* and the combinations it appears in.
 
