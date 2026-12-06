@@ -2393,10 +2393,12 @@ Every rule here is the owner's default: how they want things when they ask for n
 1. **Precedence**: the owner's request, then the project's profile, then Judarn.
 2. **Scope**: an override changes only what it names. Every other rule still applies.
 3. **Adaptation**: rules that depend on an overridden choice adapt to it. Tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
-4. **Disclosure**: when work departs from a Judarn default at the owner's word, say so once, in one line: Judarn's default and what the work uses instead. Include any measured cost, such as a contrast ratio below its tier. Never argue, recommend reverting, or ask again.
-5. **Settled**: record an override the owner approves in the project's profile, and never raise it again in that project. Work without a profile needs no record, and no override needs an ADR.
-6. **Agents**: every "never", "only", and "must" binds an agent's own initiative. Depart from a default only at the owner's word.
-7. **This repository**: here the rules define the defaults, so Judarn's tokens, compiled code, components, and generated docs follow them without exception.
+4. **Pushback**: when the owner asks for something that departs from a Judarn default, argue for the default before doing the work: name the rule, what the request uses instead, and why Judarn holds the default (the rule's "Why", or a measured cost such as a contrast ratio below its tier). When the difference is visible, show both rendered. Weigh the request on its merits too, because Judarn is often wrong or silent: when the request is better, say so and propose changing Judarn. Then do the work as the owner asked.
+5. **Open until settled**: a departure stays open, and is raised again at the end of every reply in that work, until it settles in one of three ways: Judarn changes (an item in Judarn's \`ROADMAP.md\`), the project records it, or the owner drops it. Each discussion leaves Judarn or the work better than before.
+6. **Record and review**: a project records a departure in its profile with the date and the owner's reason, and ordinary work does not raise it again. Review recorded departures when a plan starts in that project, and when Judarn changes the rule a departure leaves: check whether the reason still holds, then ask the owner to keep or drop each one, one question per departure, and record the review date.
+7. **Work without a profile**, such as a one-off artifact or deck, gets the same discussion. When the owner keeps a departure there, ask whether it should become Judarn's rule, since a preference that comes back belongs in Judarn. No departure needs an ADR.
+8. **Agents**: every "never", "only", and "must" binds an agent's own initiative. Depart from a default only at the owner's word.
+9. **This repository**: here the rules define the defaults, so Judarn's tokens, compiled code, components, and generated docs follow them without exception.
 
 Judarn provides colors, spatial rhythm, and typography while each host keeps its native curves, motion, and interaction feel.
 

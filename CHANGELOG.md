@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the web, hover fills in `components.css` now apply only where the device can hover (`@media (hover: hover)`), so a tap on a touch screen no longer leaves the stepper's + black or lights a table or matrix row.
 - On the web, `color-scheme` is now set (`light dark` on `:root`, `dark` and `light` on the theme attributes), so native controls such as the date picker icon draw in the page's scheme in dark mode.
 
+### Changed
+
+- Agents now argue a departure from a Judarn default and keep it open until Judarn changes, the project records it with a reason, or the owner drops it.
+
 ## [0.8.62] - 2026-12-06
 
 ### Changed

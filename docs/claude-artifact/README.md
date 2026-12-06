@@ -7,8 +7,8 @@ Every rule here is the owner's default: how they want things when they ask for n
 - Follow the owner's request first, then the project's profile, then Judarn. When the work belongs to a project, read its profile in `profiles/<project>.md` if one exists.
 - Change only what the owner names. Every other rule still applies.
 - Adapt the rules that depend on an overridden choice: tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
-- When the work departs from a Judarn default at the owner's word, say so once, in one line when you hand it over: Judarn's default and what the work uses instead. Include any measured cost, such as a contrast ratio below its tier. Never argue, recommend reverting or ask again.
-- Once the owner approves an override, it is settled. Note it in the project's profile under `Overrides`, and never raise it again in that project.
+- When the owner asks for something that departs from a Judarn default, argue for the default (name the rule, what the request uses instead, and why Judarn holds it; show both when the difference is visible), weigh the request on its merits, then do the work as asked. Judarn is often wrong or silent: when the request is better, say so.
+- Raise the departure again at the end of every reply until it settles: Judarn changes, the project records it in its profile's `Overrides` with the date and the owner's reason, or the owner drops it. A recorded override is not raised in ordinary work; it is reviewed when a plan starts in the project. Work without a profile gets the same discussion; when the owner keeps a departure, ask whether it should become Judarn's rule.
 - Every "never", "only" and "must" here binds your own initiative. Depart from a default only at the owner's word.
 - Choices Judarn leaves open, such as which dictionary combination to use, are not overrides.
 
@@ -121,4 +121,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:24915ec05fa3c8d695ca5855f6a0e4f19bc7242bab79f54f23adf6ad181fbf86 -->
+<!-- checked against docs/DESIGN.md: sha256:e83fac5f555e22a9109fa6cbfd13689f3eab3b46a1f2c13d477727e1afd90f40 -->
