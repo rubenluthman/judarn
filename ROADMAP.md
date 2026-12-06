@@ -15,6 +15,7 @@
   - Pixel rounding: TextKit puts line origins on device pixels, so a 22.125 pt line lands as 22 and 22.5 pt in turn at 2×.
   - Which role running text in a monospace face takes in an editor with no recorded amount: `body` (1.25) or `mono` (1.33, a small code role).
   Each answer gets before-and-after pictures in every app that uses Judarn before anything changes: wrapped text in every Apple app, web line heights, and the editing surfaces of apps that use the shared Markdown engine.
+- Measure the Windows and Android fonts that the web default stacks reach – Segoe UI, Consolas, Roboto, Noto Serif and Android's monospace font – from their font files, with the same tool as the Apple fonts, so the web defaults take their line heights from every font that can render them. Segoe UI and Consolas come only with Windows or Microsoft Office.
 - On Apple, `judarnEditorialNumerals()` turns figures old-style outside prose: `data` and `mono` text, the `.judarnStacked` value and the `JudarnStepper` value (seen with a custom font that has old-style figures). Web `.t-data` stays tabular lining. Make the two hosts agree.
 - On Apple, a tabular role set in a custom font whose default figures are old-style does not force lining figures.
 - The Swift test targets warn `ActorIsolatedCall`: older spoken-text, text field and data matrix tests call main-actor helpers (`accessibilityLabel`, `accessibilityValue`, `accessibilityHint`, `tableName`, `cellAccessibilityValue` and others) from synchronous nonisolated code, often inside `#expect`.
