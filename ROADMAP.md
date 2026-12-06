@@ -2,7 +2,6 @@
 
 ## Active
 
-- On the web, no stylesheet sets `color-scheme`, so in dark mode the browser draws its own controls for a light page: scrollbars, the `<select>` popup and its native chevron, date pickers, autofill and the textarea resize handle sit light on a `#171717` page, or dark on a dark well. Set `color-scheme: light dark` on `:root`, `dark` on `[data-theme="dark"]` and `light` on `[data-theme="light"]`, and add the rule to the web host rules in section 3.
 - On the web, every `:hover` rule in `components.css` also applies on touch screens, where a tap shows the hover fill: the stepper's + turns black on each tap (`.jd-stepper__btn:hover`), and table and matrix rows light up when tapped while scrolling. Wrap the hover rules in `@media (hover: hover)` and keep `:active`, so touch keeps its press step; say so in section 3.
 - At 390px wide, the explorer's slide wraps its tag ("Public Domain Heritage") and its counter line ("Haishoku Sōkan · 1933") onto two lines each, where labels stay on one line (`docs/DESIGN.md`). Shorten or drop them at narrow widths, or let the slide's neutral side grow.
 - On the web, inside `.t-editorial-nums` the values of `.jd-stepper`, `.jd-facts` (`dd.num`) and `.jd-stat` inherit `"onum"` and `"pnum"`: with the system font they lose tabular spacing, and with a font that has old-style figures they turn old-style. `.t-data` sets the features itself and is not affected.

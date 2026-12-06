@@ -1843,6 +1843,7 @@ function generateWebCss() {
    ========================================================================= */
 
 :root {
+  color-scheme: light dark;
   font-optical-sizing: auto;
 
   /* ---------------------------------------------------------------------
@@ -2097,6 +2098,7 @@ ${typeClasses}
 
 [data-theme="dark"],
 .palette-dark {
+  color-scheme: dark;
   --jd-substrate:        ${c.substrate.dark.$value};
   --jd-surface-elevated: ${c.surfaceElevated.dark.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};
@@ -2111,6 +2113,7 @@ ${scopedAliases(accentInkDark)}
 
 /* Nested light subtree inside a dark page. */
 [data-theme="light"] {
+  color-scheme: light;
   --jd-substrate:        ${c.substrate.light.$value};
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};
@@ -2486,6 +2489,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Buttons, badges, and tags follow the same rule: a transparent resting border on web, no stroke on Apple, and an \`ink100\` outline in the same high-contrast modes. The ghost button stays text with its hover underline. A control of a project's own takes the same outline from \`judarnControlOutline(_:)\` on Apple and \`.jd-control\` on web. A disabled control dashes that outline: \`border-style: dashed\` on web buttons and fields, a dashed stroke on Apple buttons and fields.
   - A stepper is one well holding −, the value and +, with \`spaceTouch\` buttons and the value in tabular figures. At a limit that button takes \`ink30\` and does nothing; on the web mark it \`aria-disabled\`, not \`disabled\`, so it keeps keyboard focus; the value never fades (\`.jd-stepper\`, \`JudarnStepper\`).
   - \`JudarnChip\` is Apple's selectable chip, a capsule button: unselected a well with \`ink100\`, selected the accent with \`contrastingInk\` and no ✓. A static keyword stays \`JudarnTag\`.
+  - Web sets \`color-scheme\` (\`light dark\` on \`:root\`, \`dark\` on \`[data-theme="dark"]\` and \`.palette-dark\`, \`light\` on \`[data-theme="light"]\`), so the browser draws its own controls (scrollbars, the \`<select>\` popup, date pickers, the textarea resize handle) in the page's scheme.
   - Web component classes carry the \`jd-\` prefix (\`.jd-btn\`, \`.jd-card\`, \`.jd-table\`), so a project's own class names never pick up Judarn's styles.
   - The focus ring takes the accent, or \`signalError\` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its \`signalError\` edge. Apple clamps the focus ring to 3:1 with \`contrastingAccent\`; on web a project that sets \`--jd-accent\` measures it.
   - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores all three. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.

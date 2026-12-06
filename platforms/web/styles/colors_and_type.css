@@ -6,6 +6,7 @@
    ========================================================================= */
 
 :root {
+  color-scheme: light dark;
   font-optical-sizing: auto;
 
   /* ---------------------------------------------------------------------
@@ -438,6 +439,7 @@
 
 [data-theme="dark"],
 .palette-dark {
+  color-scheme: dark;
   --jd-substrate:        oklch(0.205 0.000 0);
   --jd-surface-elevated: oklch(0.252 0.000 0);
   --jd-surface-recessed: oklch(0.173 0.000 0);
@@ -487,6 +489,7 @@
 
 /* Nested light subtree inside a dark page. */
 [data-theme="light"] {
+  color-scheme: light;
   --jd-substrate:        oklch(1.000 0.000 0);
   --jd-surface-elevated: oklch(0.980 0.000 0);
   --jd-surface-recessed: oklch(0.958 0.000 0);

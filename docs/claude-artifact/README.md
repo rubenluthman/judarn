@@ -74,6 +74,7 @@ Judarn has no default color. Build every surface and all running text from the n
 
 - Lay everything on the 8px grid: `jd-space-1` to `jd-space-16`. Use `jd-space-half` (4px) only for micro offsets.
 - Keep touch targets at `jd-space-touch` or larger: 44px on web and Apple.
+- On the web, set `color-scheme` to match the page (`light dark` on `:root`, `dark` under a dark theme, `light` under a light one), so scrollbars, `<select>` popups, date pickers and the textarea resize handle draw in the page's scheme.
 - Pad cards with `jd-space-3`, or `jd-space-2` in dense panes and sidebars.
 - In dense views (lists, tables, dashboards, settings), set rows and controls `jd-space-1` to `jd-space-2` apart. Use `jd-space-4` and larger only between sections.
 
@@ -120,6 +121,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:0 -->
-
-<!-- checked against docs/DESIGN.md: sha256:dd2e5af78cb32b6401a56a58d86dfc022a9b374e726643acc442892877b3cbf5 -->
+<!-- checked against docs/DESIGN.md: sha256:af3855ede40b34e941037f3953cb1c5504de018e09b9a77c9f08b38d7e2c4392 -->
