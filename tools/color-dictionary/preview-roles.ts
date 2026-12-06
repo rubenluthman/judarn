@@ -22,6 +22,8 @@ type Roles = {
   mark: Themed | null;
   slidePanel: Themed;
   webPanel: Themed;
+  slideMark: Themed | null;
+  slideTag: Themed | null;
   badges: Themed[];
   lightTint: string;
   highlightTint: string;
@@ -37,6 +39,11 @@ function computePreviewRoles(
   swatches: Swatch[],
   surfaces: Surfaces,
 ): { tier: string; light: Roles; dark: Roles } {
+  // White text on a color needs this WCAG ratio to carry a 24px bold headline. It matches APCA
+  // Lc 45 for white text on every dictionary color (lowest pass 2.080, highest fail 2.076); the code
+  // never uses APCA, whose reference license covers web content only. Inside the function because
+  // the page inlines it with toString().
+  const WHITE_HEADLINE_RATIO = 2.08;
   const rgbOf = (hex: string) => {
     const n = parseInt(hex.replace('#', ''), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -90,6 +97,20 @@ function computePreviewRoles(
       const pool = rest.length ? rest : colors;
       return pool.filter((c) => c.inkRatio >= 4.5).sort(byChroma)[0] || pool.slice().sort(byInk)[0];
     };
+    // Slide: keep today's panel when white ink on it holds the headline ratio. Otherwise, when some
+    // color takes white ink at 4.5:1, that color fills the panel, the next color marks the "348" and
+    // the lightest remaining color fills the tag. Pale-only combinations keep today's slide.
+    const white = colors.filter((c) => c.ink === '#ffffff' && c.inkRatio >= 4.5).sort(byChroma)[0] || null;
+    let slidePanel = pickPanel(mark);
+    let slideMark: Themed | null = mark;
+    let slideTag: Themed | null = null;
+    if (!(slidePanel.ink === '#ffffff' && slidePanel.inkRatio >= WHITE_HEADLINE_RATIO) && white) {
+      slidePanel = white;
+      slideMark = colors.filter((c) => c.hex !== white.hex && c.ratio >= 3).sort(byChroma)[0] || null;
+      const rest = colors.filter((c) => c.hex !== white.hex && (!slideMark || c.hex !== slideMark.hex));
+      const pool = rest.length ? rest : colors.filter((c) => c.hex !== white.hex);
+      slideTag = pool.slice().sort((a, b) => b.oklch.l - a.oklch.l)[0] || null;
+    }
     const tintSource = text || mark || colors.slice().sort(byChroma)[0];
     const fix = (n: number, d: number) => n.toFixed(d);
     const tint = (lightness: number, share: number) =>
@@ -97,8 +118,10 @@ function computePreviewRoles(
     return {
       text,
       mark,
-      slidePanel: pickPanel(mark),
-      webPanel: pickPanel(null),
+      slidePanel,
+      webPanel: white || pickPanel(null),
+      slideMark,
+      slideTag,
       badges: colors.slice().sort(byInk).slice(0, 2),
       lightTint: tint(0.975, 0.3),
       highlightTint: tint(0.93, 0.4),

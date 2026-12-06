@@ -2334,7 +2334,9 @@ function drawPreviews(roles) {
   // Under 4.5:1 the panel carries only the headline, at 24px or more.
   cat.style.display = panelReadable ? '' : 'none';
   head.classList.toggle('large', !panelReadable);
-  const markColor = r.mark ? r.mark.hex : NEUTRAL_MARK;
+  const markColor = r.slideMark ? r.slideMark.hex : NEUTRAL_MARK;
+  const slideTag = document.getElementById('slideTag');
+  setColors(slideTag, r.slideTag ? r.slideTag.hex : '', r.slideTag ? r.slideTag.ink : '');
   document.getElementById('slideRule').style.backgroundColor = markColor;
   document.getElementById('slideStat').style.color = markColor;
 

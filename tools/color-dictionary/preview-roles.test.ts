@@ -55,3 +55,29 @@ test('the export of #119 has no page color and an accent for each theme', () => 
   assert.equal(accent.dark.$extensions['design.judarn'].tier, 'text');
   assert.ok(!JSON.stringify(out).includes('surfaceWash'));
 });
+
+test('slide: white text on the panel where it carries a headline', () => {
+  const two = roles(2).roles.light;
+  assert.equal(two.slidePanel.name, 'Yellow Orange');
+  assert.equal(two.slideMark?.name, 'Dark Tyrian Blue');
+  assert.equal(roles(46).roles.light.slidePanel.name, 'Orange');
+  const r = roles(119).roles.light;
+  assert.equal(r.slidePanel.name, 'Dark Tyrian Blue');
+  assert.equal(r.slidePanel.ink, '#ffffff');
+  assert.equal(r.slideMark, null);
+  assert.equal(r.slideTag?.name, 'Light Glaucous Blue');
+});
+
+test('slide and hero counts across all 348 combinations', () => {
+  const n = { slideL: 0, slideD: 0, markL: 0, markD: 0, webL: 0, webD: 0 };
+  for (const item of catalog) {
+    const r = computePreviewRoles(item.colors, surfaces);
+    if (r.light.slidePanel.ink === '#ffffff') n.slideL++;
+    if (r.dark.slidePanel.ink === '#ffffff') n.slideD++;
+    if (r.light.slideMark) n.markL++;
+    if (r.dark.slideMark) n.markD++;
+    if (r.light.webPanel.ink === '#ffffff') n.webL++;
+    if (r.dark.webPanel.ink === '#ffffff') n.webD++;
+  }
+  assert.deepEqual(n, { slideL: 269, slideD: 284, markL: 247, markD: 332, webL: 269, webD: 269 });
+});

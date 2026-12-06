@@ -58,15 +58,15 @@ Boxes and cards on the light `jd-substrate` may take a light tint of one of the 
 - Keep tints to light mode. In dark mode boxes stay on `jd-surface-elevated`.
 - Never replace the substrate with a tint. A full harmony theme stays opt-in, for when the owner asks for one.
 
-## Slide color chain
+## Color relay
 
-A deck may change color slowly by passing its accent along: each slide has a main color and an accent, and the next slide's main color is this slide's accent.
+Color relay is one slide design among several, used when asked for. The deck changes color slowly by handing each slide's accent on to the next: each slide has a main color and an accent, and the next slide's main color is this slide's accent.
 
-1. Build the chain before the slides: one color more than there are slides. Each pair of neighbors appears together in one combination, and each new color sits within 75° of hue of the one before it, so the deck drifts rather than jumps. A color may return after four slides.
+1. Build the cycle before the slides: at most 15 colors, and circular. Each pair of neighbors, the last and the first included, appears together in one combination, and neighbors sit within 75° of hue, so the deck drifts rather than jumps. After the last color the deck starts over at the first.
 2. On slide n, color n fills the panel, with text in its `ink`, and color n + 1 is the accent: rules, key numbers, markers and one chart series on the neutral page.
-3. Every color after the first serves as an accent before it fills a panel, so it holds 3:1 on the slide's page (the `mark` tier or better). A panel whose `ink` holds less than 4.5:1 carries only text of 24px or more.
+3. Every color serves as an accent before it fills a panel, so it holds 3:1 on the slide's page (the `mark` tier or better). A panel whose `ink` holds less than 4.5:1 carries only text of 24px or more.
 4. Keep page backgrounds, running text and other chart series in the neutrals.
-5. Name the chain and its combination numbers in one line when you hand over the deck.
+5. Name the cycle and its combination numbers in one line when you hand over the deck.
 
 ## Filled surfaces
 
