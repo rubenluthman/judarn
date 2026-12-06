@@ -83,8 +83,8 @@ These hold on every host.
    - A project's profile may tighten these uppercase rules.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.
-   - In finished text, wrapped lines in one paragraph or label add no space beyond the role's line height, because the owner reads open leading as gaps inside a paragraph. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface.
-   - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor follows the reading rule, and an agent never picks one on its own.
+   - A role's line height is the sum of three parts, measured in the font and at the size that render the role: the top of the tallest of Å Ä Ö É, the bottom of the deepest of g j p q y, and a gap of 0.03 of the text size. The first two keep Å's ring from touching the j above it. The gap is there because TextKit and browsers put line origins on device pixels, so a line can land up to a pixel off its nominal place. Wrapped lines in one paragraph or label add no space beyond that. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface. Section 5 lists the fonts measured and how to measure another.
+   - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor takes the reading line height of its own font, and an agent never picks one on its own.
    - Anything printed, exported or previewed from an editing surface takes the reading leading. Why: an editor opened to 1.6 would otherwise print at 1.6.
    - An editor that is itself the finished page, where what you see is what prints, follows the reading rule.
    - A heading belongs to the text it introduces. The space below a heading is smaller than the space between paragraphs, and the space above a heading is at least twice the space between paragraphs.
@@ -140,7 +140,7 @@ Apple and web take their values from `tokens/judarn-tokens.json`, with zero drif
   - Set `font-optical-sizing: auto` so variable fonts pick their optical size, and `font-variant-ligatures: none` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (`"case" 1`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load `JudarnWebCSS.variables`, the web custom properties including `--jd-lh-*` line heights, add `JudarnWebCSS.accentVariables(accent)` for the accent as text (`--jd-accent-fg`, `contrastingAccent` in light and dark), and never copy a value or a formula.
-  - Apple takes leading from the role's `appleLeading` through `Font.leading`, never `lineSpacing`, so text styles and Dynamic Type stay intact. The one exception is a text view on an editing surface (section 2), which may set `lineSpacing`, or a paragraph style's line height, to the amount in the project's profile, because `Font.leading` cannot open leading and the caret must stay on the glyphs. Roles for running text and headings are `tight`, and `label`, `micro`, `data`, and `mono` are `standard`. Tight leading removes 2pt per line break and leaves single-line text unchanged (measured on iOS 27.2 and macOS, 2026-11-09).
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with `lineHeight(.multiple(factor:))`, from the measured extent of the font that draws the role (section 5), never `lineSpacing`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the `mono` slot) or the `JudarnFontConfig` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's `appleLeading` through `Font.leading`: `tight` removes 2pt per line break, and `standard` removes nothing. AppKit and UIKit text views take `JudarnTypographyStyle.lineHeight(for:)`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. An app that sets `.fontDesign(.serif)` over a role gets the SF Pro height while New York draws, because Judarn cannot detect it; set serif faces through `JudarnFontConfig`.
   - Apple roles never set a fixed point size. The one exception is `figure`, which no Apple text style reaches: it starts at 64pt and scales as `.largeTitle` does under Dynamic Type (macOS has none, so it stays there). A role names `appleTextStyleMacOS` only where its own style would render at the same size on macOS as a smaller role (`.footnote`, `.caption`, and `.caption2` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with `.flow`, a class on the container that spaces its direct children: `space2` (16px) between items, `space4` (32px) above a heading, and `space1` (8px) below a heading, which wins when a heading follows a heading. Headings are `h1` to `h6` and the `.t-display` and `.t-h1` to `.t-h4` classes. Top-level sections sit `space6` (48px) apart. Never combine `.flow` with `gap` on the same container, because the two add up.
   - Restrict uppercase transformations to `label` and `micro`, with tracking of `+0.06em` on label and `+0.08em` on micro. Both styles take an as-written casing (`judarnLabel(casing: .asWritten)`, `.t-as-written`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
@@ -197,23 +197,52 @@ A local variant keeps its own values, because the tool needs choices made up fro
 
 ## 5. Typographic Scale (Canonical Descriptors)
 
-| Style | Size | Line Height | Apple Leading | Weight | Tracking | Apple TextStyle |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `display` | `96px` | `96px` | `tight` | `900` | `-0.02em` | `.largeTitle` |
-| `h1` | `64px` | `68px` | `tight` | `800` | `-0.01em` | `.largeTitle` |
-| `h2` | `44px` | `48px` | `tight` | `800` | `-0.01em` | `.title` |
-| `h3` | `32px` | `36px` | `tight` | `800` | `-0.01em` | `.title2` |
-| `h4` | `24px` | `28px` | `tight` | `800` | `-0.01em` | `.title3` |
-| `bodyLg` | `20px` | `24px` | `tight` | `400` | `0em` | `.title3` |
-| `body` | `16px` | `20px` | `tight` | `400` | `0em` | `.body` |
-| `small` | `14px` | `16px` | `tight` | `400` | `0em` | `.callout` |
-| `label` | `12px` | `16px` | `standard` | `800` | `0.06em` | `.footnote` (macOS `.subheadline`) |
-| `micro` | `10px` | `12px` | `standard` | `500` | `0.08em` | `.caption2` |
-| `data` | `14px` | `20px` | `standard` | `400` | `0em` | `.callout` |
-| `mono` | `12px` | `16px` | `standard` | `400` | `0em` | `.caption` |
-| `figure` | `64px` | `64px` | `tight` | `800` | `-0.01em` | `.largeTitle`, from 64pt |
+| Style | Size | Line Height (default web stack) | Line Height (SF, iOS 26 and macOS 26) | Apple Leading (earlier systems) | Weight | Tracking | Apple TextStyle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `display` | `96px` | `96px` | `112.71px` | `tight` | `900` | `-0.02em` | `.largeTitle` |
+| `h1` | `64px` | `68px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle` |
+| `h2` | `44px` | `48px` | `51.23px` | `tight` | `800` | `-0.01em` | `.title` |
+| `h3` | `32px` | `36px` | `37.26px` | `tight` | `800` | `-0.01em` | `.title2` |
+| `h4` | `24px` | `28px` | `28.04px` | `tight` | `800` | `-0.01em` | `.title3` |
+| `bodyLg` | `20px` | `24px` | `23.2px` | `tight` | `400` | `0em` | `.title3` |
+| `body` | `16px` | `20px` | `18.71px` | `tight` | `400` | `0em` | `.body` |
+| `small` | `14px` | `16px` | `16.37px` | `tight` | `400` | `0em` | `.callout` |
+| `label` | `12px` | `16px` | `14.26px` | `standard` | `800` | `0.06em` | `.footnote` (macOS `.subheadline`) |
+| `micro` | `10px` | `12px` | `11.74px` | `standard` | `500` | `0.08em` | `.caption2` |
+| `data` | `14px` | `20px` | `16.37px` | `standard` | `400` | `0em` | `.callout` |
+| `mono` | `12px` | `16px` | `14.14px` | `standard` | `400` | `0em` | `.caption` |
+| `figure` | `64px` | `64px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle`, from 64pt |
 
-`figure` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures at line height 1. On web it is `.t-figure`, and on Apple `judarnFigure()`.
+Line height follows section 2: the extent of the font that renders the role, plus 0.03 of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI, Roboto and the monospace fonts of Windows and Android), so web roles keep the px value in the third column until a project sets `--jd-font-<slot>-extent` for its own font (`platforms/web/README.md`).
+
+`figure` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures. On web it is `.t-figure`, and on Apple `judarnFigure()`.
+
+### Measured fonts
+
+Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, as a share of the text size, in the face that renders each weight. A band holds the loosest value from its size up to the next band; a font whose design does not change with size has one band. Run `swift scripts/MeasureLineExtents.swift` (usage in its header) to measure a font and paste its `entry` into `tokens/judarn-tokens.json`, with a label, `match` prefixes and a note; `node scripts/compile-tokens.ts` does the rest.
+
+| Font | From size | 400 | 500 | 800 | 900 | x-height and note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| SF Pro | 6 | 1.1392 | 1.1436 | 1.1583 | 1.1636 | 0.5264 · The system font on Apple hosts, drawn by the sans, display and data slots when a project sets no font. |
+|  | 20 | 1.1299 | 1.1348 | 1.1514 | 1.1578 |  |
+|  | 24 | 1.107 | 1.1143 | 1.1382 | 1.1475 |  |
+|  | 28 | 1.0997 | 1.108 | 1.1343 | 1.1441 |  |
+| SF Mono | 6 | 1.148 | 1.149 | 1.1543 | 1.1543 | 0.5289 · The monospaced system font on Apple hosts, drawn by the mono slot. |
+| New York | 6 | 1.1924 | 1.1939 | 1.1963 | 1.1973 | 0.4708 · The system serif design. |
+|  | 20 | 1.188 | 1.1885 | 1.1924 | 1.1939 |  |
+|  | 24 | 1.1861 | 1.1871 | 1.1905 | 1.1915 |  |
+|  | 28 | 1.1841 | 1.1851 | 1.1885 | 1.19 |  |
+|  | 48 | 1.1753 | 1.1763 | 1.1802 | 1.1817 |  |
+|  | 96 | 1.1583 | 1.1602 | 1.1646 | 1.1666 |  |
+| Menlo | 6 | 1.1431 | 1.1431 | 1.1363 | 1.1363 | 0.5469 · Installed with macOS. |
+| Avenir Next | 6 | 1.185 | 1.191 | 1.211 | 1.211 | 0.468 · Installed with macOS and iOS. |
+| Georgia | 6 | 1.129 | 1.129 | 1.129 | 1.129 | 0.4815 · Installed with macOS and iOS. |
+| Jost | 6 | 1.19 | 1.204 | 1.25 | 1.25 | 0.46 · Jost 4.x, one static file per weight. |
+| League Spartan | 6 | 1.0765 | 1.0855 | 1.123 | 1.1335 | 0.4105 · Latin woff2 files, weights 400, 500, 800 and 900. |
+| Crimson Pro | 6 | 1.0411 | 1.045 | 1.045 | 1.045 | 0.42 · Latin woff2 files, weights 400 and 500; 800 and 900 use 500. |
+| Noto Serif | 6 | 1.171 | 1.171 | 1.171 | 1.171 | 0.536 · Variable font (wdth, wght). Android may ship a slightly different build. |
+
+A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use. A face that `font-size-adjust` scales by `adjust / xHeight` draws glyphs that much larger, so the project sets the extent to the table value times `adjust / xHeight`, and the line height follows.
 
 ---
 

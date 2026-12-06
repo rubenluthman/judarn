@@ -56,13 +56,14 @@ test('every role keeps web line-height and Apple leading from its token', () => 
     const block = css.match(new RegExp(`\\.t-${kebab(key)} \\{([^}]*)\\}`));
     assert.ok(block, `.t-${kebab(key)} exists`);
     assert.match(block[1], new RegExp(`line-height: var\\(--jd-lh-${kebab(key)}\\);`), `.t-${kebab(key)} reads its line-height variable`);
-    const lh = Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: ([\\d.]+)px;`))![1]);
+    // Today's px value stays as the fallback of the measured line height (see the line height tests below).
+    const lh = Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: var\\(--_jd-lh-${kebab(key)}, ([\\d.]+)px\\);`))![1]);
     assert.strictEqual(lh, parseFloat(spec.lineHeight), `${key} --jd-lh ${lh}px equals token ${spec.lineHeight}`);
     assert.ok(Math.abs(lh / parseFloat(spec.fontSize) - spec.lineHeightRatio) < 1e-9, `${key} ratio unchanged`);
     assert.ok(['tight', 'standard'].includes(spec.appleLeading), `${key} appleLeading`);
   }
   for (const [k, v] of entries({ tight: 'display', head: 'h1', body: 'body' })) {
-    assert.match(css, new RegExp(`--lh-${k}: ${flat.typography[v as TypographyName].lineHeightRatio};`));
+    assert.match(css, new RegExp(`--lh-${k}: var\\(--_jd-lhr-\\w+, ${flat.typography[v as TypographyName].lineHeightRatio}\\);`));
   }
 });
 
@@ -83,4 +84,88 @@ test('.flow spaces children from the space tokens and a heading belongs to what 
   // heading below rule comes last, so a heading after a heading sits at the smaller gap
   assert.ok(css.indexOf('+ * {', css.indexOf('.flow > :is(')) > css.indexOf('.flow > * + :is('));
   for (const h of ['h1', 'h6', '.t-display', '.t-h4']) assert.ok(css.includes(h));
+});
+
+// ---------------------------------------------------------------------------
+// Line heights: the sum of a font's measured extent and the gap (docs/DESIGN.md, section 2)
+// ---------------------------------------------------------------------------
+
+const root = path.resolve(import.meta.dirname, '../..');
+const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+const px = (value: string) => Number(value.replace('px', ''));
+/** The extent of a font at a size and role weight, from the band whose `from` is the last at or below the size. */
+const extentAt = (font: { bands: Json[] }, weight: number, size: number) => {
+  const band = [...font.bands].reverse().find((b) => b.from <= size) || font.bands[0];
+  return band[String(weight)] as number;
+};
+
+test('every font lists its extent per size band at every role weight', () => {
+  const flat = loadFlatOrThrow();
+  assert.strictEqual(flat.lineExtent.gap, 0.03);
+  for (const [key, font] of entries(flat.lineExtent.fonts)) {
+    assert.ok(font.bands[0].from <= 6, `${key} starts at or below 6`);
+    for (const band of font.bands) for (const w of ['400', '500', '800', '900'] as const) assert.ok(band[w] > 1 && band[w] < 1.4, `${key} ${w}`);
+  }
+  for (const role of ['sans', 'mono'] as const) assert.ok(flat.lineExtent.apple[role] in flat.lineExtent.fonts);
+});
+
+test('every measured font is in the DESIGN.md table with its extents, and the table lists nothing else', () => {
+  const flat = loadFlatOrThrow();
+  const design = read('docs/DESIGN.md');
+  const section = design.slice(design.indexOf('### Measured fonts'), design.indexOf('## 6. '));
+  const rows = section.split('\n').filter((l) => /^\| [^|]* \| \d+ \| [\d.]+ \| /.test(l));
+  let expected = 0;
+  for (const font of Object.values(flat.lineExtent.fonts)) {
+    for (const band of font.bands) {
+      expected++;
+      assert.ok(rows.some((r) => r.includes(`| ${band.from} | ${band['400']} | ${band['500']} | ${band['800']} | ${band['900']} |`)), `${font.label} from ${band.from}`);
+    }
+    assert.ok(section.includes(`| ${font.label} |`), font.label);
+  }
+  assert.strictEqual(rows.length, expected);
+});
+
+test('the SF column of the type table is the extent plus the gap at each role\'s size', () => {
+  const flat = loadFlatOrThrow();
+  const design = read('docs/DESIGN.md');
+  for (const [name, spec] of entries(flat.typography)) {
+    const font = flat.lineExtent.fonts[spec.slot === 'mono' ? flat.lineExtent.apple.mono : flat.lineExtent.apple.sans];
+    const size = px(spec.fontSize);
+    const lh = Number(((extentAt(font, spec.fontWeight, size) + flat.lineExtent.gap) * size).toFixed(2));
+    assert.ok(design.includes(`| \`${name}\` | \`${spec.fontSize}\` | \`${spec.lineHeight}\` | \`${lh}px\` |`), `${name} ${lh}px`);
+  }
+});
+
+test('web line heights are calc() of the slot extent plus the gap, and default to the token px value', () => {
+  const flat = loadFlatOrThrow();
+  const css = read('platforms/web/styles/colors_and_type.css');
+  const rule = (name: string) => css.match(new RegExp(`^\\s*${name}: (.*);$`, 'm'))?.[1];
+  for (const [name, spec] of entries(flat.typography)) {
+    const k = name === 'bodyLg' ? 'body-lg' : name;
+    // Unset hooks leave the private property invalid, so the fallback, today's px value, applies.
+    assert.strictEqual(rule(`--jd-lh-${k}`), `var(--_jd-lh-${k}, ${spec.lineHeight})`, name);
+    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${spec.slot}) + ${flat.lineExtent.gap}) * ${spec.fontSize})`, name);
+  }
+  assert.strictEqual(rule('--lh-tight'), `var(--_jd-lhr-display, ${flat.typography.display.lineHeightRatio})`);
+  assert.strictEqual(rule('--lh-head'), `var(--_jd-lhr-display, ${flat.typography.h1.lineHeightRatio})`);
+  assert.strictEqual(rule('--lh-body'), `var(--_jd-lhr-body, ${flat.typography.body.lineHeightRatio})`);
+  // The hooks have no default anywhere: nothing declares an extent a project did not set.
+  assert.ok(!/--jd-font-[a-z]+-extent:/.test(css));
+  assert.strictEqual(rule('--_jd-ext-body'), 'var(--jd-font-body-extent, var(--_jd-ext-sans))');
+  assert.strictEqual(rule('--_jd-ext-mono'), 'var(--jd-font-mono-extent)');
+});
+
+test('a measured font gives each role (extent + gap) x size, and an adjusted face scales the extent by adjust / xHeight', () => {
+  const flat = loadFlatOrThrow();
+  const jost = flat.lineExtent.fonts.jost;
+  const body = flat.typography.body;
+  const lh = (extent: number) => (extent + flat.lineExtent.gap) * px(body.fontSize);
+  assert.ok(Math.abs(lh(extentAt(jost, 400, 16)) - 19.52) < 1e-9);
+  const adjusted = extentAt(jost, 400, 16) * 0.51 / jost.xHeight;
+  assert.ok(adjusted > extentAt(jost, 400, 16));
+});
+
+test('the extent data survives alias resolution with its size bands', () => {
+  const { trees } = loadTokens();
+  assert.ok(trees.light.typography.$extensions['design.judarn'].lineExtent.fonts.sfPro.bands.length > 1);
 });

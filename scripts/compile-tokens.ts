@@ -969,6 +969,120 @@ public extension Color {
 `;
 }
 
+/** The largest measured extent a font has at a size and role weight: the band whose `from` is the last at or below the size. */
+function measuredExtent(fontKey: keyof typeof tokens.lineExtent.fonts, weight: number, size: number) {
+  const bands = tokens.lineExtent.fonts[fontKey].bands;
+  const band = [...bands].reverse().find((b) => b.from <= size) || bands[0];
+  const w = weight <= 400 ? '400' : weight <= 500 ? '500' : weight <= 800 ? '800' : '900';
+  return band[w];
+}
+
+/** A role's line height in px on Apple hosts at its token size: SF Pro, or SF Mono for the mono slot. */
+function appleRoleLineHeight(key: TypographyName) {
+  const spec = tokens.typography[key];
+  const font = spec.slot === 'mono' ? tokens.lineExtent.apple.mono : tokens.lineExtent.apple.sans;
+  const size = parsePx(spec.fontSize);
+  return Number(((measuredExtent(font, spec.fontWeight, size) + tokens.lineExtent.gap) * size).toFixed(2));
+}
+
+function generateSwiftLineHeight() {
+  const { gap, fonts } = tokens.lineExtent;
+  const keys = Object.keys(fonts) as (keyof typeof fonts)[];
+  const entriesSwift = keys.map((key) => {
+    const f = fonts[key];
+    const bands = f.bands.map((b) => `            Band(from: ${b.from}, extents: [${b['400']}, ${b['500']}, ${b['800']}, ${b['900']}])`).join(',\n');
+    return `        Font(key: "${key}", label: "${f.label}", match: [${f.match.map((m) => `"${m}"`).join(', ')}], bands: [\n${bands}\n        ])`;
+  }).join(',\n');
+  return `
+/// Line heights from the glyphs of the font that draws the text. A role's line height is the top of the
+/// tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the point
+/// size; Å's ring never touches the j above it, and the gap keeps that true when TextKit puts line origins on
+/// device pixels. The extents are measured per font, role weight and size band by \`scripts/MeasureLineExtents.swift\`.
+public enum JudarnLineHeight {
+    /// The gap on top of the glyph extent, as a share of the point size.
+    public static let gap: CGFloat = ${gap}
+
+    struct Band: Sendable {
+        let from: CGFloat
+        /// The extent at weights 400, 500, 800 and 900.
+        let extents: [CGFloat]
+    }
+
+    struct Font: Sendable {
+        let key: String
+        let label: String
+        /// Lowercase letters and digits a font name starts with; the longest match wins.
+        let match: [String]
+        let bands: [Band]
+    }
+
+    static let fonts: [Font] = [
+${entriesSwift}
+    ]
+
+    static let systemSans = fonts.first { $0.key == "${tokens.lineExtent.apple.sans}" }!
+    static let systemMono = fonts.first { $0.key == "${tokens.lineExtent.apple.mono}" }!
+
+    static func normalized(_ name: String) -> String {
+        String(name.lowercased().unicodeScalars.filter { ("a"..."z").contains($0) || ("0"..."9").contains($0) }.map(Character.init))
+    }
+
+    /// The measured font a font name belongs to: PostScript or family name, as a project gives it to \`JudarnFontConfig\`.
+    static func font(named name: String) -> Font? {
+        let n = normalized(name)
+        var best: (font: Font, length: Int)?
+        for font in fonts {
+            for m in font.match where n.hasPrefix(m) && m.count > (best?.length ?? 0) { best = (font, m.count) }
+        }
+        return best?.font
+    }
+
+    /// The font that draws a role: the project's font by name, otherwise the system font of the slot.
+    /// Nil for a font name that is not in the table.
+    static func font(named name: String?, monospaced: Bool) -> Font? {
+        guard let name else { return monospaced ? systemMono : systemSans }
+        return font(named: name)
+    }
+
+    /// The extent of a font at a role weight (CSS 400 to 900) and point size, as a share of the point size.
+    static func extent(of font: Font, weight: Int, size: CGFloat) -> CGFloat {
+        let band = font.bands.last { $0.from <= size } ?? font.bands[0]
+        return band.extents[weight <= 400 ? 0 : weight <= 500 ? 1 : weight <= 800 ? 2 : 3]
+    }
+
+    /// The line height of a font at a role weight and point size, as a share of the point size, or nil for a font
+    /// Judarn has not measured. A debug build logs the name once.
+    public static func ratio(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat) -> CGFloat? {
+        guard let font = font(named: fontName, monospaced: monospaced) else {
+            noteUnmeasured(fontName ?? "")
+            return nil
+        }
+        return extent(of: font, weight: weight, size: pointSize) + gap
+    }
+
+    /// The line height in points, or nil for a font Judarn has not measured.
+    public static func points(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat) -> CGFloat? {
+        ratio(fontName: fontName, monospaced: monospaced, weight: weight, pointSize: pointSize).map { $0 * pointSize }
+    }
+
+    #if DEBUG
+    private static let unmeasuredLogged = OSAllocatedUnfairLock(initialState: Set<String>())
+    #endif
+
+    /// A font that is not in the table keeps its default line height. A debug build says so once per name.
+    static func noteUnmeasured(_ name: String) {
+        #if DEBUG
+        let first = unmeasuredLogged.withLock { $0.insert(name).inserted }
+        if first {
+            Logger(subsystem: "Judarn", category: "line-height")
+                .notice("Font \\(name, privacy: .public) has no measured line height; text keeps the font's default. Measure it with scripts/MeasureLineExtents.swift and add it to the tokens.") // public: a font name is not personal data
+        }
+        #endif
+    }
+}
+`;
+}
+
 function generateSwiftTypography() {
   const t = tokens.typography;
   const swiftWeightMap : Record<string, string> = {
@@ -996,6 +1110,7 @@ function generateSwiftTypography() {
 
   return `import SwiftUI
 import CoreText
+import os
 
 /// Typography styles conforming to the Judarn modular typographic scale.
 /// Generated from tokens/judarn-tokens.json  –  do not edit directly.
@@ -1033,6 +1148,7 @@ ${cases}
     }
 }
 
+${generateSwiftLineHeight()}
 /// Semantic typographic font slot roles.
 public enum JudarnFontSlot: Sendable {
     case display
@@ -1178,7 +1294,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     public let weight: Font.Weight
     /// Tracking in em, as in the tokens. Points follow the rendered size, so Apple matches the web.
     public let trackingEm: CGFloat
-    /// Font leading from the role's \`appleLeading\` token: tight removes the open gap Apple's standard leading adds between wrapped lines.
+    /// Font leading from the role's \`appleLeading\` token, for systems before iOS 26 and macOS 26: tight removes the open gap Apple's standard leading adds between wrapped lines. Newer systems take the line height from the font's glyphs (\`JudarnLineHeight\`).
     public let leading: Font.Leading
     public let isUppercase: Bool
     public let slot: JudarnFontSlot
@@ -1323,9 +1439,35 @@ public struct JudarnTypographyModifier: ViewModifier {
         return Font.system(textStyle, design: design).weight(weight)
     }
 
+    /// The role's weight as the tokens give it, 400 to 900, for the line height lookup.
+    var lineHeightWeight: Int {
+        if weight == .regular { return 400 }
+        if weight == .medium { return 500 }
+        if weight == .black { return 900 }
+        if weight == .ultraLight || weight == .thin || weight == .light { return 400 }
+        return 800
+    }
+
+    /// The role's line height as a multiple of the point size at the current text size, from the glyphs of the font that
+    /// draws it. Nil when the project's font is not in the table.
+    var lineHeightFactor: CGFloat? {
+        JudarnLineHeight.ratio(fontName: customFontName, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: resolvedSize(at: dynamicTypeSize))
+    }
+
+    /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
+    /// that, and for a font that is not in the table, it is the font's own, with Font.leading from the role's \`appleLeading\` token.
+    @ViewBuilder
+    private func styled(_ content: Content) -> some View {
+        let font = resolvedFont
+        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor {
+            content.font(font).lineHeight(.multiple(factor: factor))
+        } else {
+            content.font(font.leading(leading))
+        }
+    }
+
     public func body(content: Content) -> some View {
-        let base = content
-            .font(resolvedFont.leading(leading))
+        let base = styled(content)
             .tracking(resolvedTracking(at: dynamicTypeSize))
             .textCase(isUppercase ? .uppercase : nil)
 
@@ -1458,8 +1600,38 @@ public extension View {
     }
 }
 
+public extension JudarnTypographyStyle {
+    /// The line height of this role in points for text set in a font at a point size, for text views SwiftUI cannot reach
+    /// (AppKit and UIKit). It is the glyph extent of that font plus the gap, as the SwiftUI modifier uses on iOS 26 and
+    /// macOS 26. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
+    /// not in the table: the text view then keeps its default line height.
+    /// Set it as a paragraph style's minimum and maximum line height, never as \`lineSpacing\`, which moves the caret off the glyphs.
+    /// An editing surface takes the amount its project records instead (ADR-0019).
+    @MainActor
+    func lineHeight(fontName: String? = nil, pointSize: CGFloat) -> CGFloat? {
+        let modifier = typographyModifier
+        return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize)
+    }
+}
+
 #if os(macOS)
 public extension JudarnTypographyStyle {
+    /// The line height of this role for an \`NSFont\`, in points; see \`lineHeight(fontName:pointSize:)\`.
+    @MainActor
+    func lineHeight(for font: NSFont) -> CGFloat? {
+        lineHeight(fontName: font.fontName, pointSize: font.pointSize)
+    }
+
+    /// A paragraph style that sets the role's line height for an \`NSFont\`, or nil when the font is not in the table.
+    @MainActor
+    func paragraphStyle(for font: NSFont) -> NSMutableParagraphStyle? {
+        guard let height = lineHeight(for: font) else { return nil }
+        let style = NSMutableParagraphStyle()
+        style.minimumLineHeight = height
+        style.maximumLineHeight = height
+        return style
+    }
+
     /// AppKit font for this style, for labels, fields, and attributed strings that SwiftUI modifiers cannot reach.
     /// It resolves the same text style, weight, slot, and OpenType case forms as the SwiftUI modifier, at the
     /// current preferred size. Leading and tracking are not part of an \`NSFont\`; apply them separately when an attributed string needs them. Pass a config to use project fonts, as \`judarnFontConfig\` does.
@@ -1499,6 +1671,26 @@ public extension JudarnTypographyStyle {
                 descriptor, kNumberSpacingType as CFNumber, kMonospacedNumbersSelector as CFNumber)
         }
         return CTFontCreateWithFontDescriptor(descriptor, pointSize, nil) as NSFont
+    }
+}
+#elseif canImport(UIKit)
+import UIKit
+
+public extension JudarnTypographyStyle {
+    /// The line height of this role for a \`UIFont\`, in points; see \`lineHeight(fontName:pointSize:)\`.
+    @MainActor
+    func lineHeight(for font: UIFont) -> CGFloat? {
+        lineHeight(fontName: font.fontName, pointSize: font.pointSize)
+    }
+
+    /// A paragraph style that sets the role's line height for a \`UIFont\`, or nil when the font is not in the table.
+    @MainActor
+    func paragraphStyle(for font: UIFont) -> NSMutableParagraphStyle? {
+        guard let height = lineHeight(for: font) else { return nil }
+        let style = NSMutableParagraphStyle()
+        style.minimumLineHeight = height
+        style.maximumLineHeight = height
+        return style
     }
 }
 #endif
@@ -1852,12 +2044,22 @@ function generateWebCss() {
   --size-mono: var(--jd-size-mono);
   --size-figure: var(--jd-size-figure);
 
-  /* Line height per text style, in the token's px value */
-${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: ${t[key].lineHeight};`).join('\n')}
+  /* Line height per text style. A project that sets a font's extent (--jd-font-<slot>-extent, platforms/web/README.md) gets
+     each line height from the font's glyphs: (extent + ${tokens.lineExtent.gap}) x size. Without it a role keeps the px value after the comma. The
+     extent hooks are read here, so a project sets them on :root. */
+  --_jd-ext-sans: var(--jd-font-sans-extent);
+  --_jd-ext-display: var(--jd-font-display-extent, var(--_jd-ext-sans));
+  --_jd-ext-body: var(--jd-font-body-extent, var(--_jd-ext-sans));
+  --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
+  --_jd-ext-mono: var(--jd-font-mono-extent);
+${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${t[key].slot}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${t[key].lineHeight});`).join('\n')}
 
-  --lh-tight: ${t.display.lineHeightRatio};
-  --lh-head: ${t.h1.lineHeightRatio};
-  --lh-body: ${t.body.lineHeightRatio};
+  --_jd-lhr-display: calc(var(--_jd-ext-display) + ${tokens.lineExtent.gap});
+  --_jd-lhr-body: calc(var(--_jd-ext-body) + ${tokens.lineExtent.gap});
+  --lh-tight: var(--_jd-lhr-display, ${t.display.lineHeightRatio});
+  --lh-head: var(--_jd-lhr-display, ${t.h1.lineHeightRatio});
+  --lh-body: var(--_jd-lhr-body, ${t.body.lineHeightRatio});
 }
 
 /* =========================================================================
@@ -2143,7 +2345,12 @@ function generateDesignMarkdown() {
       : spec.appleTextStyleMacOS
         ? `\`.${spec.appleTextStyle}\` (macOS \`.${spec.appleTextStyleMacOS}\`)`
         : `\`.${spec.appleTextStyle}\``;
-    return `| \`${key}\` | \`${spec.fontSize}\` | \`${spec.lineHeight}\` | \`${spec.appleLeading}\` | \`${spec.fontWeight}\` | \`${spec.tracking}\` | ${appleStyle} |`;
+    return `| \`${key}\` | \`${spec.fontSize}\` | \`${spec.lineHeight}\` | \`${appleRoleLineHeight(key as TypographyName)}px\` | \`${spec.appleLeading}\` | \`${spec.fontWeight}\` | \`${spec.tracking}\` | ${appleStyle} |`;
+  }).join('\n');
+
+  const extentRows = (Object.keys(tokens.lineExtent.fonts) as (keyof typeof tokens.lineExtent.fonts)[]).flatMap((key) => {
+    const f = tokens.lineExtent.fonts[key];
+    return f.bands.map((band, i) => `| ${i === 0 ? f.label : ''} | ${band.from} | ${band['400']} | ${band['500']} | ${band['800']} | ${band['900']} | ${i === 0 ? `${f.xHeight} · ${f.note}` : ''} |`);
   }).join('\n');
 
   return `# DESIGN.md – Judarn Design System Specifications
@@ -2231,8 +2438,8 @@ These hold on every host.
    - A project's profile may tighten these uppercase rules.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.
-   - In finished text, wrapped lines in one paragraph or label add no space beyond the role's line height, because the owner reads open leading as gaps inside a paragraph. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface.
-   - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor follows the reading rule, and an agent never picks one on its own.
+   - A role's line height is the sum of three parts, measured in the font and at the size that render the role: the top of the tallest of Å Ä Ö É, the bottom of the deepest of g j p q y, and a gap of ${tokens.lineExtent.gap} of the text size. The first two keep Å's ring from touching the j above it. The gap is there because TextKit and browsers put line origins on device pixels, so a line can land up to a pixel off its nominal place. Wrapped lines in one paragraph or label add no space beyond that. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface. Section 5 lists the fonts measured and how to measure another.
+   - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor takes the reading line height of its own font, and an agent never picks one on its own.
    - Anything printed, exported or previewed from an editing surface takes the reading leading. Why: an editor opened to 1.6 would otherwise print at 1.6.
    - An editor that is itself the finished page, where what you see is what prints, follows the reading rule.
    - A heading belongs to the text it introduces. The space below a heading is smaller than the space between paragraphs, and the space above a heading is at least twice the space between paragraphs.
@@ -2288,7 +2495,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\`, \`contrastingAccent\` in light and dark), and never copy a value or a formula.
-  - Apple takes leading from the role's \`appleLeading\` through \`Font.leading\`, never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The one exception is a text view on an editing surface (section 2), which may set \`lineSpacing\`, or a paragraph style's line height, to the amount in the project's profile, because \`Font.leading\` cannot open leading and the caret must stay on the glyphs. Roles for running text and headings are \`tight\`, and \`label\`, \`micro\`, \`data\`, and \`mono\` are \`standard\`. Tight leading removes 2pt per line break and leaves single-line text unchanged (measured on iOS 27.2 and macOS, 2026-11-09).
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. An app that sets \`.fontDesign(.serif)\` over a role gets the SF Pro height while New York draws, because Judarn cannot detect it; set serif faces through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
   - Restrict uppercase transformations to \`label\` and \`micro\`, with tracking of \`+0.06em\` on label and \`+0.08em\` on micro. Both styles take an as-written casing (\`judarnLabel(casing: .asWritten)\`, \`.t-as-written\`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
@@ -2345,11 +2552,23 @@ A local variant keeps its own values, because the tool needs choices made up fro
 
 ## 5. Typographic Scale (Canonical Descriptors)
 
-| Style | Size | Line Height | Apple Leading | Weight | Tracking | Apple TextStyle |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Style | Size | Line Height (default web stack) | Line Height (SF, iOS 26 and macOS 26) | Apple Leading (earlier systems) | Weight | Tracking | Apple TextStyle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${typeRows}
 
-\`figure\` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures at line height 1. On web it is \`.t-figure\`, and on Apple \`judarnFigure()\`.
+Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI, Roboto and the monospace fonts of Windows and Android), so web roles keep the px value in the third column until a project sets \`--jd-font-<slot>-extent\` for its own font (\`platforms/web/README.md\`).
+
+\`figure\` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures. On web it is \`.t-figure\`, and on Apple \`judarnFigure()\`.
+
+### Measured fonts
+
+Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, as a share of the text size, in the face that renders each weight. A band holds the loosest value from its size up to the next band; a font whose design does not change with size has one band. Run \`swift scripts/MeasureLineExtents.swift\` (usage in its header) to measure a font and paste its \`entry\` into \`tokens/judarn-tokens.json\`, with a label, \`match\` prefixes and a note; \`node scripts/compile-tokens.ts\` does the rest.
+
+| Font | From size | 400 | 500 | 800 | 900 | x-height and note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+${extentRows}
+
+A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use. A face that \`font-size-adjust\` scales by \`adjust / xHeight\` draws glyphs that much larger, so the project sets the extent to the table value times \`adjust / xHeight\`, and the line height follows.
 
 ---
 
@@ -2471,6 +2690,11 @@ function generateFlatTokenTypes() {
     out.push(`export interface ${pascal(group)}Token ${shape(toks)}\n`);
   }
 
+  const extentFonts = Object.values(flat.lineExtent.fonts) as Json[];
+  out.push(`export type MeasuredFontKey = ${union(Object.keys(flat.lineExtent.fonts))};\n`);
+  out.push(`export interface LineExtentBand ${shape(extentFonts.flatMap((f) => f.bands as Json[]))}\n`);
+  out.push(`export interface LineExtentFont ${shape(extentFonts).replace('bands: object;', 'bands: LineExtentBand[];').replace('match: object;', 'match: string[];')}\n`);
+
   const modes = (Object.values(flat.color) as Json[]).flatMap((c) => Object.values(c) as Json[]);
   const themeColors = (Object.values(flat.theme) as Json[])
     .filter((h) => typeof h === 'object')
@@ -2498,6 +2722,8 @@ ${field('font', 'FontToken', 'FontName')}
 ${field('tracking', 'TrackingToken', 'TrackingName')}
 ${field('typography', 'TypographyToken', 'TypographyName')}
 ${field('color', 'ColorModes', 'ColorName')}
+  /** Measured line extents per font (typography group), read by the line height emitters. */
+  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
   /** Optional add-on harmonies (ADR-0007), keyed by name such as \`wada119\`. */
   theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }

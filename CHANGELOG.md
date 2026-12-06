@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.61] - Unreleased
 
+### Changed
+
+- A role's line height is now the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, measured in the font and at the size that draw it, plus 0.03 of the text size, so a ring never touches a letter above it. On Apple from iOS 26 and macOS 26 every role takes it, headings and single-line roles included, so most roles get looser; earlier systems keep `Font.leading`. `JudarnTypographyStyle.lineHeight(...)` and `paragraphStyle(for:)` give AppKit and UIKit text views the same value in points.
+- On the web, a hook per font slot (`--jd-font-sans-extent`, `--jd-font-display-extent`, `--jd-font-body-extent`, `--jd-font-data-extent` and `--jd-font-mono-extent`) on `:root` switches the line heights to the measured form for a project's own font. Unset, the output is the same as before.
+
+### Added
+
+- `scripts/MeasureLineExtents.swift` measures a font, and the measured fonts are listed in `docs/DESIGN.md`, section 2.
+
 ## [0.8.60] - 2026-12-06
 
 ### Added

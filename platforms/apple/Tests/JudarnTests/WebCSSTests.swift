@@ -26,7 +26,8 @@ struct WebCSSTests {
         for name in names {
             #expect(root.contains("--jd-\(name): "), "missing --jd-\(name)")
         }
-        #expect(root.contains("--jd-lh-body: 20px;"))
+        // The measured line height needs a project's extent hook; unset, the role keeps its px value.
+        #expect(root.contains("--jd-lh-body: var(--_jd-lh-body, 20px);"))
         #expect(root.contains("--jd-size-body: 16px;"))
     }
 

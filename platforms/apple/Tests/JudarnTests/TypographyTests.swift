@@ -250,7 +250,14 @@ struct TypographyTests {
         return renderer.cgImage?.height ?? 0
     }
 
-    @Test("Tight leading shortens wrapped body text against standard leading")
+    /// True from iOS 26 and macOS 26, where a role's line height comes from the font's glyphs and not from `Font.leading`.
+    nonisolated private static let hasMeasuredLineHeight: Bool = {
+        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) { return true }
+        return false
+    }()
+
+    @Test("Tight leading shortens wrapped body text against standard leading before iOS 26 and macOS 26",
+          .enabled(if: !hasMeasuredLineHeight, "newer systems take the line height from the font's glyphs"))
     func tightLeadingIsShorterThanStandard() {
         let tight = JudarnTypographyStyle.body.typographyModifier
         #expect(tight.leading == .tight)
@@ -264,6 +271,80 @@ struct TypographyTests {
         #expect(tightHeight < standardHeight)
     }
 
+    @Test("The lookup takes the size band, the role weight and the slot's font")
+    func lineHeightLookup() throws {
+        let gap = JudarnLineHeight.gap
+        #expect(gap == 0.03)
+        // SF Pro body weight: the first band up to 19pt, then 20, 24 and 28 and up.
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 400, pointSize: 13)) == 1.1392 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 400, pointSize: 19)) == 1.1392 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 400, pointSize: 20)) == 1.1299 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 400, pointSize: 27)) == 1.107 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 400, pointSize: 200)) == 1.0997 + gap)
+        // A role weight reads its own column; weights between columns take the heavier one.
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 500, pointSize: 10)) == 1.1436 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 800, pointSize: 64)) == 1.1343 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 900, pointSize: 96)) == 1.1441 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, weight: 700, pointSize: 64)) == 1.1343 + gap)
+        // The mono slot reads SF Mono; the system font names resolve to the font their longest prefix names.
+        #expect(try #require(JudarnLineHeight.ratio(fontName: nil, monospaced: true, weight: 400, pointSize: 12)) == 1.148 + gap)
+        #expect(JudarnLineHeight.font(named: ".AppleSystemUIFontMonospaced")?.key == "sfMono")
+        #expect(JudarnLineHeight.font(named: ".AppleSystemUIFont")?.key == "sfPro")
+        #expect(JudarnLineHeight.font(named: ".SFUI-Regular")?.key == "sfPro")
+        #expect(JudarnLineHeight.font(named: "NewYork-Regular")?.key == "newYork")
+        // A project's font by PostScript or family name, however it is spelled.
+        #expect(JudarnLineHeight.font(named: "Jost-Regular")?.key == "jost")
+        #expect(JudarnLineHeight.font(named: "League Spartan")?.key == "leagueSpartan")
+        #expect(JudarnLineHeight.font(named: "AvenirNext-Bold")?.key == "avenirNext")
+        #expect(try #require(JudarnLineHeight.ratio(fontName: "Jost-Regular", weight: 800, pointSize: 32)) == 1.25 + gap)
+    }
+
+    @Test("A font that is not in the table keeps its default line height and never crashes")
+    func unknownFontFallsBack() {
+        #expect(JudarnLineHeight.font(named: "Papyrus") == nil)
+        #expect(JudarnLineHeight.ratio(fontName: "Papyrus", weight: 400, pointSize: 16) == nil)
+        #expect(JudarnLineHeight.points(fontName: "Papyrus", weight: 400, pointSize: 16) == nil)
+        #expect(JudarnTypographyStyle.body.lineHeight(fontName: "Papyrus", pointSize: 16) == nil)
+        // The view still builds on the old path.
+        _ = Text("Åäö gjpqy").judarnBody().judarnFontConfig(JudarnFontConfig(sans: "Papyrus"))
+    }
+
+    @Test("Each role's public line height is the extent plus the gap at its weight and size")
+    func publicLineHeightPerRole() throws {
+        let body = try #require(JudarnTypographyStyle.body.lineHeight(pointSize: 16))
+        #expect(abs(body - (1.1392 + 0.03) * 16) < 1e-9)
+        let h1 = try #require(JudarnTypographyStyle.h1.lineHeight(pointSize: 64))
+        #expect(abs(h1 - (1.1343 + 0.03) * 64) < 1e-9)
+        let mono = try #require(JudarnTypographyStyle.mono.lineHeight(pointSize: 12))
+        #expect(abs(mono - (1.148 + 0.03) * 12) < 1e-9)
+        // A project's font by name.
+        let jost = try #require(JudarnTypographyStyle.body.lineHeight(fontName: "Jost-Regular", pointSize: 16))
+        #expect(abs(jost - (1.19 + 0.03) * 16) < 1e-9)
+        for style in JudarnTypographyStyle.allCases {
+            #expect(try #require(style.lineHeight(pointSize: 20)) > 20, "\(style) line height exceeds its size")
+        }
+    }
+
+    @Test("From iOS 26 and macOS 26 the rendered line pitch is the measured line height",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
+    func renderedPitchIsMeasured() throws {
+        for style in [JudarnTypographyStyle.body, .h2, .label, .mono, .figure] {
+            let modifier = style.typographyModifier
+            let one = Text("Åg").modifier(modifier).fixedSize()
+            let four = Text("Åg\nÅg\nÅg\nÅg").modifier(modifier).fixedSize()
+            let renderer = { (view: any View) -> CGFloat in
+                let r = ImageRenderer(content: AnyView(view))
+                r.scale = 1
+                return CGFloat(r.cgImage?.height ?? 0)
+            }
+            let pitch = (renderer(four) - renderer(one)) / 3
+            let size = modifier.resolvedSize(at: .large)
+            let expected = try #require(JudarnLineHeight.points(
+                fontName: nil, monospaced: modifier.slot == .mono, weight: modifier.lineHeightWeight, pointSize: size))
+            #expect(abs(pitch - expected) <= 1.0, "\(style): pitch \(pitch) against \(expected)")
+        }
+    }
+
     @Test("Label, micro, data and mono keep standard leading; running-text roles are tight")
     func leadingFollowsTokens() {
         for style in [JudarnTypographyStyle.display, .h1, .h2, .h3, .h4, .bodyLg, .body, .small] {
@@ -275,6 +356,18 @@ struct TypographyTests {
     }
 
 #if os(macOS)
+    @Test("AppKit text views get the line height of the role for their font")
+    func appKitLineHeight() throws {
+        let font = NSFont.systemFont(ofSize: 13)
+        let height = try #require(JudarnTypographyStyle.body.lineHeight(for: font))
+        #expect(abs(height - (1.1392 + 0.03) * 13) < 1e-9)
+        let style = try #require(JudarnTypographyStyle.body.paragraphStyle(for: font))
+        #expect(style.minimumLineHeight == height && style.maximumLineHeight == height)
+        #expect(style.lineSpacing == 0)
+        let mono = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        #expect(try #require(JudarnTypographyStyle.mono.lineHeight(for: mono)) == (1.148 + 0.03) * 12)
+    }
+
     @Test("AppKit fonts match the SwiftUI modifier metrics")
     func appKitFonts() {
         for style in JudarnTypographyStyle.allCases {

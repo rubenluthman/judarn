@@ -97,6 +97,116 @@
     }
   },
   "typography": {
+    "$extensions": {
+      "design.judarn": {
+        "lineExtent": {
+          "description": "A role's line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the text size. Each font lists its extent per size band (from this size up) at the role weights, measured by scripts/MeasureLineExtents.swift.",
+          "gap": 0.03,
+          "matchNote": "A font name a project sets (JudarnFontConfig, a PostScript or family name) belongs to the font whose longest `match` prefix starts it, after lowercasing and dropping everything but letters and digits.",
+          "apple": { "sans": "sfPro", "mono": "sfMono" },
+          "fonts": {
+            "sfPro": {
+              "match": ["applesystemuifont", "sfpro", "sfns", "sfui"],
+              "label": "SF Pro",
+              "note": "The system font on Apple hosts, drawn by the sans, display and data slots when a project sets no font.",
+              "xHeight": 0.5264,
+              "bands": [
+                { "from": 6, "400": 1.1392, "500": 1.1436, "800": 1.1583, "900": 1.1636 },
+                { "from": 20, "400": 1.1299, "500": 1.1348, "800": 1.1514, "900": 1.1578 },
+                { "from": 24, "400": 1.107, "500": 1.1143, "800": 1.1382, "900": 1.1475 },
+                { "from": 28, "400": 1.0997, "500": 1.108, "800": 1.1343, "900": 1.1441 }
+              ]
+            },
+            "sfMono": {
+              "match": ["applesystemuifontmonospaced", "sfmono", "sfnsmono", "sfuimono"],
+              "label": "SF Mono",
+              "note": "The monospaced system font on Apple hosts, drawn by the mono slot.",
+              "xHeight": 0.5289,
+              "bands": [
+                { "from": 6, "400": 1.148, "500": 1.149, "800": 1.1543, "900": 1.1543 }
+              ]
+            },
+            "newYork": {
+              "match": ["applesystemuifontserif", "newyork"],
+              "label": "New York",
+              "note": "The system serif design.",
+              "xHeight": 0.4708,
+              "bands": [
+                { "from": 6, "400": 1.1924, "500": 1.1939, "800": 1.1963, "900": 1.1973 },
+                { "from": 20, "400": 1.188, "500": 1.1885, "800": 1.1924, "900": 1.1939 },
+                { "from": 24, "400": 1.1861, "500": 1.1871, "800": 1.1905, "900": 1.1915 },
+                { "from": 28, "400": 1.1841, "500": 1.1851, "800": 1.1885, "900": 1.19 },
+                { "from": 48, "400": 1.1753, "500": 1.1763, "800": 1.1802, "900": 1.1817 },
+                { "from": 96, "400": 1.1583, "500": 1.1602, "800": 1.1646, "900": 1.1666 }
+              ]
+            },
+            "menlo": {
+              "match": ["menlo"],
+              "label": "Menlo",
+              "note": "Installed with macOS.",
+              "xHeight": 0.5469,
+              "bands": [
+                { "from": 6, "400": 1.1431, "500": 1.1431, "800": 1.1363, "900": 1.1363 }
+              ]
+            },
+            "avenirNext": {
+              "match": ["avenirnext"],
+              "label": "Avenir Next",
+              "note": "Installed with macOS and iOS.",
+              "xHeight": 0.468,
+              "bands": [
+                { "from": 6, "400": 1.185, "500": 1.191, "800": 1.211, "900": 1.211 }
+              ]
+            },
+            "georgia": {
+              "match": ["georgia"],
+              "label": "Georgia",
+              "note": "Installed with macOS and iOS.",
+              "xHeight": 0.4815,
+              "bands": [
+                { "from": 6, "400": 1.129, "500": 1.129, "800": 1.129, "900": 1.129 }
+              ]
+            },
+            "jost": {
+              "match": ["jost"],
+              "label": "Jost",
+              "note": "Jost 4.x, one static file per weight.",
+              "xHeight": 0.46,
+              "bands": [
+                { "from": 6, "400": 1.19, "500": 1.204, "800": 1.25, "900": 1.25 }
+              ]
+            },
+            "leagueSpartan": {
+              "match": ["leaguespartan"],
+              "label": "League Spartan",
+              "note": "Latin woff2 files, weights 400, 500, 800 and 900.",
+              "xHeight": 0.4105,
+              "bands": [
+                { "from": 6, "400": 1.0765, "500": 1.0855, "800": 1.123, "900": 1.1335 }
+              ]
+            },
+            "crimsonPro": {
+              "match": ["crimsonpro"],
+              "label": "Crimson Pro",
+              "note": "Latin woff2 files, weights 400 and 500; 800 and 900 use 500.",
+              "xHeight": 0.42,
+              "bands": [
+                { "from": 6, "400": 1.0411, "500": 1.045, "800": 1.045, "900": 1.045 }
+              ]
+            },
+            "notoSerif": {
+              "match": ["notoserif"],
+              "label": "Noto Serif",
+              "note": "Variable font (wdth, wght). Android may ship a slightly different build.",
+              "xHeight": 0.536,
+              "bands": [
+                { "from": 6, "400": 1.171, "500": 1.171, "800": 1.171, "900": 1.171 }
+              ]
+            }
+          }
+        }
+      }
+    },
     "display": {
       "$type": "typography",
       "$value": {

@@ -72,6 +72,24 @@ export interface TypographyToken {
   appleStartsAtFontSize?: boolean;
 }
 
+export type MeasuredFontKey = 'sfPro' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif';
+
+export interface LineExtentBand {
+  '400': number;
+  '500': number;
+  '800': number;
+  '900': number;
+  from: number;
+}
+
+export interface LineExtentFont {
+  label: string;
+  match: string[];
+  note: string;
+  xHeight: number;
+  bands: LineExtentBand[];
+}
+
 export interface ColorValue {
   $value: string;
   $type: 'color';
@@ -124,6 +142,8 @@ export interface FlatTokens {
   tracking: Record<TrackingName, TrackingToken>;
   typography: Record<TypographyName, TypographyToken>;
   color: Record<ColorName, ColorModes>;
+  /** Measured line extents per font (typography group), read by the line height emitters. */
+  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
   /** Optional add-on harmonies (ADR-0007), keyed by name such as `wada119`. */
   theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }

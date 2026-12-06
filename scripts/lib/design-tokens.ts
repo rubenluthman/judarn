@@ -410,12 +410,46 @@ function validateDocument(doc: Json, file: string, problems: string[]) {
   walk(doc, [], doc.$type);
 }
 
+/** The weights every font's line extent covers: the weights roles use. */
+const EXTENT_WEIGHTS = ['400', '500', '800', '900'];
+
+/** The line extent data on the typography group, or undefined when it is missing. */
+const lineExtentOf = (tree: Json) => ext({ $extensions: tree.typography?.$extensions }).lineExtent;
+
+function validateLineExtent(tree: Json, where: string, problems: string[]) {
+  const data = lineExtentOf(tree);
+  if (!isPlainObject(data)) { problems.push(`${where}: typography needs $extensions["${EXT}"].lineExtent`); return; }
+  if (typeof data.gap !== 'number' || data.gap <= 0 || data.gap > 0.2) problems.push(`${where}: lineExtent.gap must be a share of the text size between 0 and 0.2`);
+  const fonts = isPlainObject(data.fonts) ? data.fonts : {};
+  if (!Object.keys(fonts).length) problems.push(`${where}: lineExtent.fonts must list the measured fonts`);
+  for (const role of ['sans', 'mono']) {
+    if (!isPlainObject(data.apple) || !(data.apple[role] in fonts)) problems.push(`${where}: lineExtent.apple.${role} must name a font in lineExtent.fonts`);
+  }
+  for (const [key, font] of entries(fonts)) {
+    const at = `${where}: lineExtent.fonts.${key}`;
+    if (!isPlainObject(font) || typeof font.label !== 'string') { problems.push(`${at} needs a label`); continue; }
+    if (!Array.isArray(font.match) || !font.match.length || font.match.some((m: Json) => typeof m !== 'string' || m !== m.toLowerCase() || /[^a-z0-9]/.test(m))) problems.push(`${at}.match must list lowercase letters and digits`);
+    if (typeof font.xHeight !== 'number' || font.xHeight <= 0 || font.xHeight > 1) problems.push(`${at}.xHeight must be a share of the text size`);
+    const bands = Array.isArray(font.bands) ? font.bands : [];
+    if (!bands.length || bands[0].from > 6) problems.push(`${at}.bands must start at or below 6`);
+    let last = -1;
+    for (const band of bands) {
+      if (!Number.isInteger(band.from) || band.from <= last) problems.push(`${at}.bands must rise by "from"`);
+      last = band.from;
+      for (const w of EXTENT_WEIGHTS) {
+        if (typeof band[w] !== 'number' || band[w] < 0.9 || band[w] > 1.5) problems.push(`${at}.bands from ${band.from}: weight ${w} needs an extent between 0.9 and 1.5`);
+      }
+    }
+  }
+}
+
 const ext = (token: Json) => (token && token.$extensions && token.$extensions[EXT]) || {};
 
 function validateResolvedMode(mode: string, tree: Json, problems: string[]) {
   const where = `context ${mode}`;
   const fontSlot = (tok: Json) => (typeof tok.$raw?.fontFamily === 'string' ? tok.$raw.fontFamily.match(REF_RE)?.[1] : undefined);
   if (mode === 'light') {
+    validateLineExtent(tree, where, problems);
     for (const [name, tok] of entries(tree.typography || {})) {
       if (name.startsWith('$') || !isToken(tok)) continue;
       const x = ext(tok);
@@ -521,6 +555,19 @@ function buildFlat(trees: Json) {
     spec.textWrap = x.textWrap === undefined ? null : x.textWrap;
     flat.typography[k] = spec;
   }
+
+  const extent = lineExtentOf(light);
+  flat.lineExtent = {
+    gap: extent.gap,
+    apple: { sans: extent.apple.sans, mono: extent.apple.mono },
+    fonts: Object.fromEntries(entries(extent.fonts).map(([key, font]) => [key, {
+      label: font.label,
+      match: font.match,
+      note: font.note,
+      xHeight: font.xHeight,
+      bands: font.bands.map((b: Json) => ({ from: b.from, 400: b[400], 500: b[500], 800: b[800], 900: b[900] }))
+    }]))
+  };
 
   flat.color = {};
   for (const mode of MODES) {
