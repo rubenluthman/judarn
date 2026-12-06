@@ -168,7 +168,7 @@ test('fields are wells set apart by fill, outlined only in high contrast', () =>
   assert.match(rule(components, '.jd-card .jd-field__input'), /background: var\(--paper\);/, 'a field inside a card fills with substrate');
   assert.ok(!/border-color:\s*var\(--ink-30\)/.test(rule(components, '.jd-field__input:disabled')), 'a disabled field draws no outline');
   assert.match(components, /@media \(prefers-contrast: more\) \{\n  :where\(:root:not\(\[data-contrast="normal"\]\)\) \.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\) \{ border-color: var\(--ink-100\) !important; \}/);
-  assert.match(components, /:where\(\[data-contrast="high"\]\) \.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\) \{ border-color: var\(--ink-100\) !important; \}/);
+  assert.match(components, /\n\.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\):where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\) \{ border-color: var\(--ink-100\) !important; \}/);
   // One line, one color: the focus ring replaces the edge, in signal-error when the field is invalid.
   const focused = rule(components, '.jd-field__input:focus, .jd-field__input:focus-visible');
   assert.match(focused, /border-color: transparent/);
@@ -196,13 +196,15 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
     }
   }
   assert.ok(!/--outline\b/.test(bare), 'no outline variants remain');
-  assert.match(components, /:where\(\[data-contrast="high"\]\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\) !important; \}/);
-  assert.match(components, /:where\(:root:not\(\[data-contrast="normal"\]\)\) :is\(\.jd-btn:not\(\.jd-btn--ghost\), \.jd-badge, \.jd-tag, \.jd-control\) \{ border-color: var\(--ink-100\) !important; \}/);
+  // A disabled ghost button is outlined too: its dash would otherwise be transparent.
+  const outlined = ':is\\(\\.jd-btn:not\\(\\.jd-btn--ghost\\), \\.jd-btn--ghost:is\\(:disabled, \\[aria-disabled="true"\\]\\), \\.jd-badge, \\.jd-tag, \\.jd-control\\)';
+  assert.match(components, new RegExp(`\\n${outlined}:where\\(\\[data-contrast="high"\\], \\[data-contrast="high"\\] \\*\\) \\{ border-color: var\\(--ink-100\\) !important; \\}`));
+  assert.match(components, new RegExp(`:where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${outlined} \\{ border-color: var\\(--ink-100\\) !important; \\}`));
   assert.match(rule(components, '.jd-card'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
   // High contrast promotes ink-30 to ink-100, so only a dashed outline tells a disabled control apart.
   const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled, \\.jd-control:disabled, \\.jd-control\\[aria-disabled="true"\\]\\) \\{ border-style: dashed !important; \\}';
   assert.match(components, new RegExp(`@media \\(prefers-contrast: more\\) \\{\\n  :where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${disabled}`), 'disabled outline is dashed under prefers-contrast');
-  assert.match(components, new RegExp(`\\n:where\\(\\[data-contrast="high"\\]\\) ${disabled}`), 'disabled outline is dashed under data-contrast="high"');
+  assert.match(components, new RegExp(`\\n${disabled.replace(/ \\\{ border-style/, ':where\\(\\[data-contrast="high"\\], \\[data-contrast="high"\\] \\*\\) \\{ border-style')}`), 'disabled outline is dashed under data-contrast="high"');
   assert.ok(!/opacity/.test(rule(components, '.jd-btn:disabled, .jd-btn[aria-disabled="true"]')), 'disabled text never takes opacity');
   assert.match(rule(components, '.jd-badge--accent-tint'), /color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) 14%, white\)/);
   assert.match(components, /\[data-theme="dark"\] \.jd-badge--accent-tint,\n\.palette-dark \.jd-badge--accent-tint \{ background: var\(--jd-well/, 'tints belong to light mode');
@@ -331,10 +333,10 @@ test('table head and card colors are project hooks that default to today’s loo
   ]) assert.ok(bare.includes(use), `missing ${use}`);
   assert.match(rule(bare, '\n.jd-card'), /background: var\(--jd-card-fill, var\(--white\)\);/);
   assert.ok(bare.indexOf('.jd-table thead th:first-child') > bare.indexOf('.jd-table :is(th, td):first-child'), 'the head fill must follow the sticky column rule');
-  const resets = [...bare.matchAll(/(:where\([^{]*) :is\(\.jd-card, \.jd-table, \.jd-table thead th\) \{([^}]*)\}/g)];
-  assert.deepStrictEqual(resets.map((m) => m[1].trim()), [':where(:root:not([data-contrast="normal"]))', ':where([data-contrast="high"])']);
+  const resets = [...bare.matchAll(/(?:(:where\(:root:not\(\[data-contrast="normal"\]\)\)) :is\(\.jd-card, \.jd-table, \.jd-table thead th\)|:is\(\.jd-card, \.jd-table, \.jd-table thead th\)(:where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\))) \{([^}]*)\}/g)];
+  assert.deepStrictEqual(resets.map((m) => (m[1] ?? m[2]).trim()), [':where(:root:not([data-contrast="normal"]))', ':where([data-contrast="high"], [data-contrast="high"] *)'], 'the reset covers the element that carries the attribute too');
   for (const m of resets) {
-    for (const hook of ['--jd-card-fill', '--jd-table-head-fill', '--jd-table-head-ink']) assert.ok(m[2].includes(`${hook}: initial !important;`), `high contrast must drop ${hook}`);
+    for (const hook of ['--jd-card-fill', '--jd-table-head-fill', '--jd-table-head-ink']) assert.ok(m[3].includes(`${hook}: initial !important;`), `high contrast must drop ${hook}`);
   }
   assert.ok(!/--jd-(card-fill|table-head-\w+)\s*:(?! initial !important)/.test(bare + colors), 'the color hooks are project settings and are never declared');
 });
