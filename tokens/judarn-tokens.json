@@ -22,6 +22,7 @@
     "body": {
       "$type": "number",
       "$value": 65,
+      "$description": "Line length in ch (characters), not a bare number: 65 ch.",
       "$extensions": {
         "design.judarn": {
           "unit": "ch",
@@ -32,6 +33,7 @@
     "compact": {
       "$type": "number",
       "$value": 45,
+      "$description": "Line length in ch (characters), not a bare number: 45 ch.",
       "$extensions": {
         "design.judarn": {
           "unit": "ch",
