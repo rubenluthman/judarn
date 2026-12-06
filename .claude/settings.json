@@ -1,0 +1,5 @@
+{
+  "env": {
+    "HEAVY_RUN_HIGH": "1"
+  }
+}

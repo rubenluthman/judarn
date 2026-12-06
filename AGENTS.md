@@ -6,6 +6,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0017](docs/adr/0017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
 - Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`).
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
+- `.claude/settings.json` sets `HEAVY_RUN_HIGH=1`, so where the shared heavy-job queue (`heavy-run`) is installed, this repository's jobs go first: apps load Judarn, so a fix here unblocks them.
 - When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS and web suites. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
 - `ci.yml` repeats the gate on a clean machine for pushes to `main` that change code. A red run on `main` is a failure to fix.
 
