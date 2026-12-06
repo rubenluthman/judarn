@@ -792,6 +792,8 @@ const html = `<!DOCTYPE html>
     border-bottom: 1px solid var(--rule);
     color: var(--ink-100);
   }
+  /* The measured ratio stays on one line; phones let it wrap in their fixed-width columns. */
+  .doc-table td#docRatio { white-space: nowrap; }
   .doc-table code {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -1432,6 +1434,7 @@ const html = `<!DOCTYPE html>
     .doc-table th,
     .doc-table td { padding: 6px 4px; overflow-wrap: anywhere; }
     .doc-table th { font-size: 9px; }
+    .doc-table td#docRatio { white-space: normal; }
 
     /* Native mockup keeps the system font; only its frame stacks */
     .app-stage { flex-direction: column; padding: var(--space-2); }
