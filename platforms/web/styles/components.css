@@ -95,17 +95,17 @@
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) .jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid) { border-color: var(--ink-100) !important; }
 }
-:where([data-contrast="high"]) .jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid) { border-color: var(--ink-100) !important; }
+.jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
 }
-:where([data-contrast="high"]) :is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
+:is(.jd-btn:not(.jd-btn--ghost), .jd-badge, .jd-tag, .jd-control):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 /* High contrast promotes ink-30 to ink-100, so a disabled control would match its enabled twin.
    Its outline turns dashed instead; text never takes opacity. */
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) :is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]) { border-style: dashed !important; }
 }
-:where([data-contrast="high"]) :is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]) { border-style: dashed !important; }
+:is(.jd-btn:disabled, .jd-btn[aria-disabled="true"], .jd-field__input:disabled, .jd-control:disabled, .jd-control[aria-disabled="true"]):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
 .jd-field__input::placeholder { color: var(--ink-60); }
 /* One line, one color: while the focus ring shows it is the field's only line, so the edge goes. */
 .jd-field__input:focus, .jd-field__input:focus-visible { border-color: transparent; box-shadow: none; outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
@@ -155,8 +155,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   :where(:root:not([data-contrast="normal"])) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-color: var(--ink-100) !important; }
   :where(:root:not([data-contrast="normal"])) :is(.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))), .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-style: dashed !important; }
 }
-:where([data-contrast="high"]) :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-color: var(--ink-100) !important; }
-:where([data-contrast="high"]) :is(.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))), .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled) { border-style: dashed !important; }
+:is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+:is(.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))), .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
 
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
@@ -437,7 +437,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
     --jd-card-fill: initial !important; --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
   }
 }
-:where([data-contrast="high"]) :is(.jd-card, .jd-table, .jd-table thead th) {
+:is(.jd-card, .jd-table, .jd-table thead th):where([data-contrast="high"], [data-contrast="high"] *) {
   --jd-card-fill: initial !important; --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
 }
 
@@ -456,15 +456,21 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 }
 
 [data-contrast="high"] .jd-matrix th,
-[data-contrast="high"] .jd-matrix td {
+[data-contrast="high"] .jd-matrix td,
+.jd-matrix[data-contrast="high"] th,
+.jd-matrix[data-contrast="high"] td,
+.jd-matrix :is(th, td)[data-contrast="high"] {
   border-right-width: var(--jd-rule-bold);
   border-bottom-width: var(--jd-rule-bold);
 }
 [data-contrast="high"] .jd-table th,
-[data-contrast="high"] .jd-table td {
+[data-contrast="high"] .jd-table td,
+.jd-table[data-contrast="high"] th,
+.jd-table[data-contrast="high"] td,
+.jd-table :is(th, td)[data-contrast="high"] {
   border-bottom-width: var(--jd-rule-bold);
 }
-[data-contrast="high"] .jd-field__input {
+[data-contrast="high"] .jd-field__input,
+.jd-field__input[data-contrast="high"] {
   border-width: var(--jd-rule-bold);
 }
-
