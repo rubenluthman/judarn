@@ -39,6 +39,7 @@
 - Charts have no rule for more series than lightness can separate: other series stay in the neutrals, which give three grays, and `ink30` (2.01:1 on white) misses the 3:1 mark tier, so a fourth series blends in. Add one rule to section 2: when more series must be told apart than lightness steps allow, label each line at its end, vary line style or marker, or split the chart into small multiples, before adding any hue.
 - Section 2 sets the case of units but not their spacing, so "120 kg" can break between the number and the unit in running text, banners and narrow cards. Add that a number and its unit are joined with a no-break space (U+00A0).
 - `measure.body` and `measure.compact` are `$type: "number"` with their unit, `ch`, only in `$extensions`, which the Design Tokens Format 2025.10 keeps for data not crucial to the value; its `dimension` type allows only `px` and `rem`. Any reader other than `scripts/lib/design-tokens.ts` sees a bare 65 and 45. Say in each token's `$description` that the value is in `ch`, or make it a `dimension` holding the px fallback with `ch` in the extension.
+- Redesign the explorer's dark previews so they show how to design for a dark mode, not only how the light designs look on a dark page. Keep a dark slide among them as a source of ideas, though decks themselves are light.
 
 ## Icebox
 
