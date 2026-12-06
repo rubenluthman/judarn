@@ -28,6 +28,7 @@
 - On Apple, app code that reads Judarn's colors gets Judarn's own neutrals under a project set: `Color.judarn` (generated), the `judarnAccent2` default (`ink60`), and the default surface of `contrastingAccent(against:)` and `JudarnWebCSS.accentVariables` (`surfaceElevated`). The components read the set; an app's own views beside them do not.
 - On Apple, `JudarnContrastVerifier.shortfalls(in:)` reports ratio 0 for both Increase Contrast modes outside a host app: its simulated high-contrast appearance comes from `NSAppearance(appearanceNamed:bundle: nil)`, which is nil in a bare executable.
 - A card's light tint shows under light Increase Contrast on Apple, while the web drops `--jd-card-fill` in high contrast. Decide which is right in section 2, then make the hosts agree.
+- Add a segmented control on Apple, then web: pick one of two to four options, with tokens for the well and the selected segment, labels that grow with text size, segments at least 44pt tall, the selection announced to VoiceOver, and an Increase Contrast outline. An app with no such piece builds its own at small sizes or falls back to the system control, whose labels stay small at the largest text sizes.
 
 ## Icebox
 
@@ -35,7 +36,7 @@
 - A selectable chip on web, when a web app needs one.
 - A web search field (`.jd-search`), when a web app needs one.
 - Decide whether Offentlig Sans should become the `font.sans` default for web. Wait until the owner says Offentlig is finished and no longer updated. Then compare the projects that use Judarn, set in their current font and in Offentlig Sans, before any token change. A switch ships the token, an `@font-face` snippet and the rewritten artifact rule together; native Apple and the cloud document templates stay as they are.
-- Add toggle/switch, segmented control and slider inputs: semantic tokens, and native SwiftUI and web components that meet the 44pt touch floor.
+- Add switch and slider inputs: semantic tokens, and native SwiftUI and web components that meet the 44pt touch floor.
 - Formalize surface elevation progression (`substrate`, `surfaceElevated`, `surfaceOverlay`) with native platform materials.
 - Support watchOS and tvOS: declare them in `Package.swift`, check API availability, and calibrate compact watch density and 10-foot tvOS typography.
 - Windows App SDK / WinUI token generator.
