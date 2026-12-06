@@ -98,7 +98,7 @@ Judarn deliberately favors white ink beyond what contrast ratios suggest, becaus
 ## Motion and states
 
 - Signal hover and active states with a contrast shift. Buttons invert their fill on hover.
-- Show a paused or stopped value in `jd-ink-60` and say the state in words beside it. `jd-ink-30` text belongs to disabled controls alone. Never fade text with opacity: its contrast then depends on what lies under it, and a faded container takes every label inside along. `jd-ink-60` holds AA at any size on every surface.
+- Show a paused or stopped value in `jd-ink-60` and say the state in words beside it. `jd-ink-30` text belongs to disabled controls alone. Never fade text with opacity: its contrast then depends on what lies under it, and a faded container takes every label inside along. `jd-ink-60` holds AA at any size on the neutral surfaces and on light tints, but not on a highlight tint: text there is `jd-ink-100`.
 - Leave springs, ripples, gesture curves and haptics to the host.
 - Never add decorative motion.
 
@@ -120,4 +120,6 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:1adda2d9e434097a9331efa56cb1a7d5596e31f2762518b1944432489eb124f4 -->
+<!-- checked against docs/DESIGN.md: sha256:0 -->
+
+<!-- checked against docs/DESIGN.md: sha256:dd2e5af78cb32b6401a56a58d86dfc022a9b374e726643acc442892877b3cbf5 -->
