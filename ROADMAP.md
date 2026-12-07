@@ -34,6 +34,13 @@
 - In `scripts/compile-tokens.ts`, the alias block for `[data-contrast="high"]` below the root repeats the list `scopedAliases()` writes, so a new alias added to one and not the other leaves that element with the wrong ink under high contrast. Build both from one list.
 - The Swift tests warn that a `#require` in `TypographyTests` is redundant, because `JudarnTypographyStyle.mono.lineHeight(for:)` never returns `nil`. Use `#expect`, so the test targets build without warnings.
 - Redesign the explorer's dark previews so they show how to design for a dark mode, not only how the light designs look on a dark page. Keep a dark slide among them as a source of ideas, though decks themselves are light.
+- Build a render sheet for the web components with checks that fail the gate: each component in light, dark and both high-contrast modes, at the narrowest and a normal width, with short, long, unbreakable and Swedish text, in the system font and a serif profile. Check in a browser's layout engine: one line box per uppercase label, no stretched stepper, no overflow, contrast on the rendered page, an outline on every control in high contrast, each label's computed face matching its slot.
+- Add a table of color roles: each role names every surface it is drawn on and a minimum ratio for normal and Increase Contrast, and is clamped against its worst surface. It does not decide `contrastingInk`'s default crossover.
+- Add a stylelint plugin for `platforms/web/styles/components.css`: line heights from `--jd-lh-*`, faces from slot variables, no opacity on text, uppercase only in label roles.
+- Add a mood and hue filter to the color dictionary, in the MCP server and the explorer: vivid and muted measured as chroma against the sRGB edge at each color's lightness and hue, not as raw chroma.
+- Add the redraw rule to `docs/claude-artifact/color-dictionary.md` and the matching DESIGN text: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma.
+- Add MetBrewer (CC0 palettes taken from artworks in the Metropolitan Museum) to the color dictionary as a second source, beside Wada's combinations: artwork palettes and ordered chart ramps, including the vivid greens Wada lacks.
+- Probe a scan of Kobayashi's *Color Image Scale* for each combination's color codes, which would give exact sRGB through the Munsell renotation data, then decide whether to add its mood-scaled combinations.
 
 ## Icebox
 
