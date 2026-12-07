@@ -13,6 +13,7 @@
     "@types/node": "^22.18.0",
     "axe-core": "4.14.1",
     "playwright-core": "1.65.2",
+    "stylelint": "17.16.0",
     "typescript": "7.0.2"
   }
 }

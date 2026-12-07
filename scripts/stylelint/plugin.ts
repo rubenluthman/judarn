@@ -1,0 +1,119 @@
+/**
+ * Four of Judarn's type rules (docs/DESIGN.md) as stylelint rules, read from the stylesheet itself, so a breach
+ * shows even in a piece the render sheet does not draw. They judge only what a declaration says: a rule that
+ * sets no line height or no face is the render sheet's to find.
+ *
+ * Every message starts with `<selector> { <property>: <value> }`, which run.ts reads the selector back from.
+ */
+import stylelint from 'stylelint';
+import type { Rule } from 'stylelint';
+import type { Declaration } from 'postcss';
+
+const { createPlugin, utils: { report, ruleMessages, validateOptions } } = stylelint;
+
+/** The at-rules around a declaration and its rule's selector, outermost first. */
+function selectorOf(decl: Declaration): string {
+  const parts: string[] = [];
+  for (let node = decl.parent; node && node.type !== 'root'; node = node.parent as typeof node) {
+    const block = node as { type: string; selector?: string; name?: string; params?: string };
+    parts.unshift(block.type === 'rule' ? block.selector! : `@${block.name} ${block.params}`.trim());
+  }
+  return parts.join(' ').replace(/\s+/g, ' ');
+}
+
+/** The comma-separated selectors of a declaration's own rule. */
+const targets = (decl: Declaration): string[] =>
+  ((decl.parent as { selectors?: string[] }).selectors ?? ['']).map((s) => s.trim().replace(/\s+/g, ' '));
+
+/** `judge` returns what the declaration should read, or nothing when it is fine. */
+function judarnRule(name: string, judge: (decl: Declaration, prop: string, value: string) => string | undefined) {
+  const ruleName = `judarn/${name}`;
+  const messages = ruleMessages(ruleName, {
+    rejected: (found: string, should: string) => `${found} ${should}`,
+  });
+  const rule: Rule = Object.assign(
+    (primary: unknown) => (root: Parameters<ReturnType<Rule>>[0], result: Parameters<ReturnType<Rule>>[1]) => {
+      if (!validateOptions(result, ruleName, { actual: primary, possible: [true] })) return;
+      root.walkDecls((decl) => {
+        const value = decl.value.trim();
+        const should = judge(decl, decl.prop.toLowerCase(), value);
+        if (!should) return;
+        const found = `${selectorOf(decl)} { ${decl.prop}: ${value} }`;
+        report({ result, ruleName, node: decl, message: messages.rejected(found, should) });
+      });
+    },
+    { ruleName, messages, meta: { url: 'https://github.com/rubenluthman/judarn/blob/main/docs/DESIGN.md' } },
+  );
+  return createPlugin(ruleName, rule) as { ruleName: string; rule: Rule };
+}
+
+/** The role a rule's own `font-size` names, for the message. */
+function roleOf(decl: Declaration): string {
+  let role = '<role>';
+  decl.parent?.each((node) => {
+    if (node.type === 'decl' && node.prop === 'font-size') {
+      role = /^var\(--(?:jd-)?size-([a-z0-9-]+)\)$/.exec(node.value.trim())?.[1] ?? role;
+    }
+  });
+  return role;
+}
+
+// "A role's line height is the sum of three parts, measured in the font and at the size that render the role"
+// (section 2). The compiled --jd-lh-* variables are that sum; DESIGN.md allows no other value, `1` included.
+// The `font` shorthand sets a line height too, `normal` when it names none.
+const lineHeight = judarnRule('line-height', (decl, prop, value) => {
+  if (prop !== 'line-height' && prop !== 'font') return;
+  if (value === 'inherit' || (prop === 'line-height' && /^var\(--jd-lh-[a-z0-9-]+\)$/.test(value))) return;
+  return `should read line-height: var(--jd-lh-${roleOf(decl)})`;
+});
+
+function isSlot(value: string): boolean {
+  const match = /^var\(\s*--(?:jd-)?font-(?:sans|bold|display|body|data|mono)\s*(?:,\s*(.+))?\)$/.exec(value);
+  return !!match && (!match[1] || isSlot(match[1]));
+}
+
+// "Use the typefaces the owner or the project's profile names" (section 2). A project names them through the
+// slot variables (platforms/web/README.md), which a family name written here would override.
+const face = judarnRule('face', (_decl, prop, value) => {
+  if (prop !== 'font-family' && prop !== 'font') return;
+  if (value === 'inherit' || (prop === 'font-family' && isSlot(value))) return;
+  return 'should read font-family: a slot variable, var(--jd-font-sans|display|body|data|mono) or its --font-* alias';
+});
+
+/**
+ * Selectors whose box holds no text, so opacity there fades none, each with the reason. A stylesheet cannot
+ * tell what a box holds, so every selector counts as text until it is listed here. None is needed today.
+ */
+const TEXTLESS: ReadonlyMap<string, string> = new Map();
+
+// "Never fade text with opacity." (section 2, "State shows in the ink, never in transparency"). Disabled
+// controls are no exception: they take ink30 instead.
+const textOpacity = judarnRule('text-opacity', (decl, prop, value) => {
+  const opaque = Number(value.replace(/%$/, '')) >= (value.endsWith('%') ? 100 : 1);
+  const fades = (prop === 'opacity' && !opaque) || (prop === 'filter' && value.includes('opacity('));
+  if (!fades || targets(decl).every((s) => TEXTLESS.has(s))) return;
+  return 'should read no opacity: state shows in the ink (--ink-60, or --ink-30 on a disabled control)';
+});
+
+/**
+ * The labels this stylesheet sets in uppercase, each with the use that allows it: "Set a small label in
+ * uppercase only when it is an eyebrow, section label, column header, value label, or field label" (section 2),
+ * and on the web only in the `label` and `micro` roles. A selector does not say which use it is, so each is
+ * listed. Eyebrows and section labels take their case from `.t-label` and need no entry.
+ */
+const UPPERCASE_LABELS: ReadonlyMap<string, string> = new Map([
+  ['.jd-field__label', 'field label'],
+  ['.jd-table th', 'column header'],
+  ['.jd-matrix th', 'column header'],
+  ['.jd-stat__label', 'value label'],
+]);
+
+const uppercase = judarnRule('uppercase', (decl, prop, value) => {
+  if (prop !== 'text-transform' || !value.toLowerCase().includes('uppercase')) return;
+  if (targets(decl).every((s) => UPPERCASE_LABELS.has(s))) return;
+  return 'should read no text-transform: only an eyebrow, section label, column header, value label or field label takes uppercase';
+});
+
+export const plugins = [lineHeight, face, textOpacity, uppercase];
+export const RULES = plugins.map((p) => p.ruleName);
+export default plugins;

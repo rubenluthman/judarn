@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compare, listProblems, type Breach, type Known } from './known.ts';
+import { RULES } from './plugin.ts';
+import { lint } from './run.ts';
+
+/** A stylesheet that passes every rule; each plant breaks one declaration of it. */
+const CLEAN = `
+.jd-btn { font-family: var(--font-sans); font-size: var(--size-body); line-height: var(--jd-lh-body); opacity: 1; }
+.jd-field__label { text-transform: uppercase; }
+.jd-table th, .jd-matrix th { text-transform: uppercase; }
+.jd-stat__label.t-as-written { text-transform: none; }
+.jd-card__title { font-family: var(--jd-font-data, var(--font-body)); line-height: inherit; }
+`;
+
+const found = async (css: string): Promise<string[]> => (await lint(css)).map((b) => `${b.rule} | ${b.selector}`);
+
+test('the clean fixture passes', async () => {
+  assert.deepEqual(await found(CLEAN), []);
+});
+
+const plants: [string, string, string][] = [
+  ['line-height', '.x { line-height: 1.2; }', '.x'],
+  ['line-height', '.x { line-height: 1; }', '.x'],
+  ['line-height', '.x { line-height: var(--lh-body); }', '.x'],
+  ['line-height', '.x { line-height: var(--jd-lh-body, 20px); }', '.x'],
+  ['face', '.x { font-family: Inter, sans-serif; }', '.x'],
+  ['face', '.x { font-family: var(--font-sans, Arial); }', '.x'],
+  ['face', '.x { font-family: var(--brand-face); }', '.x'],
+  ['text-opacity', '.x:disabled { opacity: 0.4; }', '.x:disabled'],
+  ['text-opacity', '.x { opacity: 40%; }', '.x'],
+  ['text-opacity', '.x { filter: opacity(0.5); }', '.x'],
+  ['text-opacity', '@media (hover: hover) { .x:hover { opacity: .8; } }', '@media (hover: hover) .x:hover'],
+  ['uppercase', '.jd-btn { text-transform: uppercase; }', '.jd-btn'],
+  ['uppercase', '.jd-table th, .jd-badge { text-transform: uppercase; }', '.jd-table th, .jd-badge'],
+];
+
+for (const [rule, plant, selector] of plants) {
+  test(`${rule} fails on ${plant}`, async () => {
+    assert.deepEqual(await found(CLEAN + plant), [`judarn/${rule} | ${selector}`]);
+  });
+}
+
+test('the font shorthand breaks both the line height and the face rule', async () => {
+  assert.deepEqual((await found('.x { font: 16px/1.5 Arial; }')).sort(), ['judarn/face | .x', 'judarn/line-height | .x']);
+});
+
+test('a disable comment hides nothing', async () => {
+  assert.equal((await found('/* stylelint-disable */\n.x { opacity: 0.5; }')).length, 1);
+});
+
+test('a message names the rule, selector, value and what to read', async () => {
+  const [breach] = await lint('.x { font-size: var(--size-small); line-height: 1.2; }');
+  assert.equal(breach.message, '.x { line-height: 1.2 } should read line-height: var(--jd-lh-small) (judarn/line-height)');
+});
+
+test('a stylesheet that does not parse fails the run', async () => {
+  await assert.rejects(lint('.x { color: red;'), /could not judge/);
+});
+
+const breach = (selector: string): Breach => ({ rule: 'judarn/face', selector, line: 1, message: '' });
+const entry = (selector: string): Known => ({ rule: 'judarn/face', selector, roadmap: 'fix the face' });
+
+test('the list is strict both ways, one entry for one declaration', () => {
+  assert.deepEqual(compare([entry('.a')], [breach('.a')]), { unlisted: [], stale: [] });
+  assert.deepEqual(compare([], [breach('.a')]).unlisted, [breach('.a')]);
+  assert.deepEqual(compare([entry('.a')], [breach('.a'), breach('.a')]).unlisted, [breach('.a')]);
+  assert.deepEqual(compare([entry('.a')], []).stale, [entry('.a')]);
+});
+
+test('every entry names a rule and words of an Active item', () => {
+  const roadmap = '# R\n\n## Active\n\n- fix the face\n\n## Icebox\n\n- someday\n';
+  assert.deepEqual(listProblems([entry('.a')], RULES, roadmap), []);
+  assert.equal(listProblems([{ ...entry('.a'), roadmap: 'someday' }], RULES, roadmap).length, 1);
+  assert.equal(listProblems([{ ...entry('.a'), roadmap: null as unknown as string }], RULES, roadmap).length, 1);
+  assert.equal(listProblems([{ ...entry('.a'), roadmap: [] }], RULES, roadmap).length, 1);
+  assert.equal(listProblems([{ ...entry('.a'), rule: 'judarn/none' }], RULES, roadmap).length, 1);
+});

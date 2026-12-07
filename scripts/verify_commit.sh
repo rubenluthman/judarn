@@ -18,7 +18,7 @@ echo "1. Design Token Drift & Schema Parity Check..."
 node scripts/compile-tokens.ts --check
 
 echo "2. TypeScript Type Check (strict, no emit)..."
-{ [ -d node_modules/typescript ] && [ -d node_modules/playwright-core ]; } || npm ci --no-audit --no-fund
+{ [ -d node_modules/typescript ] && [ -d node_modules/playwright-core ] && [ -d node_modules/stylelint ]; } || npm ci --no-audit --no-fund
 npx tsc --noEmit
 
 echo "3. Token Loader Conformance Tests..."
@@ -44,7 +44,7 @@ node --test scripts/artifact-copy.test.ts > /dev/null
 node scripts/artifact-copy.ts --check
 
 if [ "$DOCS_ONLY" = 1 ]; then
-  echo "8 to 11. Skipped (Swift, iOS, web, render sheet and consumption steps): docs-only change."
+  echo "8 to 11. Skipped (Swift, iOS, web, stylesheet, render sheet and consumption steps): docs-only change."
 else
   echo "8. Apple Native (Swift) Build & Test Suite..."
   heavy swift build
@@ -59,6 +59,10 @@ else
   npm --prefix platforms/web test
   (cd platforms/web && npm pack --dry-run > /dev/null)
   echo "✓ Web package tests, build and tarball packaging verified."
+
+  echo "10a. Stylesheet type rules (components.css)..."
+  node --test scripts/stylelint/stylelint.test.ts > /dev/null
+  node scripts/stylelint/run.ts
 
   echo "10b. Render sheet (web components in Chrome)..."
   node --test scripts/render-sheet/known.test.ts > /dev/null

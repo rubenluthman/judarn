@@ -39,7 +39,6 @@
 - Section 2 sets the case of units but not their spacing, so "120 kg" can break between the number and the unit in running text, banners and narrow cards. Add that a number and its unit are joined with a no-break space (U+00A0).
 - On the web in high contrast, a disabled ghost `.jd-btn` draws its dashed outline right against its text, because the ghost has no side padding. Decide with a render whether the disabled ghost gets side padding in high contrast or keeps the tight box.
 - Redesign the explorer's dark previews so they show how to design for a dark mode, not only how the light designs look on a dark page. Keep a dark slide among them as a source of ideas, though decks themselves are light.
-- Add a stylelint plugin for `platforms/web/styles/components.css`: line heights from `--jd-lh-*`, faces from slot variables, no opacity on text, uppercase only in label roles.
 - Add a mood and hue filter to the color dictionary, in the MCP server and the explorer: vivid and muted measured as chroma against the sRGB edge at each color's lightness and hue, not as raw chroma.
 - Add the redraw rule to `docs/claude-artifact/color-dictionary.md` and the matching DESIGN text: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma.
 - Add MetBrewer (CC0 palettes taken from artworks in the Metropolitan Museum) to the color dictionary as a second source, beside Wada's combinations: artwork palettes and ordered chart ramps, including the vivid greens Wada lacks.
