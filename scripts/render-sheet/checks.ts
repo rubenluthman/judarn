@@ -5,8 +5,9 @@
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import type { Locator, Page } from 'playwright-core';
+import type { Page } from 'playwright-core';
 import type { Cell } from './matrix.ts';
+import { renderPage } from './page.ts';
 import { inState, STATE_TARGETS, type State } from './states.ts';
 
 export interface Finding {
@@ -285,15 +286,22 @@ const labelFace: Check = {
 const pressStep: Check = {
   id: 'press-step',
   applies: (cell) => cell.width === 1024 && cell.text === 'short' && cell.font === 'system',
-  async run(page) {
+  async run(page, cell) {
     const findings: Finding[] = [];
-    const buttons = await page.locator('main button:not(:disabled, [aria-disabled="true"])').all();
-    if (buttons.length === 0) return [{ selector: 'page', detail: 'no button on the page' }];
-    const same = new Map<Locator, string[]>();
-    /** Compares each button's press with the state before it. */
-    const compare = async (before: 'hover' | 'rest', input: string): Promise<void> => {
+    /** By button name: how its press failed to differ. */
+    const same = new Map<string, string[]>();
+    /** Compares each button's press on `on` with the state before it. */
+    const compare = async (on: Page, before: 'hover' | 'rest', input: string): Promise<void> => {
+      const media = `(hover: ${before === 'hover' ? 'hover' : 'none'})`;
+      // Without it the pass would judge the other input's styles.
+      if (!await on.evaluate((query) => matchMedia(query).matches, media)) {
+        findings.push({ selector: 'page', detail: `${input}: ${media} does not match` });
+        return;
+      }
+      const buttons = await on.locator('main button:not(:disabled, [aria-disabled="true"])').all();
+      if (buttons.length === 0) findings.push({ selector: 'page', detail: `${input}: no button on the page` });
       for (const button of buttons) {
-        const look = (state: State): Promise<string> => inState(page, button, state, () => button.evaluate((el) => {
+        const look = (state: State): Promise<string> => inState(on, button, state, () => button.evaluate((el) => {
           const style = getComputedStyle(el);
           const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
           // As sRGB, so one color written two ways (white in oklch and in hex) reads as one.
@@ -310,21 +318,27 @@ const pressStep: Check = {
           return `fill ${rgb(style.backgroundColor)}, ink ${rgb(style.color)}, border ${lines.join(' / ')}, outline ${outline}, ${style.textDecorationLine}`;
         }));
         const press = await look('press');
-        if (press === await look(before)) same.set(button, [...(same.get(button) ?? []), `${input}: press looks like ${before}: ${press}`]);
+        if (press !== await look(before)) continue;
+        const name = await button.evaluate((el) => window.sheetName(el));
+        same.set(name, [...(same.get(name) ?? []), `${input}: press looks like ${before}: ${press}`]);
       }
     };
-    await compare('hover', 'mouse');
-    // Touch emulation turns (hover: none) on, so the mouse presses as a finger does: no hover fill under it.
-    const touch = await page.context().newCDPSession(page);
-    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    if (await page.evaluate(() => matchMedia('(hover: none)').matches)) await compare('rest', 'touch');
-    else findings.push({ selector: 'page', detail: 'touch emulation did not turn (hover: none) on' });
-    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await touch.detach();
-    if (!await page.evaluate(() => matchMedia('(hover: hover)').matches)) throw new Error('Touch emulation stayed on.');
-    for (const [button, details] of same) {
-      findings.push({ selector: await button.evaluate((el) => window.sheetName(el)), detail: details.join('; ') });
+    await compare(page, 'hover', 'mouse');
+    // A touch page of its own: (hover: none), so the mouse presses as a finger does, with no hover fill under it.
+    const context = await page.context().browser()!.newContext({
+      viewport: page.viewportSize(),
+      colorScheme: cell.scheme,
+      contrast: cell.highContrast ? 'more' : 'no-preference',
+      hasTouch: true,
+    });
+    try {
+      const touch = await context.newPage();
+      await touch.setContent(renderPage(cell));
+      await compare(touch, 'rest', 'touch');
+    } finally {
+      await context.close();
     }
+    for (const [selector, details] of same) findings.push({ selector, detail: details.join('; ') });
     return findings;
   },
 };
