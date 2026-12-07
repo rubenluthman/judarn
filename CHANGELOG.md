@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The explorer's slide fills a weak white panel with the color that carries white best, colors its tag only where the tag's own ink holds 4.5:1, and gives the phone preview switch 44px buttons.
 - On Apple, `JudarnWebCSS.accentVariables` no longer rounds an accent that passes its ratio between two whole bytes to a hex just under it.
-- In high contrast, primary and accent `.jd-btn` and the accent `JudarnButton` press to the well, and a disabled ghost `.jd-btn` draws its dashed outline. Outside it, `.jd-btn--accent` presses to `ink60` instead of keeping its resting or hover fill.
+- In high contrast, primary and accent `.jd-btn` and the accent `JudarnButton` press from rest to the well. A hovered primary or accent `.jd-btn` presses to `ink100` and a hovered secondary to the well, and a disabled ghost `.jd-btn` draws its dashed outline. Outside it, a hovered `.jd-btn--accent` now presses to `ink60` instead of keeping its hover fill.
 - On the web, the high-contrast rules (fill hooks, borders, dashes, rule widths) now also match the element that carries `data-contrast="high"`, so a `.jd-card` or `.jd-table` set to high contrast itself drops the project's fills like one below the root.
 - On the web, `data-contrast="high"` on an element below the root now updates the ink aliases (`--ink-60`, `--ink-30`, `--signal-error` and the `fg`, `secondary` and `tertiary` aliases), so a disabled `.jd-btn` there matches the root case.
 - On the web, hover fills in `components.css` now apply only where the device can hover (`@media (hover: hover)`), so a tap on a touch screen no longer leaves the stepper's + black or lights a table or matrix row.
