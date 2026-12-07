@@ -365,7 +365,8 @@ struct TypographyTests {
         #expect(style.minimumLineHeight == height && style.maximumLineHeight == height)
         #expect(style.lineSpacing == 0)
         let mono = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        #expect(try #require(JudarnTypographyStyle.mono.lineHeight(for: mono)) == (1.148 + 0.03) * 12)
+        // The explicit CGFloat is needed: inside #expect a bare literal expression compares unequal to a CGFloat? of the same value.
+        #expect(JudarnTypographyStyle.mono.lineHeight(for: mono) == CGFloat((1.148 + 0.03) * 12))
     }
 
     @Test("AppKit fonts match the SwiftUI modifier metrics")
