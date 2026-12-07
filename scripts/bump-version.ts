@@ -92,23 +92,24 @@ function determineNextVersion(currentVersion: string, commits: string[], latestT
   return `${parsed.major}.${parsed.minor}.${parsed.patch + 1}`;
 }
 
+/** Opens the version's CHANGELOG heading. It carries no date: the release commit writes that. */
 function updateChangelog(newVersion: string) {
   if (!fs.existsSync(changelogPath)) return;
   const content = fs.readFileSync(changelogPath, 'utf8');
-  const today = new Date().toISOString().split('T')[0];
-  
-  if (content.includes(`## [${newVersion}]`)) {
+
+  if (content.split('\n').some((line) => line.startsWith(`## [${newVersion}]`))) {
     console.log(`ℹ CHANGELOG.md already contains header for [${newVersion}]`);
     return;
   }
 
-  const unreleasedRegex = /## \[Unreleased\]\s*\n\s*\n/;
-  if (unreleasedRegex.test(content)) {
-    const replacement = `## [Unreleased]\n\n## [${newVersion}] - ${today}\n\n`;
-    const updated = content.replace(unreleasedRegex, replacement);
-    fs.writeFileSync(changelogPath, updated, 'utf8');
-    console.log(`✓ Updated CHANGELOG.md with release header [${newVersion}] - ${today}`);
-  }
+  const heading = `## [${newVersion}] - Unreleased`;
+  const unreleased = /^## \[Unreleased\].*$/m;
+  const updated = unreleased.test(content)
+    ? content.replace(unreleased, heading)
+    : content.replace(/^## \[/m, `${heading}\n\n## [`);
+  if (updated === content) throw new Error('CHANGELOG.md has no "## [" heading to open the version above');
+  fs.writeFileSync(changelogPath, updated, 'utf8');
+  console.log(`✓ Updated CHANGELOG.md with heading ${heading}`);
 }
 
 // CLI Orchestration
@@ -161,5 +162,5 @@ updateChangelog(targetVersion);
 
 console.log(`\n✓ Next version ${targetVersion} fully prepared.`);
 // The release rides on the change's own commit; the tag waits for that commit, so a rejected one never gets tagged.
-console.log(`  To complete release, stage files by name, then on one line:`);
+console.log(`  To complete release, date the CHANGELOG heading, stage files by name, then on one line:`);
 console.log(`    git commit -m "<subject>, ${targetVersion}" && git tag -a v${targetVersion} -m "<subject>, ${targetVersion}" && git push origin HEAD v${targetVersion}`);

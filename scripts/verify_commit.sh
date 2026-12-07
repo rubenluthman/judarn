@@ -35,6 +35,7 @@ echo "6. Consumer Status Tests..."
 node --test scripts/consumers.test.ts > /dev/null
 
 echo "7. Cross-Platform Token Version Synchronization Check..."
+node --test scripts/bump-version.test.ts > /dev/null
 node scripts/sync-version.ts --check
 
 # Runs on docs-only changes too: a DESIGN.md edit is what it watches for.
