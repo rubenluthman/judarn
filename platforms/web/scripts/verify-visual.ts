@@ -210,6 +210,29 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   assert.match(components, /\[data-theme="dark"\] \.jd-badge--accent-tint,\n\.palette-dark \.jd-badge--accent-tint \{ background: var\(--jd-well/, 'tints belong to light mode');
 });
 
+// A press wins over hover. High contrast turns ink60 into ink100, so a button released on ink100 or the
+// accent presses to the well.
+test('a button press is a visible step from rest and from hover', () => {
+  const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
+  const inkPress = '{ background: var(--ink-60); color: var(--paper); }';
+  const wellPress = '{ background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }';
+  // Same specificity, so source order decides: each variant's press follows its hover.
+  for (const sel of ['.jd-btn', '.jd-btn--secondary', '.jd-btn--accent']) {
+    const hover = bare.indexOf(`@media (hover: hover) { ${sel}:hover {`);
+    const press = bare.indexOf(`\n${sel}:active ${inkPress}`);
+    assert.ok(hover >= 0 && press > hover, `${sel}: the press rule follows its hover rule`);
+  }
+  const live = ':where(:not(:disabled, [aria-disabled="true"]))';
+  const media = ':where(:root:not([data-contrast="normal"])) ';
+  const attr = ':where([data-contrast="high"], [data-contrast="high"] *)';
+  const filled = '.jd-btn:not(.jd-btn--secondary, .jd-btn--ghost)';
+  const secondary = '.jd-btn--secondary';
+  assert.ok(bare.includes(`@media (prefers-contrast: more) {\n  ${media}${filled}:active${live} ${wellPress}\n}`), 'primary and accent press to the well');
+  assert.ok(bare.includes(`\n${filled}:active${live}${attr} ${wellPress}`), 'primary and accent press to the well under data-contrast="high"');
+  assert.ok(bare.includes(`@media (hover: hover) and (prefers-contrast: more) {\n  ${media}${filled}:hover:active${live} ${inkPress}\n  ${media}${secondary}:hover:active${live} ${wellPress}\n}`), 'hovered presses step the other way');
+  assert.ok(bare.includes(`@media (hover: hover) {\n  ${filled}:hover:active${live}${attr} ${inkPress}\n  ${secondary}:hover:active${live}${attr} ${wellPress}\n}`), 'hovered presses step the other way under data-contrast="high"');
+});
+
 // A project's own `border` shorthand at 0,2,0 (a scoped class), loaded later, ties with these rules and
 // would win on order. Only !important keeps the user's outline on a control, field or stepper.
 test('a project border shorthand cannot undo the high-contrast outline', () => {

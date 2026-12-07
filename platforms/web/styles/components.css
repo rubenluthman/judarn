@@ -48,6 +48,7 @@
 
 .jd-btn--accent { background: var(--accent); color: var(--accent-ink); }
 @media (hover: hover) { .jd-btn--accent:hover { background: var(--jd-surface-recessed); color: var(--accent-fg); } }
+.jd-btn--accent:active { background: var(--ink-60); color: var(--paper); }  /* after hover, so a press wins */
 
 .jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); min-height: var(--space-touch); }
 .jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); }
@@ -99,12 +100,22 @@
   :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
 }
 :is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-control):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
-/* High contrast turns ink60 into ink100, so a primary button, filled with ink100, would press to its own
-   resting fill. It presses to the well instead, as Apple's JudarnButton does. */
+/* High contrast turns ink60 into ink100, so a button released on ink100 or the accent presses to the
+   well instead, as Apple's JudarnButton does: a primary or accent button, and a hovered secondary, which
+   hover fills with ink100. A hovered primary or accent sits on the well, so it keeps the ink press.
+   The accent counts whatever its color: CSS cannot tell a project's accent from the default, ink100. */
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) .jd-btn:not(.jd-btn--secondary, .jd-btn--ghost, .jd-btn--accent):active { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+  :where(:root:not([data-contrast="normal"])) .jd-btn:not(.jd-btn--secondary, .jd-btn--ghost):active:where(:not(:disabled, [aria-disabled="true"])) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 }
-.jd-btn:not(.jd-btn--secondary, .jd-btn--ghost, .jd-btn--accent):active:where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+.jd-btn:not(.jd-btn--secondary, .jd-btn--ghost):active:where(:not(:disabled, [aria-disabled="true"])):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+@media (hover: hover) and (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-btn:not(.jd-btn--secondary, .jd-btn--ghost):hover:active:where(:not(:disabled, [aria-disabled="true"])) { background: var(--ink-60); color: var(--paper); }
+  :where(:root:not([data-contrast="normal"])) .jd-btn--secondary:hover:active:where(:not(:disabled, [aria-disabled="true"])) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
+@media (hover: hover) {
+  .jd-btn:not(.jd-btn--secondary, .jd-btn--ghost):hover:active:where(:not(:disabled, [aria-disabled="true"])):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--ink-60); color: var(--paper); }
+  .jd-btn--secondary:hover:active:where(:not(:disabled, [aria-disabled="true"])):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
 /* High contrast promotes ink-30 to ink-100, so a disabled control would match its enabled twin.
    Its outline turns dashed instead; text never takes opacity. */
 @media (prefers-contrast: more) {
