@@ -1750,58 +1750,83 @@ function generateWebCss() {
   const accentInkLight = inkOn(c.ink100.light.$value);
   const accentInkDark = inkOn(c.ink100.dark.$value);
 
-  // Aliases are resolved where they are declared, so every scoped theme selector redeclares them.
+  // Aliases are resolved where they are declared, so :root, every scoped theme selector and high contrast declare
+  // them from this one list. :root places each group among its comments, so a new group needs a line there too.
   // The accent hooks (--jd-accent, -fg, -ink, -2) are project settings and are never declared here.
   // The resolved --accent, --accent-fg and --accent-ink are redeclared in every scope, each reading the
   // hook with a scheme default as fallback, so a nested scope picks its own default and keeps a project accent.
-  const scopedAliases = (inkDefault: string | null) => `  --jd-ink100:    var(--jd-ink-100);
-  --jd-ink60:     var(--jd-ink-60);
-  --jd-ink30:     var(--jd-ink-30);
-  --jd-black:     var(--jd-ink-100);
-  --jd-white:     var(--jd-surface-elevated);
-  --jd-paper:     var(--jd-substrate);
-  --jd-line:      var(--jd-ink-100);
-  --black:        var(--jd-black);
-  --white:        var(--jd-white);
-  --paper:        var(--jd-paper);
-  --ink-100:      var(--jd-ink-100);
-  --ink-60:       var(--jd-ink-60);
-  --ink-30:       var(--jd-ink-30);
-  --signal-error: var(--jd-signal-error);
-  --line:         var(--jd-line);
-  --rule:         var(--jd-rule);
-  --accent:       var(--jd-accent, var(--jd-ink-100));
-  --accent-fg:    var(--jd-accent-fg, var(--accent));
-  --accent-2:     var(--jd-accent-2, oklch(0.520 0.005 92));${inkDefault ? `
-  --accent-ink:   var(--jd-accent-ink, ${inkDefault});` : ''}
-  --jd-primary:   var(--accent);
-  --jd-secondary: var(--jd-ink-60);
-  --jd-tertiary:  var(--jd-ink-30);
-  --primary:      var(--jd-primary);
-  --secondary:    var(--jd-secondary);
-  --tertiary:     var(--jd-tertiary);
-  --jd-fg1: var(--jd-ink-100);
-  --jd-fg2: var(--jd-ink-60);
-  --jd-fg3: var(--jd-ink-30);
-  --jd-bg1: var(--jd-substrate);
-  --jd-bg2: var(--jd-surface-elevated);
-  --fg1: var(--jd-fg1);
-  --fg2: var(--jd-fg2);
-  --fg3: var(--jd-fg3);
-  --bg1: var(--jd-bg1);
-  --bg2: var(--jd-bg2);`;
+  const aliases = {
+    ink: {
+      '--jd-ink100': 'var(--jd-ink-100)',
+      '--jd-ink60': 'var(--jd-ink-60)',
+      '--jd-ink30': 'var(--jd-ink-30)',
+    },
+    tones: {
+      '--jd-black': 'var(--jd-ink-100)',
+      '--jd-white': 'var(--jd-surface-elevated)',
+      '--jd-paper': 'var(--jd-substrate)',
+      '--jd-line': 'var(--jd-ink-100)',
+    },
+    plain: {
+      '--black': 'var(--jd-black)',
+      '--white': 'var(--jd-white)',
+      '--paper': 'var(--jd-paper)',
+      '--ink-100': 'var(--jd-ink-100)',
+      '--ink-60': 'var(--jd-ink-60)',
+      '--ink-30': 'var(--jd-ink-30)',
+      '--signal-error': 'var(--jd-signal-error)',
+      '--line': 'var(--jd-line)',
+    },
+    rule: { '--rule': 'var(--jd-rule)' },
+    accent: {
+      '--accent': 'var(--jd-accent, var(--jd-ink-100))',
+      '--accent-fg': 'var(--jd-accent-fg, var(--accent))',
+    },
+    accent2: { '--accent-2': 'var(--jd-accent-2, oklch(0.520 0.005 92))' },
+    palette: {
+      '--jd-primary': 'var(--accent)',
+      '--jd-secondary': 'var(--jd-ink-60)',
+      '--jd-tertiary': 'var(--jd-ink-30)',
+      '--primary': 'var(--jd-primary)',
+      '--secondary': 'var(--jd-secondary)',
+      '--tertiary': 'var(--jd-tertiary)',
+    },
+    roles: {
+      '--jd-fg1': 'var(--jd-ink-100)',
+      '--jd-fg2': 'var(--jd-ink-60)',
+      '--jd-fg3': 'var(--jd-ink-30)',
+      '--jd-bg1': 'var(--jd-substrate)',
+      '--jd-bg2': 'var(--jd-surface-elevated)',
+    },
+    shortRoles: {
+      '--fg1': 'var(--jd-fg1)',
+      '--fg2': 'var(--jd-fg2)',
+      '--fg3': 'var(--jd-fg3)',
+      '--bg1': 'var(--jd-bg1)',
+      '--bg2': 'var(--jd-bg2)',
+    },
+  };
+  // One declaration per line; `column` aligns the values, `notes` adds a comment after a line.
+  const declare = (group: Record<string, string>, column = 0, notes: Record<string, string> = {}) =>
+    Object.entries(group).map(([name, value]) => `  ${`${name}:`.padEnd(column - 1)} ${value};${notes[name] ?? ''}`).join('\n');
+  const accentInkLine = (inkDefault: string) => `  --accent-ink:   var(--jd-accent-ink, ${inkDefault});`;
+
+  const scopedAliases = (inkDefault: string | null) => Object.entries(aliases).flatMap(([key, group]) => [
+    declare(group, key === 'roles' || key === 'shortRoles' ? 0 : 16),
+    ...(key === 'accent2' && inkDefault ? [accentInkLine(inkDefault)] : []),
+  ]).join('\n');
 
   // The aliases of that list that follow a value high contrast changes, directly or through another alias.
   const contrastAliases = () => {
-    const lines = [...scopedAliases(null).matchAll(/(--[\w-]+):\s*([^;]+);/g)];
+    const all = Object.values(aliases).flatMap((group) => Object.entries(group));
     const follows = new Set(['--jd-ink-60', '--jd-ink-30', '--jd-signal-error']);
     for (let size = 0; size < follows.size;) {
       size = follows.size;
-      for (const [, name, value] of lines) {
+      for (const [name, value] of all) {
         if ([...value.matchAll(/var\((--[\w-]+)/g)].some(([, ref]) => follows.has(ref))) follows.add(name);
       }
     }
-    return lines.filter(([, name]) => follows.has(name)).map(([, name, value]) => `  ${name}: ${value};`).join('\n');
+    return declare(Object.fromEntries(all.filter(([name]) => follows.has(name))));
   };
 
   const typeClasses = entries(t).map(([key, spec]) => {
@@ -1906,7 +1931,7 @@ function generateWebCss() {
   --pad-large: var(--jd-pad-large);
   --gap-tight: var(--jd-gap-tight);
   --gap-normal: var(--jd-gap-normal);
-  --rule: var(--jd-rule);
+${declare(aliases.rule)}
   --rule-bold: var(--jd-rule-bold);
   --rule-heavy: var(--jd-rule-heavy);
   --measure-body: var(--jd-measure-body);
@@ -1929,26 +1954,14 @@ function generateWebCss() {
   --jd-ink-100:          ${c.ink100.light.$value};       /* ${hx('ink100', 'light')} Optical Black */
   --jd-ink-60:           ${c.ink60.light.$value};  /* ${hx('ink60', 'light')} Secondary Ink (>=4.8:1 AA) */
   --jd-ink-30:           ${c.ink30.light.$value};  /* ${hx('ink30', 'light')} Hairline / Disabled */
-  --jd-ink100:           var(--jd-ink-100);
-  --jd-ink60:            var(--jd-ink-60);
-  --jd-ink30:            var(--jd-ink-30);
+${declare(aliases.ink, 23)}
   --jd-signal-error:     ${c.signalError.light.$value};  /* ${hx('signalError', 'light')} Accessible Error */
   --jd-signal-error-hc:  ${c.signalError.lightHighContrast.$value};
 
   /* Aliases dynamically mapped to active scheme */
-  --jd-black:   var(--jd-ink-100);
-  --jd-white:   var(--jd-surface-elevated);
-  --jd-paper:   var(--jd-substrate);
-  --jd-line:    var(--jd-ink-100);
+${declare(aliases.tones, 14)}
 
-  --black:        var(--jd-black);
-  --white:        var(--jd-white);
-  --paper:        var(--jd-paper);
-  --ink-100:      var(--jd-ink-100);
-  --ink-60:       var(--jd-ink-60);
-  --ink-30:       var(--jd-ink-30);
-  --signal-error: var(--jd-signal-error);
-  --line:         var(--jd-line);
+${declare(aliases.plain, 16)}
 
   /* ---------------------------------------------------------------------
      PROJECT ACCENT  –  single per-project hook. Authored in OKLCH.
@@ -1958,35 +1971,27 @@ function generateWebCss() {
      scope so a nested scope resolves its own default; a hook set on :root survives nesting.
      --accent defaults to ink-100 and --accent-fg to --accent. --accent-ink is static ink on an
      accent fill; a project that sets --jd-accent sets --jd-accent-ink too. */
-  --accent:       var(--jd-accent, var(--jd-ink-100));
-  --accent-fg:    var(--jd-accent-fg, var(--accent));
-  --accent-ink:   var(--jd-accent-ink, ${accentInkLight});
-  --accent-2:     var(--jd-accent-2, oklch(0.520 0.005 92));
+${declare(aliases.accent, 16)}
+${accentInkLine(accentInkLight)}
+${declare(aliases.accent2, 16)}
 
   /* ---------------------------------------------------------------------
      THREE-COLOR PALETTE (optional)  –  primary / secondary / tertiary.
      --------------------------------------------------------------------- */
-  --jd-primary:   var(--accent);
-  --jd-secondary: var(--jd-ink-60);
-  --jd-tertiary:  var(--jd-ink-30);
-  --primary:      var(--jd-primary);
-  --secondary:    var(--jd-secondary);
-  --tertiary:     var(--jd-tertiary);
+${declare(aliases.palette, 16)}
 
   /* ---------------------------------------------------------------------
      SEMANTIC ROLES  –  default (neutral) context
      --------------------------------------------------------------------- */
-  --jd-fg1: var(--jd-ink-100);   /* primary text */
-  --jd-fg2: var(--jd-ink-60);   /* secondary text / labels */
-  --jd-fg3: var(--jd-ink-30);   /* disabled / hairline ink */
-  --jd-bg1: var(--jd-substrate); /* primary surface / canvas */
-  --jd-bg2: var(--jd-surface-elevated); /* secondary field / elevated */
+${declare(aliases.roles, 0, {
+  '--jd-fg1': '   /* primary text */',
+  '--jd-fg2': '   /* secondary text / labels */',
+  '--jd-fg3': '   /* disabled / hairline ink */',
+  '--jd-bg1': ' /* primary surface / canvas */',
+  '--jd-bg2': ' /* secondary field / elevated */',
+})}
 
-  --fg1: var(--jd-fg1);
-  --fg2: var(--jd-fg2);
-  --fg3: var(--jd-fg3);
-  --bg1: var(--jd-bg1);
-  --bg2: var(--jd-bg2);
+${declare(aliases.shortRoles)}
 
   /* ---------------------------------------------------------------------
      TYPE  –  System sans-serif by default (e.g. San Francisco, Segoe UI).
