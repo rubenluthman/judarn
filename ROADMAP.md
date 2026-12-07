@@ -2,6 +2,9 @@
 
 ## Active
 
+- On Apple, `JudarnTextList` number markers use only `.monospacedDigit()`, so a project font with old-style figures, or `judarnEditorialNumerals()`, draws them old-style. Section 2 asks for tabular lining figures there; the typography modifier's `tabular()` gives them.
+- On Apple, the path that builds a project font with extra features (label and micro case forms, editorial numerals) sizes it from the system text style's size, not as `Font.custom(_:size:relativeTo:)` scales it. Measure whether the two differ at large Dynamic Type sizes, and make them agree if they do.
+- On Apple, a comment in `JudarnChip.swift` says the default capsule's flat tab shows on iOS. It showed in Mac renders under Increase Contrast and not in the iOS 27.2 simulator: say it can draw one.
 - On Apple, the label and micro roles take the body slot, so a serif body face lands in uppercase labels. The web takes the sans face there.
 - On the web, some text takes its line height from a face it doesn't draw: `.jd-navbar__brand` draws the display face but reads `--jd-lh-h4`, which follows the bold body extent; buttons, fields, steppers, tags and links draw the sans face but read the body, small or body-lg line heights, which follow the body extent. A project whose sans and body faces differ gets the body face's line height there.
 - On the web, `.jd-stat__value` names no face, and `.jd-stepper__value` sets no line height, so both take the page's.
@@ -36,7 +39,7 @@
 - Charts have no rule for more series than lightness can separate: other series stay in the neutrals, which give three grays, and `ink30` (2.01:1 on white) misses the 3:1 mark tier, so a fourth series blends in. Add one rule to section 2: when more series must be told apart than lightness steps allow, label each line at its end, vary line style or marker, or split the chart into small multiples, before adding any hue.
 - Section 2 sets the case of units but not their spacing, so "120 kg" can break between the number and the unit in running text, banners and narrow cards. Add that a number and its unit are joined with a no-break space (U+00A0).
 - On the web in high contrast, a disabled ghost `.jd-btn` draws its dashed outline right against its text, because the ghost has no side padding. Decide with a render whether the disabled ghost gets side padding in high contrast or keeps the tight box.
-- Read Kobayashi's *Color Image Scale* (Kodansha, 1991) into data: its 130 Hue & Tone colors, and the nine three-color combinations each color's page gives under an image word, 1,170 in all. The book prints each swatch's code but no values, so sample the 130 swatches from a scan, correct them against the 10 neutrals, and snap each to the nearest Munsell renotation chip. Sorting the dictionary by job then takes these in as a second source of accents, where Wada has few greens and blues.
+- Read Kobayashi's *Color Image Scale* (Kodansha, 1991) into data: its 130 Hue & Tone colors, and the nine three-color combinations each color's page gives under an image word, 1,170 in all. The book prints each swatch's code but no values, so sample the 130 swatches from a scan and correct them against the book's 10 neutral grays. Sorting the dictionary by job then takes these in as a second source of accents, where Wada has few greens and blues.
 
 ## Icebox
 
