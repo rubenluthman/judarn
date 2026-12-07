@@ -420,3 +420,90 @@ test('snapshotFlat loads a tag whose loader is an ES module in a .ts file', () =
   git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'v0.2.0'); git(dir, 'tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
   assert.deepEqual(c.snapshotFlat(dir, 'v0.2.0'), { flat: flat('#aa0000') });
 });
+
+// ---- the CHANGELOG's apps: lines -------------------------------------------
+
+const NOTES = [
+  '# Changelog', '', 'Write it like this:', '', '  - apps: an example in the introduction', '',
+  '## [0.3.5] - Unreleased', '', '### Fixed', '', '- Later than the target.', '  - apps: too new', '',
+  '## [0.3.4] - Unreleased', '', '### Changed', '', '- A rule in `docs/DESIGN.md`.', '  - apps: rule 4', '- Swift and web.', '  - apps (swift): swift 4', '  - apps (npm): npm 4', '',
+  '## [0.3.3] - 2026-01-03', '', '- A heading that has no tag.', '  - apps (swift): swift 3 <b>`x`</b>', '',
+  '## [0.3.1] - 2026-01-01', '', '- First.', '  - apps (npm): npm 1', '  - apps: rule 1', ''
+].join('\n');
+
+// Tags v0.3.0, v0.3.1, v0.3.2 (no heading of its own) and v0.3.4; the CHANGELOG also has an untagged 0.3.3.
+function makeNotesRepo() {
+  const dir = path.join(tmp, 'judarn-notes');
+  fs.mkdirSync(dir);
+  git(dir, 'init', '-q', '-b', 'main');
+  for (const [tag, notes] of [['v0.3.0', '# Changelog\n'], ['v0.3.1', '# Changelog\n'], ['v0.3.2', '# Changelog\n'], ['v0.3.4', NOTES]]) {
+    write(path.join(dir, 'scripts/lib/design-tokens.js'), LOADER);
+    write(path.join(dir, 'tokens/flat.json'), JSON.stringify(flat('#aa0000')));
+    write(path.join(dir, 'CHANGELOG.md'), notes);
+    write(path.join(dir, 'README.md'), tag);
+    git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', tag); git(dir, 'tag', '-a', tag, '-m', tag);
+  }
+  write(path.join(dir, 'CHANGELOG.md'), '## [0.3.4]\n\n- Not in any tag.\n  - apps: from the working tree\n');
+  return dir;
+}
+const notesRepo = makeNotesRepo();
+
+/** A pins document for apps given as { name: { swift?: version, npm?: version } }. */
+const pinsDoc = (apps: Record<string, Record<string, string>>) => ({
+  unlisted: [],
+  consumers: Object.entries(apps).map(([name, kinds]) => ({
+    name, path: tmp, exists: true,
+    packages: { judarn: { declared: true, detected: true, problems: [], forms: Object.entries(kinds).map(([kind, version]) => ({ kind, file: 'f', requirement: { type: 'exact', version }, resolved: { file: 'r', version } })) } }
+  }))
+});
+const online = (cmd: string, args: string[], opts?: { cwd?: string }) => (cmd === 'git' ? exec(cmd, args, opts) : { status: 0, stdout: '0.3.4\n', stderr: '' });
+const notesReport = (apps: Record<string, Record<string, string>>, to = 'v0.3.4') => c.buildReport({ pins: pinsDoc(apps), repo: notesRepo, to, exec: online });
+const leads = (row: Json) => (row.apps || []).map((a: Json) => a.text);
+
+test('apps: lines reach only the apps that load what they are about, once each', () => {
+  const r = notesReport({ Phone: { swift: '0.3.0' }, Web: { npm: '0.3.0' }, Both: { swift: '0.3.0', npm: '0.3.0' }, Local: {} });
+  const [phone, web, both, local] = r.rows;
+  assert.deepEqual(leads(phone), ['rule 1', 'swift 3 <b>`x`</b>', 'rule 4', 'swift 4']);
+  assert.deepEqual(leads(web), ['npm 1', 'rule 1', 'rule 4', 'npm 4']);
+  assert.deepEqual(leads(both), ['npm 1', 'rule 1', 'swift 3 <b>`x`</b>', 'rule 4', 'swift 4', 'npm 4']);
+  assert.ok(!('apps' in local), 'an app with no pin has no range');
+});
+
+test('the range runs by version number from each pin to the target, whatever tags and headings exist', () => {
+  // 0.3.2 is a tag with no heading; 0.3.3 is a heading with no tag
+  assert.deepEqual(leads(notesReport({ A: { swift: '0.3.2' } }).rows[0]), ['swift 3 <b>`x`</b>', 'rule 4', 'swift 4']);
+  assert.deepEqual(leads(notesReport({ A: { swift: '0.3.3' } }).rows[0]), ['rule 4', 'swift 4']);
+  assert.deepEqual(leads(notesReport({ A: { swift: '0.3.4' } }).rows[0]), []);
+  // each kind from its own pin, and an every-app line from the older of the two
+  assert.deepEqual(leads(notesReport({ A: { swift: '0.3.3', npm: '0.3.0' } }).rows[0]), ['npm 1', 'rule 1', 'rule 4', 'swift 4', 'npm 4']);
+  assert.deepEqual(leads(notesReport({ A: { swift: '0.3.4' } }, 'v0.3.2').rows[0]), [], 'a pin newer than the target');
+  assert.deepEqual(leads(notesReport({ A: { swift: '0.3.0' } }, 'v0.3.2').rows[0]), [], 'the CHANGELOG is the one at the target tag');
+});
+
+test('apps: lines show in the table, the JSON, the page and the hold reason, and never cause a hold', () => {
+  const report = notesReport({ Phone: { swift: '0.3.2' } });
+  assert.match(c.renderTable(report), /Phone: leads to check, not instructions[^\n]*\n  0\.3\.3  swift 3/);
+  assert.equal(JSON.parse(JSON.stringify(report)).rows[0].apps[0].scope, 'swift');
+  const page = c.renderPage(report, loadFlatOrThrow());
+  assert.match(page, /0\.3\.3: swift 3 &lt;b&gt;<code>x<\/code>&lt;\/b&gt;/);
+  assert.deepEqual(c.buildGate(report, notesRepo, online).Phone, { decision: 'go', reason: 'no change' });
+  report.rows[0].change = 'visible';
+  assert.deepEqual(c.buildGate(report, notesRepo, online).Phone, { decision: 'hold', reason: 'visible change; leads to check, not instructions: [0.3.3] swift 3 <b>`x`</b> [0.3.4] rule 4 [0.3.4] swift 4' });
+});
+
+test('a line that looks like an apps: line but is not written as one is reported', () => {
+  const at = (...body: string[]) => c.parseAppsLines(['## [1.0.0]', '', ...body].join('\n'));
+  for (const bad of ['  - Apps: x', '  - apps (ios): x', '  - apps(swift): x', '  - apps [npm]: x', '  apps: x', '- apps: x', '    - apps: x', '  - apps:']) {
+    const r = at('- Change.', bad);
+    assert.deepEqual([r.lines.length, r.bad.length], [0, 1], bad);
+  }
+  assert.equal(at('  - apps: no bullet above').bad.length, 1);
+  assert.equal(at('- Change.', '  - apps: a wrapped', '    line').bad.length, 1);
+  assert.equal(c.parseAppsLines('## [Unreleased]\n\n- Change.\n  - apps: x\n').bad.length, 1);
+  // ordinary sentences about apps are not apps: lines
+  assert.deepEqual(at('- Change.', '  - Apps that load it are unaffected.', '- Apps that load it: none.'), { lines: [], bad: [] });
+});
+
+test('every apps: line in this repository is written as one', () => {
+  assert.deepEqual(c.parseAppsLines(fs.readFileSync(path.join(import.meta.dirname, '../CHANGELOG.md'), 'utf8')).bad, []);
+});

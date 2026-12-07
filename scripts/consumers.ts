@@ -10,6 +10,7 @@
  * judges the update. The private consumer list is the commit-checks list: `--list <file>`, else
  * `git config --global commit-checks.list`. Nothing here parses a pin file or writes to a consumer folder.
  * `--gate` prints the decision the commit-checks roll-out reads: { "<name>": { "decision": "go" | "hold", "reason": "..." } }.
+ * The `apps:` lines of the CHANGELOG at the target tag are shown per app, as leads to check (ARCHITECTURE.md).
  */
 
 
@@ -362,6 +363,54 @@ function classifyChange(repo: string, kind: string, from: string, to: string, ex
 }
 
 // ---------------------------------------------------------------------------
+// The CHANGELOG's `apps:` lines: what a release asks an app to do or check
+// ---------------------------------------------------------------------------
+
+interface AppsLine { version: string; scope: 'all' | 'swift' | 'npm'; text: string }
+
+// Anything a writer could have meant as an apps line, so a mistyped one is reported instead of dropped.
+const APPS_LIKE = /^\s*(?:[-*+]\s+)?apps\s*(?:[([][^)\]]*[)\]])?\s*:/i;
+const APPS_LINE = /^ {2}- apps(?: \((swift|npm)\))?: (\S.*)$/;
+
+/**
+ * The `apps:` lines under the version headings of a CHANGELOG, and the lines that look like one but are not
+ * written as one. Text above the first `## ` heading is the file's own introduction and is never read.
+ */
+function parseAppsLines(changelog: string) {
+  const lines: AppsLine[] = [];
+  const bad: { line: number; text: string }[] = [];
+  const all = changelog.split(/\r?\n/);
+  let section = false, version: string | null = null, bullet = false;
+  all.forEach((raw, i) => {
+    if (raw.startsWith('## ')) {
+      section = true; bullet = false;
+      version = /^## \[(\d+\.\d+\.\d+)\]/.exec(raw)?.[1] ?? null;
+      return;
+    }
+    if (raw.startsWith('### ')) bullet = false;
+    if (!section) return;
+    if (!APPS_LIKE.test(raw)) { if (raw.startsWith('- ')) bullet = true; return; }
+    const m = APPS_LINE.exec(raw);
+    const wraps = /^\s+(?![-*+] )\S/.test(all[i + 1] ?? '');
+    if (m && version && bullet && !wraps) lines.push({ version, scope: (m[1] as AppsLine['scope'] | undefined) ?? 'all', text: m[2].trim() });
+    else bad.push({ line: i + 1, text: raw.trim() });
+  });
+  return { lines, bad };
+}
+
+/**
+ * The lines one app should see: those of every version after a pin and up to the target, for what that pin loads
+ * or for every app. Versions are compared as numbers, so a tag without a heading, or a heading without a tag,
+ * does not move the range. Each line shows once, oldest version first.
+ */
+function appsFor(lines: AppsLine[], pins: Pin[], targetVersion: string) {
+  return lines
+    .filter((l) => cmpVersion(l.version, targetVersion) <= 0 && pins.some((p) =>
+      p.version && cmpVersion(l.version, p.version) > 0 && (l.scope === 'all' || l.scope === p.kind)))
+    .sort((a, b) => cmpVersion(a.version, b.version));
+}
+
+// ---------------------------------------------------------------------------
 // Step 7: stale doc lines
 // ---------------------------------------------------------------------------
 
@@ -417,6 +466,9 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
   if (!/^v\d+\.\d+\.\d+$/.test(target)) throw new Error(`--to needs a tag like v0.8.29, got "${target}"`);
   const targetVersion = target.slice(1);
   const cache = new Map();
+  // Read at the target tag, so the report does not depend on what is checked out.
+  const changelog = gitIn(repo, ['show', `refs/tags/${target}:CHANGELOG.md`], exec);
+  const appsLines = changelog.status === 0 ? parseAppsLines(changelog.stdout).lines : [];
   let npmCache: Json = null, releaseCache: Json;
 
   // Only the apps the list says load Judarn, or whose pins the reader found.
@@ -461,6 +513,8 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
     }
     const versions = [...new Set(found.pins.map((p) => p.version).filter((v): v is string => !!v))];
     row.stale = versions.flatMap((v) => findStaleLines(c.path, v));
+    const apps = appsFor(appsLines, found.pins, targetVersion);
+    if (apps.length) row.apps = apps;
     return row;
   });
 
@@ -488,6 +542,8 @@ function buildGate(report: Json, repo = ROOT, exec = defaultExec) {
     if (r.change === 'visible') causes.push('visible change');
     else if (r.change !== 'none' && r.change !== 'code') causes.push(`change is ${r.change}`);
     causes.push(...r.blockers);
+    // The leads add to a hold; they never cause one.
+    if (causes.length && r.apps) causes.push(`leads to check, not instructions: ${r.apps.map((a: AppsLine) => `[${a.version}] ${a.text}`).join(' ')}`);
     gate[r.name] = causes.length
       ? { decision: 'hold', reason: causes.join('; ') }
       : { decision: 'go', reason: r.change === 'none' ? 'no change' : 'code-only change' };
@@ -509,6 +565,10 @@ function renderTable(report: Json) {
   const line = (cells: Json) => cells.map((c: Json, i: number) => c.padEnd(widths[i])).join('  ').trimEnd();
   const out = [line(head), line(widths.map((w) => '-'.repeat(w))), ...body.map(line)];
   for (const r of report.rows) {
+    if (r.apps) {
+      out.push('', `${r.name}: leads to check, not instructions (CHANGELOG apps: lines)`);
+      for (const a of r.apps) out.push(`  ${a.version}  ${a.text}`);
+    }
     const t = r.changeDetail && r.changeDetail.tokens;
     if (t && t.changed.length) {
       out.push('', `${r.name}: ${t.changed.length} token value${t.changed.length === 1 ? '' : 's'} change`);
@@ -548,6 +608,10 @@ function renderPage(report: Json, flat: FlatTokens) {
     const t = r.changeDetail && r.changeDetail.tokens;
     const files = (r.changeDetail && r.changeDetail.files) || [];
     let html = `<section><h2>${esc(r.name)}</h2><p>Holds ${esc(describePins(r))}. Updating to ${esc(r.target)}: <strong>${esc(r.change)}</strong>.${r.blockers.length ? ` Blockers: ${esc(r.blockers.join('; '))}.` : ''}</p>`;
+    if (r.apps) {
+      const code = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+      html += `<h3>Leads to check, not instructions</h3><ul>${r.apps.map((a: AppsLine) => `<li>${esc(a.version)}: ${code(a.text)}</li>`).join('')}</ul>`;
+    }
     if (files.length) html += `<ul>${files.map((f: Json) => `<li><code>${esc(f.file)}</code> (${esc(f.class)})</li>`).join('')}</ul>`;
     if (t && t.changed.length) {
       const byName = new Map();
@@ -671,7 +735,7 @@ function main(argv = process.argv.slice(2)) {
 export {
   findList, parsePins, readPins, pinsFromEntry, checkNpm, checkRelease, consumerState,
   stripComments, classifyFile, flattenLeaves, diffTokens, snapshotFlat, tokenDiff, classifyChange,
-  LOADED_PATHS, findStaleLines, newestTag, buildReport, buildGate, localDate, renderTable, renderPage, parseArgs, main
+  LOADED_PATHS, parseAppsLines, appsFor, findStaleLines, newestTag, buildReport, buildGate, localDate, renderTable, renderPage, parseArgs, main
 };
 
 if (import.meta.main) process.exitCode = main();

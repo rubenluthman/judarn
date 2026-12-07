@@ -5,7 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+When apps that load Judarn must act on a change or check it, add an `apps:` line under its bullet, as a nested bullet on one line:
+
+```markdown
+- Change.
+  - apps: for every app, and always for a change to a rule in `docs/DESIGN.md`
+  - apps (swift): for apps that load the Swift package
+  - apps (npm): for apps that load `@judarn/ui`
+```
+
+`scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
+
 ## [0.8.64] - Unreleased
+
+### Added
+
+- The consumer status report and the roll-out gate's hold reason now list the CHANGELOG's `apps:` lines that concern each app, as leads to check.
 
 ### Fixed
 
