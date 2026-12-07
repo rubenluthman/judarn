@@ -1,9 +1,1 @@
-[
-  { "rule": "judarn/line-height", "selector": ".jd-btn", "roadmap": "sets line heights by hand" },
-  { "rule": "judarn/line-height", "selector": "textarea.jd-field__input", "roadmap": "sets line heights by hand" },
-  { "rule": "judarn/line-height", "selector": ".jd-stepper__btn", "roadmap": "sets line heights by hand" },
-  { "rule": "judarn/line-height", "selector": ".jd-card__body", "roadmap": "sets line heights by hand" },
-  { "rule": "judarn/line-height", "selector": ".jd-badge", "roadmap": "sets line heights by hand" },
-  { "rule": "judarn/line-height", "selector": ".jd-tag", "roadmap": "sets line heights by hand" },
-  { "rule": "judarn/line-height", "selector": ".jd-lockup__name", "roadmap": "sets line heights by hand" }
-]
+[]

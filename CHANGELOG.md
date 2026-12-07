@@ -25,6 +25,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): where you set `--jd-font-sans-adjust` or `--jd-font-body-adjust`, check stat units: they are now adjusted.
 - On the web, text names its face. `.t-label`, `.t-micro`, `.jd-stat__label` and matrix heads take the sans face and its extent, table and matrix figure cells the data face, card titles and the lockup name the body face, and the page body of `@judarn/ui/styles` the body face. Matrix heads take `--jd-table-head-fill` and `--jd-table-head-ink`.
   - apps (npm): where `--jd-font-body` or `--jd-font-data` differs from the sans face, check labels, figure cells, card titles and text that inherits the page's face. Where you set the table head hooks, check matrix heads.
+- On the web, every component's text takes its role's `--jd-lh-*` line height, so the extent hooks reach buttons, badges, tags, fields, tables, matrices, links and titles. A one-line badge and the lockup name keep their height.
+  - apps (npm): check where buttons, tags, field labels and hints, table and matrix rows, and navbar and footer links sit: with the default fonts their lines move by a few pixels.
 
 ## [0.8.64] - 2026-12-07
 

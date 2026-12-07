@@ -27,7 +27,7 @@
   cursor: pointer;
   padding: var(--space-2) var(--space-3);
   font-size: var(--size-body);
-  line-height: 1.2;
+  line-height: var(--jd-lh-body);
   border-radius: var(--radius-control);
   transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear;
   text-align: center;
@@ -50,8 +50,8 @@
 @media (hover: hover) { .jd-btn--accent:hover { background: var(--jd-surface-recessed); color: var(--accent-fg); } }
 .jd-btn--accent:active { background: var(--ink-60); color: var(--paper); }  /* after hover, so a press wins */
 
-.jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); min-height: var(--space-touch); }
-.jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); }
+.jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); line-height: var(--jd-lh-small); min-height: var(--space-touch); }
+.jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); line-height: var(--jd-lh-body-lg); }
 .jd-btn--block { display: flex; width: 100%; }
 
 .jd-btn:disabled, .jd-btn[aria-disabled="true"] {
@@ -66,6 +66,7 @@
   font-size-adjust: var(--jd-font-sans-adjust, none);
   font-weight: var(--weight-bold);
   font-size: var(--size-label);
+  line-height: var(--jd-lh-label);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--black);
@@ -128,9 +129,9 @@
 .jd-field__input:disabled { color: var(--ink-30); cursor: not-allowed; }
 .jd-field__input[aria-invalid="true"], .jd-field__input.is-invalid { border-color: var(--signal-error); box-shadow: 0 0 0 1px var(--signal-error); }
 .jd-field__input[aria-invalid="true"]:focus, .jd-field__input.is-invalid:focus { border-color: transparent; box-shadow: none; outline-color: var(--signal-error); }
-.jd-field__hint { font-size: var(--size-small); color: var(--ink-60); }
+.jd-field__hint { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
 .jd-field__hint.is-error, .jd-field__hint--error { color: var(--signal-error); font-weight: var(--weight-medium); }
-textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--lh-body); }
+textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-body); }
 select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
 
 /* ---- STEPPER ----------------------------------------------------------- */
@@ -150,7 +151,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   width: var(--space-touch); min-height: var(--space-touch); padding: 0;
   border: var(--rule) solid transparent; border-radius: var(--radius-control);
   background: transparent; color: var(--black);
-  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body-lg); line-height: 1;
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body-lg); line-height: var(--jd-lh-body-lg);
   cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transition: background-color 120ms linear, color 120ms linear;
 }
@@ -189,8 +190,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-card--compact { padding: var(--space-2); }
 .jd-card--field { background: var(--jd-card-fill, var(--bg2)); border: none; }
 .jd-card__eyebrow { color: var(--accent); } /* type comes from t-label */
-.jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
-.jd-card__body { font-size: var(--size-body); line-height: var(--lh-body); }
+.jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
+.jd-card__body { font-size: var(--size-body); line-height: var(--jd-lh-body); }
 .jd-card__media { aspect-ratio: 3 / 2; background: var(--jd-surface-recessed); border-radius: var(--radius-control); overflow: hidden; }
 
 /* ---- BADGE / TAG ------------------------------------------------------- */
@@ -200,9 +201,11 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   display: inline-flex; align-items: center; gap: var(--gap-tight);
   font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold);
   font-size: var(--size-label); letter-spacing: var(--track-body);
-  padding: 4px var(--space-1); border: var(--rule) solid transparent;
+  /* The padding gives up what the line height adds, so a one-line badge keeps its height. */
+  line-height: var(--jd-lh-label);
+  padding: max(0px, calc(var(--jd-space-half) - (var(--jd-lh-label) - var(--jd-size-label)) / 2)) var(--space-1); border: var(--rule) solid transparent;
   background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black);
-  border-radius: var(--radius-badge); line-height: 1;
+  border-radius: var(--radius-badge);
 }
 .jd-badge--solid { background: var(--black); color: var(--paper); }
 .jd-badge--accent { background: var(--accent); color: var(--accent-ink); }
@@ -223,7 +226,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   font-size: var(--size-small); font-weight: var(--weight-medium);
   padding: 4px var(--space-1); border: var(--rule) solid transparent;
   background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black);
-  border-radius: var(--radius-badge); line-height: 1.2;
+  border-radius: var(--radius-badge); line-height: var(--jd-lh-small);
 }
 
 /* ---- NAVBAR ------------------------------------------------------------ */
@@ -233,10 +236,10 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   border-bottom: var(--rule-bold) solid var(--line);
   background: var(--white);
 }
-.jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); letter-spacing: var(--track-head); }
+.jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--track-head); }
 .jd-navbar__links { display: flex; align-items: center; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
 .jd-navbar__link {
-  font-size: var(--size-small); font-weight: var(--weight-medium);
+  font-size: var(--size-small); line-height: var(--jd-lh-small); font-weight: var(--weight-medium);
   border-bottom: var(--rule-bold) solid transparent;
   padding-bottom: 2px;
   transition: border-color 120ms linear;
@@ -253,15 +256,15 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 }
 .jd-footer__col { display: flex; flex-direction: column; gap: var(--gap-tight); }
 .jd-footer__head { margin: 0 0 var(--space-1); color: var(--black); } /* type comes from t-label */
-.jd-footer__link { font-size: var(--size-small); color: var(--fg2); }
+.jd-footer__link { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--fg2); }
 @media (hover: hover) { .jd-footer__link:hover { color: var(--black); text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Figures name tnum and lnum in font-feature-settings too: an inherited .t-editorial-nums sets "onum" and "pnum"
    there, which beat font-variant-numeric. */
 /* ---- DATA TABLE -------------------------------------------------------- */
-.jd-table { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
+.jd-table { width: 100%; border-collapse: collapse; font-size: var(--size-small); line-height: var(--jd-lh-small); }
 .jd-table th {
-  text-align: left; font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold); font-size: var(--size-label);
+  text-align: left; font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold); font-size: var(--size-label); line-height: var(--jd-lh-label);
   letter-spacing: var(--track-label); text-transform: uppercase;
   padding: var(--space-1) var(--space-2); border-bottom: var(--rule-bold) solid var(--line); color: var(--black);
 }
@@ -293,7 +296,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-lockup--reversed { background: var(--black); color: var(--paper); padding: var(--space-3); }
 .jd-lockup__mark { display: block; flex: none; }
 .jd-lockup__words { display: flex; flex-direction: column; }
-.jd-lockup__name { font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: 1; letter-spacing: var(--track-head); }
+.jd-lockup__name { font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); margin-block: calc((var(--jd-size-h4) - var(--jd-lh-h4)) / 2); letter-spacing: var(--track-head); }
 .jd-lockup__tag { color: var(--fg2); margin-top: 4px; } /* type comes from t-label */
 .jd-lockup--reversed .jd-lockup__tag { color: var(--ink-30); }
 
@@ -302,6 +305,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   width: 100%;
   border-collapse: collapse;
   font-size: var(--size-small);
+  line-height: var(--jd-lh-small);
 }
 .jd-matrix th {
   text-align: left;
@@ -309,6 +313,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   font-size-adjust: var(--jd-font-sans-adjust, none);
   font-weight: var(--weight-bold);
   font-size: var(--size-label);
+  line-height: var(--jd-lh-label);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
   padding: var(--space-1) var(--space-2);
@@ -440,7 +445,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
 }
 /* A button in a banner is drawn as tall as one line with its space, and keeps the touch target. */
-.jd-banner__action .jd-btn { position: relative; min-height: 0; height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); }
+.jd-banner__action .jd-btn { position: relative; min-height: 0; height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); line-height: var(--jd-lh-small); }
 .jd-banner__dismiss {
   position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: var(--jd-space-3); height: var(--jd-space-3); margin-inline-start: var(--jd-space-half); padding: 0;
