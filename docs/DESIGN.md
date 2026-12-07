@@ -121,7 +121,7 @@ Apple and web take their values from `tokens/judarn-tokens.json`, with zero drif
 
 - **Shape**: host physics, hardware curves, and native interaction states are never overridden.
   - Never clip cards with sharp rectangles (`Rectangle()`).
-  - SwiftUI: Cards use `RoundedRectangle(cornerRadius: 16, style: .continuous)`, Controls use `RoundedRectangle(cornerRadius: 10, style: .continuous)` on iOS and `cornerRadius: 6` on macOS, Tags use `Capsule(style: .circular)`, since the default capsule's outline draws a flat tab at each end on iOS.
+  - SwiftUI: Cards use `RoundedRectangle(cornerRadius: 16, style: .continuous)`, Controls use `RoundedRectangle(cornerRadius: 10, style: .continuous)` on iOS and `cornerRadius: 6` on macOS, Tags use `Capsule(style: .circular)`, since the default capsule's outline draws a flat tab at each end.
   - Web CSS: Cards use `var(--jd-radius-card, 16px)`, Controls use `var(--jd-radius-control, 10px)`.
 - **Surfaces**:
   - Contrast surfaces by background fill (`surfaceElevated` on `substrate`).

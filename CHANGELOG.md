@@ -43,12 +43,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): where you set `--jd-font-body-extent`, set the new hook to your face's 800 value; unset, nothing changes.
 - On Apple, a `JudarnStepper` button at its limit stays enabled and does nothing, so it no longer drops keyboard focus when the value reaches the limit. It looks as before.
   - apps (swift): a UI test that expects the button at a limit to be disabled must check the value instead.
-- On Apple, `JudarnBadge` and `JudarnTag` use a circular capsule, so their Increase Contrast outline no longer draws a flat tab at each end on iOS.
+- On Apple, `JudarnBadge` and `JudarnTag` use a circular capsule, so their Increase Contrast outline no longer draws a flat tab at each end.
   - apps (swift): badges and tags have slightly rounder ends.
   - apps: section 3 now asks for `Capsule(style: .circular)` on tags.
 - On Apple, `data` and `mono` text, the `.judarnStacked` value and the `JudarnStepper` value stay in tabular lining figures under `judarnEditorialNumerals()`, and a project font with old-style figures by default now draws them lining there.
   - apps (swift): check tables, metrics and stepper values if the app sets a project font or editorial numerals.
-- On Apple under Increase Contrast, a hovered `JudarnStepper` button and a hovered or selected `JudarnChip` press to the well, where the press looked like the hover.
+- On Apple under Increase Contrast, a hovered `JudarnStepper` button and a hovered or selected `JudarnChip` press to the well, where the press could look like the hover or the rest.
   - apps (swift): a selected chip now presses to the well instead of black under Increase Contrast.
 - On iOS 26 and macOS 26, a `.fontDesign` above a Judarn role gives it the line height of the face that draws, such as New York's under `.serif`, where it kept SF Pro's.
   - apps (swift): check wrapped text in views that set `.fontDesign` over a role; lines sit further apart under `.serif`.

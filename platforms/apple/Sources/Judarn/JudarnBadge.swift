@@ -21,7 +21,7 @@ public struct JudarnBadge: View {
     @Environment(\.self) private var environment
     @Environment(\.judarnNeutrals) private var neutrals
 
-    // A continuous capsule's strokeBorder draws a flat tab at each end on iOS, so the badge is circular.
+    // A continuous capsule's strokeBorder draws a flat tab at each end, so the badge is circular.
     static let shape = Capsule(style: .circular)
 
     public init(_ text: String, variant: JudarnBadgeVariant = .neutral) {
