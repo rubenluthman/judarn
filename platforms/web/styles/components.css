@@ -392,8 +392,11 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1;
   color: var(--jd-ink-100);
 }
+/* The unit goes inside the value. It is small text, so it names the body face and takes its adjustment back from
+   the value, which is never adjusted. */
 .jd-stat__unit {
   margin-inline-start: var(--jd-space-half);
+  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   font-weight: var(--jd-weight-regular); font-size: var(--jd-size-small); letter-spacing: var(--jd-track-body);
   color: var(--jd-ink-60);
 }

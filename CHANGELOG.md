@@ -21,6 +21,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 ### Fixed
 
 - On the web, figures in steppers, stats, facts, tables and matrices stay tabular and lining inside `.t-editorial-nums`.
+- On the web, a `.jd-stat__unit` takes the size adjustment of small text. The unit goes inside `.jd-stat__value`.
+  - apps (npm): where you set `--jd-font-sans-adjust` or `--jd-font-body-adjust`, check stat units: they are now adjusted.
 
 ## [0.8.64] - 2026-12-07
 

@@ -76,7 +76,6 @@
   {"check":"label-face","selector":"footer h2.jd-footer__head.t-label #2","cell":"*/*/*/*","roadmap":"some text still takes the page's face","note":"the label takes the body slot"},
   {"check":"label-face","selector":"lockup span.jd-lockup__tag.t-label","cell":"*/*/*/*","roadmap":"some text still takes the page's face","note":"the label takes the body slot"},
   {"check":"label-face","selector":"stat dt.jd-stat__label","cell":"*/*/*/*","roadmap":"some text still takes the page's face","note":"the label takes the body slot"},
-  {"check":"label-face","selector":"stat span.jd-stat__unit","cell":"*/*/*/*","roadmap":"`.jd-stat__unit` set inside `.jd-stat__value`","note":"the unit inherits font-size-adjust: none"},
   {"check":"label-face","selector":"type div.t-label","cell":"*/*/*/*","roadmap":"some text still takes the page's face","note":"the label takes the body slot"},
   {"check":"label-face","selector":"type div.t-micro","cell":"*/*/*/*","roadmap":"some text still takes the page's face","note":"the label takes the body slot"},
   {"check":"line-height","selector":"badges span.jd-badge","cell":"*/*/*/*","roadmap":"sets line heights by hand","note":"the component sets its own line height"},
