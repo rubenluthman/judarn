@@ -214,13 +214,14 @@
   --_jd-ext-sans: var(--jd-font-sans-extent);
   --_jd-ext-display: var(--jd-font-display-extent, var(--_jd-ext-sans));
   --_jd-ext-body: var(--jd-font-body-extent, var(--_jd-ext-sans));
+  --_jd-ext-body-bold: var(--jd-font-body-bold-extent, var(--_jd-ext-body));
   --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
   --_jd-ext-mono: var(--jd-font-mono-extent);
   --_jd-lh-display: calc((var(--_jd-ext-display) + 0.03) * 96px);
   --_jd-lh-h1: calc((var(--_jd-ext-display) + 0.03) * 64px);
   --_jd-lh-h2: calc((var(--_jd-ext-display) + 0.03) * 44px);
   --_jd-lh-h3: calc((var(--_jd-ext-display) + 0.03) * 32px);
-  --_jd-lh-h4: calc((var(--_jd-ext-body) + 0.03) * 24px);
+  --_jd-lh-h4: calc((var(--_jd-ext-body-bold) + 0.03) * 24px);
   --_jd-lh-body-lg: calc((var(--_jd-ext-body) + 0.03) * 20px);
   --_jd-lh-body: calc((var(--_jd-ext-body) + 0.03) * 16px);
   --_jd-lh-small: calc((var(--_jd-ext-body) + 0.03) * 14px);

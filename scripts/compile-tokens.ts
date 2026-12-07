@@ -1762,6 +1762,8 @@ function generateWebCss() {
   // On the web the uppercase label roles are set in the UI face, as field labels and table heads are, so a serif
   // body face never lands in capitals; their line heights follow that face's extent.
   const webSlot = (key: TypographyName) => (t[key].isUppercase ? 'sans' : t[key].slot);
+  // A bold heading in the body face reaches higher than that face's running text, so it takes its own extent.
+  const webExtent = (key: TypographyName) => (isHeadingRole(key) && webSlot(key) === 'body' ? 'body-bold' : webSlot(key));
 
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
@@ -2100,9 +2102,10 @@ ${declare(aliases.shortRoles)}
   --_jd-ext-sans: var(--jd-font-sans-extent);
   --_jd-ext-display: var(--jd-font-display-extent, var(--_jd-ext-sans));
   --_jd-ext-body: var(--jd-font-body-extent, var(--_jd-ext-sans));
+  --_jd-ext-body-bold: var(--jd-font-body-bold-extent, var(--_jd-ext-body));
   --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
   --_jd-ext-mono: var(--jd-font-mono-extent);
-${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webSlot(key)}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webExtent(key)}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
 ${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${t[key].lineHeight});`).join('\n')}
 
   --_jd-lhr-display: calc(var(--_jd-ext-display) + ${tokens.lineExtent.gap});
@@ -2627,7 +2630,7 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${extentRows}
 
-A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use. A face that \`font-size-adjust\` scales by \`adjust / xHeight\` draws glyphs that much larger, so the project sets the extent to the table value times \`adjust / xHeight\`, and the line height follows.
+A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use; the bold headings in the body face have a hook of their own (\`--jd-font-body-bold-extent\`), so running text keeps its line height. A face that \`font-size-adjust\` scales by \`adjust / xHeight\` draws glyphs that much larger, so the project sets the extent to the table value times \`adjust / xHeight\`, and the line height follows.
 
 ---
 

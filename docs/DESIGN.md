@@ -246,7 +246,7 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 | Crimson Pro | 6 | 1.0411 | 1.045 | 1.045 | 1.045 | 0.42 · Latin woff2 files, weights 400 and 500; 800 and 900 use 500. |
 | Noto Serif | 6 | 1.171 | 1.171 | 1.171 | 1.171 | 0.536 · Variable font (wdth, wght). Android may ship a slightly different build. |
 
-A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use. A face that `font-size-adjust` scales by `adjust / xHeight` draws glyphs that much larger, so the project sets the extent to the table value times `adjust / xHeight`, and the line height follows.
+A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use; the bold headings in the body face have a hook of their own (`--jd-font-body-bold-extent`), so running text keeps its line height. A face that `font-size-adjust` scales by `adjust / xHeight` draws glyphs that much larger, so the project sets the extent to the table value times `adjust / xHeight`, and the line height follows.
 
 ---
 

@@ -27,6 +27,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): where `--jd-font-body` or `--jd-font-data` differs from the sans face, check labels, figure cells, card titles and text that inherits the page's face. Where you set the table head hooks, check matrix heads.
 - On the web, every component's text takes its role's `--jd-lh-*` line height, so the extent hooks reach buttons, badges, tags, fields, tables, matrices, links and titles. A one-line badge and the lockup name keep their height.
   - apps (npm): check where buttons, tags, field labels and hints, table and matrix rows, and navbar and footer links sit: with the default fonts their lines move by a few pixels.
+- On the web, `--jd-font-body-bold-extent` sets the line height of the bold headings in the body face (`.t-h4`, card titles, the lockup name), so a wrapped one keeps its lines apart without loosening running text.
+  - apps (npm): where you set `--jd-font-body-extent`, set the new hook to your face's 800 value; unset, nothing changes.
 
 ## [0.8.64] - 2026-12-07
 
