@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders the web components in Chrome across the matrix and fails on broken layout (ARCHITECTURE.md).
+ * Renders the web components in Chrome across the matrix and fails on a broken layout or component rule (ARCHITECTURE.md).
  *
  *   node scripts/render-sheet/run.ts                    every cell
  *   node scripts/render-sheet/run.ts --cell 320/long    the cells whose id holds each of these parts

@@ -3,7 +3,9 @@
  * The sheet's checks. To add one, write a `Check` and list it in `CHECKS`: it gets the rendered page of
  * every cell it applies to and returns what is wrong, one finding per element, named by `sheetName`.
  */
-import type { Page } from 'playwright-core';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import type { Locator, Page } from 'playwright-core';
 import type { Cell } from './matrix.ts';
 import { inState, STATE_TARGETS, type State } from './states.ts';
 
@@ -20,8 +22,15 @@ export interface Check {
 }
 
 declare global {
-  interface Window { sheetName(el: Element): string }
+  interface Window { sheetName(el: Element): string; axe?: Axe }
 }
+
+interface AxeNode { target: string[]; any: { data?: { fgColor?: string; bgColor?: string; contrastRatio?: number } }[] }
+interface Axe {
+  run(root: Node, options: object): Promise<Record<'violations' | 'incomplete' | 'passes', { nodes: AxeNode[] }[]>>;
+}
+
+const AXE_SOURCE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 /** An uppercase label stays on one line (DESIGN.md, section 2). */
 const labelOneLine: Check = {
@@ -116,6 +125,297 @@ const noOverflow: Check = {
   }),
 };
 
+/**
+ * Text contrast on the rendered page, by axe-core, which counts opacity and the real backdrop that the token math
+ * cannot. A node axe leaves "incomplete" (covered, one character, a symbol) is not a pass: its ratio is worked out
+ * here from computed colors, and a node whose colors cannot be worked out is a finding of its own.
+ */
+const contrast: Check = {
+  id: 'contrast',
+  async run(page) {
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE_SOURCE });
+    return page.evaluate(async () => {
+      const result = await window.axe!.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] } });
+      const nodes = (kind: 'violations' | 'incomplete' | 'passes'): AxeNode[] => result[kind].flatMap((rule) => rule.nodes);
+      const findings: { selector: string; detail: string }[] = [];
+      if (nodes('passes').length === 0) findings.push({ selector: 'page', detail: 'axe checked no text' });
+      for (const node of nodes('violations')) {
+        const data = node.any[0]?.data;
+        const el = document.querySelector(node.target[0])!;
+        findings.push({ selector: window.sheetName(el), detail: `${data?.contrastRatio}:1, ${data?.fgColor} on ${data?.bgColor}` });
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const paint = canvas.getContext('2d', { willReadFrequently: true })!;
+      /** Colors laid over each other, as sRGB; the canvas reads any CSS color and blends its alpha. */
+      const flatten = (layers: { color: string; alpha: number }[]): number[] => {
+        paint.clearRect(0, 0, 1, 1);
+        for (const { color, alpha } of layers) {
+          paint.globalAlpha = alpha;
+          paint.fillStyle = color;
+          paint.fillRect(0, 0, 1, 1);
+        }
+        return [...paint.getImageData(0, 0, 1, 1).data];
+      };
+      const luminance = (rgb: number[]): number => {
+        const [r, g, b] = rgb.slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      for (const node of nodes('incomplete')) {
+        const el = document.querySelector<HTMLElement>(node.target[0])!;
+        // Disabled text is exempt, and a disabled stepper's value is disabled though the element is not.
+        const stepper = el.closest('.jd-stepper');
+        if (el.closest(':disabled, [aria-disabled="true"]') || (stepper && !stepper.querySelector('button:not(:disabled)'))) continue;
+        const backdrop: { color: string; alpha: number }[] = [];
+        let opacity = 1;
+        let image = false;
+        for (let box: Element | null = el; box; box = box.parentElement) {
+          const style = getComputedStyle(box);
+          opacity *= Number(style.opacity);
+          if (flatten([...backdrop]).at(3) === 255) continue;
+          image ||= style.backgroundImage !== 'none';
+          backdrop.unshift({ color: style.backgroundColor, alpha: 1 });
+        }
+        const style = getComputedStyle(el);
+        const behind = flatten(backdrop);
+        if (image || behind[3] !== 255 || !CSS.supports('color', style.color)) {
+          findings.push({ selector: window.sheetName(el), detail: 'colors could not be resolved' });
+          continue;
+        }
+        const front = flatten([...backdrop, { color: style.color, alpha: opacity }]);
+        const [light, dark] = [luminance(front), luminance(behind)].sort((a, b) => b - a);
+        const ratio = (light + 0.05) / (dark + 0.05);
+        const size = parseFloat(style.fontSize);
+        const floor = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+        if (ratio < floor) findings.push({ selector: window.sheetName(el), detail: `${ratio.toFixed(2)}:1, under ${floor}:1` });
+      }
+      return findings;
+    });
+  },
+};
+
+/**
+ * High contrast outlines every control in ink-100, or an invalid field in its error color (DESIGN.md, section 2).
+ * A ghost button stays text while it is enabled. A stepper's well outlines the buttons inside it, except a button at
+ * a limit, which dashes its own.
+ */
+const hcOutline: Check = {
+  id: 'hc-outline',
+  applies: (cell) => cell.highContrast,
+  run: (page) => page.evaluate(() => {
+    const token = (name: string): string => {
+      const probe = document.createElement('i');
+      probe.style.color = `var(${name})`;
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    };
+    const drawn = (el: Element, color: string): boolean => {
+      const style = getComputedStyle(el);
+      const line = (width: string, kind: string, ink: string): boolean =>
+        parseFloat(width) > 0 && kind !== 'none' && kind !== 'hidden' && ink === color;
+      return line(style.outlineWidth, style.outlineStyle, style.outlineColor)
+        || ['top', 'right', 'bottom', 'left'].every((side) => line(
+          style.getPropertyValue(`border-${side}-width`),
+          style.getPropertyValue(`border-${side}-style`),
+          style.getPropertyValue(`border-${side}-color`),
+        ));
+    };
+    const ink = token('--ink-100');
+    const error = token('--signal-error');
+    const findings: { selector: string; detail: string }[] = [];
+    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control)');
+    for (const el of controls) {
+      if (el.matches('.jd-btn--ghost:not(:disabled, [aria-disabled="true"])')) continue;
+      const color = el.matches('[aria-invalid="true"], .is-invalid') ? error : ink;
+      const stepper = el.matches('.jd-stepper__btn') ? el.closest('.jd-stepper')! : null;
+      const atLimit = el.matches(':disabled, [aria-disabled="true"]') && !!stepper?.querySelector('button:not(:disabled)');
+      const inWell = !!stepper && !atLimit && drawn(stepper, color);
+      if (!inWell && !drawn(el, color)) {
+        const style = getComputedStyle(el);
+        findings.push({ selector: window.sheetName(el), detail: `no ${color} outline; border ${style.borderTopStyle} ${style.borderTopColor}` });
+      }
+    }
+    return findings;
+  }),
+};
+
+/**
+ * A label is set in the UI face, as table heads and field labels are, so a serif body face never lands in capitals;
+ * a figure's unit is small text and keeps that face's size adjustment. Each slot gets a marker of its own while the
+ * page is read, which tells the slots apart in a profile that sets them all alike.
+ */
+const labelFace: Check = {
+  id: 'label-face',
+  run: (page) => page.evaluate(() => {
+    const root = document.documentElement.style;
+    const markers: Record<string, string> = {
+      '--jd-font-sans': 'jd-sheet-sans', '--jd-font-display': 'jd-sheet-display',
+      '--jd-font-body': 'jd-sheet-body', '--jd-font-data': 'jd-sheet-data',
+      '--jd-font-sans-adjust': '0.5',
+    };
+    for (const [name, value] of Object.entries(markers)) root.setProperty(name, value);
+    const findings: { selector: string; detail: string }[] = [];
+    for (const el of document.querySelectorAll('main *')) {
+      const style = getComputedStyle(el);
+      const outermost = style.textTransform === 'uppercase' && getComputedStyle(el.parentElement!).textTransform !== 'uppercase';
+      const label = outermost || el.matches('.t-label, .t-micro, .jd-stat__label, .jd-field__label, th');
+      const unit = el.matches('.jd-stat__unit');
+      if (!label && !unit) continue;
+      const wrong: string[] = [];
+      if (label && style.fontFamily.replaceAll('"', '') !== 'jd-sheet-sans') wrong.push(`face ${style.fontFamily}, not the sans slot`);
+      if (style.getPropertyValue('font-size-adjust') !== '0.5') {
+        wrong.push(`font-size-adjust ${style.getPropertyValue('font-size-adjust')}, not the face's 0.5`);
+      }
+      if (wrong.length) findings.push({ selector: window.sheetName(el), detail: wrong.join('; ') });
+    }
+    for (const name of Object.keys(markers)) root.removeProperty(name);
+    return findings;
+  }),
+};
+
+/**
+ * A press shows as a change from the state right before it (DESIGN.md, section 1: contrast shifts between resting
+ * and active states): from hover with a mouse, and from rest on a touch screen, where no hover fill applies
+ * (section 2). A mouse press may return to the resting look. It shows by fill, outline, underline or ink, the
+ * ghost button having no fill. Set by the real mouse on every button that can act, once per color mode.
+ */
+const pressStep: Check = {
+  id: 'press-step',
+  applies: (cell) => cell.width === 1024 && cell.text === 'short' && cell.font === 'system',
+  async run(page) {
+    const findings: Finding[] = [];
+    const buttons = await page.locator('main button:not(:disabled, [aria-disabled="true"])').all();
+    if (buttons.length === 0) return [{ selector: 'page', detail: 'no button on the page' }];
+    const same = new Map<Locator, string[]>();
+    /** Compares each button's press with the state before it. */
+    const compare = async (before: 'hover' | 'rest', input: string): Promise<void> => {
+      for (const button of buttons) {
+        const look = (state: State): Promise<string> => inState(page, button, state, () => button.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+          // As sRGB, so one color written two ways (white in oklch and in hex) reads as one.
+          const rgb = (color: string): string => {
+            paint.clearRect(0, 0, 1, 1);
+            paint.fillStyle = color;
+            paint.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+            return a === 0 ? 'clear' : `rgba(${r},${g},${b},${a})`;
+          };
+          const read = (name: string): string => style.getPropertyValue(name);
+          const lines = ['top', 'right', 'bottom', 'left'].map((side) => `${read(`border-${side}-style`)} ${rgb(read(`border-${side}-color`))}`);
+          const outline = style.outlineStyle === 'none' ? 'none' : `${style.outlineWidth} ${rgb(style.outlineColor)}`;
+          return `fill ${rgb(style.backgroundColor)}, ink ${rgb(style.color)}, border ${lines.join(' / ')}, outline ${outline}, ${style.textDecorationLine}`;
+        }));
+        const press = await look('press');
+        if (press === await look(before)) same.set(button, [...(same.get(button) ?? []), `${input}: press looks like ${before}: ${press}`]);
+      }
+    };
+    await compare('hover', 'mouse');
+    // Touch emulation turns (hover: none) on, so the mouse presses as a finger does: no hover fill under it.
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    if (await page.evaluate(() => matchMedia('(hover: none)').matches)) await compare('rest', 'touch');
+    else findings.push({ selector: 'page', detail: 'touch emulation did not turn (hover: none) on' });
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await touch.detach();
+    if (!await page.evaluate(() => matchMedia('(hover: hover)').matches)) throw new Error('Touch emulation stayed on.');
+    for (const [button, details] of same) {
+      findings.push({ selector: await button.evaluate((el) => window.sheetName(el)), detail: details.join('; ') });
+    }
+    return findings;
+  },
+};
+
+/** The role each piece of text plays, by the size it sets. A one-glyph stepper button is not text. */
+const ROLES: readonly (readonly [string, string])[] = [
+  ...['display', 'h1', 'h2', 'h3', 'h4', 'body-lg', 'body', 'small', 'label', 'micro', 'data', 'mono', 'figure']
+    .map((role) => [`.t-${role}`, role] as const),
+  ['.jd-btn:not(.jd-btn--sm, .jd-btn--lg, .jd-banner__action .jd-btn)', 'body'],
+  ['.jd-btn--sm, .jd-banner__action .jd-btn', 'small'],
+  ['.jd-btn--lg', 'body-lg'],
+  ['.jd-field__label, .jd-badge, .jd-table th, .jd-matrix th, .jd-stat__label', 'label'],
+  ['.jd-field__hint, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message', 'small'],
+  ['textarea.jd-field__input, .jd-stepper__value, .jd-card__body, .jd-facts > dd:not(.num), .jd-list > li', 'body'],
+  ['.jd-card__title, .jd-navbar__brand, .jd-stat__value, .jd-lockup__name', 'h4'],
+  ['.jd-facts > dd.num', 'data'],
+];
+
+/** Text takes its role's line height, so a project's font extent reaches it (DESIGN.md, section 2). */
+const lineHeight: Check = {
+  id: 'line-height',
+  run: (page) => page.evaluate((roles) => {
+    const wanted = (role: string): number => {
+      const probe = document.createElement('i');
+      probe.style.lineHeight = `var(--jd-lh-${role})`;
+      document.body.append(probe);
+      const px = parseFloat(getComputedStyle(probe).lineHeight);
+      probe.remove();
+      return px;
+    };
+    const findings: { selector: string; detail: string }[] = [];
+    const seen = new Set<Element>();
+    for (const [selector, role] of roles) {
+      const px = wanted(role);
+      for (const el of document.querySelectorAll(`main :is(${selector})`)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        const real = getComputedStyle(el).lineHeight;
+        if (!(Math.abs(parseFloat(real) - px) <= 0.1)) {
+          findings.push({ selector: window.sheetName(el), detail: `${real}, --jd-lh-${role} is ${+px.toFixed(2)}px` });
+        }
+      }
+    }
+    return findings;
+  }, ROLES),
+};
+
+/**
+ * Data figures stay tabular and lining inside editorial prose (DESIGN.md, section 2). `font-feature-settings`
+ * wins over `font-variant-numeric`, so both are read.
+ */
+const tabularFigures: Check = {
+  id: 'tabular-figures',
+  run: (page) => page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    main.classList.add('t-editorial-nums');
+    const findings: { selector: string; detail: string }[] = [];
+    const figures = main.querySelectorAll('.jd-stepper__value, .jd-facts > dd.num, .jd-stat__value, .jd-table td.num, .jd-matrix td.num, .t-data, .t-mono, .t-figure');
+    for (const el of figures) {
+      const style = getComputedStyle(el);
+      const on = (tag: string): boolean => new RegExp(`"${tag}"(?: 1)?(?:,|$)`).test(style.fontFeatureSettings);
+      const variant = style.fontVariantNumeric;
+      // Lining is the figures' default, so only old-style figures undo it.
+      const tabular = on('tnum') || (variant.includes('tabular-nums') && !on('pnum'));
+      const lining = on('lnum') || !(on('onum') || variant.includes('oldstyle-nums'));
+      if (!tabular || !lining) {
+        findings.push({ selector: window.sheetName(el), detail: `${variant}; font-feature-settings ${style.fontFeatureSettings}` });
+      }
+    }
+    main.classList.remove('t-editorial-nums');
+    return findings;
+  }),
+};
+
+/**
+ * A long press on a control selects nothing. Chrome reads `-webkit-user-select`, which iOS Safari needs, as an
+ * alias of `user-select`, so this cannot tell which of the two the stylesheet sets.
+ */
+const noSelect: Check = {
+  id: 'no-select',
+  run: (page) => page.evaluate(() => {
+    const findings: { selector: string; detail: string }[] = [];
+    for (const el of document.querySelectorAll('main :is(button, [role="button"], .jd-control)')) {
+      const style = getComputedStyle(el);
+      const values = [style.userSelect, style.getPropertyValue('-webkit-user-select')];
+      if (values.some((v) => v !== 'none')) findings.push({ selector: window.sheetName(el), detail: `user-select ${values.join(' / ')}` });
+    }
+    return findings;
+  }),
+};
+
 /** The harness's own check: a state that does not take would let a state check pass on a resting control. */
 const statesTake: Check = {
   id: 'states-take',
@@ -134,4 +434,7 @@ const statesTake: Check = {
   },
 };
 
-export const CHECKS: readonly Check[] = [labelOneLine, stepperNotStretched, noOverflow, statesTake];
+export const CHECKS: readonly Check[] = [
+  labelOneLine, stepperNotStretched, noOverflow, contrast, hcOutline, labelFace, pressStep, lineHeight, tabularFigures,
+  noSelect, statesTake,
+];
