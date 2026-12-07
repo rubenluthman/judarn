@@ -309,6 +309,85 @@ struct TypographyTests {
         _ = Text("Åäö gjpqy").judarnBody().judarnFontConfig(JudarnFontConfig(sans: "Papyrus"))
     }
 
+    @Test("The line height lookup follows a measured system face and keeps the project's name otherwise")
+    func lookupNameFollowsTheDrawnSystemFace() {
+        func name(_ configured: String?, _ drawn: String) -> String? {
+            JudarnLineHeight.lookupName(configured: configured, drawn: drawn)
+        }
+        #expect(name(nil, ".NewYork-Regular") == ".NewYork-Regular")
+        #expect(name("Jost", ".NewYork-Regular") == ".NewYork-Regular")
+        // A project font that draws wins, whatever its resolved PostScript name is.
+        #expect(name("Avenir Next", "AvenirNext-Regular") == "Avenir Next")
+        // A face Judarn does not know, and the stand-in for a font that is not installed, change nothing.
+        #expect(name(nil, ".FutureFace-Regular") == nil)
+        #expect(name("Jost", "Helvetica") == "Jost")
+        #expect(name("Papyrus", "Papyrus") == "Papyrus")
+    }
+
+    /// The distance between baselines of four rendered lines, in points.
+    private func pitch(_ modifier: JudarnTypographyModifier, config: JudarnFontConfig = JudarnFontConfig(),
+                       design: Font.Design? = nil) -> CGFloat {
+        func height(_ text: String) -> CGFloat {
+            let view = Text(text).modifier(modifier).fixedSize().judarnFontConfig(config).fontDesign(design)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 1
+            return CGFloat(renderer.cgImage?.height ?? 0)
+        }
+        return (height("Åg\nÅg\nÅg\nÅg") - height("Åg")) / 3
+    }
+
+    @Test("A fontDesign above a role gives it the line height of the face that draws",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
+    func fontDesignChangesTheLineHeight() throws {
+        // 100pt, so that New York's and SF Pro's heights differ by about 6pt.
+        let large = JudarnTypographyModifier(size: 100, weight: .regular)
+        let sans = try #require(JudarnLineHeight.points(fontName: nil, weight: 400, pointSize: 100))
+        let serif = try #require(JudarnLineHeight.points(fontName: "NewYork", weight: 400, pointSize: 100))
+        #expect(serif - sans > 5)
+        #expect(abs(pitch(large) - sans) <= 1)
+        #expect(abs(pitch(large, design: .serif) - serif) <= 1)
+
+        let h1 = JudarnTypographyStyle.h1.typographyModifier
+        let expected = try #require(JudarnLineHeight.points(
+            fontName: "NewYork", weight: h1.lineHeightWeight, pointSize: h1.resolvedSize(at: .large)))
+        let drawn = pitch(h1, design: .serif)
+        #expect(abs(drawn - expected) <= 1, "h1: pitch \(drawn) against \(expected)")
+    }
+
+    @Test("A project font keeps its own line height unless a fontDesign replaces it",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
+    func projectFontKeepsItsLineHeight() throws {
+        let large = JudarnTypographyModifier(size: 100, weight: .regular)
+        let avenir = JudarnFontConfig(sans: "Avenir Next")
+        let own = try #require(JudarnLineHeight.points(fontName: "Avenir Next", weight: 400, pointSize: 100))
+        let sans = try #require(JudarnLineHeight.points(fontName: nil, weight: 400, pointSize: 100))
+        #expect(abs(own - sans) > 1)
+        let drawn = pitch(large, config: avenir)
+        #expect(abs(drawn - own) <= 1, "Avenir Next: pitch \(drawn) against \(own)")
+    }
+
+    @Test("Before iOS 26 and macOS 26 a fontDesign above a role changes nothing in how the height is set")
+    func earlierSystemsKeepFontLeading() {
+        var body = JudarnTypographyStyle.body.typographyModifier
+        body.usesFontLeading = true
+        let plain = Text("Sync body weight from Apple Health and keep going")
+            .font(.system(body.textStyle).weight(body.weight).leading(body.leading))
+            .tracking(body.resolvedTracking(at: .large))
+            .frame(width: 140, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .fontDesign(.serif)
+        let renderer = ImageRenderer(content: plain)
+        renderer.scale = 1
+        let role = ImageRenderer(content: Text("Sync body weight from Apple Health and keep going")
+            .modifier(body)
+            .frame(width: 140, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .fontDesign(.serif))
+        role.scale = 1
+        #expect(renderer.cgImage?.height ?? 0 > 0)
+        #expect(role.cgImage?.height == renderer.cgImage?.height)
+    }
+
     @Test("Each role's public line height is the extent plus the gap at its weight and size")
     func publicLineHeightPerRole() throws {
         let body = try #require(JudarnTypographyStyle.body.lineHeight(pointSize: 16))

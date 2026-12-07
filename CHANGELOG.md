@@ -50,6 +50,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (swift): check tables, metrics and stepper values if the app sets a project font or editorial numerals.
 - On Apple under Increase Contrast, a hovered `JudarnStepper` button and a hovered or selected `JudarnChip` press to the well, where the press looked like the hover.
   - apps (swift): a selected chip now presses to the well instead of black under Increase Contrast.
+- On iOS 26 and macOS 26, a `.fontDesign` above a Judarn role gives it the line height of the face that draws, such as New York's under `.serif`, where it kept SF Pro's.
+  - apps (swift): check wrapped text in views that set `.fontDesign` over a role; lines sit further apart under `.serif`.
+  - apps: section 2 no longer says Judarn cannot detect `.fontDesign`.
 
 ## [0.8.64] - 2026-12-07
 

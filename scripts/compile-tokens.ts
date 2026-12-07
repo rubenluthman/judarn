@@ -1070,6 +1070,13 @@ ${entriesSwift}
         return font(named: name)
     }
 
+    /// The name to look a role's line height up by, given the face SwiftUI resolves the role's font to. A
+    /// \`fontDesign\` above the role swaps the face, over a project font too, so a measured system face (its name
+    /// starts with a period) wins; for any other face the name Judarn asked for decides.
+    static func lookupName(configured: String?, drawn: String) -> String? {
+        drawn.hasPrefix(".") && font(named: drawn) != nil ? drawn : configured
+    }
+
     /// The extent of a font at a role weight (CSS 400 to 900) and point size, as a share of the point size.
     static func extent(of font: Font, weight: Int, size: CGFloat) -> CGFloat {
         let band = font.bands.last { $0.from <= size } ?? font.bands[0]
@@ -1313,6 +1320,9 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\\.judarnFontConfig) private var fontConfig
     @Environment(\\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\\.judarnEditorialNumerals) private var editorialNumerals
+    @Environment(\\.fontResolutionContext) private var fontResolutionContext
+    /// Test seam: takes the path of systems before iOS 26 and macOS 26 on a newer one.
+    var usesFontLeading = false
     private let explicitSize: CGFloat?
     /// The size at the default text size for a role no text style reaches; it scales as \`textStyle\` does.
     private let startingSize: CGFloat?
@@ -1497,8 +1507,12 @@ public struct JudarnTypographyModifier: ViewModifier {
 
     /// The role's line height as a multiple of the point size at the current text size, from the glyphs of the font that
     /// draws it. Nil when the project's font is not in the table.
-    var lineHeightFactor: CGFloat? {
-        JudarnLineHeight.ratio(fontName: customFontName, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: resolvedSize(at: dynamicTypeSize))
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func lineHeightFactor(of font: Font) -> CGFloat? {
+        let drawn = CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String
+        return JudarnLineHeight.ratio(
+            fontName: JudarnLineHeight.lookupName(configured: customFontName, drawn: drawn),
+            monospaced: slot == .mono, weight: lineHeightWeight, pointSize: resolvedSize(at: dynamicTypeSize))
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -1506,7 +1520,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     @ViewBuilder
     private func styled(_ content: Content) -> some View {
         let font = resolvedFont
-        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor {
+        if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor(of: font) {
             content.font(font).lineHeight(.multiple(factor: factor))
         } else {
             content.font(font.leading(leading))
@@ -2599,7 +2613,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\`, \`contrastingAccent\` in light and dark), and never copy a value or a formula.
-  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. An app that sets \`.fontDesign(.serif)\` over a role gets the SF Pro height while New York draws, because Judarn cannot detect it; set serif faces through \`JudarnFontConfig\`.
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a role swaps the face, and the height follows it: New York under \`.serif\`, SF Mono under \`.monospaced\`. Earlier systems and text views do not see it, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
   - Restrict uppercase transformations to \`label\` and \`micro\`, with tracking of \`+0.06em\` on label and \`+0.08em\` on micro. Both styles take an as-written casing (\`judarnLabel(casing: .asWritten)\`, \`.t-as-written\`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.

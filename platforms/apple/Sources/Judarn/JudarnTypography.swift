@@ -155,6 +155,13 @@ public enum JudarnLineHeight {
         return font(named: name)
     }
 
+    /// The name to look a role's line height up by, given the face SwiftUI resolves the role's font to. A
+    /// `fontDesign` above the role swaps the face, over a project font too, so a measured system face (its name
+    /// starts with a period) wins; for any other face the name Judarn asked for decides.
+    static func lookupName(configured: String?, drawn: String) -> String? {
+        drawn.hasPrefix(".") && font(named: drawn) != nil ? drawn : configured
+    }
+
     /// The extent of a font at a role weight (CSS 400 to 900) and point size, as a share of the point size.
     static func extent(of font: Font, weight: Int, size: CGFloat) -> CGFloat {
         let band = font.bands.last { $0.from <= size } ?? font.bands[0]
@@ -330,6 +337,9 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\.judarnFontConfig) private var fontConfig
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.judarnEditorialNumerals) private var editorialNumerals
+    @Environment(\.fontResolutionContext) private var fontResolutionContext
+    /// Test seam: takes the path of systems before iOS 26 and macOS 26 on a newer one.
+    var usesFontLeading = false
     private let explicitSize: CGFloat?
     /// The size at the default text size for a role no text style reaches; it scales as `textStyle` does.
     private let startingSize: CGFloat?
@@ -514,8 +524,12 @@ public struct JudarnTypographyModifier: ViewModifier {
 
     /// The role's line height as a multiple of the point size at the current text size, from the glyphs of the font that
     /// draws it. Nil when the project's font is not in the table.
-    var lineHeightFactor: CGFloat? {
-        JudarnLineHeight.ratio(fontName: customFontName, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: resolvedSize(at: dynamicTypeSize))
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func lineHeightFactor(of font: Font) -> CGFloat? {
+        let drawn = CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String
+        return JudarnLineHeight.ratio(
+            fontName: JudarnLineHeight.lookupName(configured: customFontName, drawn: drawn),
+            monospaced: slot == .mono, weight: lineHeightWeight, pointSize: resolvedSize(at: dynamicTypeSize))
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -523,7 +537,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     @ViewBuilder
     private func styled(_ content: Content) -> some View {
         let font = resolvedFont
-        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor {
+        if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor(of: font) {
             content.font(font).lineHeight(.multiple(factor: factor))
         } else {
             content.font(font.leading(leading))
