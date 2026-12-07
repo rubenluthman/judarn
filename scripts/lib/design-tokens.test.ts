@@ -144,14 +144,17 @@ test('web line heights are calc() of the slot extent plus the gap, and default t
     const k = name === 'bodyLg' ? 'body-lg' : name;
     // Unset hooks leave the private property invalid, so the fallback, today's px value, applies.
     assert.strictEqual(rule(`--jd-lh-${k}`), `var(--_jd-lh-${k}, ${spec.lineHeight})`, name);
-    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${spec.slot}) + ${flat.lineExtent.gap}) * ${spec.fontSize})`, name);
+    // On the web the uppercase labels take the sans face, and h4, a bold heading in the body face, its own extent.
+    const slot = spec.isUppercase ? 'sans' : name === 'h4' ? 'body-bold' : spec.slot;
+    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${slot}) + ${flat.lineExtent.gap}) * ${spec.fontSize})`, name);
   }
   assert.strictEqual(rule('--lh-tight'), `var(--_jd-lhr-display, ${flat.typography.display.lineHeightRatio})`);
   assert.strictEqual(rule('--lh-head'), `var(--_jd-lhr-display, ${flat.typography.h1.lineHeightRatio})`);
   assert.strictEqual(rule('--lh-body'), `var(--_jd-lhr-body, ${flat.typography.body.lineHeightRatio})`);
   // The hooks have no default anywhere: nothing declares an extent a project did not set.
-  assert.ok(!/--jd-font-[a-z]+-extent:/.test(css));
+  assert.ok(!/--jd-font-[a-z-]+-extent:/.test(css));
   assert.strictEqual(rule('--_jd-ext-body'), 'var(--jd-font-body-extent, var(--_jd-ext-sans))');
+  assert.strictEqual(rule('--_jd-ext-body-bold'), 'var(--jd-font-body-bold-extent, var(--_jd-ext-body))');
   assert.strictEqual(rule('--_jd-ext-mono'), 'var(--jd-font-mono-extent)');
 });
 
