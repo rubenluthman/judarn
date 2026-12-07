@@ -113,14 +113,8 @@ test('every slide tag holds 4.5:1 and every white panel is the strongest or hold
   }
 });
 
-test('dark: a large fill is a dark color or none', () => {
-  const blue = roles(119).roles.dark;
-  assert.equal(blue.deep?.name, 'Dark Tyrian Blue');
-  assert.equal(blue.deepAccent?.name, 'Light Glaucous Blue');
-  assert.equal(roles(264).roles.dark.deep, null);
+test('dark: every mark holds 3:1 on the dark surfaces', () => {
   for (const item of catalog) {
-    const { deep, marks } = computePreviewRoles(item.colors, surfaces).dark;
-    if (deep) assert.ok(deep.oklch.l >= 0.28 && deep.oklch.l <= 0.46 && deep.inkRatio >= 4.5, `#${item.id}`);
-    for (const c of marks) assert.ok(c.ratio >= 3, `#${item.id}`);
+    for (const c of computePreviewRoles(item.colors, surfaces).dark.marks) assert.ok(c.ratio >= 3, `#${item.id}`);
   }
 });

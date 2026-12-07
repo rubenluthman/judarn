@@ -1678,7 +1678,7 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">1. Presentation Slide Master</span>
-          <span class="context-role-badge" data-light="Color Panel &amp; Next-Color Accent" data-dark="Deep Panel &amp; Bright Accent">Color Panel &amp; Next-Color Accent</span>
+          <span class="context-role-badge" data-light="Color Panel &amp; Next-Color Accent" data-dark="Neutral Panels &amp; Two Accents">Color Panel &amp; Next-Color Accent</span>
         </div>
         <div class="slide-stage" id="slideStage">
           <div class="slide-panel" id="slidePanel">
@@ -1751,7 +1751,7 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">3. Native App Interface</span>
-          <span class="context-role-badge" data-light="Neutral Page, Tinted Cards &amp; Badges" data-dark="Layered Neutrals &amp; Color Dots">Neutral Page, Tinted Cards &amp; Badges</span>
+          <span class="context-role-badge" data-light="Neutral Page, Tinted Cards &amp; Badges" data-dark="Neutrals, Dots &amp; Accent Button">Neutral Page, Tinted Cards &amp; Badges</span>
         </div>
         <div class="app-stage" id="appStage">
           <div class="app-sidebar">
@@ -1783,7 +1783,7 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">4. Web Editorial Hero</span>
-          <span class="context-role-badge" data-light="Color Panel in a Neutral Page" data-dark="Deep Panel &amp; Accent Button">Color Panel in a Neutral Page</span>
+          <span class="context-role-badge" data-light="Color Panel in a Neutral Page" data-dark="Neutral Panel &amp; Accent Button">Color Panel in a Neutral Page</span>
         </div>
         <div class="web-stage" id="webStage">
           <div class="web-panel" id="webPanel">
@@ -2429,13 +2429,14 @@ function drawPreviews(roles) {
   const NEUTRAL_MARK = 'var(--ink-100)';
   const setColors = (el, fill, ink) => { el.style.backgroundColor = fill; el.style.color = ink; };
 
-  // Dark: a large area is the deep color or a neutral surface, and its accent is a bright color.
-  const deepFill = r.deep ? r.deep.hex : 'var(--surface)';
-  const deepInk = r.deep ? r.deep.ink : 'var(--ink-100)';
-  const darkAccent = r.deep ? r.deepAccent : (r.text || r.mark);
+  // Dark: every surface is a neutral. The colors show only on text, marks, dots and the main button.
+  const NEUTRAL_PANEL = { hex: 'var(--surface)', ink: 'var(--ink-100)', inkRatio: 15 };
+  const accent = r.text || r.mark;
+  // The main button keeps its neutral default when no color holds 3:1.
+  const setMainButton = (el) => setColors(el, accent ? accent.hex : '', accent ? accent.ink : '');
 
   // 1. Slide: color panel (not the mark accent) + neutral side with the mark accent
-  const panel = light ? r.slidePanel : { hex: deepFill, ink: deepInk, inkRatio: r.deep ? r.deep.inkRatio : 15 };
+  const panel = light ? r.slidePanel : NEUTRAL_PANEL;
   const slidePanel = document.getElementById('slidePanel');
   setColors(slidePanel, panel.hex, panel.ink);
   const cat = document.getElementById('slideCat');
@@ -2448,7 +2449,7 @@ function drawPreviews(roles) {
   const markColor = slideAccent ? slideAccent.hex : NEUTRAL_MARK;
   const tagColor = light ? r.slideTag : null;
   setColors(document.getElementById('slideTag'), tagColor ? tagColor.hex : '', tagColor ? tagColor.ink : '');
-  if (!light && darkAccent && (r.deep || r.text)) cat.style.color = darkAccent.hex;
+  if (!light && r.text) cat.style.color = r.text.hex;
   document.getElementById('slideRule').style.backgroundColor = markColor;
   document.getElementById('slideStat').style.color = markColor;
 
@@ -2462,7 +2463,7 @@ function drawPreviews(roles) {
   const shown = (c) => floorRatio(c.ratio).toFixed(1) + ':1';
   ratioCell.textContent = r.text ? shown(r.text) : (r.mark ? shown(r.mark) + ' (marks only)' : 'none ≥ 3:1');
 
-  // 3. App: cards on a light tint (light mode), badges as color fills, neutral button
+  // 3. App: light mode tints the cards, fills the badges and keeps a neutral button
   document.querySelectorAll('.app-card').forEach(card => {
     card.style.backgroundColor = light ? r.lightTint : '';
   });
@@ -2475,18 +2476,23 @@ function drawPreviews(roles) {
     setDot(badge.querySelector('.dot'), r.marks[i] || r.marks[0]);
   });
   setDot(document.getElementById('appNavDot'), r.marks[0]);
+  const appBtn = document.getElementById('appBtn');
+  if (light) setColors(appBtn, '', '');
+  else setMainButton(appBtn);
 
   // 4. Web hero: a color panel inside the neutral page; the button reverses the panel.
-  // Dark: the panel is deep or neutral, and the button is the one bright fill.
+  // Dark: the panel is neutral, and the button takes the accent.
   const web = r.webPanel;
   const webBtn = document.getElementById('webBtnPrimary');
   if (light) {
     setColors(document.getElementById('webPanel'), web.hex, web.ink);
     setColors(webBtn, web.ink, web.hex);
   } else {
-    setColors(document.getElementById('webPanel'), deepFill, deepInk);
-    if (darkAccent) document.getElementById('webBrand').style.color = r.deep || r.text ? darkAccent.hex : '';
-    setColors(webBtn, darkAccent ? darkAccent.hex : 'var(--ink-100)', darkAccent ? darkAccent.ink : 'var(--substrate)');
+    setColors(document.getElementById('webPanel'), NEUTRAL_PANEL.hex, NEUTRAL_PANEL.ink);
+    if (r.text) document.getElementById('webBrand').style.color = r.text.hex;
+    // This button sits on the elevated panel, so the neutral fallback is the inverted one.
+    if (accent) setMainButton(webBtn);
+    else setColors(webBtn, 'var(--ink-100)', 'var(--substrate)');
   }
   webBtn.onclick = () => switchView('combinations');
 

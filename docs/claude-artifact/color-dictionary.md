@@ -40,7 +40,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 
 - Pick each theme's accent from the colors whose ratio holds in that theme. The accent may differ between light and dark. In #119, Dark Tyrian Blue `#12354e` holds 12.0:1 in light but only 1.2:1 in dark, and Light Glaucous Blue `#a5c8d1` is the reverse, so they swap.
 - Set `--jd-accent`, `--jd-accent-fg`, `--jd-accent-ink` and `--jd-accent-2` on `:root`, once per theme. `--jd-accent-ink` is the static ink on an accent fill, `#000000` or `#ffffff` by the 0.50 perceptual crossover. Set them on `:root`, or on a theme-scope element (`[data-theme]`, `.palette-*`) to override that subtree; a value on `:root` carries into nested scopes. On any other element they have no effect on `--accent`, which every theme scope resolves itself.
-- Use the accent colors as fills for slide panels, chart series, badges and media. Set text on those fills in the color's `ink`, and never in `jd-ink-60`.
+- In light mode, use the accent colors as fills for slide panels, chart series, badges and media. Set text on those fills in the color's `ink`, and never in `jd-ink-60`.
 - Keep page backgrounds and running text in the neutrals. `jd-ink-60` holds 4.5:1 on only 14 of the 159 colors.
 - Keep `jd-signal-error` for errors, even when an accent color is red.
 - Use all of the chosen colors, or fewer. Add other colors only when the owner gives them.
@@ -56,8 +56,8 @@ Boxes and cards on the light `jd-substrate` may take a light tint of one of the 
 - Check accent text on the tint in each use. The `light` values in `wada-accents.json` measure only `jd-substrate` and `jd-surface-elevated`.
 - A deeper highlight tint of the same color, at L 0.90 – 0.95 and chroma of 0.04 or less, may mark a highlighted item or a header row inside a white or light-tinted area. For a tint of a blue at hue 264, use `oklch(0.93 0.017 264)`. Set the lightness directly, because the right mix with white depends on how light the color is.
 - Use at most two tint steps per color, the light tint and the highlight tint. Lightness carries the hierarchy and the hue says which color family or section it is. Set text on both in `jd-ink-100` and measure the ratio per use.
-- Keep tints to light mode. In dark mode boxes stay on `jd-surface-elevated`.
-- Never replace the substrate with a tint. A full harmony theme stays opt-in, for when the owner asks for one.
+- Keep tints to light mode. In dark mode color is only an accent: every surface (page, card, panel or part of a slide) is a dark neutral, never light, mid-gray, colored or a gray tinted toward a color, and a large color area in light mode becomes `jd-surface-elevated`. Text, marks, icons, focus rings, progress, chart marks, the main button, a selected chip or a badge may carry the accent. Where a fill no longer marks a selection, show it by more than fill. Pictures and color samples are content, not surfaces.
+- Never replace the substrate with a tint. A full harmony theme stays opt-in, for when the owner asks for one, and is light only: in dark mode its colors are accents.
 
 ## Color relay
 
@@ -67,7 +67,7 @@ Color relay is one slide design among several, used when asked for. The deck cha
 2. On slide n, color n fills the panel, with text in its `ink`, and color n + 1 is the accent: rules, key numbers, markers and one chart series on the neutral page.
 3. Every color serves as an accent before it fills a panel, so it holds 3:1 on the slide's page (the `mark` tier or better). A panel whose `ink` holds less than 4.5:1 carries only text of 24px or more.
 4. Keep page backgrounds, running text and other chart series in the neutrals.
-5. Slides are light, and dark only when the owner asks for a dark deck.
+5. Slides are light, and dark only when the owner asks for a dark deck. A dark deck fills no panel: color n colors the slide's title and color n + 1 stays its accent, both measured on the dark page.
 6. Name the cycle and its combination numbers in one line when you hand over the deck.
 
 ## Filled surfaces

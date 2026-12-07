@@ -35,6 +35,7 @@ The type, space, surface, motion and icon rules below are written for the web. O
 Judarn has no default color. Build every surface and all running text from the neutrals. Take accent colors from the owner when they give them, through the project's profile or the request. When the work uses accent color and the owner gives none, choose a dictionary combination for that work; work that needs no accent stays neutral. Colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top, and no single combination is ever a default. The one exception to neutral surfaces is a light tint of an accent color on a box or card. Colors that must be told apart differ in lightness, not only hue: compare their lightness or view the work in grayscale, and say so once if two blend. The dictionary section says how to choose and check colors.
 
 - Set the page on `jd-substrate`, cards and panels on `jd-surface-elevated`, wells and hover states on `jd-surface-recessed`. A text field inside a card or tint fills with `jd-substrate` instead. In light mode the page is pure white and boxes step down from it. In dark mode `jd-surface-elevated` stays lighter than `jd-substrate`.
+- In dark mode color is only an accent. Every surface, a part of a slide included, is a dark neutral: never light, mid-gray, colored or a gray tinted toward a color. Text, marks, icons, focus rings, progress, chart marks and controls such as the main button may carry the accent, and a selection shows by more than fill. Pictures and color samples are content, not surfaces.
 - Set primary text in `jd-ink-100` and secondary text in `jd-ink-60`. Use `jd-ink-30` only for table hairlines and disabled controls.
 - Use `jd-signal-error` for errors and validation only.
 - Leave `jd-accent` neutral on a page that uses no accent color. When the page does use one and the owner gives none, it comes from a dictionary combination chosen for that page.
@@ -121,4 +122,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:431e2802d50f6e4ae1a6dfc1c7b43a342f3b217739be9251efbd536fa4bc7a50 -->
+<!-- checked against docs/DESIGN.md: sha256:3d396ab129bb1a85b7f002155afb6b1abdd0dc1a9dae687a64663a3d18afd3b5 -->

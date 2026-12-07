@@ -3,7 +3,7 @@
 // self-contained and uses plain function syntax (Node blanks the type annotations out).
 //
 // A combination never replaces the page: pages stay neutral and colors fill panels, badges and
-// marks. Per theme, each color is measured against the two neutral surfaces (substrate and
+// marks. In dark mode every surface stays neutral, and the page script draws colors as accents only. Per theme, each color is measured against the two neutral surfaces (substrate and
 // surfaceElevated); the lowest ratio counts. The ink follows `getContrastingInk` in
 // platforms/web/src/Badge/Badge.tsx: luminance above 0.50 gives black, otherwise white.
 
@@ -25,8 +25,6 @@ type Roles = {
   slideMark: Themed | null;
   slideTag: Themed | null;
   badges: Themed[];
-  deep: Themed | null;
-  deepAccent: Themed | null;
   marks: Themed[];
   lightTint: string;
   highlightTint: string;
@@ -132,20 +130,9 @@ function computePreviewRoles(
     const fix = (n: number, d: number) => n.toFixed(d);
     const tint = (lightness: number, share: number) =>
       `oklch(${lightness} ${fix(Math.min(0.04, tintSource.oklch.c * share), 3)} ${fix(tintSource.oklch.h, 1)})`;
-    // Dark previews: a large area takes a color only when it is itself dark. It needs white ink at
-    // 4.5:1 and a lightness above the page's (0.205), or it blends into it. Bright colors stay small.
-    const deep =
-      colors
-        .filter((c) => c.oklch.l >= 0.28 && c.oklch.l <= 0.46 && c.ink === '#ffffff' && c.inkRatio >= 4.5)
-        .sort(byChroma)[0] || null;
-    const deepAccent = deep
-      ? colors.filter((c) => c.hex !== deep.hex && contrast(c.hex, deep.hex) >= 4.5).sort(byChroma)[0] || null
-      : null;
     return {
       text,
       mark,
-      deep,
-      deepAccent,
       marks: colors.filter((c) => c.ratio >= 3).sort(byChroma),
       slidePanel,
       webPanel: white || pickPanel(null),

@@ -26,7 +26,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Changed
 
-- The explorer's dark previews are designed for dark mode: large areas stay dark, and bright colors shrink to accent text, dots and one button.
+- In dark mode, color is only an accent: every surface is a dark neutral.
+  - apps: in dark mode, make every colored, light or mid-gray surface a dark neutral (a large color area becomes `surfaceElevated`), keep the color on text, marks, progress and controls, and show a selection by more than fill
+- The explorer's dark previews follow that rule.
 
 ### Fixed
 
