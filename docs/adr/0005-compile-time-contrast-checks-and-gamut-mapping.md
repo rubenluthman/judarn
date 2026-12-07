@@ -1,11 +1,11 @@
 # Compile-time contrast checks and gamut mapping
-Status: Active · 2026-12-05
+Status: Active · 2026-12-07
 
 ## Decision
 
 `scripts/compile-tokens.ts` checks contrast exhaustively before it generates any host code, in plain Node with no solver and no native dependency.
 
-- The gate checks every foreground on every surface in every mode (the `MODES` keys in `scripts/lib/design-tokens.ts`, such as `light` and `lightHighContrast`), with the minimum ratio set per foreground and mode. A non-compliant token aborts compilation. The domain and the thresholds live in the compiler's contrast matrix; each token's contract is in `docs/DESIGN.md` section 6.
+- The gate checks each color role on every surface it is drawn on, in every mode (the `MODES` keys in `scripts/lib/design-tokens.ts`, such as `light` and `lightHighContrast`), with a minimum ratio for normal and for Increase Contrast. A role below its minimum on any surface aborts compilation, and the message names the lightness that its worst surface would need; the compiler never changes a color by itself. The roles, surfaces and thresholds live in `tokens/color-roles.json`; each token's contract is in `docs/DESIGN.md` section 6. A new use of a color on a new surface adds that surface to the role's row.
 - The same gate proves the surface elevation order in each mode, the typography scale, the spacing lattice and the uppercase rule.
 - Luminance is computed on linearised sRGB with the same formulas in Swift and JavaScript.
 - Out-of-gamut OKLCh colours are mapped to sRGB by reducing chroma at constant lightness and hue (`oklchToLinearSrgb` in `scripts/lib/design-tokens.ts`). Never clamp channels.
@@ -21,7 +21,8 @@ Contrast on gamma-encoded values inverts ink choices around mid-greys, and clamp
 ## What we gave up
 
 - **Formal proof.** Exhaustive testing of a finite domain is not proof for unbounded ones.
-- **Free tuning.** Every new or retuned token must pass the contrast matrix before it compiles.
+- **Free tuning.** Every new or retuned token must pass the roles table before it compiles.
+- **Automatic coverage.** The table holds the pairs someone listed. A color drawn on a surface that no row names goes unchecked.
 - **One rule for every hue.** Yellows leave their own hue when darkened, olive included, and close yellows can clamp to the same color.
 - **Muted results.** A clamped color keeps its chroma, so it reads more saturated than a mix with black or white would.
 - **One crossover.** On mid-tone surfaces `contrastingAccent` can return a darker foreground than the white `contrastingInk` picks. Readers must know which question each answers.

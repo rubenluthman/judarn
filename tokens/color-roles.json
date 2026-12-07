@@ -1,0 +1,60 @@
+{
+  "$description": "The contrast gate's table (ADR-0005): each role, the color that draws it, every surface it is drawn on, and the WCAG ratio it must reach there, normally and under Increase Contrast. A surface is a color token or one of those derived below; derived surfaces exist in the light modes only. Not a Design Tokens file: nothing here is compiled into a host.",
+  "surfaces": {
+    "lightTint": { "$description": "The darkest light tint of any accent, such as a card's fill: checked at every hue.", "lightness": 0.968, "chroma": 0.04 },
+    "highlightTint": { "$description": "The darkest highlight tint of any accent: checked at every hue.", "lightness": 0.9, "chroma": 0.04 },
+    "errorTint": { "$description": "The error banner's fill: signalError mixed with white in OKLCh.", "mixWithWhite": "signalError", "share": 0.07 },
+    "accentBadgeTint": { "$description": "The tinted accent badge with the default accent, ink100.", "mixWithWhite": "ink100", "share": 0.14 }
+  },
+  "roles": {
+    "primaryInk": {
+      "$description": "Text, icons, rules, high-contrast outlines and the default accent's focus ring.",
+      "color": "ink100",
+      "surfaces": ["substrate", "surfaceElevated", "surfaceRecessed", "lightTint", "highlightTint", "errorTint", "accentBadgeTint"],
+      "minimum": 7,
+      "increasedContrast": 7
+    },
+    "secondaryInk": {
+      "$description": "Secondary text, placeholders, labels and list markers. Never text on a highlight tint.",
+      "color": "ink60",
+      "surfaces": ["substrate", "surfaceElevated", "surfaceRecessed", "lightTint", "errorTint"],
+      "minimum": 4.5,
+      "increasedContrast": 7
+    },
+    "secondaryMark": {
+      "$description": "A list marker or icon in a highlighted item: not text.",
+      "color": "ink60",
+      "surfaces": ["highlightTint"],
+      "minimum": 3,
+      "increasedContrast": 3
+    },
+    "disabledAndHairline": {
+      "$description": "Disabled controls and the hairlines inside tables.",
+      "color": "ink30",
+      "surfaces": ["substrate", "surfaceElevated", "surfaceRecessed", "lightTint"],
+      "minimum": 1.25,
+      "increasedContrast": 7
+    },
+    "errorSignal": {
+      "$description": "Error text, and the invalid edge and ring.",
+      "color": "signalError",
+      "surfaces": ["substrate", "surfaceElevated", "surfaceRecessed", "lightTint"],
+      "minimum": 4.5,
+      "increasedContrast": 7
+    },
+    "errorMark": {
+      "$description": "The error banner's icon: not text.",
+      "color": "signalError",
+      "surfaces": ["errorTint"],
+      "minimum": 3,
+      "increasedContrast": 3
+    },
+    "inkOnInkFill": {
+      "$description": "Text and icons on a button, badge or chip filled with an ink.",
+      "color": "substrate",
+      "surfaces": ["ink100", "ink60"],
+      "minimum": 4.5,
+      "increasedContrast": 7
+    }
+  }
+}

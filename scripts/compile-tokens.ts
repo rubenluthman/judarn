@@ -14,7 +14,8 @@
 import fs from 'fs';
 import path from 'path';
 import {
-  MODES, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadTokens, trackReads
+  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads,
+  type DerivedSurface
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
 import type { ColorModes, ColorName, FontName, Harmony, HarmonyName, SpaceName, TypographyName } from './lib/flat-tokens.generated.ts';
@@ -107,11 +108,37 @@ function resolveColorMode(colorToken: ColorModes, mode: keyof ColorModes) {
   return parseOklch(colorToken[baseMode].$value);
 }
 
+type Oklch = { l: number; c: number; h: number };
+
+// The colors a surface of the roles table stands for in one mode: one for a token or a mix, one per
+// hue for a tint, and none where the surface does not exist (tints belong to light mode).
+function surfaceColors(name: string, derived: Record<string, DerivedSurface>, mode: keyof ColorModes): Oklch[] {
+  const surface = derived[name];
+  if (!surface) return [resolveColorMode(tokens.color[name as ColorName], mode)];
+  if (mode.startsWith('dark')) return [];
+  if ('lightness' in surface) {
+    return Array.from({ length: 360 }, (_, h) => ({ l: surface.lightness, c: surface.chroma, h }));
+  }
+  // Mixed in OKLCh as the CSS does; white has no hue, so the mix keeps the color's.
+  const { l, c, h } = resolveColorMode(tokens.color[surface.mixWithWhite], mode);
+  return [{ l: 1 + (l - 1) * surface.share, c: c * surface.share, h }];
+}
+
+// The foreground at the lightness nearest its own that reaches `min` on `bg`, to three decimals,
+// or undefined when neither black nor white on its side of the surface does.
+function clampedForeground(fg: Oklch, bg: Oklch, min: number) {
+  const lum = (x: Oklch) => relativeLuminance(oklchToLinearSrgb(x.l, x.c, x.h));
+  const step = lum(fg) <= lum(bg) ? -0.001 : 0.001;
+  for (let l = Math.round(fg.l * 1000) / 1000; l >= 0 && l <= 1; l = Math.round((l + step) * 1000) / 1000) {
+    if (contrastRatio({ ...fg, l }, bg) >= min) return formatOklch(l, fg.c, fg.h);
+  }
+  return undefined;
+}
+
 function runCompilerProofGate() {
   const c = tokens.color;
   const modes = MODES;
-  const surfaces: ColorName[] = ['substrate', 'surfaceElevated', 'surfaceRecessed'];
-  const foregrounds: ColorName[] = ['ink100', 'ink60', 'ink30', 'signalError'];
+  const table = loadColorRoles(c);
 
   // 1. Strict Surface Lightness Ordering (ADR-0005):
   //    Light modes: L(surfaceRecessed_m) < L(surfaceElevated_m) < L(substrate_m)
@@ -158,7 +185,7 @@ function runCompilerProofGate() {
   // 1b. Accessible foregrounds must sit inside sRGB, so per-channel clipping in browsers
   //     computes the same contrast as the gate (web ships raw oklch()).
   for (const mode of modes) {
-    for (const fgName of foregrounds) {
+    for (const fgName of new Set(table.roles.map((role) => role.color))) {
       const fg = resolveColorMode(c[fgName], mode);
       if (!isInGamut(oklchToLinearSrgbRaw(fg.l, fg.c, fg.h), 1e-4)) {
         console.error(`✗ ${fgName}.${mode} lies outside sRGB: lower its chroma so clipped and mapped contrast agree`);
@@ -167,35 +194,34 @@ function runCompilerProofGate() {
     }
   }
 
-  // 2. Contrast matrix (4 modes × 3 surfaces × 4 foregrounds)
+  // 2. Contrast: every role of tokens/color-roles.json on each of its surfaces, in every mode.
+  //    The worst surface decides what the color would have to be.
   let checkedPairings = 0;
+  const failures: string[] = [];
   for (const mode of modes) {
-    const isHC = mode.endsWith('HighContrast');
-    for (const surf of surfaces) {
-      const bg = resolveColorMode(c[surf], mode);
-      for (const fgName of foregrounds) {
-        const fg = resolveColorMode(c[fgName], mode);
-        const ratio = contrastRatio(fg, bg);
+    for (const role of table.roles) {
+      const fg = resolveColorMode(c[role.color], mode);
+      const min = mode.endsWith('HighContrast') ? role.increasedContrast : role.minimum;
+      const failed: { surface: string; bg: Oklch; ratio: number }[] = [];
+      for (const surface of role.surfaces) {
+        const colors = surfaceColors(surface, table.surfaces, mode);
+        if (!colors.length) continue;
         checkedPairings++;
-
-        let minRequired = 0;
-        if (fgName === 'ink100') {
-          minRequired = 7.0;
-        } else if (fgName === 'ink60' || fgName === 'signalError') {
-          minRequired = isHC ? 7.0 : 4.5;
-        } else if (fgName === 'ink30') {
-          minRequired = isHC ? 7.0 : 1.25;
-        }
-
-        if (ratio < minRequired) {
-          console.error(
-            `✗ WCAG contrast check failed for ${fgName}.${mode} on ${surf}.${mode}: ` +
-            `${ratio.toFixed(2)}:1 < ${minRequired.toFixed(2)}:1`
-          );
-          process.exit(1);
-        }
+        const [worst] = colors.map((bg) => ({ surface, bg, ratio: contrastRatio(fg, bg) })).sort((a, b) => a.ratio - b.ratio);
+        if (worst.ratio < min) failed.push(worst);
       }
+      if (!failed.length) continue;
+      failed.sort((a, b) => a.ratio - b.ratio);
+      const clamped = clampedForeground(fg, failed[0].bg, min);
+      for (const { surface, ratio } of failed) {
+        failures.push(`${role.name} (${role.color}) on ${surface} in ${mode}: ${ratio.toFixed(2)}:1 < ${min.toFixed(2)}:1`);
+      }
+      failures.push(`  ${role.color} ${formatOklch(fg.l, fg.c, fg.h)} in ${mode} would need ${clamped ?? 'a color no lightness reaches'} to pass on ${failed[0].surface}`);
     }
+  }
+  if (failures.length) {
+    console.error(`✗ Contrast check failed (tokens/color-roles.json):\n  ${failures.join('\n  ')}`);
+    process.exit(1);
   }
 
   // 3. Typographic and spatial lattice arithmetic
@@ -348,7 +374,7 @@ function runCompilerProofGate() {
     }
   }
 
-  console.log(`✓ Compile-time checks: ${checkedPairings} contrast pairings (4 modes × 3 surfaces × 4 foregrounds), ink polarity on ${benchmarkSwatches.length} swatches, surface elevation polarity, and typographic and spatial lattice invariants.`);
+  console.log(`✓ Compile-time checks: ${checkedPairings} contrast pairings from the color roles table, ink polarity on ${benchmarkSwatches.length} swatches, surface elevation polarity, and typographic and spatial lattice invariants.`);
 }
 
 runCompilerProofGate();

@@ -15,11 +15,12 @@
 import fs from 'fs';
 import path from 'path';
 import { entries, values, type Json } from './json.ts';
-import type { FlatTokens } from './flat-tokens.generated.ts';
+import type { ColorName, FlatTokens } from './flat-tokens.generated.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const TOKENS_DIR = path.join(ROOT, 'tokens');
 const RESOLVER_FILE = path.join(TOKENS_DIR, 'judarn.resolver.json');
+const COLOR_ROLES_FILE = path.join(TOKENS_DIR, 'color-roles.json');
 const EXT = 'design.judarn';
 const MODES = ['light', 'dark', 'lightHighContrast', 'darkHighContrast'] as const;
 const ALLOWED_TYPES = new Set(['color', 'dimension', 'number', 'fontFamily', 'fontWeight', 'typography']);
@@ -627,6 +628,50 @@ function loadFlatOrThrow() {
   return flat;
 }
 
+// ---------------------------------------------------------------------------
+// Color roles: the contrast gate's table (ADR-0005)
+// ---------------------------------------------------------------------------
+
+/** A surface that is not a color token: a tint checked at every hue, or a color mixed with white. */
+export type DerivedSurface = { lightness: number; chroma: number } | { mixWithWhite: ColorName; share: number };
+
+export interface ColorRole {
+  name: string;
+  color: ColorName;
+  surfaces: string[];
+  minimum: number;
+  increasedContrast: number;
+}
+
+/** The roles table, or throws with every problem listed. `colors` is the flat view's color group. */
+function loadColorRoles(colors: object) {
+  const doc = readJson(COLOR_ROLES_FILE);
+  const problems: string[] = [];
+  const isColor = (name: Json): name is ColorName => typeof name === 'string' && Object.keys(colors).includes(name);
+  const within = (n: Json, low: number, high: number) => typeof n === 'number' && n >= low && n <= high;
+
+  const surfaces: Record<string, DerivedSurface> = {};
+  for (const [name, s] of entries(doc.surfaces || {})) {
+    if (isColor(name)) problems.push(`surfaces.${name}: a color token already has this name`);
+    const tint = within(s.lightness, 0, 1) && within(s.chroma, 0, 0.4);
+    const mix = isColor(s.mixWithWhite) && within(s.share, 0, 1);
+    if (tint === mix) problems.push(`surfaces.${name}: needs lightness and chroma, or mixWithWhite and share`);
+    surfaces[name] = s;
+  }
+
+  const roles: ColorRole[] = [];
+  for (const [name, r] of entries(doc.roles || {})) {
+    if (!isColor(r.color)) problems.push(`roles.${name}: unknown color ${JSON.stringify(r.color)}`);
+    if (!Array.isArray(r.surfaces) || !r.surfaces.length) problems.push(`roles.${name}: needs at least one surface`);
+    else for (const s of r.surfaces) if (!isColor(s) && !(s in surfaces)) problems.push(`roles.${name}: unknown surface ${JSON.stringify(s)}`);
+    for (const key of ['minimum', 'increasedContrast']) if (!within(r[key], 1, 21)) problems.push(`roles.${name}: ${key} must be a ratio from 1 to 21`);
+    roles.push({ name, color: r.color, surfaces: r.surfaces, minimum: r.minimum, increasedContrast: r.increasedContrast });
+  }
+  if (!roles.length) problems.push('roles: the table is empty');
+  if (problems.length) throw new Error(`tokens/color-roles.json:\n  - ${problems.join('\n  - ')}`);
+  return { surfaces, roles };
+}
+
 /**
  * Wraps the flat view so reads are recorded. A token counts as read when any of its properties is
  * accessed; `unreadTokens()` lists the rest (the compiler fails on those).
@@ -664,7 +709,7 @@ function trackReads<T extends object>(flat: T) {
 
 export {
   ROOT, MODES, EXT, oklchToLinearSrgbRaw, isInGamut, oklchToLinearSrgb, oklchToHex, formatOklch,
-  loadTokens, loadFlatOrThrow, trackReads, validateDocument
+  loadTokens, loadFlatOrThrow, loadColorRoles, trackReads, validateDocument
 };
 
 if (import.meta.main) {
