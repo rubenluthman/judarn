@@ -8,3 +8,5 @@ cd "$root" || exit 1
 node scripts/compile-tokens.ts --check || exit 1
 node scripts/build-color-dictionary.ts --check || exit 1
 node scripts/sync-version.ts --check || exit 1
+# Known failures must still name one ROADMAP item; a ROADMAP.md-only commit skips the gate.
+node scripts/check-roadmap-items.ts > /dev/null || exit 1
