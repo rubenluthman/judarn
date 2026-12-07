@@ -735,9 +735,17 @@ const html = `<!DOCTYPE html>
     background: var(--surface-recessed);
     color: var(--ink-100);
   }
-  /* A label stays on one line where the slide is wide enough for it. */
-  @container (min-width: 480px) {
-    .slide-counter, .slide-tag { white-space: nowrap; }
+  /* A label stays on one line (DESIGN section 2). Type stops shrinking at a pixel floor, so on a narrow slide
+     the long form would wrap or be cut off, and the short form replaces it. */
+  .slide-counter, .slide-tag { white-space: nowrap; }
+  .slide-label-short { display: none; }
+  @container (max-width: 399.98px) {
+    :is(.slide-counter, .slide-tag) .slide-label-long { display: none; }
+    :is(.slide-counter, .slide-tag) .slide-label-short { display: inline; }
+  }
+  @container (max-width: 319.98px) {
+    .slide-stat-lbl .slide-label-long { display: none; }
+    .slide-stat-lbl .slide-label-short { display: inline; }
   }
 
   /* Stage 2: Technical Specification Document (Pure White Surface) */
@@ -1630,14 +1638,14 @@ const html = `<!DOCTYPE html>
             </div>
           </div>
           <div class="slide-side">
-            <span class="slide-counter mono-nums">Haishoku Sōkan &middot; 1933</span>
+            <span class="slide-counter mono-nums"><span class="slide-label-long">Haishoku Sōkan &middot; 1933</span><span class="slide-label-short">Haishoku Sōkan</span></span>
             <div class="slide-bottom">
               <div class="slide-stat">
                 <div class="slide-rule" id="slideRule"></div>
                 <div class="slide-stat-num mono-nums" id="slideStat">348</div>
-                <div class="slide-stat-lbl small-caps">Historic Harmonies</div>
+                <div class="slide-stat-lbl small-caps"><span class="slide-label-long">Historic Harmonies</span><span class="slide-label-short">Harmonies</span></div>
               </div>
-              <div class="slide-tag as-written" id="slideTag">Public Domain Heritage</div>
+              <div class="slide-tag as-written" id="slideTag"><span class="slide-label-long">Public Domain Heritage</span><span class="slide-label-short">Public Domain</span></div>
             </div>
           </div>
         </div>

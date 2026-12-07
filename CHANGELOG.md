@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.64] - Unreleased
 
+### Fixed
+
+- On phones, the explorer's slide shortens its source line, tag and "Historic Harmonies" label where they would wrap or be cut off, so each stays on one line.
+
 ## [0.8.63] - 2026-12-07
 
 ### Fixed
