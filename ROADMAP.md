@@ -40,7 +40,6 @@
 - Charts have no rule for more series than lightness can separate: other series stay in the neutrals, which give three grays, and `ink30` (2.01:1 on white) misses the 3:1 mark tier, so a fourth series blends in. Add one rule to section 2: when more series must be told apart than lightness steps allow, label each line at its end, vary line style or marker, or split the chart into small multiples, before adding any hue.
 - Section 2 sets the case of units but not their spacing, so "120 kg" can break between the number and the unit in running text, banners and narrow cards. Add that a number and its unit are joined with a no-break space (U+00A0).
 - On the web in high contrast, a disabled ghost `.jd-btn` draws its dashed outline right against its text, because the ghost has no side padding. Decide with a render whether the disabled ghost gets side padding in high contrast or keeps the tight box.
-- Add MetBrewer (CC0 palettes taken from artworks in the Metropolitan Museum) to the color dictionary as a second source, beside Wada's combinations: artwork palettes and ordered chart ramps, including the vivid greens Wada lacks.
 - Probe a scan of Kobayashi's *Color Image Scale* for each combination's color codes, which would give exact sRGB through the Munsell renotation data, then decide whether to add its mood-scaled combinations.
 
 ## Icebox
