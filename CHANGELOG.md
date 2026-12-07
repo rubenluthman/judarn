@@ -18,6 +18,16 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.65] - Unreleased
 
+### Added
+
+- Color dictionary: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma.
+  - apps: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma; nothing to change otherwise
+- Color dictionary: filter combinations and colors by mood (vivid or muted) and hue, in the explorer and the MCP server.
+
+### Changed
+
+- The explorer's dark previews are designed for dark mode: large areas stay dark, and bright colors shrink to accent text, dots and one button.
+
 ### Fixed
 
 - On the web, figures in steppers, stats, facts, tables and matrices stay tabular and lining inside `.t-editorial-nums`.

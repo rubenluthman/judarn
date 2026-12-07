@@ -7,12 +7,21 @@ const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../too
 import { loadFlatOrThrow } from './lib/design-tokens.ts';
 import { normalizeSearchText } from '../tools/color-dictionary/search-text.ts';
 import { buildTokenExport, computePreviewRoles, floorRatio } from '../tools/color-dictionary/preview-roles.ts';
+import { oklchOfHex, chromaShare, moodOfShare, moodOfColors, hueFamilyOf, HUE_FAMILIES } from '../tools/color-dictionary/color-filter.ts';
 import type { Json } from './lib/json.ts';
 
 const judarnTokens = loadFlatOrThrow();
 
 console.log(`Loaded ${catalog.length} combinations and ${colors.length} individual colors.`);
 
+const hexesOf = (p: Json) => p.colors.map((c: Json) => c.hex);
+const countByMood = (mood: string) => catalog.filter((p: Json) => moodOfColors(hexesOf(p)) === mood).length;
+const colorsByMood = (mood: string) => colors.filter((c: Json) => moodOfShare(chromaShare(c.hex)) === mood).length;
+const title = (word: string) => word[0].toUpperCase() + word.slice(1);
+const hueOptions = (id: string, handler: string) => `<select id="${id}" aria-label="Hue" onchange="${handler}(this.value)">
+          <option value="all">All hues</option>
+          ${HUE_FAMILIES.map((h: string) => `<option value="${h}">${title(h)}</option>`).join('\n          ')}
+        </select>`;
 const countBySize = (size: number) => catalog.filter((p: Json) => p.colors.length === size).length;
 
 const tokenSubstrate = judarnTokens.color.substrate.light.$value;
@@ -623,6 +632,24 @@ const html = `<!DOCTYPE html>
     --ink-30: ${darkNeutrals.ink30};
     --rule: ${darkNeutrals.ink30};
   }
+  /* Dark is designed for dark, not the light layout on a dark page: large areas stay dark, bright
+     colors shrink to marks, and order comes from the neutral fills (recessed, page, elevated). */
+  .contexts-grid[data-preview="dark"] .app-sidebar {
+    background: var(--surface-recessed);
+    border-radius: 12px;
+    padding: var(--space-1);
+  }
+  .contexts-grid[data-preview="dark"] .app-badge {
+    background: var(--surface-recessed);
+    color: var(--ink-100);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .contexts-grid[data-preview="dark"] .doc-table th { background: var(--surface); }
+  .dot { display: none; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .contexts-grid[data-preview="dark"] .dot { display: inline-block; }
+  .app-sidebar-item.active .dot { margin-right: 6px; }
   .preview-switch {
     display: inline-flex;
     gap: var(--space-half);
@@ -1418,6 +1445,9 @@ const html = `<!DOCTYPE html>
     .filter-group { min-width: 0; max-width: none !important; flex: none !important; width: 100%; }
     .filter-group .pill-tabs { flex: 1; }
     .pill-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .pill-tabs.mood-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .filter-group:has(.mood-tabs) { flex-wrap: wrap; }
+    .filter-group:has(.mood-tabs) select { width: 100%; min-height: 44px; }
     .pill-tabs .pill-tab { min-height: 44px; padding: 4px 2px; line-height: 1.25; }
     .preview-switch button { min-height: 44px; }
     .search-box { min-width: 0; max-width: none; width: 100%; }
@@ -1571,6 +1601,16 @@ const html = `<!DOCTYPE html>
       </div>
 
       <div class="filter-group">
+        <span class="filter-label as-written">Mood:</span>
+        <div class="pill-tabs mood-tabs" id="combMoodTabs">
+          <button class="pill-tab active" onclick="setCombMood('all', this)">All</button>
+          <button class="pill-tab" onclick="setCombMood('vivid', this)">Vivid (${countByMood('vivid')})</button>
+          <button class="pill-tab" onclick="setCombMood('muted', this)">Muted (${countByMood('muted')})</button>
+        </div>
+        ${hueOptions('combHueSelect', 'setCombHue')}
+      </div>
+
+      <div class="filter-group">
         <span class="filter-label as-written">Sort:</span>
         <select id="combSortSelect" onchange="onCombSortChange(this.value)">
           <option value="id">Index (#1 – #348)</option>
@@ -1599,7 +1639,7 @@ const html = `<!DOCTYPE html>
     <!-- Empty State -->
     <div class="colors-empty-state" id="combEmptyState" style="display:none;">
       <p>No combinations match your filter.</p>
-      <button class="btn" onclick="clearCombSearch()">Reset Search</button>
+      <button class="btn" onclick="resetCombFilters()">Reset filters</button>
     </div>
 
   </div>
@@ -1638,7 +1678,7 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">1. Presentation Slide Master</span>
-          <span class="context-role-badge">Color Panel &amp; Next-Color Accent</span>
+          <span class="context-role-badge" data-light="Color Panel &amp; Next-Color Accent" data-dark="Deep Panel &amp; Bright Accent">Color Panel &amp; Next-Color Accent</span>
         </div>
         <div class="slide-stage" id="slideStage">
           <div class="slide-panel" id="slidePanel">
@@ -1666,7 +1706,7 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">2. Technical Specification Document</span>
-          <span class="context-role-badge">Neutral Page &amp; Tinted Header Row</span>
+          <span class="context-role-badge" data-light="Neutral Page &amp; Tinted Header Row" data-dark="Neutral Header &amp; Accent Text">Neutral Page &amp; Tinted Header Row</span>
         </div>
         <div class="doc-stage" id="docStage">
           <div class="doc-eyebrow small-caps" id="docEyebrow">Data Provenance</div>
@@ -1711,11 +1751,11 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">3. Native App Interface</span>
-          <span class="context-role-badge">Neutral Page, Tinted Cards &amp; Badges</span>
+          <span class="context-role-badge" data-light="Neutral Page, Tinted Cards &amp; Badges" data-dark="Layered Neutrals &amp; Color Dots">Neutral Page, Tinted Cards &amp; Badges</span>
         </div>
         <div class="app-stage" id="appStage">
           <div class="app-sidebar">
-            <div class="app-sidebar-item active">Philosophy</div>
+            <div class="app-sidebar-item active"><span class="dot" id="appNavDot"></span>Philosophy</div>
             <div class="app-sidebar-item">Gamut</div>
             <div class="app-sidebar-item">Invariants</div>
           </div>
@@ -1725,14 +1765,14 @@ const html = `<!DOCTYPE html>
                 <div class="app-card-title">OKLCh Perceptual Uniformity</div>
                 <div class="app-card-sub">Kept inside the sRGB gamut</div>
               </div>
-              <div class="app-badge mono-nums" id="appBadge">sRGB</div>
+              <div class="app-badge mono-nums" id="appBadge"><span class="dot"></span>sRGB</div>
             </div>
             <div class="app-card">
               <div>
                 <div class="app-card-title">Host Platform Invariants</div>
                 <div class="app-card-sub">Judarn sets color &amp; rhythm; OS shapes geometry</div>
               </div>
-              <div class="app-badge mono-nums" id="appBadge2">Host</div>
+              <div class="app-badge mono-nums" id="appBadge2"><span class="dot"></span>Host</div>
             </div>
             <button class="app-btn" id="appBtn">Explore Judarn Design System</button>
           </div>
@@ -1743,12 +1783,12 @@ const html = `<!DOCTYPE html>
       <div class="context-frame">
         <div class="context-header">
           <span class="context-title as-written">4. Web Editorial Hero</span>
-          <span class="context-role-badge">Color Panel in a Neutral Page</span>
+          <span class="context-role-badge" data-light="Color Panel in a Neutral Page" data-dark="Deep Panel &amp; Accent Button">Color Panel in a Neutral Page</span>
         </div>
         <div class="web-stage" id="webStage">
           <div class="web-panel" id="webPanel">
             <div class="web-nav">
-              <span>Judarn Design</span>
+              <span id="webBrand">Judarn Design</span>
               <span>Documentation / Tokens</span>
             </div>
             <div class="web-hero">
@@ -1798,6 +1838,16 @@ const html = `<!DOCTYPE html>
 
       <div class="color-filter-controls">
         <div class="filter-group">
+          <span class="filter-label as-written">Mood:</span>
+          <div class="pill-tabs mood-tabs" id="colorMoodTabs">
+            <button class="pill-tab active" onclick="setColorMood('all', this)">All</button>
+            <button class="pill-tab" onclick="setColorMood('vivid', this)">Vivid (${colorsByMood('vivid')})</button>
+            <button class="pill-tab" onclick="setColorMood('muted', this)">Muted (${colorsByMood('muted')})</button>
+          </div>
+          ${hueOptions('colorHueSelect', 'setColorHue')}
+        </div>
+
+        <div class="filter-group">
           <span class="filter-label as-written">Sort:</span>
           <select id="colorSortSelect" onchange="onColorSortChange(this.value)">
             <option value="id">Index</option>
@@ -1818,8 +1868,8 @@ const html = `<!DOCTYPE html>
 
     <!-- Empty State -->
     <div class="colors-empty-state" id="colorsEmptyState" style="display:none;">
-      <p>No colors match your search query.</p>
-      <button class="btn" onclick="clearColorSearch()">Reset Search</button>
+      <p>No colors match your filter.</p>
+      <button class="btn" onclick="resetColorFilters()">Reset filters</button>
     </div>
 
   </div>
@@ -2132,6 +2182,35 @@ function setCombSizeFilter(size, tabElem) {
 
 ${normalizeSearchText.toString()}
 
+${[oklchOfHex, chromaShare, moodOfShare, moodOfColors, hueFamilyOf].map(String).join('\n')}
+
+let combMood = 'all';
+let combHue = 'all';
+let colorMood = 'all';
+let colorHue = 'all';
+
+function pickTab(tabsId, tabElem) {
+  document.querySelectorAll('#' + tabsId + ' .pill-tab').forEach(t => t.classList.remove('active'));
+  tabElem.classList.add('active');
+}
+function setCombMood(mood, tabElem) { pickTab('combMoodTabs', tabElem); combMood = mood; renderCombinationsGrid(); }
+function setCombHue(hue) { combHue = hue; renderCombinationsGrid(); }
+function setColorMood(mood, tabElem) { pickTab('colorMoodTabs', tabElem); colorMood = mood; renderColorsGrid(); }
+function setColorHue(hue) { colorHue = hue; renderColorsGrid(); }
+function resetCombFilters() {
+  combHue = 'all';
+  document.getElementById('combHueSelect').value = 'all';
+  setCombSizeFilter('all', document.querySelector('#combSizeTabs .pill-tab'));
+  setCombMood('all', document.querySelector('#combMoodTabs .pill-tab'));
+  clearCombSearch();
+}
+function resetColorFilters() {
+  colorHue = 'all';
+  document.getElementById('colorHueSelect').value = 'all';
+  setColorMood('all', document.querySelector('#colorMoodTabs .pill-tab'));
+  clearColorSearch();
+}
+
 ${floorRatio.toString()}
 ${computePreviewRoles.toString()}
 ${buildTokenExport.toString()}
@@ -2164,6 +2243,8 @@ function renderCombinationsGrid() {
 
   let list = CATALOG.filter(p => {
     if (combSizeFilter !== 'all' && p.colors.length !== combSizeFilter) return false;
+    if (combMood !== 'all' && moodOfColors(p.colors.map(c => c.hex)) !== combMood) return false;
+    if (combHue !== 'all' && !p.colors.some(c => hueFamilyOf(c.hex) === combHue)) return false;
     if (!combSearchQuery) return true;
     if (String(p.id) === combSearchQuery || ('#' + p.id) === combSearchQuery) return true;
     const names = p.colors.map(c => c.name.toLowerCase()).join(' ');
@@ -2339,13 +2420,22 @@ function setPreviewTheme(theme) {
 // Colors fill panels, badges and marks, with text in each color's own ink.
 function drawPreviews(roles) {
   lastRoles = roles;
+  document.querySelectorAll('.context-role-badge').forEach(b => { b.textContent = b.dataset[previewTheme]; });
+  // Inline styles from the other theme would otherwise stay on.
+  ['slideCat', 'webBrand'].forEach(id => { document.getElementById(id).style.color = ''; });
+  document.querySelector('.doc-body a').style.color = '';
   const r = roles[previewTheme];
   const light = previewTheme === 'light';
   const NEUTRAL_MARK = 'var(--ink-100)';
   const setColors = (el, fill, ink) => { el.style.backgroundColor = fill; el.style.color = ink; };
 
+  // Dark: a large area is the deep color or a neutral surface, and its accent is a bright color.
+  const deepFill = r.deep ? r.deep.hex : 'var(--surface)';
+  const deepInk = r.deep ? r.deep.ink : 'var(--ink-100)';
+  const darkAccent = r.deep ? r.deepAccent : (r.text || r.mark);
+
   // 1. Slide: color panel (not the mark accent) + neutral side with the mark accent
-  const panel = r.slidePanel;
+  const panel = light ? r.slidePanel : { hex: deepFill, ink: deepInk, inkRatio: r.deep ? r.deep.inkRatio : 15 };
   const slidePanel = document.getElementById('slidePanel');
   setColors(slidePanel, panel.hex, panel.ink);
   const cat = document.getElementById('slideCat');
@@ -2354,14 +2444,17 @@ function drawPreviews(roles) {
   // Under 4.5:1 the panel carries only the headline, at 24px or more.
   cat.style.display = panelReadable ? '' : 'none';
   head.classList.toggle('large', !panelReadable);
-  const markColor = r.slideMark ? r.slideMark.hex : NEUTRAL_MARK;
-  const slideTag = document.getElementById('slideTag');
-  setColors(slideTag, r.slideTag ? r.slideTag.hex : '', r.slideTag ? r.slideTag.ink : '');
+  const slideAccent = light ? r.slideMark : r.mark;
+  const markColor = slideAccent ? slideAccent.hex : NEUTRAL_MARK;
+  const tagColor = light ? r.slideTag : null;
+  setColors(document.getElementById('slideTag'), tagColor ? tagColor.hex : '', tagColor ? tagColor.ink : '');
+  if (!light && darkAccent && (r.deep || r.text)) cat.style.color = darkAccent.hex;
   document.getElementById('slideRule').style.backgroundColor = markColor;
   document.getElementById('slideStat').style.color = markColor;
 
   // 2. Document: eyebrow takes the text accent; light mode tints the header row
   document.getElementById('docEyebrow').style.color = r.text ? r.text.hex : 'var(--ink-60)';
+  if (!light && r.text) document.querySelector('.doc-body a').style.color = r.text.hex;
   document.querySelectorAll('#docTable th').forEach(th => {
     th.style.backgroundColor = light ? r.highlightTint : '';
   });
@@ -2373,15 +2466,28 @@ function drawPreviews(roles) {
   document.querySelectorAll('.app-card').forEach(card => {
     card.style.backgroundColor = light ? r.lightTint : '';
   });
-  [['appBadge', r.badges[0]], ['appBadge2', r.badges[1] || r.badges[0]]].forEach(([id, c]) => {
-    setColors(document.getElementById(id), c.hex, c.ink);
+  const setDot = (dot, c) => { dot.style.backgroundColor = c ? c.hex : 'var(--ink-60)'; };
+  [['appBadge', 0], ['appBadge2', 1]].forEach(([id, i]) => {
+    const badge = document.getElementById(id);
+    const fill = r.badges[i] || r.badges[0];
+    setColors(badge, light ? fill.hex : '', light ? fill.ink : '');
+    // A dot is a mark: only a color that holds 3:1 on the dark surfaces draws one.
+    setDot(badge.querySelector('.dot'), r.marks[i] || r.marks[0]);
   });
+  setDot(document.getElementById('appNavDot'), r.marks[0]);
 
-  // 4. Web hero: a color panel inside the neutral page; the button reverses the panel
+  // 4. Web hero: a color panel inside the neutral page; the button reverses the panel.
+  // Dark: the panel is deep or neutral, and the button is the one bright fill.
   const web = r.webPanel;
-  setColors(document.getElementById('webPanel'), web.hex, web.ink);
   const webBtn = document.getElementById('webBtnPrimary');
-  setColors(webBtn, web.ink, web.hex);
+  if (light) {
+    setColors(document.getElementById('webPanel'), web.hex, web.ink);
+    setColors(webBtn, web.ink, web.hex);
+  } else {
+    setColors(document.getElementById('webPanel'), deepFill, deepInk);
+    if (darkAccent) document.getElementById('webBrand').style.color = r.deep || r.text ? darkAccent.hex : '';
+    setColors(webBtn, darkAccent ? darkAccent.hex : 'var(--ink-100)', darkAccent ? darkAccent.ink : 'var(--substrate)');
+  }
   webBtn.onclick = () => switchView('combinations');
 
   // Measured ratios, per theme, so a fallback is visible rather than silent
@@ -2454,6 +2560,8 @@ function renderColorsGrid() {
   const countBadge = document.getElementById('colorCountBadge');
 
   let list = enrichedColors.filter(c => {
+    if (colorMood !== 'all' && moodOfShare(chromaShare(c.hex)) !== colorMood) return false;
+    if (colorHue !== 'all' && hueFamilyOf(c.hex) !== colorHue) return false;
     if (!colorSearchQuery) return true;
     if (c.name.toLowerCase().includes(colorSearchQuery)) return true;
     if (c.slug.toLowerCase().includes(colorSearchQuery)) return true;

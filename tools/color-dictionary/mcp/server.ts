@@ -11,6 +11,7 @@ import path from 'path';
 import readline from 'readline';
 import { oklchToHex, oklchToLinearSrgb } from '../../../scripts/lib/design-tokens.ts';
 import { normalizeSearchText } from '../search-text.ts';
+import { chromaShare, moodOfShare, moodOfColors, hueFamilyOf, MOODS, HUE_FAMILIES } from '../color-filter.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
 
 const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/wada-catalog.json'), 'utf8'));
@@ -147,24 +148,41 @@ const enrichedColors = colors.map((c: Json) => {
   return {
     ...c,
     oklch: oklch.css,
-    oklchCoords: { l: oklch.l, c: oklch.c, h: oklch.h }
+    oklchCoords: { l: oklch.l, c: oklch.c, h: oklch.h },
+    chromaShare: parseFloat(chromaShare(c.hex).toFixed(2)),
+    mood: moodOfShare(chromaShare(c.hex)),
+    hueFamily: hueFamilyOf(c.hex)
   };
 });
+
+// Shared by the three tools that filter.
+const FILTER_PROPERTIES = {
+  mood: {
+    type: "string",
+    enum: MOODS,
+    description: "Chroma as a share of the most sRGB allows at that lightness and hue: 'vivid' is 0.80 or more, 'muted' 0.50 or less. A combination takes the mean of its colors."
+  },
+  hue: {
+    type: "string",
+    enum: HUE_FAMILIES,
+    description: "OKLCh hue family. A combination matches when any of its colors is in it; grays have no hue."
+  }
+};
 
 // Tool Definitions
 const TOOLS = [
   {
     name: "search_colors",
-    description: "Search individual Japanese colors from Sanzo Wada's dictionary by name, hex, or index.",
+    description: "Search individual Japanese colors from Sanzo Wada's dictionary by name, hex, or index, and filter them by mood or hue. Give at least one of query, mood or hue.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
           description: "Search keyword (e.g. 'pink', 'blue', '#f9c1ce', 'Hermosa Pink', or index 1)."
-        }
-      },
-      required: ["query"]
+        },
+        ...FILTER_PROPERTIES
+      }
     }
   },
   {
@@ -183,7 +201,7 @@ const TOOLS = [
   },
   {
     name: "search_combinations",
-    description: "Filter combinations by palette size (2, 3, or 4 colors) or color name.",
+    description: "Filter combinations by palette size (2, 3, or 4 colors), color name, mood or hue.",
     inputSchema: {
       type: "object",
       properties: {
@@ -195,7 +213,8 @@ const TOOLS = [
         colorName: {
           type: "string",
           description: "Optional color name to search for inside combinations."
-        }
+        },
+        ...FILTER_PROPERTIES
       }
     }
   },
@@ -223,7 +242,8 @@ const TOOLS = [
           type: "integer",
           enum: [2, 3, 4],
           description: "Optional filter for random palette size (2, 3, or 4 colors). Other values are rejected."
-        }
+        },
+        ...FILTER_PROPERTIES
       }
     }
   },
@@ -258,22 +278,45 @@ function requireInteger(value: Json, label: string, min: number, max: number) {
   return value;
 }
 
+function requireOneOf(value: Json, label: string, allowed: string[]) {
+  if (value !== undefined && !allowed.includes(value)) {
+    throw new ToolError(`${label} must be one of: ${allowed.join(', ')}.`);
+  }
+}
+
+function filterCombinations(args: Json) {
+  requireOneOf(args.mood, "mood", MOODS);
+  requireOneOf(args.hue, "hue", HUE_FAMILIES);
+  let list = catalog;
+  if (args.size !== undefined) list = list.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
+  if (args.mood) list = list.filter((p: Json) => moodOfColors(p.colors.map((c: Json) => c.hex)) === args.mood);
+  if (args.hue) list = list.filter((p: Json) => p.colors.some((c: Json) => hueFamilyOf(c.hex) === args.hue));
+  return list;
+}
+
 function handleToolCall(name: string, args: Json) {
   switch (name) {
     case "search_colors": {
+      if (args.query === undefined && !args.mood && !args.hue) throw new ToolError("Give at least one of query, mood or hue.");
+      requireOneOf(args.mood, "mood", MOODS);
+      requireOneOf(args.hue, "hue", HUE_FAMILIES);
       const q = normalizeSearchText(args.query);
       const results = enrichedColors.filter((c: Json) =>
-        c.name.toLowerCase().includes(q) ||
+        (!args.mood || c.mood === args.mood) &&
+        (!args.hue || c.hueFamily === args.hue) &&
+        (c.name.toLowerCase().includes(q) ||
         c.hex.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
         String(c.id) === q ||
-        `#${c.id}` === q
+        `#${c.id}` === q)
       );
       return results.map((c: Json) => ({
         id: c.id,
         name: c.name,
         hex: c.hex,
         oklch: c.oklch,
+        mood: c.mood,
+        hueFamily: c.hueFamily,
         combinationCount: c.combinationIds.length
       }));
     }
@@ -294,8 +337,7 @@ function handleToolCall(name: string, args: Json) {
     }
 
     case "search_combinations": {
-      let list = catalog;
-      if (args.size !== undefined) list = list.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
+      let list = filterCombinations(args);
       if (args.colorName) {
         const q = normalizeSearchText(args.colorName);
         list = list.filter((p: Json) => p.colors.some((c: Json) => c.name.toLowerCase().includes(q) || c.hex.toLowerCase() === q));
@@ -333,8 +375,8 @@ function handleToolCall(name: string, args: Json) {
     }
 
     case "random_combination": {
-      let pool = catalog;
-      if (args.size !== undefined) pool = pool.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
+      const pool = filterCombinations(args);
+      if (!pool.length) throw new ToolError("No combination matches these filters.");
       const chosen = pool[Math.floor(Math.random() * pool.length)];
       return handleToolCall("get_combination", { id: chosen.id });
     }

@@ -44,6 +44,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 - Keep page backgrounds and running text in the neutrals. `jd-ink-60` holds 4.5:1 on only 14 of the 159 colors.
 - Keep `jd-signal-error` for errors, even when an accent color is red.
 - Use all of the chosen colors, or fewer. Add other colors only when the owner gives them.
+- A project whose own colors share one weight, one OKLCh lightness and chroma, may redraw a combination's hues at that lightness and chroma, keeping each hue and lowering chroma only where sRGB cannot hold it. Measure the redrawn colors like any accent and name the combination they come from. Colors of one lightness look alike in grayscale, so where two must be told apart, words or shape carry the difference.
 
 ## Light box tints
 

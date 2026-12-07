@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { normalizeSearchText } from '../search-text.ts';
+import { chromaShare, hueFamilyOf, moodOfColors, moodOfShare } from '../color-filter.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
 
 /** Sends raw lines, closes stdin, and returns every parsed reply line. */
@@ -92,6 +93,50 @@ test('curly apostrophes match the straight ones in color names', async () => {
   assert.equal(color.name, "Hay's Russet");
   assert.ok(combos.length > 0);
   for (const p of combos) assert.ok(p.colors.some((c: Json) => c.name === "Vandar Poel's Blue"));
+});
+
+const parsed = (r: Json) => JSON.parse(r.result.content[0].text);
+
+test('mood is chroma against the sRGB edge, not raw chroma', () => {
+  // Raw chroma 0.069, but all that sRGB has at its lightness and hue.
+  assert.ok(chromaShare('#004f46') > 0.99);
+  assert.equal(moodOfShare(chromaShare('#004f46')), 'vivid');
+  // Raw chroma 0.109, under 40% of what sRGB has there.
+  assert.equal(moodOfShare(chromaShare('#a36aa5')), 'muted');
+  assert.equal(chromaShare('#ffffff'), 0);
+  assert.equal(moodOfColors(['#004f46', '#ffffff']), 'muted');
+  assert.equal(hueFamilyOf('#e31f26'), 'red');
+  assert.equal(hueFamilyOf('#ffffff'), null);
+});
+
+test('mood and hue filter colors and combinations', async () => {
+  const [colors, combos, both, random] = (await exchange([
+    call(1, 'search_colors', { mood: 'vivid', hue: 'green' }),
+    call(2, 'search_combinations', { hue: 'violet' }),
+    call(3, 'search_combinations', { mood: 'muted', size: 2 }),
+    call(4, 'random_combination', { mood: 'vivid', hue: 'blue' })
+  ])).map(parsed);
+  assert.ok(colors.length > 0);
+  for (const c of colors) assert.deepEqual([c.mood, c.hueFamily], ['vivid', 'green']);
+  assert.ok(combos.length > 0 && combos.length < 348);
+  for (const p of combos) assert.ok(p.colors.some((c: Json) => hueFamilyOf(c.hex) === 'violet'));
+  assert.ok(both.length > 0);
+  for (const p of both) {
+    assert.equal(p.size, 2);
+    assert.equal(moodOfColors(p.colors.map((c: Json) => c.hex)), 'muted');
+  }
+  assert.equal(moodOfColors(random.colors.map((c: Json) => c.hex)), 'vivid');
+  assert.ok(random.colors.some((c: Json) => hueFamilyOf(c.hex) === 'blue'));
+});
+
+test('unknown moods and hues, and an empty color search, are errors', async () => {
+  const replies = await exchange([
+    call(1, 'search_combinations', { mood: 'loud' }),
+    call(2, 'search_colors', { hue: 'pink' }),
+    call(3, 'search_colors', {})
+  ]);
+  assert.equal(replies.length, 3);
+  for (const r of replies) assert.equal(r.result.isError, true);
 });
 
 test('the explorer page inlines the same search normalizer', () => {

@@ -6,16 +6,19 @@ This tool is an optional add-on, not part of Judarn's core identity ([ADR-0007](
 
 ## Overview
 The Judarn Color Dictionary provides three unified exploration tiers:
-1. **Combinations Gallery (348)**: Visual collection landing view displaying all 348 classic combinations with proportional split-color preview swatches, size filtering (`All (348)`, `2 Colors (120)`, `3 Colors (120)`, `4 Colors (108)`), instant search across color names and hex codes, multi-criteria sorting, and persistent favorites.
-2. **Live Multi-Context Explorer**: Real-time rendering of any combination across 4 Judarn design contexts, with a Light | Dark switch above them. Pages stay neutral (`substrate`, `ink-100`, `ink-60`); a combination only fills panels, badges and marks, with text in each color's own ink. Per theme, the accent is the most chromatic color that holds 4.5:1 (text) or 3:1 (marks) on `substrate` and `surfaceElevated`, and a line under the previews names each accent with its measured ratio, or says that none holds.
+1. **Combinations Gallery (348)**: Visual collection landing view displaying all 348 classic combinations with proportional split-color preview swatches, size filtering (`All (348)`, `2 Colors (120)`, `3 Colors (120)`, `4 Colors (108)`), mood (`Vivid`, `Muted`) and hue filtering, instant search across color names and hex codes, multi-criteria sorting, and persistent favorites.
+2. **Live Multi-Context Explorer**: Real-time rendering of any combination across 4 Judarn design contexts, with a Light | Dark switch above them. Pages stay neutral (`substrate`, `ink-100`, `ink-60`); a combination only fills panels, badges and marks, with text in each color's own ink. Per theme, the accent is the most chromatic color that holds 4.5:1 (text) or 3:1 (marks) on `substrate` and `surfaceElevated`, and a line under the previews names each accent with its measured ratio, or says that none holds. The dark previews are designed for dark rather than recolored: a large area takes a color only when the color is itself dark (OKLCh lightness 0.28 – 0.46, white ink at 4.5:1), else a neutral surface; bright colors become accent text, dots and one button; cards and header rows stay neutral. The slide among them is a source of ideas, since decks are light.
    - **Presentation Slide Master (16:9)**: A color panel with the headline in its ink, and another color as the accent on a neutral side (the color relay). The panel starts as the most chromatic color besides the "348" color whose ink holds 4.5:1 (else the one with the best ink), and stays if its text is white and reaches 2.08:1 (the WCAG ratio that matches APCA Lc 45 for a 24px bold headline). Otherwise the most chromatic color that holds white at 4.5:1 fills it; with none, a panel whose white text is under 2.08:1 gives way to the color that carries white best. A replaced panel moves the "348" to the most chromatic other color that holds 3:1 on the page, and the tag takes the lightest remaining color whose own ink holds 4.5:1. The tag is neutral when no color qualifies or the panel was not replaced.
    - **Technical Specification Document**: A data table whose header row takes a light tint of the accent's hue (light mode only), and a measured accent contrast row.
    - **Native App Interface (macOS / iOS)**: Cards on a light tint (light mode only), color-fill badges with their ink, and Judarn's neutral primary button.
    - **Web Editorial Hero**: A color panel inside a neutral page, the most chromatic color that holds white text at 4.5:1 (else the most chromatic one whose ink holds 4.5:1); the button reverses the panel's colors.
-3. **All Colors Catalog (159)**: Individual catalog of all 159 historical colors with search and sorting by Index, Name (A – Z), Most combinations, Darkest first, Lightest first, and Hue.
+3. **All Colors Catalog (159)**: Individual catalog of all 159 historical colors with search, the same mood and hue filters, and sorting by Index, Name (A – Z), Most combinations, Darkest first, Lightest first, and Hue.
 
 ## Color detail inspector
 Modal inspection for any color providing large swatch previews, one-click clipboard copying across 5 color spaces (HEX, RGB, CMYK, CIE L*a*b*, and OKLCh), and cross-references to every combination containing the color with direct click-through to the Live Explorer.
+
+## Mood and hue
+Mood is a color's OKLCh chroma as a share of the most chroma sRGB allows at its lightness and hue: `vivid` is 0.80 or more and `muted` 0.50 or less, and the rest are neither. A combination takes the mean of its colors. Pale and dark colors can be vivid, because sRGB has little chroma to give there. Hue families are OKLCh hue ranges: red 5 – 40°, orange 40 – 75°, yellow 75 – 115°, green 115 – 170°, teal 170 – 230°, blue 230 – 280°, violet 280 – 325° and magenta 325 – 5°. Colors under chroma 0.03 have no hue. A combination matches a hue when any of its colors does.
 
 ## Model context protocol (MCP) server
 Judarn includes a local stdio MCP server with no dependencies for AI coding assistants (Claude Desktop, Cursor, Antigravity):
@@ -40,11 +43,11 @@ Add to `claude_desktop_config.json`:
 ```
 
 ### Available tools
-- `search_colors`: Search individual colors by keyword, hex, or index.
+- `search_colors`: Search individual colors by keyword, hex, or index, filtered by mood or hue.
 - `get_color`: Retrieve full specifications (HEX, RGB, CMYK, CIE L*a*b*, OKLCh) for a color.
-- `search_combinations`: Filter combinations by size (2, 3, or 4) or color name.
+- `search_combinations`: Filter combinations by size (2, 3, or 4), color name, mood or hue.
 - `get_combination`: Get full details and calibrated OKLCh values for a combination by ID (1–348).
-- `random_combination`: Get a random historic harmony for inspiration.
+- `random_combination`: Get a random historic harmony for inspiration, within a size, mood or hue.
 - `export_tokens`: Export any combination as Design Tokens Format Module 2025.10 JSON, CSS variables, or Tailwind CSS theme.
 
 ## Usage
