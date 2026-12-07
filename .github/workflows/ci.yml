@@ -43,8 +43,10 @@ jobs:
           npm --prefix platforms/web test
           (cd platforms/web && npm pack --dry-run)
 
-      - name: Render Sheet Probe
-        run: node scripts/render-sheet/probe.ts
+      - name: Render Sheet
+        run: |
+          node --test scripts/render-sheet/known.test.ts
+          node scripts/render-sheet/run.ts
 
       - name: Verify Cross-Platform Version Synchronization
         run: node scripts/sync-version.ts --check
