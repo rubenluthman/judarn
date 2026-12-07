@@ -1741,6 +1741,7 @@ function generateWebCss() {
     900: 'var(--jd-weight-black)'
   };
   const cssFontVar : Record<string, string> = {
+    sans: 'var(--jd-font-sans)',
     display: 'var(--jd-font-display)',
     body: 'var(--jd-font-body)',
     data: 'var(--jd-font-data)',
@@ -1752,11 +1753,15 @@ function generateWebCss() {
   // the sans hook, as their faces follow sans. Headings always reset it, because it inherits.
   const adjustSans = 'var(--jd-font-sans-adjust, none)';
   const cssAdjust : Record<string, string> = {
+    sans: adjustSans,
     body: `var(--jd-font-body-adjust, ${adjustSans})`,
     data: `var(--jd-font-data-adjust, ${adjustSans})`,
     mono: 'var(--jd-font-mono-adjust, none)'
   };
   const isHeadingRole = (key: string) => /^(display|h\d|figure)$/.test(key);
+  // On the web the uppercase label roles are set in the UI face, as field labels and table heads are, so a serif
+  // body face never lands in capitals; their line heights follow that face's extent.
+  const webSlot = (key: TypographyName) => (t[key].isUppercase ? 'sans' : t[key].slot);
 
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
@@ -1859,10 +1864,10 @@ function generateWebCss() {
     const k = cssKey(key);
     const lines = [
       `.t-${k} {`,
-      `  font-family: ${cssFontVar[spec.slot] || 'var(--jd-font-body)'};`,
+      `  font-family: ${cssFontVar[webSlot(key)] || 'var(--jd-font-body)'};`,
       `  font-weight: ${cssWeightVar[spec.fontWeight] || 'var(--jd-weight-regular)'};`,
       `  font-size: var(--jd-size-${k});`,
-      `  font-size-adjust: ${isHeadingRole(key) ? 'none' : cssAdjust[spec.slot] || cssAdjust.body};`,
+      `  font-size-adjust: ${isHeadingRole(key) ? 'none' : cssAdjust[webSlot(key)] || cssAdjust.body};`,
       `  line-height: var(--jd-lh-${k});`,
       `  letter-spacing: ${key === 'mono' ? '0em' : `var(--jd-track-${spec.trackingToken})`};`
     ];
@@ -2097,7 +2102,7 @@ ${declare(aliases.shortRoles)}
   --_jd-ext-body: var(--jd-font-body-extent, var(--_jd-ext-sans));
   --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
   --_jd-ext-mono: var(--jd-font-mono-extent);
-${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${t[key].slot}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webSlot(key)}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
 ${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${t[key].lineHeight});`).join('\n')}
 
   --_jd-lhr-display: calc(var(--_jd-ext-display) + ${tokens.lineExtent.gap});
@@ -2542,7 +2547,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Web hover fills sit under \`@media (hover: hover)\`, so a tap on a touch screen shows the \`:active\` press step and no hover fill; a project's own hover rule does the same.
   - Web component classes carry the \`jd-\` prefix (\`.jd-btn\`, \`.jd-card\`, \`.jd-table\`), so a project's own class names never pick up Judarn's styles.
   - The focus ring takes the accent, or \`signalError\` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its \`signalError\` edge. Apple clamps the focus ring to 3:1 with \`contrastingAccent\`; on web a project that sets \`--jd-accent\` measures it.
-  - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores all three. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
+  - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores all three. The header row of \`.jd-matrix\` takes the same two head hooks. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
 - **Type**:
   - Use the type roles in section 5, and the system font stack in the tokens.
   - Figures are proportional and lining by default. Old-style figures (\`onum\`) are opt-in, for editorial prose only.

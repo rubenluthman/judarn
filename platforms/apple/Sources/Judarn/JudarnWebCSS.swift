@@ -166,8 +166,8 @@ public enum JudarnWebCSS {
       --_jd-lh-body-lg: calc((var(--_jd-ext-body) + 0.03) * 20px);
       --_jd-lh-body: calc((var(--_jd-ext-body) + 0.03) * 16px);
       --_jd-lh-small: calc((var(--_jd-ext-body) + 0.03) * 14px);
-      --_jd-lh-label: calc((var(--_jd-ext-body) + 0.03) * 12px);
-      --_jd-lh-micro: calc((var(--_jd-ext-body) + 0.03) * 10px);
+      --_jd-lh-label: calc((var(--_jd-ext-sans) + 0.03) * 12px);
+      --_jd-lh-micro: calc((var(--_jd-ext-sans) + 0.03) * 10px);
       --_jd-lh-data: calc((var(--_jd-ext-data) + 0.03) * 14px);
       --_jd-lh-mono: calc((var(--_jd-ext-mono) + 0.03) * 12px);
       --_jd-lh-figure: calc((var(--_jd-ext-display) + 0.03) * 64px);

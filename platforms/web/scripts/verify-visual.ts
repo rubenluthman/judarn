@@ -315,6 +315,7 @@ test('uppercase eyebrows route through t-label, not hand-rolled text-transform',
 
 test('table heads take the label face and the navbar brand the display face', () => {
   assert.match(rule(components, '.jd-table th'), /font-family: var\(--font-sans\);/);
+  assert.match(rule(components, '.jd-matrix th'), /font-family: var\(--font-sans\);/);
   assert.match(rule(components, '.jd-navbar__brand'), /font-family: var\(--font-display\);/);
 });
 
@@ -322,6 +323,7 @@ test('every rule that names a face names its size adjustment, off by default and
   const sans = 'var(--jd-font-sans-adjust, none)';
   const byFace: Record<string, string> = {
     'var(--font-sans)': sans,
+    'var(--jd-font-sans)': sans,
     'var(--jd-font-body)': `var(--jd-font-body-adjust, ${sans})`,
     'var(--jd-font-data)': `var(--jd-font-data-adjust, ${sans})`,
     'var(--jd-font-mono)': 'var(--jd-font-mono-adjust, none)',
@@ -352,11 +354,12 @@ test('table head and card colors are project hooks that default to today’s loo
     '.jd-table thead th { background: var(--jd-table-head-fill, transparent); color: var(--jd-table-head-ink, var(--black)); }',
     '.jd-table thead th:first-child { background: var(--jd-table-head-fill, var(--jd-table-fill)); }',
     '.jd-card .jd-table { --jd-table-fill: var(--jd-card-fill, var(--white)); }',
+    '.jd-matrix thead th { background: var(--jd-table-head-fill, var(--white)); color: var(--jd-table-head-ink, var(--black)); }',
     'background: var(--jd-card-fill, var(--bg2));',
   ]) assert.ok(bare.includes(use), `missing ${use}`);
   assert.match(rule(bare, '\n.jd-card'), /background: var\(--jd-card-fill, var\(--white\)\);/);
   assert.ok(bare.indexOf('.jd-table thead th:first-child') > bare.indexOf('.jd-table :is(th, td):first-child'), 'the head fill must follow the sticky column rule');
-  const resets = [...bare.matchAll(/(?:(:where\(:root:not\(\[data-contrast="normal"\]\)\)) :is\(\.jd-card, \.jd-table, \.jd-table thead th\)|:is\(\.jd-card, \.jd-table, \.jd-table thead th\)(:where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\))) \{([^}]*)\}/g)];
+  const resets = [...bare.matchAll(/(?:(:where\(:root:not\(\[data-contrast="normal"\]\)\)) :is\(\.jd-card, \.jd-table, \.jd-table thead th, \.jd-matrix, \.jd-matrix thead th\)|:is\(\.jd-card, \.jd-table, \.jd-table thead th, \.jd-matrix, \.jd-matrix thead th\)(:where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\))) \{([^}]*)\}/g)];
   assert.deepStrictEqual(resets.map((m) => (m[1] ?? m[2]).trim()), [':where(:root:not([data-contrast="normal"]))', ':where([data-contrast="high"], [data-contrast="high"] *)'], 'the reset covers the element that carries the attribute too');
   for (const m of resets) {
     for (const hook of ['--jd-card-fill', '--jd-table-head-fill', '--jd-table-head-ink']) assert.ok(m[3].includes(`${hook}: initial !important;`), `high contrast must drop ${hook}`);

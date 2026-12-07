@@ -31,15 +31,15 @@ A project that sets its own `--jd-accent` also sets `--jd-accent-ink` to `#00000
 
 ## Own typefaces and colors
 
-A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-font-display`, `--jd-font-body`, `--jd-font-data` and `--jd-font-mono`. The hooks below fit the pieces to them. Judarn declares none of them, so unset, nothing changes.
+A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-font-display`, `--jd-font-body`, `--jd-font-data` and `--jd-font-mono`. The page and running text take the body face, as do `.t-h4`, card titles and the lockup name. Controls and labels take the sans face, and figure cells the data face. The hooks below fit the pieces to them. Judarn declares none of them, so unset, nothing changes.
 
 | Hook | What it sets |
 | :--- | :--- |
-| `--jd-font-sans-adjust` | `font-size-adjust` for text in the sans face: the page body of `@judarn/ui/styles`, buttons, badges, fields, steppers and table heads |
-| `--jd-font-body-adjust`, `--jd-font-data-adjust` | The same for the body face (`.t-body-lg`, `.t-body`, `.t-small`, `.t-label`, `.t-micro`, `.jd-stat__label`, `.jd-stat__unit`) and the data face (`.t-data`, `.jd-facts > dd.num`). Unset, each follows the sans hook; `none` turns it off |
+| `--jd-font-sans-adjust` | `font-size-adjust` for text in the sans face: buttons, badges, fields, steppers, table and matrix heads, and the label roles (`.t-label`, `.t-micro`, `.jd-stat__label`) |
+| `--jd-font-body-adjust`, `--jd-font-data-adjust` | The same for the body face (the page body of `@judarn/ui/styles`, `.t-body-lg`, `.t-body`, `.t-small`, `.jd-stat__unit`) and the data face (`.t-data`, `.jd-facts > dd.num`, table and matrix `td.num`). Unset, each follows the sans hook; `none` turns it off |
 | `--jd-font-mono-adjust` | The same for `.t-mono` |
 | `--jd-font-sans-extent`, `--jd-font-display-extent`, `--jd-font-body-extent`, `--jd-font-data-extent`, `--jd-font-mono-extent` | The line extent of the face, as a share of the font size (below). Each role's `--jd-lh-*` and the `--lh-*` ratios become (extent + 0.03) times its size. Display, body and data follow the sans hook when unset; mono has no fallback. Set them on `:root`, where Judarn reads them |
-| `--jd-table-head-fill`, `--jd-table-head-ink` | The fill of a `.jd-table` header row and the ink on it |
+| `--jd-table-head-fill`, `--jd-table-head-ink` | The fill of a `.jd-table` or `.jd-matrix` header row and the ink on it |
 | `--jd-card-fill` | The fill of a card, and of the pinned first column of a table inside it |
 
 Judarn's sizes fit `system-ui`, whose x-height is about 0.51 of the font size on macOS. A face with a lower x-height reads small at the same size. Its adjust value is the x-height ratio to draw it at, not a scale factor: `0.51` draws a face with a 0.42 x-height 1.21 times larger. Headings, large figures and the navbar brand are never adjusted (a `.jd-stat__unit` inside its figure is, as small text), and elements that set no face inherit both face and adjustment from their parent.

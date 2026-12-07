@@ -15,8 +15,8 @@ html, body {
 }
 
 body {
-  font-family: var(--font-sans);
-  font-size-adjust: var(--jd-font-sans-adjust, none);
+  font-family: var(--jd-font-body);
+  font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   font-weight: var(--weight-regular);
   font-size: var(--size-body);
   line-height: var(--lh-body);

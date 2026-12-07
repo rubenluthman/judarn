@@ -23,6 +23,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - On the web, figures in steppers, stats, facts, tables and matrices stay tabular and lining inside `.t-editorial-nums`.
 - On the web, a `.jd-stat__unit` takes the size adjustment of small text. The unit goes inside `.jd-stat__value`.
   - apps (npm): where you set `--jd-font-sans-adjust` or `--jd-font-body-adjust`, check stat units: they are now adjusted.
+- On the web, text names its face. `.t-label`, `.t-micro`, `.jd-stat__label` and matrix heads take the sans face and its extent, table and matrix figure cells the data face, card titles and the lockup name the body face, and the page body of `@judarn/ui/styles` the body face. Matrix heads take `--jd-table-head-fill` and `--jd-table-head-ink`.
+  - apps (npm): where `--jd-font-body` or `--jd-font-data` differs from the sans face, check labels, figure cells, card titles and text that inherits the page's face. Where you set the table head hooks, check matrix heads.
 
 ## [0.8.64] - 2026-12-07
 
