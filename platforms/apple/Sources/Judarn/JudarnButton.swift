@@ -133,8 +133,8 @@ struct JudarnButtonContent: View {
     /// The button's colors. A secondary or disabled button is a well like a text field: `surfaceRecessed`
     /// on the substrate, `substrate` on an elevated surface. Hover inverts the fill; press is flat `ink60`,
     /// and a disabled button takes `ink30`. State shows in these colors alone, never in opacity.
-    /// Increase Contrast turns `ink60` into `ink100`, so there a button already filled with `ink100`
-    /// presses to the well instead.
+    /// Increase Contrast turns `ink60` into `ink100`, so there a button released on `ink100` or on the
+    /// accent presses to the well instead. The accent counts whatever its color, as on the web.
     static func resolveColors(
         variant: JudarnButtonVariant,
         accentColor: Color,
@@ -156,7 +156,8 @@ struct JudarnButtonContent: View {
                     variant: variant, accentColor: accentColor, isPressed: false, isEnabled: true,
                     isHovered: isHovered, isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals
                 )
-                if released.background == neutrals.ink100 { return (well, neutrals.ink100) }
+                let releasedOnAccent = variant == .accent && !isHovered
+                if releasedOnAccent || released.background == neutrals.ink100 { return (well, neutrals.ink100) }
             }
             return (neutrals.ink60, neutrals.substrate)
         }

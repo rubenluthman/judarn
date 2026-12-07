@@ -101,7 +101,16 @@ struct ComponentTests {
         expectPalette(pressed(.primary, hovered: true), (C.ink60, C.substrate), "a hovered primary")
         expectPalette(pressed(.secondary), (C.ink60, C.substrate), "secondary")
         expectPalette(pressed(.ghost), (C.ink60, C.substrate), "ghost")
-        expectPalette(pressed(.accent), (C.ink60, C.substrate), "accent")
+    }
+
+    @Test("In Increase Contrast an accent button presses to the well, whatever its accent", arguments: [Color.red, EnvironmentValues().judarnAccent, JudarnColors.ink100])
+    func accentPressInIncreasedContrast(accent: Color) {
+        typealias C = JudarnColors
+        func pressed(hovered: Bool) -> Palette {
+            JudarnButtonContent.resolveColors(variant: .accent, accentColor: accent, isPressed: true, isEnabled: true, isHovered: hovered, increasedContrast: true, neutrals: .judarn)
+        }
+        expectPalette(pressed(hovered: false), (C.surfaceRecessed, C.ink100), "accent presses to the well")
+        expectPalette(pressed(hovered: true), (C.ink60, C.substrate), "a hovered accent sits on the well, so it presses to ink")
     }
 
     @Test("Buttons, badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")
