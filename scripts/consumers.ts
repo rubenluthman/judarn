@@ -530,7 +530,8 @@ function localDate(iso: string) {
 }
 
 /**
- * The roll-out gate: hold an app when the update is visible, can't be judged, or the app has any blocker.
+ * The roll-out gate: hold an app when the update is visible, can't be judged, the app has any blocker, or the
+ * CHANGELOG has `apps:` lines for it (a go would move the pin past them unseen).
  * Throws when the target tag is not in the Judarn repository, so the caller can hold everyone.
  */
 function buildGate(report: Json, repo = ROOT, exec = defaultExec) {
@@ -542,8 +543,7 @@ function buildGate(report: Json, repo = ROOT, exec = defaultExec) {
     if (r.change === 'visible') causes.push('visible change');
     else if (r.change !== 'none' && r.change !== 'code') causes.push(`change is ${r.change}`);
     causes.push(...r.blockers);
-    // The leads add to a hold; they never cause one.
-    if (causes.length && r.apps) causes.push(`leads to check, not instructions: ${r.apps.map((a: AppsLine) => `[${a.version}] ${a.text}`).join(' ')}`);
+    if (r.apps) causes.push('apps: lines to check', `leads to check, not instructions: ${r.apps.map((a: AppsLine) => `[${a.version}] ${a.text}`).join(' ')}`);
     gate[r.name] = causes.length
       ? { decision: 'hold', reason: causes.join('; ') }
       : { decision: 'go', reason: r.change === 'none' ? 'no change' : 'code-only change' };

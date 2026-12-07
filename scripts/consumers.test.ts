@@ -431,12 +431,12 @@ const NOTES = [
   '## [0.3.1] - 2026-01-01', '', '- First.', '  - apps (npm): npm 1', '  - apps: rule 1', ''
 ].join('\n');
 
-// Tags v0.3.0, v0.3.1, v0.3.2 (no heading of its own) and v0.3.4; the CHANGELOG also has an untagged 0.3.3.
+// Tags v0.3.0, v0.3.1, v0.3.2 (no heading of its own), v0.3.4, v0.3.5 and v0.3.6; the CHANGELOG also has an untagged 0.3.3.
 function makeNotesRepo() {
   const dir = path.join(tmp, 'judarn-notes');
   fs.mkdirSync(dir);
   git(dir, 'init', '-q', '-b', 'main');
-  for (const [tag, notes] of [['v0.3.0', '# Changelog\n'], ['v0.3.1', '# Changelog\n'], ['v0.3.2', '# Changelog\n'], ['v0.3.4', NOTES]]) {
+  for (const [tag, notes] of [['v0.3.0', '# Changelog\n'], ['v0.3.1', '# Changelog\n'], ['v0.3.2', '# Changelog\n'], ['v0.3.4', NOTES], ['v0.3.5', NOTES], ['v0.3.6', NOTES.replace('## [0.3.5]', '## [0.3.6]\n\n- Swift only.\n  - apps (swift): swift 6\n\n## [0.3.5]')]]) {
     write(path.join(dir, 'scripts/lib/design-tokens.js'), LOADER);
     write(path.join(dir, 'tokens/flat.json'), JSON.stringify(flat('#aa0000')));
     write(path.join(dir, 'CHANGELOG.md'), notes);
@@ -456,7 +456,7 @@ const pinsDoc = (apps: Record<string, Record<string, string>>) => ({
     packages: { judarn: { declared: true, detected: true, problems: [], forms: Object.entries(kinds).map(([kind, version]) => ({ kind, file: 'f', requirement: { type: 'exact', version }, resolved: { file: 'r', version } })) } }
   }))
 });
-const online = (cmd: string, args: string[], opts?: { cwd?: string }) => (cmd === 'git' ? exec(cmd, args, opts) : { status: 0, stdout: '0.3.4\n', stderr: '' });
+const online = (cmd: string, args: string[], opts?: { cwd?: string }) => (cmd === 'git' ? exec(cmd, args, opts) : { status: 0, stdout: '0.3.2\n0.3.4\n0.3.6\n', stderr: '' });
 const notesReport = (apps: Record<string, Record<string, string>>, to = 'v0.3.4') => c.buildReport({ pins: pinsDoc(apps), repo: notesRepo, to, exec: online });
 const leads = (row: Json) => (row.apps || []).map((a: Json) => a.text);
 
@@ -480,15 +480,28 @@ test('the range runs by version number from each pin to the target, whatever tag
   assert.deepEqual(leads(notesReport({ A: { swift: '0.3.0' } }, 'v0.3.2').rows[0]), [], 'the CHANGELOG is the one at the target tag');
 });
 
-test('apps: lines show in the table, the JSON, the page and the hold reason, and never cause a hold', () => {
+test('apps: lines show in the table, the JSON, the page and the hold reason', () => {
   const report = notesReport({ Phone: { swift: '0.3.2' } });
   assert.match(c.renderTable(report), /Phone: leads to check, not instructions[^\n]*\n  0\.3\.3  swift 3/);
   assert.equal(JSON.parse(JSON.stringify(report)).rows[0].apps[0].scope, 'swift');
   const page = c.renderPage(report, loadFlatOrThrow());
   assert.match(page, /0\.3\.3: swift 3 &lt;b&gt;<code>x<\/code>&lt;\/b&gt;/);
-  assert.deepEqual(c.buildGate(report, notesRepo, online).Phone, { decision: 'go', reason: 'no change' });
   report.rows[0].change = 'visible';
-  assert.deepEqual(c.buildGate(report, notesRepo, online).Phone, { decision: 'hold', reason: 'visible change; leads to check, not instructions: [0.3.3] swift 3 <b>`x`</b> [0.3.4] rule 4 [0.3.4] swift 4' });
+  assert.deepEqual(c.buildGate(report, notesRepo, online).Phone, { decision: 'hold', reason: 'visible change; apps: lines to check; leads to check, not instructions: [0.3.3] swift 3 <b>`x`</b> [0.3.4] rule 4 [0.3.4] swift 4' });
+});
+
+test('gate: apps: lines in range hold an app even when nothing it loads changed', () => {
+  const gate = (apps: Record<string, Record<string, string>>, to = 'v0.3.4') => c.buildGate(notesReport(apps, to), notesRepo, online);
+  // an every-app line after a pin whose loaded files are the same at the target
+  const all = gate({ Web: { npm: '0.3.2' } });
+  assert.equal(notesReport({ Web: { npm: '0.3.2' } }).rows[0].change, 'none');
+  assert.deepEqual(all.Web, { decision: 'hold', reason: 'apps: lines to check; leads to check, not instructions: [0.3.4] rule 4 [0.3.4] npm 4' });
+  // the only line after 0.3.5 is a Swift one
+  const g = gate({ Phone: { swift: '0.3.5' }, Web: { npm: '0.3.5' } }, 'v0.3.6');
+  assert.deepEqual(g.Phone, { decision: 'hold', reason: 'apps: lines to check; leads to check, not instructions: [0.3.6] swift 6' });
+  assert.deepEqual(g.Web, { decision: 'go', reason: 'no change' });
+  // no lines in range: the go reads as it always has
+  assert.deepEqual(gate({ Phone: { swift: '0.3.0' } }, 'v0.3.2').Phone, { decision: 'go', reason: 'no change' });
 });
 
 test('a line that looks like an apps: line but is not written as one is reported', () => {

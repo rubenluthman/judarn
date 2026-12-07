@@ -20,7 +20,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Added
 
-- The consumer status report and the roll-out gate's hold reason now list the CHANGELOG's `apps:` lines that concern each app, as leads to check.
+- The consumer status report and the roll-out gate's hold reason now list the CHANGELOG's `apps:` lines that concern each app, as leads to check, and the gate holds an app that has any.
 
 ### Fixed
 
