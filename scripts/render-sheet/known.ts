@@ -2,6 +2,7 @@
  * The known failures. The run fails on a failure that no entry covers, and on an entry whose element no
  * longer fails in every cell it names, so a fix starts by deleting or narrowing its entry.
  */
+import { activeItems, itemProblems } from '../lib/roadmap.ts';
 import { compact, matches } from './matrix.ts';
 
 export interface Known {
@@ -9,7 +10,7 @@ export interface Known {
   selector: string;
   /** A cell id; `*` stands for every value of a part. */
   cell: string;
-  /** Words from the ROADMAP.md item that will fix it; a list when the failure lasts until several are done. */
+  /** Words from the ROADMAP.md Active item that will fix it; a list when the failure lasts until several are done. */
   roadmap: string | string[];
   /** What is wrong, where the item's words do not say. */
   note?: string;
@@ -56,19 +57,16 @@ export function compare(all: Known[], failures: Failure[], ran: Map<string, stri
   };
 }
 
-/** What is wrong with the list itself: an unknown check, a cell that matches nothing, a missing or lost ROADMAP item. */
+/** What is wrong with the list itself: an unknown check, a cell that matches nothing, a missing, lost or ambiguous ROADMAP item. */
 export function listProblems(entries: Known[], checks: string[], cells: string[], roadmap: string): string[] {
+  const items = activeItems(roadmap);
   return entries.flatMap((e) => {
     const name = `${e.check} | ${e.selector} | ${e.cell}`;
     const problems: string[] = [];
     if (e.platform && !PLATFORMS.includes(e.platform)) problems.push(`${name}: no such platform "${e.platform}"`);
     if (!checks.includes(e.check)) problems.push(`${name}: no such check`);
     if (!cells.some((c) => matches(e.cell, c))) problems.push(`${name}: matches no cell`);
-    const items = [e.roadmap].flat();
-    if (!items.length || items.some((item) => !item)) problems.push(`${name}: needs a ROADMAP item`);
-    for (const item of items) {
-      if (item && !roadmap.includes(item)) problems.push(`${name}: ROADMAP.md has no "${item}"`);
-    }
+    problems.push(...itemProblems(name, e.roadmap, items));
     return problems;
   });
 }

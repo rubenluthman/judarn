@@ -43,8 +43,14 @@ echo "7b. Claude Artifact Copy Check (docs/claude-artifact/ against docs/DESIGN.
 node --test scripts/artifact-copy.test.ts > /dev/null
 node scripts/artifact-copy.ts --check
 
+# Runs on docs-only changes too: a ROADMAP.md edit can reword an item a known failure names.
+echo "7c. Known failures' ROADMAP items and stylesheet type rules (components.css)..."
+node --test scripts/check-roadmap-items.test.ts scripts/stylelint/stylelint.test.ts > /dev/null
+node scripts/check-roadmap-items.ts
+node scripts/stylelint/run.ts
+
 if [ "$DOCS_ONLY" = 1 ]; then
-  echo "8 to 11. Skipped (Swift, iOS, web, stylesheet, render sheet and consumption steps): docs-only change."
+  echo "8 to 11. Skipped (Swift, iOS, web, render sheet and consumption steps): docs-only change."
 else
   echo "8. Apple Native (Swift) Build & Test Suite..."
   heavy swift build
@@ -59,10 +65,6 @@ else
   npm --prefix platforms/web test
   (cd platforms/web && npm pack --dry-run > /dev/null)
   echo "✓ Web package tests, build and tarball packaging verified."
-
-  echo "10a. Stylesheet type rules (components.css)..."
-  node --test scripts/stylelint/stylelint.test.ts > /dev/null
-  node scripts/stylelint/run.ts
 
   echo "10b. Render sheet (web components in Chrome)..."
   node --test scripts/render-sheet/known.test.ts > /dev/null

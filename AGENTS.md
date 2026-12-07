@@ -7,7 +7,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`), and the render sheet needs Google Chrome.
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
 - `.claude/settings.json` sets `HEAVY_RUN_HIGH=1`, so where the shared heavy-job queue (`heavy-run`) is installed, this repository's jobs go first: apps load Judarn, so a fix here unblocks them.
-- When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS and web suites. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
+- When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS, web and render suites. The check that each known failure names one `ROADMAP.md` item still runs, so run the gate after editing the roadmap. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
 - `ci.yml` repeats the gate on a clean machine for pushes to `main` that change code. A red run on `main` is a failure to fix.
 
 ## Generated files

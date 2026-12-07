@@ -34,7 +34,7 @@ jobs:
       - name: Type Check Scripts and MCP Server
         run: npx tsc --noEmit
 
-      # The test files verify_commit.sh runs; the stylesheet and render sheet tests run in their own steps below.
+      # The test files verify_commit.sh runs; the roadmap, stylesheet and render sheet tests run in their own steps below.
       - name: Script Tests
         run: >
           node --test
@@ -44,6 +44,11 @@ jobs:
           scripts/consumers.test.ts
           scripts/bump-version.test.ts
           scripts/artifact-copy.test.ts
+
+      - name: Known Failures' Roadmap Items
+        run: |
+          node --test scripts/check-roadmap-items.test.ts
+          node scripts/check-roadmap-items.ts
 
       - name: Stylesheet Type Rules
         run: |

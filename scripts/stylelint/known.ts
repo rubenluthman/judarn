@@ -2,6 +2,8 @@
  * The known breaches. The run fails on a breach that no entry covers, and on an entry that covers none, so a
  * fix starts by deleting its entry. One entry covers one declaration.
  */
+import { activeItems, itemProblems } from '../lib/roadmap.ts';
+
 export interface Known {
   rule: string;
   selector: string;
@@ -29,18 +31,11 @@ export function compare(entries: Known[], breaches: Breach[]): { unlisted: Breac
   return { unlisted, stale };
 }
 
-/** What is wrong with the list itself: an unknown rule, or a missing or lost ROADMAP item. */
+/** What is wrong with the list itself: an unknown rule, or a missing, lost or ambiguous ROADMAP item. */
 export function listProblems(entries: Known[], rules: string[], roadmap: string): string[] {
-  const active = (/^## Active$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(roadmap)?.[1] ?? '').split('\n');
+  const items = activeItems(roadmap);
   return entries.flatMap((e) => {
     const name = `${e.rule} | ${e.selector}`;
-    const problems: string[] = [];
-    if (!rules.includes(e.rule)) problems.push(`${name}: no such rule`);
-    const items = [e.roadmap].flat();
-    if (!items.length || items.some((item) => !item)) problems.push(`${name}: needs a ROADMAP item`);
-    for (const item of items) {
-      if (item && !active.some((line) => line.includes(item))) problems.push(`${name}: ROADMAP.md has no Active item with "${item}"`);
-    }
-    return problems;
+    return [...(rules.includes(e.rule) ? [] : [`${name}: no such rule`]), ...itemProblems(name, e.roadmap, items)];
   });
 }
