@@ -1791,6 +1791,19 @@ function generateWebCss() {
   --bg1: var(--jd-bg1);
   --bg2: var(--jd-bg2);`;
 
+  // The aliases of that list that follow a value high contrast changes, directly or through another alias.
+  const contrastAliases = () => {
+    const lines = [...scopedAliases(null).matchAll(/(--[\w-]+):\s*([^;]+);/g)];
+    const follows = new Set(['--jd-ink-60', '--jd-ink-30', '--jd-signal-error']);
+    for (let size = 0; size < follows.size;) {
+      size = follows.size;
+      for (const [, name, value] of lines) {
+        if ([...value.matchAll(/var\((--[\w-]+)/g)].some(([, ref]) => follows.has(ref))) follows.add(name);
+      }
+    }
+    return lines.filter(([, name]) => follows.has(name)).map(([, name, value]) => `  ${name}: ${value};`).join('\n');
+  };
+
   const typeClasses = entries(t).map(([key, spec]) => {
     const k = cssKey(key);
     const lines = [
@@ -2159,19 +2172,7 @@ ${scopedAliases(accentInkLight)}
   --jd-signal-error: var(--jd-signal-error-hc);
   /* An alias resolves where it is declared, so on an element below the root the ones that follow these
      values are declared again here; otherwise the root's light values stay in force. */
-  --jd-ink60: var(--jd-ink-60);
-  --jd-ink30: var(--jd-ink-30);
-  --ink-60: var(--jd-ink-60);
-  --ink-30: var(--jd-ink-30);
-  --signal-error: var(--jd-signal-error);
-  --jd-secondary: var(--jd-ink-60);
-  --jd-tertiary: var(--jd-ink-30);
-  --secondary: var(--jd-secondary);
-  --tertiary: var(--jd-tertiary);
-  --jd-fg2: var(--jd-ink-60);
-  --jd-fg3: var(--jd-ink-30);
-  --fg2: var(--jd-fg2);
-  --fg3: var(--jd-fg3);
+${contrastAliases()}
 }
 
 /* =========================================================================
