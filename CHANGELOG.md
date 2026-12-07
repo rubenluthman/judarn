@@ -18,6 +18,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.65] - Unreleased
 
+### Fixed
+
+- On the web, figures in steppers, stats, facts, tables and matrices stay tabular and lining inside `.t-editorial-nums`.
+
 ## [0.8.64] - 2026-12-07
 
 ### Added

@@ -2,7 +2,6 @@
 
 ## Active
 
-- On the web, inside `.t-editorial-nums` the values of `.jd-stepper`, `.jd-facts` (`dd.num`) and `.jd-stat` inherit `"onum"` and `"pnum"`: with the system font they lose tabular spacing, and with a font that has old-style figures they turn old-style. `.t-data` sets the features itself and is not affected. Table and matrix `td.num` cells inherit the two features as well.
 - On Apple, `JudarnStepper` marks a button at its limit with `.disabled(_:)`. With a hardware keyboard (macOS, or iPad with Full Keyboard Access) focus on + may drop when the value reaches the maximum, the loss the web avoids with `aria-disabled`. Check it, and if focus drops, keep the button focusable and make it do nothing at the limit.
 - On iOS, `JudarnBadge` and `JudarnTag` draw a flat tab at each end of their Increase Contrast capsule outline. A circular capsule, as `JudarnChip` uses, draws none. The `judarnControlOutline(_:)` examples (its doc comment and `Judarn.docc/Judarn.md`) and DESIGN.md's "Tags use `Capsule()`" teach the same default capsule.
 - Finish the line-height rule on Apple (a role's line height is the glyph extent of its font plus 0.03, section 2). Open: SF Pro's extents are not measured on iOS itself; the Mac measurement stands in for them, and iPhone renders show no touch between lines.

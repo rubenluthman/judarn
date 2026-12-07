@@ -162,7 +162,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 3ch; padding: 0 var(--space-1);
   font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body); color: var(--black);
-  font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; white-space: nowrap;
 }
 /* A stepper is disabled when no button can act. A button at a limit is aria-disabled, which keeps keyboard focus on it;
    one written with disabled at a limit still reads as a limit, not as a disabled stepper. */
@@ -256,6 +256,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-footer__link { font-size: var(--size-small); color: var(--fg2); }
 @media (hover: hover) { .jd-footer__link:hover { color: var(--black); text-decoration: underline; text-underline-offset: 3px; } }
 
+/* Figures name tnum and lnum in font-feature-settings too: an inherited .t-editorial-nums sets "onum" and "pnum"
+   there, which beat font-variant-numeric. */
 /* ---- DATA TABLE -------------------------------------------------------- */
 .jd-table { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
 .jd-table th {
@@ -267,7 +269,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* A project may tint the header row (--jd-table-head-fill) and pick its ink (--jd-table-head-ink). */
 .jd-table thead th { background: var(--jd-table-head-fill, transparent); color: var(--jd-table-head-ink, var(--black)); }
 @media (hover: hover) { .jd-table tbody tr:hover { background: var(--jd-surface-recessed); --jd-table-fill: var(--jd-surface-recessed); } }
-.jd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.jd-table .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
 /* Figures never wrap: "2026-10-08" must not split at a hyphen. */
 .jd-table .num, .jd-table time { white-space: nowrap; }
 /* In a sideways-scrolling wrapper the first column stays put. Its fill follows the row fill
@@ -321,7 +323,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-matrix td:last-child { border-right: none; }
 .jd-matrix tbody tr:last-child td { border-bottom: none; }
 @media (hover: hover) { .jd-matrix tbody tr:hover td { background: var(--jd-surface-recessed); } }
-.jd-matrix .num { text-align: right; font-variant-numeric: tabular-nums; }
+.jd-matrix .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
 
 /* ---- LIST -------------------------------------------------------------- */
 /* Items of text get markers (DESIGN.md, Lists): bullets on ul, numbers on ol, in secondary ink,
@@ -368,7 +370,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-facts > dd.num {
   text-align: right;
   font-family: var(--jd-font-data); font-size-adjust: var(--jd-font-data-adjust, var(--jd-font-sans-adjust, none)); font-size: var(--jd-size-data); line-height: var(--jd-lh-data);
-  font-variant-numeric: tabular-nums lining-nums;
+  font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1;
 }
 /* A secondary part of a value, such as a rate or a grade, moves to its own line before it breaks. */
 .jd-facts__secondary { display: inline-block; margin-inline-start: var(--jd-space-half); color: var(--jd-ink-60); }
@@ -387,7 +389,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   margin: 0;
   font-size-adjust: none;
   font-size: var(--jd-size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--jd-track-head);
-  font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums;
+  font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1;
   color: var(--jd-ink-100);
 }
 .jd-stat__unit {
