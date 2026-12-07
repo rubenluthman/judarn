@@ -34,6 +34,17 @@ jobs:
       - name: Type Check Scripts and MCP Server
         run: npx tsc --noEmit
 
+      # The test files verify_commit.sh runs; the stylesheet and render sheet tests run in their own steps below.
+      - name: Script Tests
+        run: >
+          node --test
+          scripts/lib/design-tokens.test.ts
+          tools/color-dictionary/mcp/server.test.ts
+          tools/color-dictionary/preview-roles.test.ts
+          scripts/consumers.test.ts
+          scripts/bump-version.test.ts
+          scripts/artifact-copy.test.ts
+
       - name: Stylesheet Type Rules
         run: |
           node --test scripts/stylelint/stylelint.test.ts
