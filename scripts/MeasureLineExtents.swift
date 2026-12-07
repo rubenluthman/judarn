@@ -1,12 +1,19 @@
 // Measures the line extent of a font: the top of the tallest of Å Ä Ö É plus the bottom of the
 // deepest of g j p q y, as a share of the point size. A role's line height is that extent plus the
-// gap in the tokens ($extensions["design.judarn"].lineExtent). macOS only: it uses CoreText.
+// gap in the tokens ($extensions["design.judarn"].lineExtent). It runs on macOS, and on an iOS
+// simulator to measure the system fonts iOS ships.
 //
 //   swift scripts/MeasureLineExtents.swift sf            the system font
 //   swift scripts/MeasureLineExtents.swift sfmono        the monospaced system font
 //   swift scripts/MeasureLineExtents.swift newyork       the system serif design
 //   swift scripts/MeasureLineExtents.swift name Menlo    an installed family
 //   swift scripts/MeasureLineExtents.swift file a.ttf …  font files (ttf, otf, ttc, woff2)
+//
+// On a booted simulator (sf, sfmono and newyork):
+//
+//   xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios26.0-simulator \
+//       scripts/MeasureLineExtents.swift -o /tmp/measure-extents
+//   xcrun simctl spawn booted /tmp/measure-extents sf
 //
 // Every face is measured at every whole size from 6 to 200 pt: a variable font at each weight a
 // role uses (400, 500, 800, 900), an installed family in each of its upright faces. Italic faces
@@ -15,11 +22,17 @@
 // `match` list and a `note` added): the x-height share, which an adjusted web face needs, and
 // the largest extent per role weight in bands of sizes. `sizes` holds every face at every size.
 
-import AppKit
 import CoreText
+#if canImport(AppKit)
+import AppKit
+typealias SystemFont = NSFont
+#else
+import UIKit
+typealias SystemFont = UIFont
+#endif
 
 let sizes = Array(6...200).map { CGFloat($0) }
-let roleWeights: [(css: Int, ns: NSFont.Weight)] = [(400, .regular), (500, .medium), (800, .heavy), (900, .black)]
+let roleWeights: [(css: Int, system: SystemFont.Weight)] = [(400, .regular), (500, .medium), (800, .heavy), (900, .black)]
 let topLetters = "ÅÄÖÉ"
 let bottomLetters = "gjpqy"
 let weightAxis = 0x77676874 // 'wght'
@@ -113,19 +126,25 @@ switch mode {
 case "sf":
     title = "SF Pro"
     measured = roleWeights.map { weight in
-        Face(label: "\(weight.css)", weight: weight.css) { NSFont.systemFont(ofSize: $0, weight: weight.ns) as CTFont }
+        Face(label: "\(weight.css)", weight: weight.css) { SystemFont.systemFont(ofSize: $0, weight: weight.system) as CTFont }
     }
 case "sfmono":
     title = "SF Mono"
     measured = roleWeights.map { weight in
-        Face(label: "\(weight.css)", weight: weight.css) { NSFont.monospacedSystemFont(ofSize: $0, weight: weight.ns) as CTFont }
+        Face(label: "\(weight.css)", weight: weight.css) { SystemFont.monospacedSystemFont(ofSize: $0, weight: weight.system) as CTFont }
     }
 case "newyork":
     title = "New York"
     measured = roleWeights.map { weight in
         Face(label: "\(weight.css)", weight: weight.css) { size in
-            guard let serif = NSFont.systemFont(ofSize: size, weight: weight.ns).fontDescriptor.withDesign(.serif),
-                  let font = NSFont(descriptor: serif, size: size) else { fail("no serif design") }
+            guard let serif = SystemFont.systemFont(ofSize: size, weight: weight.system).fontDescriptor.withDesign(.serif) else {
+                fail("no serif design")
+            }
+            #if canImport(AppKit)
+            guard let font = NSFont(descriptor: serif, size: size) else { fail("no serif design") }
+            #else
+            let font = UIFont(descriptor: serif, size: size)
+            #endif
             return font as CTFont
         }
     }

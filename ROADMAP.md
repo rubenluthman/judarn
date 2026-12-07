@@ -2,7 +2,6 @@
 
 ## Active
 
-- Finish the line-height rule on Apple (a role's line height is the glyph extent of its font plus 0.03, section 2). Open: SF Pro's extents are not measured on iOS itself; the Mac measurement stands in for them, and iPhone renders show no touch between lines.
 - On Apple, the label and micro roles take the body slot, so a serif body face lands in uppercase labels. The web takes the sans face there.
 - On the web, some text takes its line height from a face it doesn't draw: `.jd-navbar__brand` draws the display face but reads `--jd-lh-h4`, which follows the bold body extent; buttons, fields, steppers, tags and links draw the sans face but read the body, small or body-lg line heights, which follow the body extent. A project whose sans and body faces differ gets the body face's line height there.
 - On the web, `.jd-stat__value` names no face, and `.jd-stepper__value` sets no line height, so both take the page's.
