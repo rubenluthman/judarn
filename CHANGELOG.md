@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On phones, the explorer's slide shortens its source line, tag and "Historic Harmonies" label where they would wrap or be cut off, so each stays on one line.
+- On a slide under 545px wide whose panel ink holds under 4.5:1, the explorer shows a short headline at 24px instead of the long one at 12 – 23px.
 
 ## [0.8.63] - 2026-12-07
 

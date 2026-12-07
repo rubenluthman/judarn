@@ -747,6 +747,16 @@ const html = `<!DOCTYPE html>
     .slide-stat-lbl .slide-label-long { display: none; }
     .slide-stat-lbl .slide-label-short { display: inline; }
   }
+  /* A weak panel's headline needs 24px or more (DESIGN section 2); below 545px 4.4cqw is smaller, and the long
+     text does not fit at 24px, so the short one replaces it. */
+  @container (max-width: 544.98px) {
+    .slide-headline.large {
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    .slide-headline.large .slide-label-long { display: none; }
+    .slide-headline.large .slide-label-short { display: inline; }
+  }
 
   /* Stage 2: Technical Specification Document (Pure White Surface) */
   .doc-stage {
@@ -1634,7 +1644,8 @@ const html = `<!DOCTYPE html>
           <div class="slide-panel" id="slidePanel">
             <span class="slide-category as-written" id="slideCat">Sanzo Wada (1883–1967)</span>
             <div class="slide-headline" id="slideHead">
-              In 1930s Japan, painter and costume designer Sanzo Wada pioneered a systematic study of color combinations, creating a timeless reference for aesthetic balance.
+              <span class="slide-label-long">In 1930s Japan, painter and costume designer Sanzo Wada pioneered a systematic study of color combinations, creating a timeless reference for aesthetic balance.</span>
+              <span class="slide-label-short">Sanzo Wada’s color combinations</span>
             </div>
           </div>
           <div class="slide-side">
