@@ -2,6 +2,7 @@
 
 ## Active
 
+- On a slide under 545px wide, the explorer sets the headline on a panel whose ink holds under 4.5:1 (palette 1's teal, about 3.7:1) at `max(12px, 4.4cqw)`, so 12 – 23px, where DESIGN's color relay rule allows only text of 24px or more on such a panel (`scripts/build-color-dictionary.ts`, `.slide-headline.large` and `panelReadable`).
 - On the web, inside `.t-editorial-nums` the values of `.jd-stepper`, `.jd-facts` (`dd.num`) and `.jd-stat` inherit `"onum"` and `"pnum"`: with the system font they lose tabular spacing, and with a font that has old-style figures they turn old-style. `.t-data` sets the features itself and is not affected.
 - On Apple, `JudarnStepper` marks a button at its limit with `.disabled(_:)`. With a hardware keyboard (macOS, or iPad with Full Keyboard Access) focus on + may drop when the value reaches the maximum, the loss the web avoids with `aria-disabled`. Check it, and if focus drops, keep the button focusable and make it do nothing at the limit.
 - On iOS, `JudarnBadge` and `JudarnTag` draw a flat tab at each end of their Increase Contrast capsule outline. A circular capsule, as `JudarnChip` uses, draws none. The `judarnControlOutline(_:)` examples (its doc comment and `Judarn.docc/Judarn.md`) and DESIGN.md's "Tags use `Capsule()`" teach the same default capsule.
