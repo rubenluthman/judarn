@@ -85,7 +85,7 @@ try {
 }
 
 fs.writeFileSync(path.join(SHOTS, 'failures.json'), `${JSON.stringify(failures, null, 1)}\n`);
-const { known, unlisted, stale } = compare(entries, failures, ran);
+const { known, unlisted, stale } = compare(entries, failures, ran, process.platform);
 
 console.log(`\n${'check'.padEnd(24)}${'cells'.padStart(6)}${'known'.padStart(7)}${'new'.padStart(5)}${'stale'.padStart(7)}`);
 for (const { id } of CHECKS) {

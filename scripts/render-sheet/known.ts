@@ -13,7 +13,12 @@ export interface Known {
   roadmap: string | null;
   /** What is wrong, required when `roadmap` is null. */
   note?: string;
+  /** The one platform the failure shows on, where fonts differ; without it the entry holds on every platform. */
+  platform?: Platform;
 }
+
+export const PLATFORMS = ['darwin', 'linux'] as const;
+export type Platform = (typeof PLATFORMS)[number];
 
 export interface Failure {
   check: string;
@@ -32,8 +37,12 @@ export interface Comparison {
 const same = (a: { check: string; selector: string }, b: { check: string; selector: string }): boolean =>
   a.check === b.check && a.selector === b.selector;
 
-/** `ran` holds the cells each check ran in; entries are judged only on those. */
-export function compare(entries: Known[], failures: Failure[], ran: Map<string, string[]>): Comparison {
+/**
+ * `ran` holds the cells each check ran in; entries are judged only on those. An entry for another platform than
+ * `platform` covers nothing here and is not judged.
+ */
+export function compare(all: Known[], failures: Failure[], ran: Map<string, string[]>, platform: string): Comparison {
+  const entries = all.filter((e) => !e.platform || e.platform === platform);
   const covers = (entry: Known, f: Failure): boolean => same(entry, f) && matches(entry.cell, f.cell);
   const stale = entries.flatMap((entry) => {
     const passing = (ran.get(entry.check) ?? [])
@@ -52,6 +61,7 @@ export function listProblems(entries: Known[], checks: string[], cells: string[]
   return entries.flatMap((e) => {
     const name = `${e.check} | ${e.selector} | ${e.cell}`;
     const problems: string[] = [];
+    if (e.platform && !PLATFORMS.includes(e.platform)) problems.push(`${name}: no such platform "${e.platform}"`);
     if (!checks.includes(e.check)) problems.push(`${name}: no such check`);
     if (!cells.some((c) => matches(e.cell, c))) problems.push(`${name}: matches no cell`);
     if (e.roadmap === null && !e.note) problems.push(`${name}: needs a ROADMAP item or a note`);
