@@ -61,13 +61,18 @@ struct JudarnChipButtonStyle: ButtonStyle {
         isPressed: Bool,
         isHovered: Bool,
         isOnElevatedSurface: Bool = false,
+        increasedContrast: Bool = false,
         neutrals: JudarnNeutrals
     ) -> (background: Color, foreground: Color) {
         let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
         if !isEnabled {
             return isSelected ? (neutrals.ink30, neutrals.substrate) : (well, neutrals.ink30)
         }
-        if isPressed { return (neutrals.ink60, neutrals.substrate) }
+        if isPressed {
+            // Under Increase Contrast `ink60` is `ink100`, the hovered fill, so a hovered or selected chip presses
+            // back to the well, as `JudarnButton` does.
+            return increasedContrast && (isSelected || isHovered) ? (well, neutrals.ink100) : (neutrals.ink60, neutrals.substrate)
+        }
         if isSelected { return (accentColor, accentColor.contrastingInk) }
         if isHovered { return (neutrals.ink100, neutrals.substrate) }
         return (well, neutrals.ink100)
@@ -111,6 +116,7 @@ struct JudarnChipButtonStyle: ButtonStyle {
                 isPressed: isPressed,
                 isHovered: isHovered,
                 isOnElevatedSurface: isOnElevatedSurface,
+                increasedContrast: colorSchemeContrast == .increased,
                 neutrals: neutrals
             )
             let border = JudarnChipButtonStyle.border(

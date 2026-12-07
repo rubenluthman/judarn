@@ -83,8 +83,7 @@ public struct JudarnStepper: View {
         HStack(spacing: 0) {
             button("minus", enabled: model.canDecrease, action: model.decrease)
             Text(verbatim: valueText)
-                .judarnBody()
-                .monospacedDigit()
+                .modifier(JudarnTypographyStyle.body.typographyModifier.tabular())
                 .lineLimit(1)
                 .foregroundColor(Self.valueColor(isEnabled: isEnabled, neutrals: neutrals))
                 .padding(.horizontal, JudarnSpacing.space1)
@@ -120,11 +119,15 @@ public struct JudarnStepper: View {
     }
 
     private func button(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        // The button at a limit stays enabled and does nothing: disabling it would drop keyboard focus.
+        Button(action: Self.guarded(action, isAtLimit: !enabled)) {
             Image(systemName: symbol)
         }
-        .buttonStyle(JudarnStepperButtonStyle(isControlEnabled: isEnabled))
-        .disabled(!enabled)
+        .buttonStyle(JudarnStepperButtonStyle(isControlEnabled: isEnabled, isAtLimit: !enabled))
+    }
+
+    static func guarded(_ action: @escaping () -> Void, isAtLimit: Bool) -> () -> Void {
+        isAtLimit ? {} : action
     }
 
     // MARK: - Names, colors and steps
@@ -177,9 +180,12 @@ struct JudarnStepperModel {
     let text: (Locale) -> String
 }
 
-/// The − and + buttons: bare ink on the well, hover inverts, press is flat `ink60`, and a disabled one takes `ink30`.
+/// The − and + buttons: bare ink on the well, hover inverts, press is flat `ink60`, and one at a limit or in
+/// a disabled control takes `ink30`. Under Increase Contrast `ink60` is `ink100`, so a hovered button presses back
+/// to the well, as `JudarnButton` does.
 struct JudarnStepperButtonStyle: ButtonStyle {
     let isControlEnabled: Bool
+    var isAtLimit = false
     var isHovered: Bool? = nil
     var isFocused: Bool? = nil
     var isPressed: Bool? = nil
@@ -188,9 +194,11 @@ struct JudarnStepperButtonStyle: ButtonStyle {
         Content(configuration: configuration, style: self)
     }
 
-    static func colors(isEnabled: Bool, isPressed: Bool, isHovered: Bool, neutrals: JudarnNeutrals) -> (background: Color, foreground: Color) {
+    static func colors(isEnabled: Bool, isPressed: Bool, isHovered: Bool, increasedContrast: Bool = false, neutrals: JudarnNeutrals) -> (background: Color, foreground: Color) {
         if !isEnabled { return (.clear, neutrals.ink30) }
-        if isPressed { return (neutrals.ink60, neutrals.substrate) }
+        if isPressed {
+            return increasedContrast && isHovered ? (.clear, neutrals.ink100) : (neutrals.ink60, neutrals.substrate)
+        }
         if isHovered { return (neutrals.ink100, neutrals.substrate) }
         return (.clear, neutrals.ink100)
     }
@@ -217,7 +225,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
 
         @State private var hovering = false
         @Environment(\.judarnAccent) private var accentColor
-        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.isEnabled) private var environmentEnabled
         @Environment(\.isFocused) private var environmentFocus
         @Environment(\.colorSchemeContrast) private var colorSchemeContrast
         @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
@@ -231,11 +239,18 @@ struct JudarnStepperButtonStyle: ButtonStyle {
             let isFocused = style.isFocused ?? environmentFocus
             let radius = JudarnFieldWell.cornerRadius
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            let colors = JudarnStepperButtonStyle.colors(isEnabled: isEnabled, isPressed: isPressed, isHovered: isHovered, neutrals: neutrals)
+            let isAvailable = environmentEnabled && !style.isAtLimit
+            let colors = JudarnStepperButtonStyle.colors(
+                isEnabled: isAvailable,
+                isPressed: isPressed,
+                isHovered: isHovered,
+                increasedContrast: colorSchemeContrast == .increased,
+                neutrals: neutrals
+            )
             let outline = JudarnStepperButtonStyle.limitOutline(
                 increasedContrast: colorSchemeContrast == .increased,
                 isControlEnabled: style.isControlEnabled,
-                isEnabled: isEnabled,
+                isEnabled: isAvailable,
                 neutrals: neutrals
             )
 
@@ -251,6 +266,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
                         .padding(JudarnSpacing.spaceHalf)
                 )
                 .contentShape(shape)
+                .preference(key: JudarnStepperButtonEnabledKey.self, value: [environmentEnabled])
                 // Focus ring 2pt outside the button, as around a field.
                 .overlay(
                     RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
@@ -272,5 +288,14 @@ struct JudarnStepperButtonStyle: ButtonStyle {
                 .animation(reduceMotion ? nil : .linear(duration: 0.12), value: isHovered)
                 .animation(reduceMotion ? nil : .linear(duration: 0.12), value: isPressed)
         }
+    }
+}
+
+/// Whether each stepper button is enabled, so a test can see that one at a limit stays focusable.
+struct JudarnStepperButtonEnabledKey: PreferenceKey {
+    static let defaultValue: [Bool] = []
+
+    static func reduce(value: inout [Bool], nextValue: () -> [Bool]) {
+        value += nextValue()
     }
 }

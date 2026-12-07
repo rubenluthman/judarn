@@ -21,6 +21,9 @@ public struct JudarnBadge: View {
     @Environment(\.self) private var environment
     @Environment(\.judarnNeutrals) private var neutrals
 
+    // A continuous capsule's strokeBorder draws a flat tab at each end on iOS, so the badge is circular.
+    static let shape = Capsule(style: .circular)
+
     public init(_ text: String, variant: JudarnBadgeVariant = .neutral) {
         self.text = text
         self.variant = variant
@@ -39,9 +42,9 @@ public struct JudarnBadge: View {
             .judarnLabel(casing: .asWritten)
             .padding(.horizontal, JudarnSpacing.space1)
             .padding(.vertical, JudarnSpacing.spaceHalf)
-            .background(colors.background, in: Capsule())
+            .background(colors.background, in: Self.shape)
             .foregroundColor(colors.foreground)
-            .modifier(JudarnControlOutline(shape: Capsule(), dashesWhenDisabled: false))
+            .modifier(JudarnControlOutline(shape: Self.shape, dashesWhenDisabled: false))
     }
 
     static func colors(
@@ -127,8 +130,8 @@ public struct JudarnTag: View {
             .modifier(JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0, leading: .standard, isUppercase: false, slot: .body))
             .padding(.horizontal, JudarnSpacing.space1)
             .padding(.vertical, JudarnSpacing.spaceHalf)
-            .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: Capsule())
+            .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: JudarnBadge.shape)
             .foregroundColor(neutrals.ink100)
-            .modifier(JudarnControlOutline(shape: Capsule(), dashesWhenDisabled: false))
+            .modifier(JudarnControlOutline(shape: JudarnBadge.shape, dashesWhenDisabled: false))
     }
 }

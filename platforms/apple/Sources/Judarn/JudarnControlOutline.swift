@@ -15,8 +15,8 @@ public extension View {
     ///     .buttonStyle(.plain)
     ///     .padding(.horizontal, JudarnSpacing.space2)
     ///     .padding(.vertical, JudarnSpacing.space1)
-    ///     .background(neutrals.surfaceRecessed, in: Capsule())
-    ///     .judarnControlOutline(Capsule())
+    ///     .background(neutrals.surfaceRecessed, in: Capsule(style: .circular))
+    ///     .judarnControlOutline(Capsule(style: .circular))
     ///     .disabled(isLoading)
     /// ```
     func judarnControlOutline(_ shape: some InsettableShape) -> some View {

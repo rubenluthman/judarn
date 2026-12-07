@@ -41,6 +41,15 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): check where buttons, tags, field labels and hints, table and matrix rows, and navbar and footer links sit: with the default fonts their lines move by a few pixels.
 - On the web, `--jd-font-body-bold-extent` sets the line height of the bold headings in the body face (`.t-h4`, card titles, the lockup name), so a wrapped one keeps its lines apart without loosening running text.
   - apps (npm): where you set `--jd-font-body-extent`, set the new hook to your face's 800 value; unset, nothing changes.
+- On Apple, a `JudarnStepper` button at its limit stays enabled and does nothing, so it no longer drops keyboard focus when the value reaches the limit. It looks as before.
+  - apps (swift): a UI test that expects the button at a limit to be disabled must check the value instead.
+- On Apple, `JudarnBadge` and `JudarnTag` use a circular capsule, so their Increase Contrast outline no longer draws a flat tab at each end on iOS.
+  - apps (swift): badges and tags have slightly rounder ends.
+  - apps: section 3 now asks for `Capsule(style: .circular)` on tags.
+- On Apple, `data` and `mono` text, the `.judarnStacked` value and the `JudarnStepper` value stay in tabular lining figures under `judarnEditorialNumerals()`, and a project font with old-style figures by default now draws them lining there.
+  - apps (swift): check tables, metrics and stepper values if the app sets a project font or editorial numerals.
+- On Apple under Increase Contrast, a hovered `JudarnStepper` button and a hovered or selected `JudarnChip` press to the well, where the press looked like the hover.
+  - apps (swift): a selected chip now presses to the well instead of black under Increase Contrast.
 
 ## [0.8.64] - 2026-12-07
 

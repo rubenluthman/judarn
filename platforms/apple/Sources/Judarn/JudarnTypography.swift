@@ -405,15 +405,21 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
-    /// A role with its own starting size is a large figure and keeps tabular lining figures in editorial subtrees.
+    /// Tabular roles and values keep lining figures in editorial subtrees, and so does a role with its own starting
+    /// size, which is a large figure.
     private var usesEditorialNumerals: Bool {
-        editorialNumerals && startingSize == nil
+        editorialNumerals && !isMonospacedDigit && startingSize == nil
+    }
+
+    /// A project font may draw old-style figures by default, so a tabular role asks it for lining ones.
+    private var usesLiningFigures: Bool {
+        isMonospacedDigit && customFontName != nil
     }
 
     /// True when the font must be built from a CoreText descriptor to carry OpenType features.
     private var needsFeatureFont: Bool {
         #if os(macOS) || canImport(UIKit)
-        return usesCaseForms || usesEditorialNumerals
+        return usesCaseForms || usesEditorialNumerals || usesLiningFigures
         #else
         return false
         #endif
@@ -422,7 +428,10 @@ public struct JudarnTypographyModifier: ViewModifier {
     #if os(macOS) || canImport(UIKit)
     /// Font with OpenType features, sized from the current Dynamic Type size so scaling and style composition survive.
     private var featureFont: Font {
-        let pointSize = resolvedSize(at: dynamicTypeSize)
+        // A lining project font replaces Font.custom(_:size:relativeTo:), so it scales the same way.
+        let pointSize = usesLiningFigures
+            ? scaledPointSize(customFontBaseSize, relativeTo: textStyle, dynamicTypeSize: dynamicTypeSize)
+            : resolvedSize(at: dynamicTypeSize)
         #if os(macOS)
         let base: NSFont
         if let name = customFontName, let custom = NSFont(name: name, size: pointSize) {
@@ -460,6 +469,18 @@ public struct JudarnTypographyModifier: ViewModifier {
                 descriptor,
                 kNumberSpacingType as CFNumber,
                 kProportionalNumbersSelector as CFNumber
+            )
+        }
+        if usesLiningFigures {
+            descriptor = CTFontDescriptorCreateCopyWithFeature(
+                descriptor,
+                kNumberCaseType as CFNumber,
+                kUpperCaseNumbersSelector as CFNumber
+            )
+            descriptor = CTFontDescriptorCreateCopyWithFeature(
+                descriptor,
+                kNumberSpacingType as CFNumber,
+                kMonospacedNumbersSelector as CFNumber
             )
         }
         let font = Font(CTFontCreateWithFontDescriptor(descriptor, pointSize, nil))
@@ -519,6 +540,22 @@ public struct JudarnTypographyModifier: ViewModifier {
         } else {
             base
         }
+    }
+
+    /// This style with tabular lining figures, for a value that changes or lines up in a role that has neither.
+    func tabular() -> JudarnTypographyModifier {
+        JudarnTypographyModifier(
+            size: explicitSize,
+            startingSize: startingSize,
+            textStyle: textStyle,
+            weight: weight,
+            trackingEm: trackingEm,
+            leading: leading,
+            isUppercase: isUppercase,
+            slot: slot,
+            isMonospacedDigit: true,
+            usesCaseForms: usesCaseForms
+        )
     }
 
     /// Body tracking in em, from tracking.body in the tokens.
@@ -703,13 +740,17 @@ public extension JudarnTypographyStyle {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kCaseSensitiveLayoutType as CFNumber, kCaseSensitiveLayoutOnSelector as CFNumber)
         }
-        if editorialNumerals && self != .figure {
+        if editorialNumerals && !modifier.isMonospacedDigit {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kNumberCaseType as CFNumber, kLowerCaseNumbersSelector as CFNumber)
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kNumberSpacingType as CFNumber, kProportionalNumbersSelector as CFNumber)
         }
         if modifier.isMonospacedDigit {
+            if customName != nil {
+                descriptor = CTFontDescriptorCreateCopyWithFeature(
+                    descriptor, kNumberCaseType as CFNumber, kUpperCaseNumbersSelector as CFNumber)
+            }
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor, kNumberSpacingType as CFNumber, kMonospacedNumbersSelector as CFNumber)
         }

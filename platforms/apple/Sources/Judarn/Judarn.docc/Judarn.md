@@ -34,8 +34,8 @@ A control of your own that is set apart by fill takes the same Increase Contrast
 Text("Filter")
     .padding(.horizontal, JudarnSpacing.space2)
     .padding(.vertical, JudarnSpacing.space1)
-    .background(neutrals.surfaceRecessed, in: Capsule())
-    .judarnControlOutline(Capsule())
+    .background(neutrals.surfaceRecessed, in: Capsule(style: .circular))
+    .judarnControlOutline(Capsule(style: .circular))
 ```
 
 ## Hosts that render HTML

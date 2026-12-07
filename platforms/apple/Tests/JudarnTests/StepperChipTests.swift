@@ -234,6 +234,38 @@ struct StepperTests {
         }
     }
 
+    @Test("A button at a limit stays enabled, so it keeps keyboard focus, and does nothing")
+    func limitKeepsFocus() {
+        #expect(enabledButtons(JudarnStepper("Sets", value: .constant(9), in: 0...9)) == [true, true])
+        #expect(enabledButtons(JudarnStepper("Sets", value: .constant(9), in: 0...9).disabled(true)) == [false, false])
+        var steps = 0
+        JudarnStepper.guarded({ steps += 1 }, isAtLimit: true)()
+        #expect(steps == 0)
+        JudarnStepper.guarded({ steps += 1 }, isAtLimit: false)()
+        #expect(steps == 1)
+    }
+
+    private final class EnabledBox { var values: [Bool] = [] }
+
+    private func enabledButtons(_ stepper: some View) -> [Bool] {
+        let box = EnabledBox()
+        let view = stepper.overlayPreferenceValue(JudarnStepperButtonEnabledKey.self) { values -> Color in
+            box.values = values
+            return Color.clear
+        }
+        _ = ImageRenderer(content: view).cgImage
+        return box.values
+    }
+
+    @Test("Under Increase Contrast a hovered button presses back to the well; a touch press stays inked")
+    func contrastPress() {
+        let hovered = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: true, isHovered: true, increasedContrast: true, neutrals: .judarn)
+        #expect(hovered.background == Color.clear)
+        #expect(hovered.foreground == JudarnColors.ink100)
+        let touched = JudarnStepperButtonStyle.colors(isEnabled: true, isPressed: true, isHovered: false, increasedContrast: true, neutrals: .judarn)
+        #expect(touched.background == JudarnColors.ink60)
+    }
+
     #if os(iOS)
     @Test("Both buttons keep a 44pt target")
     func touchSize() {
@@ -273,6 +305,21 @@ struct ChipTests {
         #expect(colors(selected: false, hovered: true).background == JudarnColors.ink100)
         #expect(colors(selected: true, hovered: true).background == Color.red)
         #expect(colors(selected: true, pressed: true).background == JudarnColors.ink60)
+    }
+
+    @Test("Under Increase Contrast a hovered or selected chip presses to the well; a touch press stays inked")
+    func contrastPress() {
+        func pressed(selected: Bool, hovered: Bool) -> Color {
+            JudarnChipButtonStyle.colors(isSelected: selected, accentColor: .red, isEnabled: true, isPressed: true, isHovered: hovered, increasedContrast: true, neutrals: .judarn).background
+        }
+        #expect(pressed(selected: false, hovered: true) == JudarnColors.surfaceRecessed)
+        #expect(pressed(selected: true, hovered: false) == JudarnColors.surfaceRecessed)
+        #expect(pressed(selected: false, hovered: false) == JudarnColors.ink60)
+    }
+
+    @Test("Chips, badges and tags use the circular capsule, which outlines without a flat tab")
+    func circularCapsule() {
+        #expect(JudarnBadge.shape.style == .circular)
     }
 
     @Test("Disabled takes ink30 and a selected chip stays visibly selected")

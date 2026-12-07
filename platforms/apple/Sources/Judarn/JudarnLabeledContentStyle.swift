@@ -124,8 +124,7 @@ private struct JudarnStackedFigure: View {
                 .judarnLabel(casing: casing)
                 .foregroundStyle(neutrals.ink60)
             configuration.content
-                .judarnH4()
-                .monospacedDigit()
+                .modifier(JudarnTypographyStyle.h4.typographyModifier.tabular())
                 .foregroundStyle(neutrals.ink100)
         }
         .accessibilityElement(children: .combine)
