@@ -1864,12 +1864,13 @@ function generateWebCss() {
 
   const typeClasses = entries(t).map(([key, spec]) => {
     const k = cssKey(key);
+    const slot = webSlot(key as TypographyName);
     const lines = [
       `.t-${k} {`,
-      `  font-family: ${cssFontVar[webSlot(key)] || 'var(--jd-font-body)'};`,
+      `  font-family: ${cssFontVar[slot] || 'var(--jd-font-body)'};`,
       `  font-weight: ${cssWeightVar[spec.fontWeight] || 'var(--jd-weight-regular)'};`,
       `  font-size: var(--jd-size-${k});`,
-      `  font-size-adjust: ${isHeadingRole(key) ? 'none' : cssAdjust[webSlot(key)] || cssAdjust.body};`,
+      `  font-size-adjust: ${isHeadingRole(key) ? 'none' : cssAdjust[slot] || cssAdjust.body};`,
       `  line-height: var(--jd-lh-${k});`,
       `  letter-spacing: ${key === 'mono' ? '0em' : `var(--jd-track-${spec.trackingToken})`};`
     ];
