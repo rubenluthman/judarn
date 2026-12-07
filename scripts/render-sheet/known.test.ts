@@ -4,7 +4,7 @@ import test from 'node:test';
 import { compare, listProblems, type Failure, type Known } from './known.ts';
 import { CELLS, compact, matches } from './matrix.ts';
 
-const entry: Known = { check: 'overflow', selector: 'card', cell: '*/320/long/system', roadmap: null, note: 'x' };
+const entry: Known = { check: 'overflow', selector: 'card', cell: '*/320/long/system', roadmap: 'the item' };
 const cells = CELLS.filter((c) => matches(entry.cell, c.id)).map((c) => c.id);
 const fail = (cell: string, selector = 'card'): Failure => ({ check: 'overflow', selector, cell, detail: '' });
 const ran = new Map([['overflow', cells]]);
@@ -51,9 +51,10 @@ test('the list names real checks, real cells and ROADMAP items that exist', () =
   const ids = CELLS.map((c) => c.id);
   const problems = (e: Partial<Known>): number => listProblems([{ ...entry, ...e }], ['overflow'], ids, 'the item').length;
   assert.equal(problems({}), 0);
-  assert.equal(problems({ roadmap: 'the item' }), 0);
+  assert.equal(problems({ roadmap: ['the item', 'the'] }), 0);
   assert.equal(problems({ roadmap: 'a deleted item' }), 1);
-  assert.equal(problems({ note: undefined }), 1);
+  assert.equal(problems({ roadmap: ['the item', 'a deleted item'] }), 1);
+  for (const none of [null as unknown as string, '', [], ['']]) assert.equal(problems({ roadmap: none }), 1);
   assert.equal(problems({ check: 'gone' }), 1);
   assert.equal(problems({ platform: 'win32' as 'linux' }), 1);
   assert.equal(problems({ cell: '*/999/long/system' }), 1);

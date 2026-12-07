@@ -93,7 +93,7 @@ test('accent fills take a static ink, never the scheme-following --white', () =>
 
 // Custom properties resolve where they are declared, so a default declared on :root as
 // `--jd-accent` or `--jd-accent-ink` would be inherited by nested scopes and ignore their scheme.
-// Structural check (no browser in the gate): the hooks stay undeclared, and every scope that swaps
+// Structural check on the stylesheet text: the hooks stay undeclared, and every scope that swaps
 // the scheme redeclares the resolved accent with the hook as an override and its own ink default.
 test('the default accent resolves per theme scope and a project accent survives nesting', () => {
   const bare = colors.replace(/\/\*[\s\S]*?\*\//g, '');

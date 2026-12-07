@@ -9,9 +9,9 @@ export interface Known {
   selector: string;
   /** A cell id; `*` stands for every value of a part. */
   cell: string;
-  /** Words from the ROADMAP.md item that will fix it, or null when no item covers it yet. */
-  roadmap: string | null;
-  /** What is wrong, required when `roadmap` is null. */
+  /** Words from the ROADMAP.md item that will fix it; a list when the failure lasts until several are done. */
+  roadmap: string | string[];
+  /** What is wrong, where the item's words do not say. */
   note?: string;
   /** The one platform the failure shows on, where fonts differ; without it the entry holds on every platform. */
   platform?: Platform;
@@ -56,7 +56,7 @@ export function compare(all: Known[], failures: Failure[], ran: Map<string, stri
   };
 }
 
-/** What is wrong with the list itself: an unknown check, a cell that matches nothing, a lost ROADMAP item. */
+/** What is wrong with the list itself: an unknown check, a cell that matches nothing, a missing or lost ROADMAP item. */
 export function listProblems(entries: Known[], checks: string[], cells: string[], roadmap: string): string[] {
   return entries.flatMap((e) => {
     const name = `${e.check} | ${e.selector} | ${e.cell}`;
@@ -64,8 +64,11 @@ export function listProblems(entries: Known[], checks: string[], cells: string[]
     if (e.platform && !PLATFORMS.includes(e.platform)) problems.push(`${name}: no such platform "${e.platform}"`);
     if (!checks.includes(e.check)) problems.push(`${name}: no such check`);
     if (!cells.some((c) => matches(e.cell, c))) problems.push(`${name}: matches no cell`);
-    if (e.roadmap === null && !e.note) problems.push(`${name}: needs a ROADMAP item or a note`);
-    if (e.roadmap !== null && !roadmap.includes(e.roadmap)) problems.push(`${name}: ROADMAP.md has no "${e.roadmap}"`);
+    const items = [e.roadmap].flat();
+    if (!items.length || items.some((item) => !item)) problems.push(`${name}: needs a ROADMAP item`);
+    for (const item of items) {
+      if (item && !roadmap.includes(item)) problems.push(`${name}: ROADMAP.md has no "${item}"`);
+    }
     return problems;
   });
 }
