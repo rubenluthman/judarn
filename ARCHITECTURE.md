@@ -10,7 +10,7 @@
 | Subsystem / Directory | Target Role | Positive Invariants | Negative Boundaries |
 | :--- | :--- | :--- | :--- |
 | `tokens/` (`judarn-tokens.json`) | Cross-platform compilers & AI coding tools | Design Tokens Format Module 2025.10 files resolved through `judarn.resolver.json`; single source of truth for color, space, and typography across Apple and web. `color-roles.json` is the compiler's contrast table, not a token file. | Zero host-specific runtime overrides; no direct manual modification of compiled output files. |
-| `templates/` (`slides/`, `docs/`) | Document authors & presentation designers | Self-contained starters using IBM Plex and Judarn Color Dictionary combinations; sized for 16:9 slides and 8.5 × 11 in letter format. | Outside the compiled token pipeline; changes never force token updates or general rule revisions. |
+| `templates/` (`slides/`, `docs/`) | Document authors & presentation designers | Self-contained starters using IBM Plex and Judarn's neutrals; sized for 16:9 slides and 8.5 × 11 in letter format. | Outside the compiled token pipeline; changes never force token updates or general rule revisions. |
 | `tools/color-dictionary/` | Color explorers & MCP clients | Standalone explorer for the Judarn Color Dictionary, colors by job; zero-dependency stdio MCP server for AI tools. | Optional add-on; core Judarn contrast guarantees and substrate identity do not depend on dictionary themes (ADR-0020). |
 | `docs/profiles/` | Project contributors | Single-file override records capturing explicit owner departures from Judarn defaults. | Profiles depend on Judarn, never the reverse; departures apply only to the project that declares them. |
 
@@ -20,7 +20,7 @@
 - **Judarn Color Dictionary & MCP Server (`tools/color-dictionary/`)**: Optional add-on, outside Judarn's core identity and contrast guarantees. Accent combinations by Sanzo Wada and Kobayashi and Paul Tol's sets for charts and code, read from `data/` through one loader, `dictionary.ts`, which also computes the colorblind results (`colorblind.ts`) for the page and the server. Includes the gallery landing view sorted by job, live multi-context previewer across slides, specifications, app mockups, and web heroes, and a zero-dependency Model Context Protocol (MCP) server for AI coding assistants. The page and the server match search text through one function, `tools/color-dictionary/search-text.ts`, and sort colors by mood and hue through `tools/color-dictionary/color-filter.ts`; the build script inlines both into the page.
 - **Project Profiles (`docs/profiles/`)**: One file per project recording only what it changes from Judarn's defaults, with the overrides the owner approved. Profiles depend on Judarn, never the reverse.
 - **Claude Artifact Copy (`docs/claude-artifact/`)**: Source of the `project/README.md` and `project/color-dictionary.md` files in Judarn's Claude design system artifact, which Claude reads because it cannot read this repository. Its component guideline pages (`project/components/<Comp>/README.md`) come from `platforms/web/src/<Comp>/README.md`, one beside each web component, checked against the component's variants by `platforms/web/scripts/verify-unit.ts`.
-- **Presentation & Document Starter Templates (`templates/`)**: Local variants of Judarn, outside the token pipeline and the general rules. Authoring starters for tools that need fonts and colors chosen beforehand, using **IBM Plex** typography (IBM Plex Sans & IBM Plex Mono) and Judarn Color Dictionary combinations:
+- **Presentation & Document Starter Templates (`templates/`)**: Local variants of Judarn, outside the token pipeline and the general rules. Authoring starters for tools that need fonts and colors chosen beforehand, using **IBM Plex** typography (IBM Plex Sans & IBM Plex Mono) and Judarn's neutrals:
   - `templates/slides/`: 16:9 presentation slide templates covering dark focus headline and light technical data archetypes with balanced vertical symmetry, tabular numeric alignment, and zero default numbering noise.
   - `templates/docs/`: 8.5 × 11 in vertical letter specification template for group projects, milestone tracking, and architecture decisions, copy-pasteable into Google Docs and sized for PDF export.
 - **Apple Native (`platforms/apple`)**:
@@ -72,7 +72,7 @@ flowchart TD
 
     subgraph Extensions["Authoring & Exploration Subsystems"]
         Dictionary["tools/color-dictionary/<br/>Judarn Color Dictionary<br/>Colors by job & MCP server"]
-        Templates["templates/<br/>IBM Plex & Dictionary Combos<br/>slides/ (16:9 dark & light)<br/>docs/ (8.5 × 11 in Google Doc & print)"]
+        Templates["templates/<br/>IBM Plex & neutrals<br/>slides/ (16:9 dark & light)<br/>docs/ (8.5 × 11 in Google Doc & print)"]
     end
 
     subgraph Testing["Test & Compliance Engines"]
