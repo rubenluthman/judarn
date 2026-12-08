@@ -7,6 +7,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { normalizeSearchText } from '../search-text.ts';
 import { chromaShare, hueFamilyOf, moodOfColors, moodOfShare } from '../color-filter.ts';
+import { colorblindScores } from '../colorblind.ts';
+import { contrast } from '../dictionary.ts';
+import { loadFlatOrThrow } from '../../../scripts/lib/design-tokens.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
 
 /** Sends raw lines, closes stdin, and returns every parsed reply line. */
@@ -52,11 +55,13 @@ test('tool failures are results with isError', async () => {
   const replies = await exchange([
     call(1, 'get_color', { identifier: '12abc' }),
     call(2, 'random_combination', { size: 9 }),
-    call(3, 'get_combination', { id: 999 }),
+    call(3, 'get_combination', { id: 1501 }),
     call(4, 'export_tokens', { id: 1, format: 'xml' }),
-    call(5, 'search_combinations', { size: 7 })
+    call(5, 'search_combinations', { size: 7 }),
+    call(6, 'list_sets', { job: 'accent' }),
+    call(7, 'list_sets', {})
   ]);
-  assert.equal(replies.length, 5);
+  assert.equal(replies.length, 7);
   for (const r of replies) {
     assert.equal(r.error, undefined);
     assert.equal(r.result.isError, true);
@@ -72,8 +77,12 @@ test('valid calls still succeed', async () => {
 test('export_tokens follows the light polarity', async () => {
   const [r] = await exchange([call(1, 'export_tokens', { id: 300 })]);
   const roles = JSON.parse(r.result.content[0].text).roles;
-  assert.equal(roles.substrate.light.$value.hex, '#ffffff');
-  assert.equal(roles.surfaceElevated.light.$value.hex, '#f8f8f8');
+  const tokens: Json = loadFlatOrThrow();
+  for (const k of ['surfaceRecessed', 'substrate', 'surfaceElevated']) {
+    for (const theme of ['light', 'dark']) {
+      assert.equal(roles[k][theme].$value.hex, tokens.color[k][theme].hex, `${k} ${theme} is Judarn's own surface`);
+    }
+  }
   assert.ok(roles.surfaceRecessed.light.$value.components[0] < roles.surfaceElevated.light.$value.components[0]);
   const dark = (k: string) => roles[k].dark.$value.components[0];
   for (const k of ['surfaceRecessed', 'substrate', 'surfaceElevated']) {
@@ -88,7 +97,7 @@ test('curly apostrophes match the straight ones in color names', async () => {
     call(2, 'get_color', { identifier: 'Hay’s Russet' }),
     call(3, 'search_combinations', { colorName: 'Poel‘s' })
   ]);
-  const [found, color, combos] = replies.map((r: Json) => JSON.parse(r.result.content[0].text));
+  const [found, color, { results: combos }] = replies.map((r: Json) => JSON.parse(r.result.content[0].text));
   assert.deepEqual(found.map((c: Json) => c.name), ["Pale King's Blue"]);
   assert.equal(color.name, "Hay's Russet");
   assert.ok(combos.length > 0);
@@ -112,16 +121,17 @@ test('mood is chroma against the sRGB edge, not raw chroma', () => {
 test('mood and hue filter colors and combinations', async () => {
   const [colors, combos, both, random] = (await exchange([
     call(1, 'search_colors', { mood: 'vivid', hue: 'green' }),
-    call(2, 'search_combinations', { hue: 'violet' }),
+    call(2, 'search_combinations', { hue: 'violet', limit: 1500 }),
     call(3, 'search_combinations', { mood: 'muted', size: 2 }),
     call(4, 'random_combination', { mood: 'vivid', hue: 'blue' })
   ])).map(parsed);
   assert.ok(colors.length > 0);
   for (const c of colors) assert.deepEqual([c.mood, c.hueFamily], ['vivid', 'green']);
-  assert.ok(combos.length > 0 && combos.length < 348);
-  for (const p of combos) assert.ok(p.colors.some((c: Json) => hueFamilyOf(c.hex) === 'violet'));
-  assert.ok(both.length > 0);
-  for (const p of both) {
+  assert.ok(combos.total > 0 && combos.total < 1500);
+  assert.equal(combos.results.length, combos.total);
+  for (const p of combos.results) assert.ok(p.colors.some((c: Json) => hueFamilyOf(c.hex) === 'violet'));
+  assert.ok(both.total > 0);
+  for (const p of both.results) {
     assert.equal(p.size, 2);
     assert.equal(moodOfColors(p.colors.map((c: Json) => c.hex)), 'muted');
   }
@@ -137,6 +147,61 @@ test('unknown moods and hues, and an empty color search, are errors', async () =
   ]);
   assert.equal(replies.length, 3);
   for (const r of replies) assert.equal(r.result.isError, true);
+});
+
+test('every entry names its source, and Kobayashi words start with a capital', async () => {
+  const [wada, kobayashi, lively, colorsFound, page] = (await exchange([
+    call(1, 'get_combination', { id: 119 }),
+    call(2, 'get_combination', { id: 349 }),
+    call(3, 'search_combinations', { word: 'lively', limit: 1500 }),
+    call(4, 'search_colors', { query: 'R/V' }),
+    call(5, 'search_combinations', { collection: 'kobayashi', limit: 1500 })
+  ])).map(parsed);
+  assert.equal(wada.source, 'Sanzo Wada, no. 119');
+  assert.equal(kobayashi.source, 'Kobayashi, page 22');
+  assert.equal(kobayashi.book, 'Color Image Scale (Kobayashi, Kodansha 1991)');
+  assert.ok(lively.total > 0);
+  for (const p of lively.results) assert.equal(p.word, 'Lively');
+  assert.deepEqual(colorsFound.map((c: Json) => [c.name, c.source]), [['Carmine', 'Kobayashi, page 22']]);
+  assert.equal(page.total, 1152);
+  for (const p of page.results) {
+    assert.equal(p.book, kobayashi.book);
+    assert.match(p.word, /^\(?[A-Z]/);
+  }
+});
+
+test('colorblindSafe keeps only what passes the red-green test', async () => {
+  const [all, safe, sets, safeSets] = (await exchange([
+    call(1, 'search_combinations', { limit: 1 }),
+    call(2, 'search_combinations', { colorblindSafe: true, limit: 1500 }),
+    call(3, 'list_sets', { job: 'series' }),
+    call(4, 'list_sets', { job: 'series', colorblindSafe: true })
+  ])).map(parsed);
+  assert.equal(all.total, 1500);
+  assert.ok(safe.total > 0 && safe.total < all.total);
+  for (const p of safe.results) assert.ok(Math.min(p.colorblind.protan, p.colorblind.deutan) >= 0.05);
+  assert.ok(safeSets.length > 0 && safeSets.length < sets.length);
+  for (const s of safeSets) assert.equal(s.colorblind.redGreenSafeUpTo, s.colors.length);
+  // A plain red and green fail it.
+  assert.ok(colorblindScores(['#d62728', '#2ca02c']).deutan < 0.05);
+});
+
+test('each job starts with its own set, and the code colors read on the code block', async () => {
+  const [series, sequential, diverging, code] = (await exchange(
+    ['series', 'sequential', 'diverging', 'code'].map((job, i) => call(i + 1, 'list_sets', { job }))
+  )).map(parsed);
+  assert.deepEqual([series, sequential, diverging].map((s) => s[0].source), ['Paul Tol, Bright', 'Paul Tol, YlOrBr', 'Paul Tol, BuRd']);
+  // Every ramp passes at the five steps it is judged at.
+  for (const s of [...sequential, ...diverging]) assert.ok(s.colorblind.redGreenSafe, s.id);
+  assert.deepEqual(code.map((s: Json) => s.id), ['code-light', 'code-dark']);
+  assert.deepEqual(code.map((s: Json) => s.source), ['Paul Tol, Dark, raised to 4.5:1', 'Paul Tol, Light']);
+  const tokens: Json = loadFlatOrThrow();
+  for (const set of code) {
+    assert.ok(set.colorblind.redGreenSafe, set.id);
+    assert.deepEqual(set.colors.map((c: Json) => c.role), ['keyword', 'call', 'number', 'string']);
+    const block = tokens.color.surfaceRecessed[set.theme].hex;
+    for (const c of set.colors) assert.ok(contrast(c.hex, block) >= 4.5, `${set.id} ${c.role}`);
+  }
 });
 
 test('the explorer page inlines the same search normalizer', () => {

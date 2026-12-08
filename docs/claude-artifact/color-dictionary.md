@@ -1,6 +1,33 @@
-# Accent colors and the Judarn color dictionary
+# The Judarn color dictionary
 
-Sanzo Wada's *Haishoku Sōkan* holds 348 color combinations built from 159 colors. In this design system they are the source of accent colors when work uses accent color and the owner gives none. Work that needs no accent stays neutral. Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
+Every color beyond the neutrals and the signal color comes from the project's own colors or from the dictionary section for its job, never by eye, from memory or from a library's defaults. Where color carries meaning, as in charts, code and status, the set passes the red-green test below. Work that needs no color stays neutral, and each piece of work chooses afresh.
+
+| Job | Source |
+| --- | --- |
+| Accents | Sanzo Wada, *Haishoku Sōkan* (348 combinations), and Kobayashi, *Color Image Scale*, Kodansha 1991 (1,152 combinations) |
+| Chart series, chart ramps, code | Paul Tol's sets (BSD-3-Clause) |
+
+Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
+
+## Charts and code
+
+The values are Paul Tol's, except the light code colors, which are his hues raised to 4.5:1. Name the source when you hand over the artifact.
+
+- **Chart series**: start with Bright, in this order: blue `#4477aa`, red `#ee6677`, green `#228833`, yellow `#ccbb44`, cyan `#66ccee`, purple `#aa3377`, grey `#bbbbbb`. Label the series as well: yellow, cyan and grey fall below 3:1 on white, and purple on the dark surfaces.
+- **Low to high**: YlOrBr `#ffffe5` `#fff7bc` `#fee391` `#fec44f` `#fb9a29` `#ec7014` `#cc4c02` `#993404` `#662506`, with `#888888` for missing data.
+- **Around a midpoint**: BuRd `#2166ac` `#4393c3` `#92c5de` `#d1e5f0` `#f7f7f7` `#fddbc7` `#f4a582` `#d6604d` `#b2182b`, with `#ffee99` for missing data.
+- **Code**: the block sits on `jd-surface-recessed` and comments take `jd-ink-60`. The source is "Paul Tol, Dark, raised to 4.5:1" in light mode and "Paul Tol, Light" in dark mode.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Keyword | `#c302c4` | `#ffaabb` |
+| Call | `#0265f0` | `#77aadd` |
+| Number | `#8f6706` | `#ee8866` |
+| String | `#03798b` | `#bbcc33` |
+
+The other sets are in `assets/color-dictionary/tol-sets.json`.
+
+**Red-green test**: simulated for protan and deutan vision (Machado et al. 2009), the closest two colors in use stay at least 0.05 apart in OKLab, and a ramp is judged at five steps. The sets above pass. Of Tol's other series sets, Light, Pale and Dark pass only with their first five, four and five colors. Tritan is a note, not a requirement. Where the owner's colors carry meaning, test them the same way and report a failure.
 
 ## Owner colors
 
@@ -8,21 +35,21 @@ Sanzo Wada's *Haishoku Sōkan* holds 348 color combinations built from 159 color
 - Measure each owner color as the dictionary is measured: its lowest ratio against `jd-substrate` and `jd-surface-elevated` in each theme, its `getContrastingInk` ink and that ink's ratio.
 - Give each color the tier its ratio meets, and use it for that tier's uses. Report every shortfall to the owner in one line, then use the color as asked.
 
-## Choosing a combination
+## Choosing an accent combination
 
 Choose a combination only when the work uses accent color, the owner gives no colors and the project has none of its own. Choosing one per piece of work is a source rule: no combination is a default palette, and a full harmony theme still needs asking.
 
 1. If the request names a combination, use it, whatever its tier. Report any ratio it misses.
-2. Otherwise read `assets/color-dictionary/wada-accents.json` and choose one for this artifact's subject. Choose afresh each time. Never settle on one combination out of habit.
-3. Choose from the tier that fits the use. The tiers apply to any accent color:
+2. Otherwise choose one for this artifact's subject from Wada (`assets/color-dictionary/wada-accents.json`) or Kobayashi (`assets/color-dictionary/kobayashi.json`, where each combination carries an image word such as "Lively"). Choose afresh each time. Never settle on one combination out of habit.
+3. Choose from the tier that fits the use. The tiers apply to any accent color. Wada's combinations are measured in `wada-accents.json`; measure a Kobayashi combination as you would an owner color:
 
 | Tier | Combinations | Holds | Use for |
 | --- | --- | --- | --- |
 | `text` | 200 | 4.5:1 on the page surfaces in light and dark | Accent text, eyebrows, links, marks |
-| `mark` | 90 | 3:1 in light and dark, not 4.5:1 | Icons, chart marks, focus rings, large text at 24px or more |
+| `mark` | 90 | 3:1 in light and dark, not 4.5:1 | Icons, a highlighted chart mark, focus rings, large text at 24px or more |
 | `named` | 58 | Misses 3:1 in at least one theme | Only when the request names it |
 
-4. Say which combination you used in one line when you hand over the artifact.
+4. Say which combination you used, and its source, in one line when you hand over the artifact: "Sanzo Wada, no. 119" or "Kobayashi, Lively, page 22". An accent combination need not pass the red-green test.
 
 ## Reading the data
 
@@ -40,7 +67,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 
 - Pick each theme's accent from the colors whose ratio holds in that theme. The accent may differ between light and dark. A very dark color can hold 12:1 in light and only 1.2:1 in dark while a pale one does the reverse, so the two swap.
 - Set `--jd-accent`, `--jd-accent-fg`, `--jd-accent-ink` and `--jd-accent-2` on `:root`, once per theme. `--jd-accent-ink` is the static ink on an accent fill, `#000000` or `#ffffff` by the 0.50 perceptual crossover. Set them on `:root`, or on a theme-scope element (`[data-theme]`, `.palette-*`) to override that subtree; a value on `:root` carries into nested scopes. On any other element they have no effect on `--accent`, which every theme scope resolves itself.
-- In light mode, use the accent colors as fills for slide panels, chart series, badges and media. Set text on those fills in the color's `ink`, and never in `jd-ink-60`.
+- In light mode, use the accent colors as fills for slide panels, badges and media. Set text on those fills in the color's `ink`, and never in `jd-ink-60`.
 - Keep page backgrounds and running text in the neutrals. `jd-ink-60` holds 4.5:1 on only 14 of the 159 colors.
 - Keep `jd-signal-error` for errors, even when an accent color is red.
 - Use all of the chosen colors, or fewer. Add other colors only when the owner gives them.

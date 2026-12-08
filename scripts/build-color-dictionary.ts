@@ -1,18 +1,32 @@
 import fs from 'fs';
 import path from 'path';
 
-const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tools/color-dictionary/data/wada-catalog.json'), 'utf8'));
-const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tools/color-dictionary/data/wada-colors.json'), 'utf8'));
 // Resolved, validated Judarn tokens (tokens/judarn.resolver.json), flat view.
 import { loadFlatOrThrow } from './lib/design-tokens.ts';
 import { normalizeSearchText } from '../tools/color-dictionary/search-text.ts';
 import { buildTokenExport, computePreviewRoles, floorRatio } from '../tools/color-dictionary/preview-roles.ts';
 import { oklchOfHex, chromaShare, moodOfShare, moodOfColors, hueFamilyOf, HUE_FAMILIES } from '../tools/color-dictionary/color-filter.ts';
 import type { Json } from './lib/json.ts';
+import { combinations, colors, sets, PASS_DISTANCE } from '../tools/color-dictionary/dictionary.ts';
 
 const judarnTokens = loadFlatOrThrow();
 
-console.log(`Loaded ${catalog.length} combinations and ${colors.length} individual colors.`);
+// The page repeats the book of every entry nowhere: its source line and footer name them.
+const catalog = combinations.map(({ book, ...p }: Json) => p);
+const tolLicense = fs.readFileSync(path.join(import.meta.dirname, '../tools/color-dictionary/data/LICENSE-TOL'), 'utf8').trim();
+const kobayashiBook = combinations.find((p: Json) => p.collection === 'kobayashi')!.book;
+
+console.log(`Loaded ${catalog.length} combinations, ${colors.length} individual colors and ${sets.length} sets.`);
+
+const grouped = (n: number) => n.toLocaleString('en-US');
+const setsOf = (job: string) => sets.filter((s: Json) => s.job === job).length;
+const JOB_TABS = [
+  ['accent', `Accents (${grouped(catalog.length)})`],
+  ['series', `Chart series (${setsOf('series')})`],
+  ['sequential', `Sequential (${setsOf('sequential')})`],
+  ['diverging', `Diverging (${setsOf('diverging')})`],
+  ['code', `Code (${setsOf('code')})`],
+];
 
 const hexesOf = (p: Json) => p.colors.map((c: Json) => c.hex);
 const countByMood = (mood: string) => catalog.filter((p: Json) => moodOfColors(hexesOf(p)) === mood).length;
@@ -46,6 +60,11 @@ const previewSurfaces = {
 
 // Build index.html
 const html = `<!DOCTYPE html>
+<!--
+Paul Tol's color schemes, in this page under their license:
+
+${tolLicense}
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -342,6 +361,23 @@ const html = `<!DOCTYPE html>
     background: var(--surface);
     color: var(--ink-100);
   }
+
+  /* Jobs */
+  .job-tabs { display: flex; flex-wrap: wrap; gap: var(--space-half); margin-bottom: var(--space-2); }
+  .job-tabs .pill-tab { background: var(--surface-recessed); font-size: 13px; padding: 8px 14px; }
+  .job-tabs .pill-tab.active { background: var(--ink-100); color: var(--substrate); }
+  .job-note { font-size: 13px; color: var(--ink-60); margin-bottom: var(--space-3); max-width: 68ch; }
+  .source-line, .cb-line { font-size: 12px; color: var(--ink-60); padding: 0 2px; }
+  .source-line { margin-top: var(--space-half); }
+  .safe-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .sets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--space-3); }
+  .set-card { background: var(--surface); border-radius: var(--radius-card); padding: 14px; min-width: 0; }
+  .set-title { font-size: 14px; font-weight: 700; margin-bottom: var(--space-1); }
+  .set-panel { border-radius: 8px; padding: var(--space-1); margin-bottom: var(--space-half); box-shadow: inset 0 0 0 1px var(--rule); }
+  .set-strip { display: flex; height: 40px; }
+  .set-strip button { flex: 1 1 0; min-width: 0; border: none; cursor: pointer; }
+  .set-names { font-family: var(--font-mono); font-size: 11px; color: var(--ink-60); margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+  .code-sample { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto; }
 
   /* Combinations Grid */
   .combinations-grid {
@@ -1457,7 +1493,9 @@ const html = `<!DOCTYPE html>
     .filter-group select { flex: 1; }
     .color-count-badge { align-self: flex-start; }
 
-    .combinations-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+    .combinations-grid, .sets-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+    .job-tabs .pill-tab, .safe-toggle { min-height: 44px; }
+    .set-strip { height: 44px; }
     .comb-card-fav-btn { width: 44px; height: 44px; top: 14px; right: 14px; opacity: 1; }
     .favorites-strip { padding: var(--space-2); }
     .fav-item { min-height: 44px; }
@@ -1528,7 +1566,7 @@ const html = `<!DOCTYPE html>
     <div class="view-switch-nav">
       <button class="pill-tab active" id="viewCombinationsBtn" onclick="switchView('combinations')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span>Combinations (348)</span>
+        <span>By Job</span>
       </button>
       <button class="pill-tab" id="viewLiveExplorerBtn" onclick="switchView('live-explorer')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -1536,7 +1574,7 @@ const html = `<!DOCTYPE html>
       </button>
       <button class="pill-tab" id="viewColorsBtn" onclick="switchView('colors')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18v-9z"/></svg>
-        <span>All Colors (159)</span>
+        <span>All Colors (${colors.length})</span>
       </button>
     </div>
 
@@ -1567,7 +1605,7 @@ const html = `<!DOCTYPE html>
     <div class="hero-eyebrow as-written">Judarn Design System</div>
     <h1 class="hero-title">Judarn Color Dictionary</h1>
     <p class="hero-subtitle">
-      348 Japanese color harmonies by Sanzo Wada, calibrated in OKLCh for modern screens.
+      Colors by job: accent combinations by Sanzo Wada and Kobayashi, and Paul Tol's sets for charts and code.
     </p>
     <div class="hero-provenance">
       <span>Archive: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank">mattdesl</a> (MIT)</span>
@@ -1580,6 +1618,17 @@ const html = `<!DOCTYPE html>
   <!-- ========================================================= -->
   <div id="combinationsView">
 
+    <div class="job-tabs" id="jobTabs">
+      ${JOB_TABS.map(([job, label], i) => `<button class="pill-tab${i ? '' : ' active'}" data-job="${job}" onclick="setJob('${job}')">${label}</button>`).join('\n      ')}
+    </div>
+    <p class="job-note" id="jobNote"></p>
+
+    <div id="setsSection" style="display:none;">
+      <label class="safe-toggle" style="margin-bottom: var(--space-2);"><input type="checkbox" id="setSafeToggle" onchange="setColorblindSafe(this.checked)"> Colorblind-safe only</label>
+      <div class="sets-grid" id="setsGrid"></div>
+    </div>
+
+    <div id="accentSection">
     <!-- Combinations Filter Bar -->
     <div class="filter-bar">
       <div class="filter-group">
@@ -1595,7 +1644,7 @@ const html = `<!DOCTYPE html>
       <div class="filter-group" style="flex:1; max-width:380px;">
         <div class="search-box" style="max-width:100%;">
           <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="combSearchInput" placeholder="Filter combinations by name or hex..." oninput="onCombSearchInput(this.value)">
+          <input type="text" id="combSearchInput" placeholder="Filter by color name, image word or hex..." oninput="onCombSearchInput(this.value)">
           <button class="search-clear-btn" id="combSearchClearBtn" onclick="clearCombSearch()" style="display:none;" title="Clear search">&times;</button>
         </div>
       </div>
@@ -1611,9 +1660,18 @@ const html = `<!DOCTYPE html>
       </div>
 
       <div class="filter-group">
+        <select id="combCollectionSelect" aria-label="Source" onchange="setCombCollection(this.value)">
+          <option value="all">All sources</option>
+          <option value="wada">Sanzo Wada (${catalog.filter((p: Json) => p.collection === 'wada').length})</option>
+          <option value="kobayashi">Kobayashi (${catalog.filter((p: Json) => p.collection === 'kobayashi').length})</option>
+        </select>
+        <label class="safe-toggle"><input type="checkbox" id="combSafeToggle" onchange="setColorblindSafe(this.checked)"> Colorblind-safe only</label>
+      </div>
+
+      <div class="filter-group">
         <span class="filter-label as-written">Sort:</span>
         <select id="combSortSelect" onchange="onCombSortChange(this.value)">
-          <option value="id">Index (#1 – #348)</option>
+          <option value="id">Index</option>
           <option value="size-asc">2 Colors first</option>
           <option value="size-desc">4 Colors first</option>
         </select>
@@ -1641,6 +1699,7 @@ const html = `<!DOCTYPE html>
       <p>No combinations match your filter.</p>
       <button class="btn" onclick="resetCombFilters()">Reset filters</button>
     </div>
+    </div>
 
   </div>
 
@@ -1653,7 +1712,11 @@ const html = `<!DOCTYPE html>
     <div class="palette-bar">
       <div class="palette-meta">
         <div class="palette-number mono-nums" id="pNum">–</div>
-        <div class="palette-name" id="pName">Harmonic Palette</div>
+        <div>
+          <div class="palette-name" id="pName">Harmonic Palette</div>
+          <div class="source-line" id="pSource"></div>
+          <div class="cb-line" id="pColorblind"></div>
+        </div>
       </div>
       
       <div class="filter-group">
@@ -1737,6 +1800,18 @@ const html = `<!DOCTYPE html>
                 <td class="mono-nums">Verified</td>
               </tr>
               <tr>
+                <td><em>Color Image Scale</em></td>
+                <td>Kobayashi</td>
+                <td>Book, 1991</td>
+                <td class="mono-nums">Estimated</td>
+              </tr>
+              <tr>
+                <td>Chart &amp; code sets</td>
+                <td>Paul Tol</td>
+                <td>BSD-3-Clause</td>
+                <td class="mono-nums">Published</td>
+              </tr>
+              <tr>
                 <td>Accent contrast</td>
                 <td>Measured on the page</td>
                 <td>—</td>
@@ -1792,9 +1867,9 @@ const html = `<!DOCTYPE html>
               <span>Documentation / Tokens</span>
             </div>
             <div class="web-hero">
-              <h2 id="webHead">Sanzo Wada's color combinations in OKLCh.</h2>
+              <h2 id="webHead">Color combinations in OKLCh.</h2>
               <p id="webSub">
-                Browse 348 combinations, inspect 159 colors, and copy their OKLCh values.
+                Browse ${grouped(catalog.length)} combinations, inspect ${colors.length} colors, and copy their OKLCh values.
               </p>
             </div>
             <div class="web-footer">
@@ -1824,7 +1899,7 @@ const html = `<!DOCTYPE html>
   </div>
 
   <!-- ========================================================= -->
-  <!-- 3. ALL COLORS VIEW (159 INDIVIDUAL COLORS)                 -->
+  <!-- 3. ALL COLORS VIEW (INDIVIDUAL COLORS)                    -->
   <!-- ========================================================= -->
   <div id="colorsView" style="display:none;">
 
@@ -1859,7 +1934,7 @@ const html = `<!DOCTYPE html>
           </select>
         </div>
 
-        <div class="color-count-badge mono-nums" id="colorCountBadge">Showing 159 colors</div>
+        <div class="color-count-badge mono-nums" id="colorCountBadge">Showing ${colors.length} colors</div>
       </div>
     </div>
 
@@ -1878,6 +1953,12 @@ const html = `<!DOCTYPE html>
   <footer class="attribution">
     <div>
       Archive: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank">mattdesl/dictionary-of-colour-combinations</a> (MIT)
+    </div>
+    <div>
+      Kobayashi: <em>${kobayashiBook}</em>; hex values are estimates from a scan
+    </div>
+    <div>
+      Tol: <a href="https://sronpersonalpages.nl/~pault/" target="_blank">color schemes by Paul Tol</a> (BSD-3-Clause)
     </div>
     <div>
       Reference: <a href="https://espectro.dev" target="_blank">espectro.dev</a>
@@ -1929,14 +2010,14 @@ const html = `<!DOCTYPE html>
           </div>
           <div class="value-text mono-nums" id="valRgb">249, 193, 206</div>
         </div>
-        <div class="value-card">
+        <div class="value-card" id="cardCmyk">
           <div class="value-card-header">
             <span class="value-label small-caps">CMYK</span>
             <button class="value-copy-btn" onclick="copyValue('cmyk')" id="copyBtn-cmyk">Copy</button>
           </div>
           <div class="value-text mono-nums" id="valCmyk">0, 30, 6, 0</div>
         </div>
-        <div class="value-card">
+        <div class="value-card" id="cardLab">
           <div class="value-card-header">
             <span class="value-label as-written">CIE L*a*b*</span>
             <button class="value-copy-btn" onclick="copyValue('lab')" id="copyBtn-lab">Copy</button>
@@ -1967,7 +2048,109 @@ const html = `<!DOCTYPE html>
 
 <script>
 const CATALOG = ${JSON.stringify(catalog)};
-const COLOR_CATALOG = ${JSON.stringify(colors)};
+const COLOR_CATALOG = ${JSON.stringify(colors.map(({ book, ...c }: Json) => c))};
+const SETS = ${JSON.stringify(sets.map(({ book, ...s }: Json) => s))};
+const PASS_DISTANCE = ${PASS_DISTANCE};
+const THEMES = ${JSON.stringify(Object.fromEntries((['light', 'dark'] as const).map((t) => [t, {
+  substrate: judarnTokens.color.substrate[t].hex,
+  recessed: judarnTokens.color.surfaceRecessed[t].hex,
+  ink: judarnTokens.color.ink100[t].hex,
+  soft: judarnTokens.color.ink60[t].hex,
+}])))};
+const KOBAYASHI_BOOK = ${JSON.stringify(kobayashiBook)};
+const JOB_NOTES = {
+  accent: 'Accent colors: Sanzo Wada’s and Kobayashi’s combinations. The label says whether red-green colorblind readers can tell the colors apart; an accent need not.',
+  series: 'Chart series, in Tol’s order: start with Bright. Label the series too, since some colors are faint on white and color alone carries no meaning.',
+  sequential: 'Ramps from low to high: start with YlOrBr.',
+  diverging: 'Ramps around a midpoint: start with BuRd.',
+  code: 'Syntax colors, one set per theme. The block sits on surfaceRecessed and comments take ink60.',
+};
+
+let currentJob = 'accent';
+let combCollection = 'all';
+let colorblindSafeOnly = false;
+
+// Red-green is the test; tritan is only a note.
+function colorblindLabel(entry) {
+  const cb = entry.colorblind;
+  let text;
+  if (cb.redGreenSafe) text = cb.judgedSteps ? 'Red-green safe at ' + cb.judgedSteps + ' steps' : 'Red-green safe';
+  else if (cb.redGreenSafeUpTo > 1) text = 'Red-green safe up to ' + cb.redGreenSafeUpTo + ' of ' + entry.colors.length + ' colors';
+  else text = 'Not red-green safe';
+  return cb.tritan < PASS_DISTANCE ? text + ' · close for tritan' : text;
+}
+
+function setJob(job) {
+  currentJob = job;
+  document.querySelectorAll('#jobTabs .pill-tab').forEach(t => t.classList.toggle('active', t.dataset.job === job));
+  document.getElementById('jobNote').textContent = JOB_NOTES[job];
+  document.getElementById('accentSection').style.display = job === 'accent' ? '' : 'none';
+  document.getElementById('setsSection').style.display = job === 'accent' ? 'none' : '';
+  document.getElementById('combinationsActions').style.display = job === 'accent' && currentView === 'combinations' ? 'flex' : 'none';
+  if (job !== 'accent') renderSets();
+  if (currentView === 'combinations') history.replaceState(null, '', job === 'accent' ? '#combinations' : '#job=' + job);
+}
+
+function setCombCollection(collection) { combCollection = collection; renderCombinationsGrid(); }
+
+function setColorblindSafe(on) {
+  colorblindSafeOnly = on;
+  document.getElementById('combSafeToggle').checked = on;
+  document.getElementById('setSafeToggle').checked = on;
+  renderCombinationsGrid();
+  if (currentJob !== 'accent') renderSets();
+}
+
+const CODE_SAMPLE = [
+  [['comment', '# Mean of the passing scores']],
+  [['keyword', 'def'], ' ', ['call', 'mean_pass'], '(scores, limit=', ['number', '50'], '):'],
+  ['    passed = [s ', ['keyword', 'for'], ' s ', ['keyword', 'in'], ' scores ', ['keyword', 'if'], ' s >= limit]'],
+  ['    ', ['keyword', 'if'], ' ', ['keyword', 'not'], ' passed:'],
+  ['        ', ['keyword', 'return'], ' ', ['string', '"no passes"']],
+  ['    ', ['keyword', 'return'], ' ', ['call', 'sum'], '(passed) / ', ['call', 'len'], '(passed)'],
+];
+
+function copyHex(hex) {
+  navigator.clipboard.writeText(hex).then(() => showToast('Copied ' + hex + ' to clipboard'));
+}
+
+function setStrip(set, theme) {
+  const swatches = set.colors.map(c =>
+    \`<button type="button" style="background:\${c.hex}" title="\${c.name ? c.name + ' ' : ''}\${c.hex}" aria-label="Copy \${c.hex}" onclick="copyHex('\${c.hex}')"></button>\`).join('');
+  return \`<div class="set-panel" style="background:\${THEMES[theme].substrate}"><div class="set-strip">\${swatches}</div></div>\`;
+}
+
+function codePanel(set) {
+  const theme = THEMES[set.theme];
+  const hexOf = Object.fromEntries(set.colors.map(c => [c.role, c.hex]));
+  hexOf.comment = theme.soft;
+  const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = CODE_SAMPLE.map(line => line.map(part =>
+    typeof part === 'string' ? escape(part) : \`<span style="color:\${hexOf[part[0]]}">\${escape(part[1])}</span>\`).join(''));
+  return \`<div class="set-panel code-sample" style="background:\${theme.recessed};color:\${theme.ink}">\${lines.join('\\n')}</div>\`;
+}
+
+function renderSets() {
+  const list = SETS.filter(s => s.job === currentJob && (!colorblindSafeOnly || s.colorblind.redGreenSafe));
+  const grid = document.getElementById('setsGrid');
+  grid.innerHTML = list.map(set => {
+    const isCode = set.job === 'code';
+    const panels = isCode ? codePanel(set) : setStrip(set, 'light') + setStrip(set, 'dark');
+    const names = set.colors.map(c => (c.role || c.name ? (c.role || c.name) + ' ' : '') + c.hex).join(' · ');
+    const contrastLine = Object.entries(set.onSurfaces)
+      .map(([theme, r]) => (isCode ? r.text + ' of ' + r.of + ' at 4.5:1' : r.marks + ' of ' + r.of + ' at 3:1') + ' in ' + theme)
+      .join(', ');
+    return \`<div class="set-card">
+      <div class="set-title">\${set.name}</div>
+      \${panels}
+      <div class="set-names">\${names}</div>
+      <div class="source-line">\${set.source}</div>
+      <div class="cb-line">\${colorblindLabel(set)}</div>
+      <div class="cb-line">On every surface: \${contrastLine}</div>
+      <div class="cb-line">\${set.note}</div>
+    </div>\`;
+  }).join('') || '<p class="job-note">No set of this job passes the red-green test as a whole.</p>';
+}
 
 let currentView = 'combinations'; // 'combinations' | 'live-explorer' | 'colors'
 let currentPaletteId = 1;
@@ -2055,7 +2238,7 @@ function renderFavorites() {
     if (!item) return;
     const el = document.createElement('div');
     el.className = 'fav-item';
-    el.title = \`Open Combination #\${item.id} in Live Explorer\`;
+    el.title = \`Open Combination #\${item.id} (\${item.source}) in Live Explorer\`;
     el.onclick = () => {
       loadCombinationIntoExplorer(item.id);
     };
@@ -2146,10 +2329,10 @@ function switchView(view) {
   if (view === 'combinations') {
     combView.style.display = 'block';
     combBtn.classList.add('active');
-    combActions.style.display = 'flex';
+    combActions.style.display = currentJob === 'accent' ? 'flex' : 'none';
     renderCombinationsGrid();
     if (!location.hash.startsWith('#color=') && !location.hash.startsWith('#palette=')) {
-      history.replaceState(null, '', '#combinations');
+      history.replaceState(null, '', currentJob === 'accent' ? '#combinations' : '#job=' + currentJob);
     }
   } else if (view === 'live-explorer') {
     liveView.style.display = 'block';
@@ -2200,6 +2383,9 @@ function setColorHue(hue) { colorHue = hue; renderColorsGrid(); }
 function resetCombFilters() {
   combHue = 'all';
   document.getElementById('combHueSelect').value = 'all';
+  combCollection = 'all';
+  document.getElementById('combCollectionSelect').value = 'all';
+  setColorblindSafe(false);
   setCombSizeFilter('all', document.querySelector('#combSizeTabs .pill-tab'));
   setCombMood('all', document.querySelector('#combMoodTabs .pill-tab'));
   clearCombSearch();
@@ -2242,11 +2428,14 @@ function renderCombinationsGrid() {
   const favs = getFavorites();
 
   let list = CATALOG.filter(p => {
+    if (combCollection !== 'all' && p.collection !== combCollection) return false;
+    if (colorblindSafeOnly && !p.colorblind.redGreenSafe) return false;
     if (combSizeFilter !== 'all' && p.colors.length !== combSizeFilter) return false;
     if (combMood !== 'all' && moodOfColors(p.colors.map(c => c.hex)) !== combMood) return false;
     if (combHue !== 'all' && !p.colors.some(c => hueFamilyOf(c.hex) === combHue)) return false;
     if (!combSearchQuery) return true;
     if (String(p.id) === combSearchQuery || ('#' + p.id) === combSearchQuery) return true;
+    if (p.word && p.word.toLowerCase().includes(combSearchQuery)) return true;
     const names = p.colors.map(c => c.name.toLowerCase()).join(' ');
     if (names.includes(combSearchQuery)) return true;
     const hexes = p.colors.map(c => c.hex.toLowerCase()).join(' ');
@@ -2297,10 +2486,12 @@ function renderCombinationsGrid() {
         <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
       </button>
       <div class="comb-meta-row">
-        <span class="comb-title mono-nums">Combination #\${p.id}</span>
+        <span class="comb-title mono-nums">\${p.word || 'Combination #' + p.id}</span>
         <span class="comb-badge as-written">\${p.colors.length} colors</span>
       </div>
       <div class="comb-colors-list">\${colorNames}</div>
+      <div class="source-line">\${p.source}</div>
+      <div class="cb-line">\${colorblindLabel(p)}</div>
     \`;
 
     fragment.appendChild(card);
@@ -2345,7 +2536,9 @@ function selectPalette(id) {
   updateFavButton();
   const item = CATALOG.find(x => x.id === id) || CATALOG[0];
   document.getElementById('pNum').textContent = '#' + item.id;
-  document.getElementById('pName').textContent = \`\${item.colors.length}-Color Harmony\`;
+  document.getElementById('pName').textContent = item.word || \`\${item.colors.length}-Color Harmony\`;
+  document.getElementById('pSource').textContent = item.source;
+  document.getElementById('pColorblind').textContent = colorblindLabel(item);
 
   const enriched = item.colors.map(c => {
     const rgb = hexToRgb(c.hex);
@@ -2381,7 +2574,7 @@ function selectPalette(id) {
     const card = document.createElement('div');
     card.className = 'swatch-card';
     card.title = \`Inspect \${c.name} (\${c.hex}) & view all combinations\`;
-    card.onclick = () => openColorModal(c.hex);
+    card.onclick = () => openColorModal(enrichedColors.find(e => e.hex === c.hex && e.collection === item.collection).id);
     card.innerHTML = \`
       <div class="swatch-color" style="background-color: \${c.hex}"></div>
       <div class="swatch-info">
@@ -2396,7 +2589,7 @@ function selectPalette(id) {
 
   drawPreviews(roles);
 
-  const exportPayload = buildTokenExport(item.id, item.colors, roles);
+  const exportPayload = buildTokenExport(item.id, item.colors, roles, item.source);
   document.getElementById('exportCode').textContent = JSON.stringify(exportPayload, null, 2);
 
   if (currentView === 'live-explorer' && !location.hash.startsWith('#color=')) {
@@ -2531,13 +2724,13 @@ function populateSelect(list) {
   list.forEach(p => {
     const opt = document.createElement('option');
     opt.value = p.id;
-    opt.textContent = \`Combination #\${p.id} (\${p.colors.length}c: \${p.colors.map(c => c.name).join(', ')})\`;
+    opt.textContent = \`#\${p.id} \${p.word || ''} (\${p.source}: \${p.colors.map(c => c.name).join(', ')})\`;
     select.appendChild(opt);
   });
 }
 
 // -------------------------------------------------------------
-// 159 Colors Catalog Grid Engine (Search, Filter, Sort)
+// Single Colors Grid Engine (Search, Filter, Sort)
 // -------------------------------------------------------------
 function onColorSearchInput(val) {
   colorSearchQuery = normalizeSearchText(val);
@@ -2571,6 +2764,7 @@ function renderColorsGrid() {
     if (!colorSearchQuery) return true;
     if (c.name.toLowerCase().includes(colorSearchQuery)) return true;
     if (c.slug.toLowerCase().includes(colorSearchQuery)) return true;
+    if (c.code && c.code.toLowerCase() === colorSearchQuery) return true;
     if (c.hex.toLowerCase().includes(colorSearchQuery)) return true;
     if (String(c.id) === colorSearchQuery || ('#' + c.id) === colorSearchQuery) return true;
     return false;
@@ -2580,8 +2774,8 @@ function renderColorsGrid() {
   list.sort((a, b) => {
     if (colorSortOrder === 'name') return a.name.localeCompare(b.name);
     if (colorSortOrder === 'usage') return b.combinationIds.length - a.combinationIds.length || a.id - b.id;
-    if (colorSortOrder === 'lightness-desc') return b.lab[0] - a.lab[0];
-    if (colorSortOrder === 'lightness-asc') return a.lab[0] - b.lab[0];
+    if (colorSortOrder === 'lightness-desc') return b.lstar - a.lstar;
+    if (colorSortOrder === 'lightness-asc') return a.lstar - b.lstar;
     if (colorSortOrder === 'hue') return a.oklch.h - b.oklch.h;
     return a.id - b.id;
   });
@@ -2613,7 +2807,8 @@ function renderColorsGrid() {
       <div class="color-card-body">
         <span class="color-card-hex">\${c.hex}</span>
         <span class="color-card-name">\${c.name}</span>
-        <span class="color-card-sub mono-nums">#\${c.id} &bull; L* \${c.lab[0].toFixed(1)}</span>
+        <span class="color-card-sub mono-nums">L* \${c.lstar.toFixed(1)}</span>
+        <span class="color-card-sub">\${c.source}</span>
       </div>
     \`;
     fragment.appendChild(card);
@@ -2637,7 +2832,7 @@ function resolveColor(query) {
   if (!query) return null;
   const q = String(query).toLowerCase().trim();
   const num = parseInt(q, 10);
-  if (!isNaN(num) && num >= 1 && num <= 159 && (q === String(num) || q === '#' + num)) {
+  if (!isNaN(num) &&  num >= 1 && num <= enrichedColors.length && (q === String(num) || q === '#' + num)) {
     const byId = enrichedColors.find(c => c.id === num);
     if (byId) return byId;
   }
@@ -2654,18 +2849,22 @@ function openColorModal(query) {
   activeModalColor = color;
 
   document.getElementById('modalSwatch').style.backgroundColor = color.hex;
-  document.getElementById('modalEyebrow').textContent = \`Sanzo Wada Color #\${color.id}\`;
+  document.getElementById('modalEyebrow').textContent = color.source;
+  // Kobayashi's colors are read from a scan, so they have no printed CMYK or L*a*b*.
+  document.getElementById('cardCmyk').style.display = color.cmyk ? '' : 'none';
+  document.getElementById('cardLab').style.display = color.lab ? '' : 'none';
   document.getElementById('modalColorName').textContent = color.name;
   document.getElementById('modalHexBadge').textContent = color.hex;
 
   const count = color.combinationIds.length;
-  document.getElementById('modalUsageSummary').textContent = \`Used across \${count} historical \${count === 1 ? 'combination' : 'combinations'} in A Dictionary of Color Combinations.\`;
+  const book = color.collection === 'kobayashi' ? KOBAYASHI_BOOK : 'A Dictionary of Color Combinations';
+  document.getElementById('modalUsageSummary').textContent = \`Used in \${count} \${count === 1 ? 'combination' : 'combinations'} in \${book}.\`;
   document.getElementById('modalCombinationsTitle').textContent = \`Used in \${count} \${count === 1 ? 'Combination' : 'Combinations'}\`;
 
   document.getElementById('valHex').textContent = color.hex;
   document.getElementById('valRgb').textContent = \`\${color.rgb[0]}, \${color.rgb[1]}, \${color.rgb[2]}\`;
-  document.getElementById('valCmyk').textContent = \`\${color.cmyk[0]}, \${color.cmyk[1]}, \${color.cmyk[2]}, \${color.cmyk[3]}\`;
-  document.getElementById('valLab').textContent = \`\${color.lab[0]}, \${color.lab[1]}, \${color.lab[2]}\`;
+  if (color.cmyk) document.getElementById('valCmyk').textContent = color.cmyk.join(', ');
+  if (color.lab) document.getElementById('valLab').textContent = color.lab.join(', ');
   document.getElementById('valOklch').textContent = color.oklch.css;
 
   ['hex', 'rgb', 'cmyk', 'lab', 'oklch'].forEach(t => {
@@ -2701,8 +2900,8 @@ function openColorModal(query) {
     card.innerHTML = \`
       \${stripes}
       <div class="comb-card-meta">
-        <span class="comb-card-title mono-nums">Combination #\${item.id}</span>
-        <span class="comb-card-sub as-written">\${item.colors.length} colors</span>
+        <span class="comb-card-title mono-nums">\${item.word || 'Combination #' + item.id}</span>
+        <span class="comb-card-sub">\${item.source}</span>
       </div>
     \`;
     fragment.appendChild(card);
@@ -2780,7 +2979,11 @@ function handleUrlHash() {
   if (hash === '#colors') {
     switchView('colors');
   } else if (hash === '#combinations') {
+    setJob('accent');
     switchView('combinations');
+  } else if (hash.startsWith('#job=') && JOB_NOTES[hash.slice(5)]) {
+    switchView('combinations');
+    setJob(hash.slice(5));
   } else if (hash.startsWith('#color=')) {
     const slug = hash.replace('#color=', '');
     switchView('colors');
@@ -2797,13 +3000,16 @@ function init() {
   enrichedColors = COLOR_CATALOG.map(c => {
     const oklch = srgbToOklch(c.rgb[0], c.rgb[1], c.rgb[2]);
     const lum = getLuminance(c.rgb[0], c.rgb[1], c.rgb[2]);
+    const lstar = c.lab ? c.lab[0] : (lum > 216 / 24389 ? 116 * Math.cbrt(lum) - 16 : (24389 / 27) * lum);
     return {
       ...c,
       oklch,
-      lum
+      lum,
+      lstar
     };
   });
 
+  document.getElementById('jobNote').textContent = JOB_NOTES.accent;
   populateSelect(CATALOG);
   renderFavorites();
   renderCombinationsGrid();

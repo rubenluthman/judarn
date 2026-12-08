@@ -53,7 +53,8 @@ test('tiers across all 348 combinations', () => {
 
 test('an export has no page color and an accent for each theme', () => {
   const { item, roles: r } = blues();
-  const out = buildTokenExport(item.id, item.colors, r);
+  const out = buildTokenExport(item.id, item.colors, r, `Sanzo Wada, no. ${item.id}`);
+  assert.equal(out.$extensions['design.judarn'].title, `Combination ${item.id} (Sanzo Wada, no. ${item.id})`);
   assert.ok(!('substrate' in out.color));
   assert.ok(!('surfaceWash' in out.color));
   const accent = out.color.accent as Record<string, { $extensions: { 'design.judarn': { tier: string } } }>;

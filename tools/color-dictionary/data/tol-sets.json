@@ -1,0 +1,658 @@
+{
+ "source": "Paul Tol",
+ "url": "https://sronpersonalpages.nl/~pault/",
+ "license": "BSD-3-Clause",
+ "sets": [
+  {
+   "id": "bright",
+   "name": "Bright",
+   "kind": "qualitative",
+   "note": "Tol's default for series.",
+   "colors": [
+    {
+     "name": "blue",
+     "hex": "#4477aa"
+    },
+    {
+     "name": "red",
+     "hex": "#ee6677"
+    },
+    {
+     "name": "green",
+     "hex": "#228833"
+    },
+    {
+     "name": "yellow",
+     "hex": "#ccbb44"
+    },
+    {
+     "name": "cyan",
+     "hex": "#66ccee"
+    },
+    {
+     "name": "purple",
+     "hex": "#aa3377"
+    },
+    {
+     "name": "grey",
+     "hex": "#bbbbbb"
+    }
+   ]
+  },
+  {
+   "id": "high-contrast",
+   "name": "High-contrast",
+   "kind": "qualitative",
+   "note": "Fewer colors, also works in grayscale.",
+   "colors": [
+    {
+     "name": "blue",
+     "hex": "#004488"
+    },
+    {
+     "name": "yellow",
+     "hex": "#ddaa33"
+    },
+    {
+     "name": "red",
+     "hex": "#bb5566"
+    }
+   ]
+  },
+  {
+   "id": "vibrant",
+   "name": "Vibrant",
+   "kind": "qualitative",
+   "note": "Designed for TensorBoard.",
+   "colors": [
+    {
+     "name": "orange",
+     "hex": "#ee7733"
+    },
+    {
+     "name": "blue",
+     "hex": "#0077bb"
+    },
+    {
+     "name": "cyan",
+     "hex": "#33bbee"
+    },
+    {
+     "name": "magenta",
+     "hex": "#ee3377"
+    },
+    {
+     "name": "red",
+     "hex": "#cc3311"
+    },
+    {
+     "name": "teal",
+     "hex": "#009988"
+    },
+    {
+     "name": "grey",
+     "hex": "#bbbbbb"
+    }
+   ]
+  },
+  {
+   "id": "muted",
+   "name": "Muted",
+   "kind": "qualitative",
+   "note": "More colors; no clear red or medium blue.",
+   "colors": [
+    {
+     "name": "rose",
+     "hex": "#cc6677"
+    },
+    {
+     "name": "indigo",
+     "hex": "#332288"
+    },
+    {
+     "name": "sand",
+     "hex": "#ddcc77"
+    },
+    {
+     "name": "green",
+     "hex": "#117733"
+    },
+    {
+     "name": "cyan",
+     "hex": "#88ccee"
+    },
+    {
+     "name": "wine",
+     "hex": "#882255"
+    },
+    {
+     "name": "teal",
+     "hex": "#44aa99"
+    },
+    {
+     "name": "olive",
+     "hex": "#999933"
+    },
+    {
+     "name": "purple",
+     "hex": "#aa4499"
+    }
+   ]
+  },
+  {
+   "id": "medium-contrast",
+   "name": "Medium-contrast",
+   "kind": "qualitative",
+   "note": "Three pairs that also work in grayscale.",
+   "colors": [
+    {
+     "name": "light blue",
+     "hex": "#6699cc"
+    },
+    {
+     "name": "dark blue",
+     "hex": "#004488"
+    },
+    {
+     "name": "light yellow",
+     "hex": "#eecc66"
+    },
+    {
+     "name": "dark red",
+     "hex": "#994455"
+    },
+    {
+     "name": "dark yellow",
+     "hex": "#997700"
+    },
+    {
+     "name": "light red",
+     "hex": "#ee99aa"
+    }
+   ]
+  },
+  {
+   "id": "light",
+   "name": "Light",
+   "kind": "qualitative",
+   "note": "Fills behind black text; not for lines on white.",
+   "colors": [
+    {
+     "name": "light blue",
+     "hex": "#77aadd"
+    },
+    {
+     "name": "orange",
+     "hex": "#ee8866"
+    },
+    {
+     "name": "light yellow",
+     "hex": "#eedd88"
+    },
+    {
+     "name": "pink",
+     "hex": "#ffaabb"
+    },
+    {
+     "name": "light cyan",
+     "hex": "#99ddff"
+    },
+    {
+     "name": "mint",
+     "hex": "#44bb99"
+    },
+    {
+     "name": "pear",
+     "hex": "#bbcc33"
+    },
+    {
+     "name": "olive",
+     "hex": "#aaaa00"
+    },
+    {
+     "name": "pale grey",
+     "hex": "#dddddd"
+    }
+   ]
+  },
+  {
+   "id": "pale",
+   "name": "Pale",
+   "kind": "qualitative",
+   "note": "Backgrounds behind black text; not for lines or maps.",
+   "colors": [
+    {
+     "hex": "#aaccee"
+    },
+    {
+     "hex": "#cceeff"
+    },
+    {
+     "hex": "#bbddbb"
+    },
+    {
+     "hex": "#eeeebb"
+    },
+    {
+     "hex": "#ffbbcc"
+    },
+    {
+     "hex": "#eebbdd"
+    },
+    {
+     "hex": "#dddddd"
+    }
+   ]
+  },
+  {
+   "id": "dark",
+   "name": "Dark",
+   "kind": "qualitative",
+   "note": "Text and lines: each holds 4.5:1 on white.",
+   "colors": [
+    {
+     "name": "blue",
+     "hex": "#4477bb"
+    },
+    {
+     "name": "red",
+     "hex": "#cc4466"
+    },
+    {
+     "name": "green",
+     "hex": "#228833"
+    },
+    {
+     "name": "sapphire",
+     "hex": "#2255aa"
+    },
+    {
+     "name": "maroon",
+     "hex": "#993366"
+    },
+    {
+     "name": "pine",
+     "hex": "#006644"
+    },
+    {
+     "name": "teal",
+     "hex": "#117788"
+    },
+    {
+     "name": "purple",
+     "hex": "#882288"
+    },
+    {
+     "name": "magenta",
+     "hex": "#bb4488"
+    },
+    {
+     "name": "brown",
+     "hex": "#775500"
+    },
+    {
+     "name": "grey",
+     "hex": "#444444"
+    }
+   ]
+  },
+  {
+   "id": "ylorbr",
+   "name": "YlOrBr",
+   "kind": "sequential",
+   "note": "Low to high.",
+   "colors": [
+    {
+     "hex": "#ffffe5"
+    },
+    {
+     "hex": "#fff7bc"
+    },
+    {
+     "hex": "#fee391"
+    },
+    {
+     "hex": "#fec44f"
+    },
+    {
+     "hex": "#fb9a29"
+    },
+    {
+     "hex": "#ec7014"
+    },
+    {
+     "hex": "#cc4c02"
+    },
+    {
+     "hex": "#993404"
+    },
+    {
+     "hex": "#662506"
+    }
+   ],
+   "badData": "#888888"
+  },
+  {
+   "id": "iridescent",
+   "name": "Iridescent",
+   "kind": "sequential",
+   "note": "Low to high, linear in lightness.",
+   "colors": [
+    {
+     "hex": "#fefbe9"
+    },
+    {
+     "hex": "#fcf7d5"
+    },
+    {
+     "hex": "#f5f3c1"
+    },
+    {
+     "hex": "#eaf0b5"
+    },
+    {
+     "hex": "#ddecbf"
+    },
+    {
+     "hex": "#d0e7ca"
+    },
+    {
+     "hex": "#c2e3d2"
+    },
+    {
+     "hex": "#b5ddd8"
+    },
+    {
+     "hex": "#a8d8dc"
+    },
+    {
+     "hex": "#9bd2e1"
+    },
+    {
+     "hex": "#8dcbe4"
+    },
+    {
+     "hex": "#81c4e7"
+    },
+    {
+     "hex": "#7bbce7"
+    },
+    {
+     "hex": "#7eb2e4"
+    },
+    {
+     "hex": "#88a5dd"
+    },
+    {
+     "hex": "#9398d2"
+    },
+    {
+     "hex": "#9b8ac4"
+    },
+    {
+     "hex": "#9d7db2"
+    },
+    {
+     "hex": "#9a709e"
+    },
+    {
+     "hex": "#906388"
+    },
+    {
+     "hex": "#805770"
+    },
+    {
+     "hex": "#684957"
+    },
+    {
+     "hex": "#46353a"
+    }
+   ],
+   "badData": "#999999"
+  },
+  {
+   "id": "incandescent",
+   "name": "Incandescent",
+   "kind": "sequential",
+   "note": "Low to high; not for print.",
+   "colors": [
+    {
+     "hex": "#ceffff"
+    },
+    {
+     "hex": "#c6f7d6"
+    },
+    {
+     "hex": "#a2f49b"
+    },
+    {
+     "hex": "#bbe453"
+    },
+    {
+     "hex": "#d5ce04"
+    },
+    {
+     "hex": "#e7b503"
+    },
+    {
+     "hex": "#f19903"
+    },
+    {
+     "hex": "#f6790b"
+    },
+    {
+     "hex": "#f94902"
+    },
+    {
+     "hex": "#e40515"
+    },
+    {
+     "hex": "#a80003"
+    }
+   ],
+   "badData": "#888888"
+  },
+  {
+   "id": "burd",
+   "name": "BuRd",
+   "kind": "diverging",
+   "note": "Values around a midpoint, blue to red.",
+   "colors": [
+    {
+     "hex": "#2166ac"
+    },
+    {
+     "hex": "#4393c3"
+    },
+    {
+     "hex": "#92c5de"
+    },
+    {
+     "hex": "#d1e5f0"
+    },
+    {
+     "hex": "#f7f7f7"
+    },
+    {
+     "hex": "#fddbc7"
+    },
+    {
+     "hex": "#f4a582"
+    },
+    {
+     "hex": "#d6604d"
+    },
+    {
+     "hex": "#b2182b"
+    }
+   ],
+   "badData": "#ffee99"
+  },
+  {
+   "id": "sunset",
+   "name": "Sunset",
+   "kind": "diverging",
+   "note": "Values around a midpoint.",
+   "colors": [
+    {
+     "hex": "#364b9a"
+    },
+    {
+     "hex": "#4a7bb7"
+    },
+    {
+     "hex": "#6ea6cd"
+    },
+    {
+     "hex": "#98cae1"
+    },
+    {
+     "hex": "#c2e4ef"
+    },
+    {
+     "hex": "#eaeccc"
+    },
+    {
+     "hex": "#feda8b"
+    },
+    {
+     "hex": "#fdb366"
+    },
+    {
+     "hex": "#f67e4b"
+    },
+    {
+     "hex": "#dd3d2d"
+    },
+    {
+     "hex": "#a50026"
+    }
+   ],
+   "badData": "#ffffff"
+  },
+  {
+   "id": "nightfall",
+   "name": "Nightfall",
+   "kind": "diverging",
+   "note": "Values around a midpoint.",
+   "colors": [
+    {
+     "hex": "#125a56"
+    },
+    {
+     "hex": "#00767b"
+    },
+    {
+     "hex": "#238f9d"
+    },
+    {
+     "hex": "#42a7c6"
+    },
+    {
+     "hex": "#60bce9"
+    },
+    {
+     "hex": "#9dccef"
+    },
+    {
+     "hex": "#c6dbed"
+    },
+    {
+     "hex": "#dee6e7"
+    },
+    {
+     "hex": "#eceada"
+    },
+    {
+     "hex": "#f0e6b2"
+    },
+    {
+     "hex": "#f9d576"
+    },
+    {
+     "hex": "#ffb954"
+    },
+    {
+     "hex": "#fd9a44"
+    },
+    {
+     "hex": "#f57634"
+    },
+    {
+     "hex": "#e94c1f"
+    },
+    {
+     "hex": "#d11807"
+    },
+    {
+     "hex": "#a01813"
+    }
+   ],
+   "badData": "#ffffff"
+  },
+  {
+   "id": "prgn",
+   "name": "PRGn",
+   "kind": "diverging",
+   "note": "Values around a midpoint, purple to green.",
+   "colors": [
+    {
+     "hex": "#762a83"
+    },
+    {
+     "hex": "#9970ab"
+    },
+    {
+     "hex": "#c2a5cf"
+    },
+    {
+     "hex": "#e7d4e8"
+    },
+    {
+     "hex": "#f7f7f7"
+    },
+    {
+     "hex": "#d9f0d3"
+    },
+    {
+     "hex": "#acd39e"
+    },
+    {
+     "hex": "#5aae61"
+    },
+    {
+     "hex": "#1b7837"
+    }
+   ],
+   "badData": "#ffee99"
+  }
+ ],
+ "code": [
+  {
+   "theme": "light",
+   "set": "dark",
+   "roles": {
+    "keyword": "purple",
+    "call": "sapphire",
+    "number": "brown",
+    "string": "teal"
+   },
+   "raised": {
+    "keyword": "#c302c4",
+    "call": "#0265f0",
+    "number": "#8f6706",
+    "string": "#03798b"
+   }
+  },
+  {
+   "theme": "dark",
+   "set": "light",
+   "roles": {
+    "keyword": "pink",
+    "call": "light blue",
+    "number": "orange",
+    "string": "pear"
+   }
+  }
+ ]
+}

@@ -11,13 +11,13 @@
 | :--- | :--- | :--- | :--- |
 | `tokens/` (`judarn-tokens.json`) | Cross-platform compilers & AI coding tools | Design Tokens Format Module 2025.10 files resolved through `judarn.resolver.json`; single source of truth for color, space, and typography across Apple and web. `color-roles.json` is the compiler's contrast table, not a token file. | Zero host-specific runtime overrides; no direct manual modification of compiled output files. |
 | `templates/` (`slides/`, `docs/`) | Document authors & presentation designers | Self-contained starters using IBM Plex and Judarn Color Dictionary combinations; sized for 16:9 slides and 8.5 × 11 in letter format. | Outside the compiled token pipeline; changes never force token updates or general rule revisions. |
-| `tools/color-dictionary/` | Color explorers & MCP clients | Standalone OKLCh palette explorer for 348 Judarn Color Dictionary combinations; zero-dependency stdio MCP server for AI tools. | Optional add-on; core Judarn contrast guarantees and substrate identity do not depend on dictionary themes (ADR-0007). |
+| `tools/color-dictionary/` | Color explorers & MCP clients | Standalone explorer for the Judarn Color Dictionary, colors by job; zero-dependency stdio MCP server for AI tools. | Optional add-on; core Judarn contrast guarantees and substrate identity do not depend on dictionary themes (ADR-0020). |
 | `docs/profiles/` | Project contributors | Single-file override records capturing explicit owner departures from Judarn defaults. | Profiles depend on Judarn, never the reverse; departures apply only to the project that declares them. |
 
 ### Core topologies & subsystems
 
 - **Canonical Tokens & Compiler Pipeline (`tokens/judarn-tokens.json`, `tokens/judarn.resolver.json`, `scripts/lib/design-tokens.ts`, `scripts/compile-tokens.ts`)**: Design Tokens Format Module 2025.10 files (`judarn-tokens.json` foundation, `modes/*.tokens.json` colour contexts, `judarn.resolver.json` resolver) specifying color registers (OKLCh dual-tier & 4-quadrant high contrast), spatial scales (8/4 grid), reading measures (`65ch`, `45ch`, `260pt` sidebar), border widths, and corner radii. The compiler translates the schema into Swift and CSS (including the Tailwind preset), and emits the `docs/DESIGN.md` specification for AI coding tools. Before it writes anything it checks each role in `tokens/color-roles.json` (a color, the surfaces it is drawn on, and a minimum ratio for normal and Increase Contrast) on every surface in every mode, so a new use of a color on a new surface adds that surface to its row (ADR-0005). `--check` fails on drift. It also generates `scripts/lib/flat-tokens.generated.ts`, the type of the flat view, so `tsc` rejects a script that reads a missing token.
-- **Judarn Color Dictionary & MCP Server (`tools/color-dictionary/`)**: Optional add-on, outside Judarn's core identity and contrast guarantees. Curated Japanese color harmonies derived from Sanzo Wada's 1930s dictionary (*Haishoku Sōkan*), defined in OKLCh for digital screens. Includes the 348-combination gallery landing view, live multi-context previewer across slides, specifications, app mockups, and web heroes, and a zero-dependency Model Context Protocol (MCP) server for AI coding assistants. The page and the server match search text through one function, `tools/color-dictionary/search-text.ts`, and sort colors by mood and hue through `tools/color-dictionary/color-filter.ts`; the build script inlines both into the page.
+- **Judarn Color Dictionary & MCP Server (`tools/color-dictionary/`)**: Optional add-on, outside Judarn's core identity and contrast guarantees. Accent combinations by Sanzo Wada and Kobayashi and Paul Tol's sets for charts and code, read from `data/` through one loader, `dictionary.ts`, which also computes the colorblind results (`colorblind.ts`) for the page and the server. Includes the gallery landing view sorted by job, live multi-context previewer across slides, specifications, app mockups, and web heroes, and a zero-dependency Model Context Protocol (MCP) server for AI coding assistants. The page and the server match search text through one function, `tools/color-dictionary/search-text.ts`, and sort colors by mood and hue through `tools/color-dictionary/color-filter.ts`; the build script inlines both into the page.
 - **Project Profiles (`docs/profiles/`)**: One file per project recording only what it changes from Judarn's defaults, with the overrides the owner approved. Profiles depend on Judarn, never the reverse.
 - **Claude Artifact Copy (`docs/claude-artifact/`)**: Source of the `project/README.md` and `project/color-dictionary.md` files in Judarn's Claude design system artifact, which Claude reads because it cannot read this repository. Its component guideline pages (`project/components/<Comp>/README.md`) come from `platforms/web/src/<Comp>/README.md`, one beside each web component, checked against the component's variants by `platforms/web/scripts/verify-unit.ts`.
 - **Presentation & Document Starter Templates (`templates/`)**: Local variants of Judarn, outside the token pipeline and the general rules. Authoring starters for tools that need fonts and colors chosen beforehand, using **IBM Plex** typography (IBM Plex Sans & IBM Plex Mono) and Judarn Color Dictionary combinations:
@@ -71,7 +71,7 @@ flowchart TD
     end
 
     subgraph Extensions["Authoring & Exploration Subsystems"]
-        Dictionary["tools/color-dictionary/<br/>Judarn Color Dictionary<br/>348 Combinations & MCP server"]
+        Dictionary["tools/color-dictionary/<br/>Judarn Color Dictionary<br/>Colors by job & MCP server"]
         Templates["templates/<br/>IBM Plex & Dictionary Combos<br/>slides/ (16:9 dark & light)<br/>docs/ (8.5 × 11 in Google Doc & print)"]
     end
 
@@ -121,10 +121,10 @@ System architecture choices, token invariants, and platform boundaries are recor
 
 - [ADR-0001: Design tokens are the single source of truth](docs/adr/0001-design-tokens-are-the-single-source-of-truth.md)
 - [ADR-0005: Compile-time contrast checks and gamut mapping](docs/adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)
-- [ADR-0007: Judarn color dictionary, explorer, and MCP server](docs/adr/0007-color-dictionary-explorer-and-mcp-server.md)
 - [ADR-0011: Web package ships compiled JavaScript](docs/adr/0011-web-package-ships-compiled-javascript.md)
 - [ADR-0013: Apps consume @judarn/ui from the public npm registry](docs/adr/0013-apps-consume-judarn-ui-from-the-public-npm-registry.md)
 - [ADR-0014: Public repository starts from a fresh history](docs/adr/0014-public-repository-starts-from-a-fresh-history.md)
 - [ADR-0017: Code is strict TypeScript run by Node](docs/adr/0017-code-is-strict-typescript-run-by-node.md)
 - [ADR-0018: Published names stay stable](docs/adr/0018-published-names-stay-stable.md)
 - [ADR-0019: Editing surfaces take their line height from the project](docs/adr/0019-editing-surfaces-take-line-height-from-the-project.md)
+- [ADR-0020: The color dictionary is an add-on that holds colors by job](docs/adr/0020-color-dictionary-by-job.md)

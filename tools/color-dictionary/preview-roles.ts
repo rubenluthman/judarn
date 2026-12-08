@@ -155,7 +155,7 @@ function computePreviewRoles(
 
 // The JSON export: Design Tokens Format Module 2025.10. A combination gives no page color:
 // per theme it names the accent (with its tier) and lists the other colors as fills.
-function buildTokenExport(id: number, swatches: Swatch[], roles: ReturnType<typeof computePreviewRoles>) {
+function buildTokenExport(id: number, swatches: Swatch[], roles: ReturnType<typeof computePreviewRoles>, source: string) {
   const token = (c: Themed, extra: Record<string, unknown>) => ({
     $type: 'color',
     $value: {
@@ -193,7 +193,7 @@ function buildTokenExport(id: number, swatches: Swatch[], roles: ReturnType<type
     $extensions: {
       'design.judarn': {
         theme: `combination-${id}`,
-        title: `Combination ${id} (Sanzo Wada)`,
+        title: `Combination ${id} (${source})`,
         tier: roles.tier,
         paletteSize: swatches.length,
         originalColors: roles.light.colors.map((c) => ({

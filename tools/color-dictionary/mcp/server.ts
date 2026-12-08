@@ -3,19 +3,19 @@
 /**
  * Judarn Color Dictionary – Model Context Protocol (MCP) Server
  * Zero-dependency stdio JSON-RPC 2.0 server for Claude Desktop, Cursor, Antigravity, and AI coding assistants.
- * Provides access to all 348 Sanzo Wada historical color combinations and 159 colors calibrated in OKLCh.
+ * Colors by job: accent combinations from Sanzo Wada and Kobayashi, and Paul Tol's sets for chart
+ * series, chart ramps and code. Every result names its source.
  */
 
-import fs from 'fs';
-import path from 'path';
 import readline from 'readline';
-import { oklchToHex, oklchToLinearSrgb } from '../../../scripts/lib/design-tokens.ts';
+import { loadFlatOrThrow, oklchToHex, oklchToLinearSrgb } from '../../../scripts/lib/design-tokens.ts';
+import { combinations, colors, sets, COLLECTIONS, SET_JOBS, PASS_DISTANCE } from '../dictionary.ts';
 import { normalizeSearchText } from '../search-text.ts';
 import { chromaShare, moodOfShare, moodOfColors, hueFamilyOf, MOODS, HUE_FAMILIES } from '../color-filter.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
 
-const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/wada-catalog.json'), 'utf8'));
-const colors = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/wada-colors.json'), 'utf8'));
+const tokens = loadFlatOrThrow();
+const LAST_ID = combinations.length;
 
 // Mathematical OKLCh conversion
 interface Oklch { l: number; c: number; h: number }
@@ -106,8 +106,7 @@ function bisectLightnessForContrast(source: Oklch, target: Oklch, minRatio: numb
 
 /**
  * Calibrates a dictionary color combination into light/dark theme tokens satisfying:
- * 1. light polarity: substrate #FFFFFF, surfaceElevated #F8F8F8, surfaceRecessed below both (the
- *    palette colours never replace the light substrate). Dark mode keeps L(recessed) < L(substrate) < L(elevated).
+ * 1. Judarn's neutral surfaces in both modes: the combination's colors never replace them.
  * 2. WCAG AAA (>= 7.0:1) for ink100 on all surfaces
  * 3. WCAG AA (>= 4.5:1) for accent foreground on surfaceElevated via 1D lightness bisection
  */
@@ -116,17 +115,17 @@ function calibrateCombinationTheme(paletteColors: Json) {
   const accentSource = (sortedByLightness[sortedByLightness.length - 1] || sortedByLightness[0]).coords;
   const accent2Source = (sortedByLightness[Math.min(2, sortedByLightness.length - 1)] || accentSource).coords;
 
-  // Surfaces are neutral in both modes (chroma 0); their contrast against ink100 is fixed by the core tokens.
-  const neutral = (l: number) => ({ l, c: 0, h: 0, css: `oklch(${l.toFixed(3)} 0.000 0.0)` });
-  const subLight = neutral(1);
-  const elvLight = neutral(0.98);
-  const recLight = neutral(0.958);
-
-  // Dark mode surfaces: L(recessed) < L(substrate) < L(elevated)
-  // Neutral like the light ones, so only the accents take colour.
-  const recDark = neutral(0.120);
-  const subDark = neutral(0.180);
-  const elvDark = neutral(0.240);
+  // Surfaces are Judarn's own, neutral in both modes, so only the accents take color.
+  const surface = (token: Json, theme: string) => {
+    const [l, c, h] = token[theme].$value.match(/[\d.]+/g).map(Number);
+    return { l, c, h, css: `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})` };
+  };
+  const subLight = surface(tokens.color.substrate, 'light');
+  const elvLight = surface(tokens.color.surfaceElevated, 'light');
+  const recLight = surface(tokens.color.surfaceRecessed, 'light');
+  const subDark = surface(tokens.color.substrate, 'dark');
+  const elvDark = surface(tokens.color.surfaceElevated, 'dark');
+  const recDark = surface(tokens.color.surfaceRecessed, 'dark');
 
   // Calibrate accents via 1D lightness bisection for >= 4.5:1 AA against surfaceElevated
   const accentLight = bisectLightnessForContrast(accentSource, elvLight, 4.5, true);
@@ -155,6 +154,17 @@ const enrichedColors = colors.map((c: Json) => {
   };
 });
 
+const COLLECTION_PROPERTY = {
+  type: "string",
+  enum: COLLECTIONS,
+  description: "Only Sanzo Wada's or only Kobayashi's."
+};
+
+const SAFE_PROPERTY = {
+  type: "boolean",
+  description: `Only entries that pass the red-green test: simulated protan and deutan vision keep every two colors at least ${PASS_DISTANCE} apart in OKLab. Tritan is reported, not filtered.`
+};
+
 // Shared by the three tools that filter.
 const FILTER_PROPERTIES = {
   mood: {
@@ -173,21 +183,22 @@ const FILTER_PROPERTIES = {
 const TOOLS = [
   {
     name: "search_colors",
-    description: "Search individual Japanese colors from Sanzo Wada's dictionary by name, hex, or index, and filter them by mood or hue. Give at least one of query, mood or hue.",
+    description: "Search the single colors of Sanzo Wada and Kobayashi by name, hex, index or Kobayashi code, and filter them by collection, mood or hue. Give at least one of query, collection, mood or hue.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Search keyword (e.g. 'pink', 'blue', '#f9c1ce', 'Hermosa Pink', or index 1)."
+          description: "Search keyword (e.g. 'pink', '#f9c1ce', 'Hermosa Pink', 'R/V', or index 1)."
         },
+        collection: COLLECTION_PROPERTY,
         ...FILTER_PROPERTIES
       }
     }
   },
   {
     name: "get_color",
-    description: "Get comprehensive color data for a specific color (HEX, RGB, CMYK, CIE L*a*b*, OKLCh, and combination occurrences).",
+    description: "Get a single color: source, HEX, RGB, OKLCh and the combinations that use it, plus CMYK and CIE L*a*b* for Wada's.",
     inputSchema: {
       type: "object",
       properties: {
@@ -201,7 +212,7 @@ const TOOLS = [
   },
   {
     name: "search_combinations",
-    description: "Filter combinations by palette size (2, 3, or 4 colors), color name, mood or hue.",
+    description: "Accent colors: filter Wada's and Kobayashi's combinations by collection, size, color name, image word, mood, hue or colorblind safety. Returns the total and up to `limit` of them.",
     inputSchema: {
       type: "object",
       properties: {
@@ -214,19 +225,33 @@ const TOOLS = [
           type: "string",
           description: "Optional color name to search for inside combinations."
         },
-        ...FILTER_PROPERTIES
+        word: {
+          type: "string",
+          description: "Kobayashi's image word, such as 'Lively' or 'Elegant'. Matches part of the word."
+        },
+        collection: COLLECTION_PROPERTY,
+        colorblindSafe: SAFE_PROPERTY,
+        ...FILTER_PROPERTIES,
+        limit: {
+          type: "integer",
+          description: "Most combinations to return, 1 to 1500. Default 50."
+        },
+        offset: {
+          type: "integer",
+          description: "How many matches to skip, to page through them."
+        }
       }
     }
   },
   {
     name: "get_combination",
-    description: "Get a combination by ID (1 to 348): its size and each color's name, hex, RGB triple, and OKLCh value. Semantic roles come from export_tokens.",
+    description: "Get an accent combination by ID (1 to 348 are Wada's own numbers, 349 and up Kobayashi's): its source, colorblind result, and each color's name, hex, RGB triple and OKLCh value. Semantic roles come from export_tokens.",
     inputSchema: {
       type: "object",
       properties: {
         id: {
           type: "integer",
-          description: "Combination ID from 1 to 348."
+          description: "Combination ID."
         }
       },
       required: ["id"]
@@ -234,7 +259,7 @@ const TOOLS = [
   },
   {
     name: "random_combination",
-    description: "Get a random historic color harmony for creative inspiration.",
+    description: "Get a random accent combination from Wada or Kobayashi, with its source.",
     inputSchema: {
       type: "object",
       properties: {
@@ -243,8 +268,26 @@ const TOOLS = [
           enum: [2, 3, 4],
           description: "Optional filter for random palette size (2, 3, or 4 colors). Other values are rejected."
         },
+        collection: COLLECTION_PROPERTY,
+        colorblindSafe: SAFE_PROPERTY,
         ...FILTER_PROPERTIES
       }
+    }
+  },
+  {
+    name: "list_sets",
+    description: "Colors for charts and code, from Paul Tol's sets: 'series' (chart series), 'sequential' and 'diverging' (chart ramps), 'code' (syntax colors, one set per theme). The first set of each job is the one to start from. Each carries its source, colorblind result and contrast on Judarn's surfaces. Color alone never carries a meaning: label chart series too.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        job: {
+          type: "string",
+          enum: SET_JOBS,
+          description: "What the colors are for. Accent colors come from search_combinations."
+        },
+        colorblindSafe: SAFE_PROPERTY
+      },
+      required: ["job"]
     }
   },
   {
@@ -255,7 +298,7 @@ const TOOLS = [
       properties: {
         id: {
           type: "integer",
-          description: "Combination ID (1 to 348)."
+          description: "Combination ID."
         },
         format: {
           type: "string",
@@ -287,32 +330,61 @@ function requireOneOf(value: Json, label: string, allowed: string[]) {
 function filterCombinations(args: Json) {
   requireOneOf(args.mood, "mood", MOODS);
   requireOneOf(args.hue, "hue", HUE_FAMILIES);
-  let list = catalog;
+  requireOneOf(args.collection, "collection", COLLECTIONS);
+  let list = combinations;
+  if (args.collection) list = list.filter((p: Json) => p.collection === args.collection);
+  if (args.colorblindSafe) list = list.filter((p: Json) => p.colorblind.redGreenSafe);
   if (args.size !== undefined) list = list.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
   if (args.mood) list = list.filter((p: Json) => moodOfColors(p.colors.map((c: Json) => c.hex)) === args.mood);
   if (args.hue) list = list.filter((p: Json) => p.colors.some((c: Json) => hueFamilyOf(c.hex) === args.hue));
   return list;
 }
 
+/** A combination as the tools return it. */
+function described(p: Json) {
+  return {
+    id: p.id,
+    source: p.source,
+    book: p.book,
+    ...(p.word ? { word: p.word } : {}),
+    size: p.colors.length,
+    colorblind: p.colorblind,
+    colors: p.colors.map((c: Json) => {
+      const rgb = hexToRgb(c.hex);
+      return {
+        name: c.name,
+        hex: c.hex,
+        rgb: [rgb.r, rgb.g, rgb.b],
+        oklch: srgbToOklch(rgb.r, rgb.g, rgb.b).css
+      };
+    })
+  };
+}
+
 function handleToolCall(name: string, args: Json) {
   switch (name) {
     case "search_colors": {
-      if (args.query === undefined && !args.mood && !args.hue) throw new ToolError("Give at least one of query, mood or hue.");
+      if (args.query === undefined && !args.collection && !args.mood && !args.hue) throw new ToolError("Give at least one of query, collection, mood or hue.");
+      requireOneOf(args.collection, "collection", COLLECTIONS);
       requireOneOf(args.mood, "mood", MOODS);
       requireOneOf(args.hue, "hue", HUE_FAMILIES);
       const q = normalizeSearchText(args.query);
       const results = enrichedColors.filter((c: Json) =>
+        (!args.collection || c.collection === args.collection) &&
         (!args.mood || c.mood === args.mood) &&
         (!args.hue || c.hueFamily === args.hue) &&
         (c.name.toLowerCase().includes(q) ||
         c.hex.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
+        c.code?.toLowerCase() === q ||
         String(c.id) === q ||
         `#${c.id}` === q)
       );
       return results.map((c: Json) => ({
         id: c.id,
         name: c.name,
+        source: c.source,
+        ...(c.code ? { code: c.code } : {}),
         hex: c.hex,
         oklch: c.oklch,
         mood: c.mood,
@@ -342,49 +414,38 @@ function handleToolCall(name: string, args: Json) {
         const q = normalizeSearchText(args.colorName);
         list = list.filter((p: Json) => p.colors.some((c: Json) => c.name.toLowerCase().includes(q) || c.hex.toLowerCase() === q));
       }
-      return list.map((p: Json) => ({
-        id: p.id,
-        size: p.colors.length,
-        colors: p.colors.map((c: Json) => ({
-          name: c.name,
-          hex: c.hex,
-          oklch: srgbToOklch(hexToRgb(c.hex).r, hexToRgb(c.hex).g, hexToRgb(c.hex).b).css
-        }))
-      }));
+      if (args.word) {
+        const q = normalizeSearchText(args.word);
+        list = list.filter((p: Json) => p.word?.toLowerCase().includes(q));
+      }
+      const limit = args.limit === undefined ? 50 : requireInteger(args.limit, "limit", 1, LAST_ID);
+      const offset = args.offset === undefined ? 0 : requireInteger(args.offset, "offset", 0, LAST_ID);
+      return {
+        total: list.length,
+        results: list.slice(offset, offset + limit).map(described)
+      };
     }
 
     case "get_combination": {
-      requireInteger(args.id, "id", 1, 348);
-      const item = catalog.find((p: Json) => p.id === args.id);
-      if (!item) throw new ToolError(`Combination #${args.id} not found.`);
-      const enriched = item.colors.map((c: Json) => {
-        const rgb = hexToRgb(c.hex);
-        const oklch = srgbToOklch(rgb.r, rgb.g, rgb.b);
-        return {
-          name: c.name,
-          hex: c.hex,
-          rgb: [rgb.r, rgb.g, rgb.b],
-          oklch: oklch.css
-        };
-      });
-      return {
-        id: item.id,
-        size: item.colors.length,
-        colors: enriched
-      };
+      requireInteger(args.id, "id", 1, LAST_ID);
+      return described(combinations[args.id - 1]);
     }
 
     case "random_combination": {
       const pool = filterCombinations(args);
       if (!pool.length) throw new ToolError("No combination matches these filters.");
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      return handleToolCall("get_combination", { id: chosen.id });
+      return described(pool[Math.floor(Math.random() * pool.length)]);
+    }
+
+    case "list_sets": {
+      requireOneOf(args.job, "job", SET_JOBS);
+      if (!args.job) throw new ToolError(`job is required: ${SET_JOBS.join(', ')}.`);
+      return sets.filter((set: Json) => set.job === args.job && (!args.colorblindSafe || set.colorblind.redGreenSafe));
     }
 
     case "export_tokens": {
-      requireInteger(args.id, "id", 1, 348);
-      const item = catalog.find((p: Json) => p.id === args.id);
-      if (!item) throw new ToolError(`Combination #${args.id} not found.`);
+      requireInteger(args.id, "id", 1, LAST_ID);
+      const item = combinations[args.id - 1];
       const format = args.format ?? "w3c";
       if (!["w3c", "css", "tailwind"].includes(format)) throw new ToolError("format must be 'w3c', 'css', or 'tailwind'.");
 
@@ -402,7 +463,7 @@ function handleToolCall(name: string, args: Json) {
       const calibrated = calibrateCombinationTheme(enriched);
 
       if (format === "css") {
-        let css = `/* Judarn Color Dictionary combination ${item.id} (light polarity, WCAG AA/AAA calibrated) */\n:root {\n`;
+        let css = `/* Judarn Color Dictionary combination ${item.id}, ${item.source} (light polarity, WCAG AA/AAA calibrated) */\n:root {\n`;
         enriched.forEach((c: Json, i: number) => {
           css += `  --combination-${i + 1}: ${c.oklch}; /* ${c.name} (${c.hex}) */\n`;
         });
@@ -418,7 +479,7 @@ function handleToolCall(name: string, args: Json) {
         css += `  --jd-accent: ${calibrated.accent.dark};\n`;
         css += `  --jd-accent-2: ${calibrated.accentSecondary.dark};\n`;
         css += `}\n`;
-        return { css, calibrated };
+        return { source: item.source, css, calibrated };
       }
 
       if (format === "tailwind") {
@@ -433,6 +494,7 @@ function handleToolCall(name: string, args: Json) {
           colorsObj[`combination-${i + 1}`] = c.oklch;
         });
         return {
+          source: item.source,
           tailwind: {
             theme: {
               extend: {
@@ -454,7 +516,7 @@ function handleToolCall(name: string, args: Json) {
       return {
         "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
         "theme": `combination-${item.id}`,
-        "title": `Combination ${item.id} (Sanzo Wada)`,
+        "title": `Combination ${item.id} (${item.source})`,
         "roles": {
           "substrate": role(calibrated.substrate),
           "surfaceElevated": role(calibrated.surfaceElevated),

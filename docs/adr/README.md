@@ -6,10 +6,10 @@ A record has the line `Status: Active · Date` and the headings Decision, Why, W
 | :--- | :--- | :--- |
 | [0001](0001-design-tokens-are-the-single-source-of-truth.md) | Design tokens are the single source of truth | Active |
 | [0005](0005-compile-time-contrast-checks-and-gamut-mapping.md) | Compile-time contrast checks and gamut mapping | Active |
-| [0007](0007-color-dictionary-explorer-and-mcp-server.md) | Judarn color dictionary, explorer, and MCP server | Active |
 | [0011](0011-web-package-ships-compiled-javascript.md) | Web package ships compiled JavaScript | Active |
 | [0013](0013-apps-consume-judarn-ui-from-the-public-npm-registry.md) | Apps consume @judarn/ui from the public npm registry | Active |
 | [0014](0014-public-repository-starts-from-a-fresh-history.md) | Public repository starts from a fresh history | Active |
 | [0017](0017-code-is-strict-typescript-run-by-node.md) | Code is strict TypeScript run by Node | Active |
 | [0018](0018-published-names-stay-stable.md) | Published names stay stable | Active |
 | [0019](0019-editing-surfaces-take-line-height-from-the-project.md) | Editing surfaces take their line height from the project | Active |
+| [0020](0020-color-dictionary-by-job.md) | The color dictionary is an add-on that holds colors by job | Active |
