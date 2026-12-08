@@ -54,7 +54,7 @@ Judarn has no default color. Build every surface and all running text from the n
 - Labels in one group, such as the fields of a form or a header row, share one style: when any of them fails the test, set the whole group as `t-as-written`.
 - A project's profile may tighten the uppercase test.
 - Use no emoji.
-- Write every string as it reads in a sentence. Keep acronyms and codes as written (RPE, 1RM, e1RM) and unit symbols in their standard case (kg, km, min). Uppercase is a style, never typed into the text.
+- Write every string as it reads in a sentence. Keep acronyms and codes as written (RPE, 1RM, e1RM) and unit symbols in their standard case (kg, km, min). Where a space separates a number from its unit, make it a no-break space (`&nbsp;`), so a line never breaks between them. Uppercase is a style, never typed into the text.
 - Set numbers in tables and metrics in `t-data`, in tabular lining figures so they align. Figures are lining and proportional elsewhere; old-style figures are for editorial prose only.
 
 ## Type
@@ -111,7 +111,12 @@ The high-contrast themes promote `jd-ink-60` and `jd-ink-30` to `jd-ink-100`, mo
 
 ## Iconography
 
-Judarn ships no icon set. Use the host's own: SF Symbols on Apple. On web, prefer plain text labels. Use no emoji in place of icons.
+Judarn ships no icon set. Use the host's own first: SF Symbols on Apple, Material Symbols on Android. On web, prefer plain text labels, and where an icon is needed use [Lucide](https://lucide.dev) (24 × 24 grid, 2-unit lines, `currentColor`; ISC and MIT, so keep its license with copied drawings). Use no emoji in place of icons.
+
+- Icons in one piece of work share one grid and one line weight.
+- An icon beside text is a square as tall as the style's line height: 16px with `t-small` and `t-label`, 20px with `t-body`, 24px with `t-body-lg`. An icon alone in a control takes the size of the control's text.
+- Draw it in one color, that of its text (`currentColor`). It may step back to `jd-ink-60` beside `jd-ink-100` text, or take `jd-signal-error` to mark an error.
+- It reaches 3:1 against what it sits on. `jd-ink-30` icons belong to disabled controls.
 
 ## Logo
 
@@ -123,4 +128,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:235e5e9794d6b5517e2ae7419d07433b45333e1683416ee99d318cdcf5983871 -->
+<!-- checked against docs/DESIGN.md: sha256:5034d4994a7bf5cd54bfb010835e81b3b37bd8f992af5a9e8e3184654b0b8263 -->

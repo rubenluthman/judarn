@@ -13,7 +13,8 @@ Colors the owner gives, through the project's profile or the request, take prece
 
 The values are Paul Tol's, except the light code colors, which are his hues raised to 4.5:1. Name the source when you hand over the artifact.
 
-- **Chart series**: start with Bright, in this order: blue `#4477aa`, red `#ee6677`, green `#228833`, yellow `#ccbb44`, cyan `#66ccee`, purple `#aa3377`, grey `#bbbbbb`. Label the series as well: yellow, cyan and grey fall below 3:1 on white, and purple on the dark surfaces.
+- **Telling series apart**: in the neutrals only `jd-ink-100` and `jd-ink-60` reach 3:1. For more series, label each line at its end, vary line style or marker, or split the chart into small multiples before adding any hue.
+- **Chart series**: for hue, use the project's own chart colors, or else start with Bright, in this order: blue `#4477aa`, red `#ee6677`, green `#228833`, yellow `#ccbb44`, cyan `#66ccee`, purple `#aa3377`, grey `#bbbbbb`. Label the series as well: yellow, cyan and grey fall below 3:1 on white, and purple on the dark surfaces.
 - **Low to high**: YlOrBr `#ffffe5` `#fff7bc` `#fee391` `#fec44f` `#fb9a29` `#ec7014` `#cc4c02` `#993404` `#662506`, with `#888888` for missing data.
 - **Around a midpoint**: BuRd `#2166ac` `#4393c3` `#92c5de` `#d1e5f0` `#f7f7f7` `#fddbc7` `#f4a582` `#d6604d` `#b2182b`, with `#ffee99` for missing data.
 - **Code**: the block sits on `jd-surface-recessed` and comments take `jd-ink-60`. The source is "Paul Tol, Dark, raised to 4.5:1" in light mode and "Paul Tol, Light" in dark mode.

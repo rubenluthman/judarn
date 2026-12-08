@@ -2511,6 +2511,7 @@ These hold on every host.
    - Every color beyond the neutrals and the signal color comes from the project's own colors or from the Judarn Color Dictionary section for its job (section 7), never by eye, from memory or from a library's defaults. Work that needs no color stays neutral, and each piece of work chooses afresh.
    - The owner's colors come first, through the project's profile or the request. Colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. No single combination is ever a default.
    - Where color carries meaning, as in charts, code and status, the set passes the red-green test (section 7).
+   - Chart series the neutrals cannot separate get a second cue before any hue: a label at the end of each line, a different line style or marker, or small multiples, one small chart per series. Only \`ink100\` and \`ink60\` reach the 3:1 mark tier (\`ink30\` is 2.01:1 on white), so a third gray series fades into the page. Hue added after that comes from the project's own chart colors or else from Tol's Bright set in its order (section 7), and every series keeps its label.
    - Measure every accent color, the owner's or the dictionary's, against the same ratios per use, and report any shortfall to the owner.
    - Colors that must be told apart, such as an accent against its tint, two accents side by side, or a fill against its surround, differ in lightness and not only in hue. Check by comparing their OKLCh \`L\` or by viewing the work in grayscale. When two such colors blend, say so once, in the disclosure line, and use the owner's colors anyway.
    - Keep the signal color for errors and validation.
@@ -2541,6 +2542,7 @@ These hold on every host.
    - Headings, titles, and the names of buttons and other controls use **sentence case** or **title case** – never forced uppercase, and a wordmark is not a title.
    - A wordmark is a product's name set as its mark, in one dedicated component or image that the project's profile names. It is not a heading. Its case, weight, size, and tracking are the owner's design. Its source string and accessible name are the name as written, and any uppercase comes from the host's case style. Everywhere else – headings, running text, labels, widgets, notifications – the name is written as a word.
    - Write every string as it reads in a sentence. Capitalize acronyms and codes as they are written (RPE, 1RM, e1RM) and keep unit symbols in their standard case (kg, km, min, kcal). Uppercase is a style, never typed into the text, because a blanket transform garbles terms such as e1RM and the kg column header.
+   - Where a space separates a number from its unit, make it a no-break space (U+00A0), as in 120 kg, so a line never breaks between them. A component that draws the unit as its own element keeps the two on one line itself.
    - A heading is the most prominent text in its block. An eyebrow sits on a larger title or value, and a section label names a group of rows or fields when nothing larger does. Eyebrows and section labels are small labels; section labels keep the host's heading semantics.
    - Set a small label in uppercase only when it is an eyebrow, section label, column header, value label, or field label, and passes two tests: it names something (a noun phrase, never a sentence, question, or instruction), and it stays on one line at the narrowest width it is shown. Why: capitals cost most in running text, and a wrapped block of capitals is loud and wide.
    - A unit, a mixed-case term such as e1RM, and a lowercase code such as en or sv never take uppercase. A control's own name (what it does or which option it picks), statuses, counts, values, units, and messages in a small style are set as written.
@@ -2571,6 +2573,14 @@ These hold on every host.
    - Resolve ink on a filled surface with \`contrastingInk\`.
    - Judarn deliberately favors white ink beyond what contrast ratios suggest, because contrast math and the human eye disagree on filled components, and black ink turns saturated and mid-tone fills muddy. White ink falls to ${(1.05 / (PERCEPTUAL_LUMINANCE_CROSSOVER + 0.05)).toFixed(2)}:1 at the crossover, an accepted cost rather than a defect.
    - **Never override the resolved ink or add a local ink helper on ratios alone.** The crossover changes only in Judarn, after the owner reviews rendered examples.
+
+7. **Icons**:
+   - Use the host's own symbol set first: SF Symbols on Apple, Material Symbols on Android. Why: people already know the host's symbols, and they follow its text size and weight settings.
+   - The web has no set of its own, so use [Lucide](https://lucide.dev): a 24 × 24 grid with 2-unit lines, 1.33px at a 16px icon. Draw a symbol it lacks the same way. Lucide is under ISC, and the icons it takes from Feather under MIT, so copies of its drawings carry its license file. Judarn's packages ship none of them.
+   - Icons in one piece of work share one grid and one line weight, so draw a symbol the set lacks on the same grid and at the same weight. Where the host's symbols take their weight from the text, as SF Symbols do, leave that to the host.
+   - Size an icon by its text role. On Apple set the symbol in the role's font, so it scales with Dynamic Type. Elsewhere it is a square as tall as the role's line height: 16px with \`small\` and \`label\`, 20px with \`body\` and 24px with \`bodyLg\` in the default web stack (section 5). An icon alone in a control takes the size of the control's text.
+   - Draw an icon in one color, that of its text (\`currentColor\` on the web). It may step back to \`ink60\` beside \`ink100\` text, or take the signal color to mark its kind, as in a notice banner.
+   - An icon reaches the 3:1 mark tier against what it sits on. \`ink30\` icons belong to disabled controls.
 
 ---
 

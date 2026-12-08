@@ -20,6 +20,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Added
 
+- Icon rules: the host's own symbols first and [Lucide](https://lucide.dev) on the web, on one grid and line weight, sized by text role, drawn in the text color, at 3:1 or more.
+  - apps: use your host's symbol set, or Lucide on the web, and check icon size, color and contrast against DESIGN.md section 2
+- Charts: series the neutrals cannot separate get end labels, line styles or markers, or small multiples before any color.
+  - apps: check each chart with three or more series
+- A number and its unit are joined with a no-break space (U+00A0).
+  - apps: use a no-break space in strings that hold a number and its unit
 - Color dictionary: colors by job. Wada's combinations serve accents, and Paul Tol's sets cover chart series, ramps and code. Every entry names its source and has a colorblind result, with a colorblind-safe filter in the explorer and the MCP server (new tool `list_sets`; `search_combinations` now returns `total` and `results`, 50 at a time). The MCP server's dark surfaces now match the tokens.
   - apps: take every color beyond the neutrals and the signal color from your own colors or the dictionary section for its job; where color carries meaning (charts, code, status), check it passes the red-green test (DESIGN.md sections 2 and 7)
 - Color dictionary: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma.
