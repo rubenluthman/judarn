@@ -55,7 +55,7 @@ test('tool failures are results with isError', async () => {
   const replies = await exchange([
     call(1, 'get_color', { identifier: '12abc' }),
     call(2, 'random_combination', { size: 9 }),
-    call(3, 'get_combination', { id: 1501 }),
+    call(3, 'get_combination', { id: 349 }),
     call(4, 'export_tokens', { id: 1, format: 'xml' }),
     call(5, 'search_combinations', { size: 7 }),
     call(6, 'list_sets', { job: 'accent' }),
@@ -121,13 +121,13 @@ test('mood is chroma against the sRGB edge, not raw chroma', () => {
 test('mood and hue filter colors and combinations', async () => {
   const [colors, combos, both, random] = (await exchange([
     call(1, 'search_colors', { mood: 'vivid', hue: 'green' }),
-    call(2, 'search_combinations', { hue: 'violet', limit: 1500 }),
+    call(2, 'search_combinations', { hue: 'violet', limit: 348 }),
     call(3, 'search_combinations', { mood: 'muted', size: 2 }),
     call(4, 'random_combination', { mood: 'vivid', hue: 'blue' })
   ])).map(parsed);
   assert.ok(colors.length > 0);
   for (const c of colors) assert.deepEqual([c.mood, c.hueFamily], ['vivid', 'green']);
-  assert.ok(combos.total > 0 && combos.total < 1500);
+  assert.ok(combos.total > 0 && combos.total < 348);
   assert.equal(combos.results.length, combos.total);
   for (const p of combos.results) assert.ok(p.colors.some((c: Json) => hueFamilyOf(c.hex) === 'violet'));
   assert.ok(both.total > 0);
@@ -149,35 +149,24 @@ test('unknown moods and hues, and an empty color search, are errors', async () =
   for (const r of replies) assert.equal(r.result.isError, true);
 });
 
-test('every entry names its source, and Kobayashi words start with a capital', async () => {
-  const [wada, kobayashi, lively, colorsFound, page] = (await exchange([
+test('every entry names its source', async () => {
+  const [combination, color] = (await exchange([
     call(1, 'get_combination', { id: 119 }),
-    call(2, 'get_combination', { id: 349 }),
-    call(3, 'search_combinations', { word: 'lively', limit: 1500 }),
-    call(4, 'search_colors', { query: 'R/V' }),
-    call(5, 'search_combinations', { collection: 'kobayashi', limit: 1500 })
+    call(2, 'get_color', { identifier: '12' })
   ])).map(parsed);
-  assert.equal(wada.source, 'Sanzo Wada, no. 119');
-  assert.equal(kobayashi.source, 'Kobayashi, page 22');
-  assert.equal(kobayashi.book, 'Color Image Scale (Kobayashi, Kodansha 1991)');
-  assert.ok(lively.total > 0);
-  for (const p of lively.results) assert.equal(p.word, 'Lively');
-  assert.deepEqual(colorsFound.map((c: Json) => [c.name, c.source]), [['Carmine', 'Kobayashi, page 22']]);
-  assert.equal(page.total, 1152);
-  for (const p of page.results) {
-    assert.equal(p.book, kobayashi.book);
-    assert.match(p.word, /^\(?[A-Z]/);
-  }
+  assert.equal(combination.source, 'Sanzo Wada, no. 119');
+  assert.equal(color.source, 'Sanzo Wada, color 12');
+  assert.match(combination.book, /Sanzo Wada/);
 });
 
 test('colorblindSafe keeps only what passes the red-green test', async () => {
   const [all, safe, sets, safeSets] = (await exchange([
     call(1, 'search_combinations', { limit: 1 }),
-    call(2, 'search_combinations', { colorblindSafe: true, limit: 1500 }),
+    call(2, 'search_combinations', { colorblindSafe: true, limit: 348 }),
     call(3, 'list_sets', { job: 'series' }),
     call(4, 'list_sets', { job: 'series', colorblindSafe: true })
   ])).map(parsed);
-  assert.equal(all.total, 1500);
+  assert.equal(all.total, 348);
   assert.ok(safe.total > 0 && safe.total < all.total);
   for (const p of safe.results) assert.ok(Math.min(p.colorblind.protan, p.colorblind.deutan) >= 0.05);
   assert.ok(safeSets.length > 0 && safeSets.length < sets.length);

@@ -1,21 +1,21 @@
 # Judarn color dictionary
 
-Colors by job, each entry naming its source: accent combinations from Sanzo Wada (1883–1967), *A Dictionary of Color Combinations* (*Haishoku Sōkan*, 1933–1934), and from Kobayashi, *Color Image Scale* (Kodansha, 1991), and Paul Tol's sets for charts and code. [`docs/DESIGN.md`](../../docs/DESIGN.md) section 7 says which to use when.
+Colors by job, each entry naming its source: accent combinations from Sanzo Wada (1883–1967), *A Dictionary of Color Combinations* (*Haishoku Sōkan*, 1933–1934), and Paul Tol's sets for charts and code. [`docs/DESIGN.md`](../../docs/DESIGN.md) section 7 says which to use when.
 
 This tool is an optional add-on, not part of Judarn's core identity ([ADR-0020](../../docs/adr/0020-color-dictionary-by-job.md)). Judarn's core contrast guarantees cover only its own surfaces.
 
 ## Overview
 The explorer has three views:
-1. **By Job**: tabs for accents, chart series, sequential ramps, diverging ramps and code. Accents are all 1,500 combinations (Wada 1 – 348, Kobayashi 349 – 1500) with filters for size, mood, hue and source, search across color names, image words and hex codes, sorting and favorites. The other tabs show Tol's sets on light and dark surfaces, with how many colors hold their contrast tier on every surface, and a code sample for the syntax sets. Every tab has a colorblind-safe filter.
+1. **By Job**: tabs for accents, chart series, sequential ramps, diverging ramps and code. Accents are Wada's 348 combinations with filters for size, mood and hue, search across color names and hex codes, sorting and favorites. The other tabs show Tol's sets on light and dark surfaces, with how many colors hold their contrast tier on every surface, and a code sample for the syntax sets. Every tab has a colorblind-safe filter.
 2. **Live Multi-Context Explorer**: Real-time rendering of any combination across 4 Judarn design contexts, with a Light | Dark switch above them. Pages stay neutral (`substrate`, `ink-100`, `ink-60`); in light mode a combination fills panels, badges and marks, with text in each color's own ink. Per theme, the accent is the most chromatic color that holds 4.5:1 (text) or 3:1 (marks) on `substrate` and `surfaceElevated`, and a line under the previews names each accent with its measured ratio, or says that none holds. In the dark previews every surface is a neutral, and a combination's colors appear only on text, marks, dots and the main button. The slide among them is a source of ideas, since decks are light.
    - **Presentation Slide Master (16:9)**: A color panel with the headline in its ink, and another color as the accent on a neutral side (the color relay). The panel starts as the most chromatic color besides the "348" color whose ink holds 4.5:1 (else the one with the best ink), and stays if its text is white and reaches 2.08:1 (the WCAG ratio that matches APCA Lc 45 for a 24px bold headline). Otherwise the most chromatic color that holds white at 4.5:1 fills it; with none, a panel whose white text is under 2.08:1 gives way to the color that carries white best. A replaced panel moves the "348" to the most chromatic other color that holds 3:1 on the page, and the tag takes the lightest remaining color whose own ink holds 4.5:1. The tag is neutral when no color qualifies or the panel was not replaced.
    - **Technical Specification Document**: A data table whose header row takes a light tint of the accent's hue (light mode only), and a measured accent contrast row.
    - **Native App Interface (macOS / iOS)**: Cards on a light tint (light mode only), color-fill badges with their ink, and Judarn's neutral primary button.
    - **Web Editorial Hero**: A color panel inside a neutral page, the most chromatic color that holds white text at 4.5:1 (else the most chromatic one whose ink holds 4.5:1); the button reverses the panel's colors.
-3. **All Colors (289)**: Wada's 159 colors and Kobayashi's 130, with search, the same mood and hue filters, and sorting by Index, Name (A – Z), Most combinations, Darkest first, Lightest first, and Hue.
+3. **All Colors (159)**: Wada's colors, with search, the same mood and hue filters, and sorting by Index, Name (A – Z), Most combinations, Darkest first, Lightest first, and Hue.
 
 ## Color detail inspector
-Modal inspection for any color with a large swatch, its source, copy buttons for HEX, RGB, CMYK, CIE L*a*b* and OKLCh (no CMYK or L*a*b* for Kobayashi, whose values are estimates from a scan), and every combination containing the color with click-through to the Live Explorer.
+Modal inspection for any color with a large swatch, its source, copy buttons for HEX, RGB, CMYK, CIE L*a*b* and OKLCh, and every combination containing the color with click-through to the Live Explorer.
 
 ## Colorblind results
 Each combination and set is simulated for protan, deutan and tritan vision (Machado et al. 2009, `colorblind.ts`), and scored as the smallest OKLab distance between two of its colors. 0.05 or more under both protan and deutan is red-green safe, which is what the colorblind-safe filter keeps; a low tritan score shows as a note. Ramps are judged at five evenly spaced steps. A series set that fails as a whole says how many of its first colors pass.
@@ -46,10 +46,10 @@ Add to `claude_desktop_config.json`:
 ```
 
 ### Available tools
-- `search_colors`: Search individual colors by keyword, hex, index or Kobayashi code (such as `R/V`), filtered by mood or hue.
+- `search_colors`: Search individual colors by keyword, hex or index, filtered by mood or hue.
 - `get_color`: Retrieve full specifications (HEX, RGB, CMYK, CIE L*a*b*, OKLCh) for a color.
-- `search_combinations`: Filter combinations by size (2, 3, or 4), color name, image word, source, mood, hue or colorblind safety. Returns `total` and up to `limit` results (default 50) from `offset`.
-- `get_combination`: Get full details and calibrated OKLCh values for a combination by ID (1 – 1500).
+- `search_combinations`: Filter combinations by size (2, 3, or 4), color name, mood, hue or colorblind safety. Returns `total` and up to `limit` results (default 50) from `offset`.
+- `get_combination`: Get full details and calibrated OKLCh values for a combination by ID (1 – 348).
 - `random_combination`: Get a random combination, within the same filters.
 - `list_sets`: List the sets for chart series, sequential ramps, diverging ramps or code.
 - `export_tokens`: Export any combination as Design Tokens Format Module 2025.10 JSON, CSS variables, or Tailwind CSS theme.
@@ -65,6 +65,5 @@ open tools/color-dictionary/index.html
 ## Attribution & provenance
 - Original harmonies by **Sanzo Wada** (*A Dictionary of Color Combinations*, 1930s, Public Domain).
 - Digitized color dataset based on the open-source archive by **Matt DesLauriers** ([mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations)), MIT License.
-- Kobayashi's combinations and colors from *Color Image Scale* (Kodansha, 1991). The hex values are estimates from a scan of the book; two pages are missing from the scan.
 - Chart and code sets by **Paul Tol** ([color schemes](https://sronpersonalpages.nl/~pault/)), BSD-3-Clause, in [`data/LICENSE-TOL`](data/LICENSE-TOL).
 - Harmonic reference: [espectro.dev](https://espectro.dev) by Labro.

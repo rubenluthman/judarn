@@ -3,13 +3,13 @@
 /**
  * Judarn Color Dictionary – Model Context Protocol (MCP) Server
  * Zero-dependency stdio JSON-RPC 2.0 server for Claude Desktop, Cursor, Antigravity, and AI coding assistants.
- * Colors by job: accent combinations from Sanzo Wada and Kobayashi, and Paul Tol's sets for chart
+ * Colors by job: accent combinations from Sanzo Wada, and Paul Tol's sets for chart
  * series, chart ramps and code. Every result names its source.
  */
 
 import readline from 'readline';
 import { loadFlatOrThrow, oklchToHex, oklchToLinearSrgb } from '../../../scripts/lib/design-tokens.ts';
-import { combinations, colors, sets, COLLECTIONS, SET_JOBS, PASS_DISTANCE } from '../dictionary.ts';
+import { combinations, colors, sets, SET_JOBS, PASS_DISTANCE } from '../dictionary.ts';
 import { normalizeSearchText } from '../search-text.ts';
 import { chromaShare, moodOfShare, moodOfColors, hueFamilyOf, MOODS, HUE_FAMILIES } from '../color-filter.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
@@ -154,12 +154,6 @@ const enrichedColors = colors.map((c: Json) => {
   };
 });
 
-const COLLECTION_PROPERTY = {
-  type: "string",
-  enum: COLLECTIONS,
-  description: "Only Sanzo Wada's or only Kobayashi's."
-};
-
 const SAFE_PROPERTY = {
   type: "boolean",
   description: `Only entries that pass the red-green test: simulated protan and deutan vision keep every two colors at least ${PASS_DISTANCE} apart in OKLab. Tritan is reported, not filtered.`
@@ -183,22 +177,21 @@ const FILTER_PROPERTIES = {
 const TOOLS = [
   {
     name: "search_colors",
-    description: "Search the single colors of Sanzo Wada and Kobayashi by name, hex, index or Kobayashi code, and filter them by collection, mood or hue. Give at least one of query, collection, mood or hue.",
+    description: "Search Sanzo Wada's single colors by name, hex or index, and filter them by mood or hue. Give at least one of query, mood or hue.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Search keyword (e.g. 'pink', '#f9c1ce', 'Hermosa Pink', 'R/V', or index 1)."
+          description: "Search keyword (e.g. 'pink', '#f9c1ce', 'Hermosa Pink', or index 1)."
         },
-        collection: COLLECTION_PROPERTY,
         ...FILTER_PROPERTIES
       }
     }
   },
   {
     name: "get_color",
-    description: "Get a single color: source, HEX, RGB, OKLCh and the combinations that use it, plus CMYK and CIE L*a*b* for Wada's.",
+    description: "Get a single color: source, HEX, RGB, CMYK, CIE L*a*b*, OKLCh and the combinations that use it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -212,7 +205,7 @@ const TOOLS = [
   },
   {
     name: "search_combinations",
-    description: "Accent colors: filter Wada's and Kobayashi's combinations by collection, size, color name, image word, mood, hue or colorblind safety. Returns the total and up to `limit` of them.",
+    description: "Accent colors: filter Wada's combinations by size, color name, mood, hue or colorblind safety. Returns the total and up to `limit` of them.",
     inputSchema: {
       type: "object",
       properties: {
@@ -225,16 +218,11 @@ const TOOLS = [
           type: "string",
           description: "Optional color name to search for inside combinations."
         },
-        word: {
-          type: "string",
-          description: "Kobayashi's image word, such as 'Lively' or 'Elegant'. Matches part of the word."
-        },
-        collection: COLLECTION_PROPERTY,
         colorblindSafe: SAFE_PROPERTY,
         ...FILTER_PROPERTIES,
         limit: {
           type: "integer",
-          description: "Most combinations to return, 1 to 1500. Default 50."
+          description: "Most combinations to return, 1 to 348. Default 50."
         },
         offset: {
           type: "integer",
@@ -245,7 +233,7 @@ const TOOLS = [
   },
   {
     name: "get_combination",
-    description: "Get an accent combination by ID (1 to 348 are Wada's own numbers, 349 and up Kobayashi's): its source, colorblind result, and each color's name, hex, RGB triple and OKLCh value. Semantic roles come from export_tokens.",
+    description: "Get an accent combination by ID (Wada's own numbers, 1 to 348): its source, colorblind result, and each color's name, hex, RGB triple and OKLCh value. Semantic roles come from export_tokens.",
     inputSchema: {
       type: "object",
       properties: {
@@ -259,7 +247,7 @@ const TOOLS = [
   },
   {
     name: "random_combination",
-    description: "Get a random accent combination from Wada or Kobayashi, with its source.",
+    description: "Get a random accent combination from Wada, with its source.",
     inputSchema: {
       type: "object",
       properties: {
@@ -268,7 +256,6 @@ const TOOLS = [
           enum: [2, 3, 4],
           description: "Optional filter for random palette size (2, 3, or 4 colors). Other values are rejected."
         },
-        collection: COLLECTION_PROPERTY,
         colorblindSafe: SAFE_PROPERTY,
         ...FILTER_PROPERTIES
       }
@@ -330,9 +317,7 @@ function requireOneOf(value: Json, label: string, allowed: string[]) {
 function filterCombinations(args: Json) {
   requireOneOf(args.mood, "mood", MOODS);
   requireOneOf(args.hue, "hue", HUE_FAMILIES);
-  requireOneOf(args.collection, "collection", COLLECTIONS);
   let list = combinations;
-  if (args.collection) list = list.filter((p: Json) => p.collection === args.collection);
   if (args.colorblindSafe) list = list.filter((p: Json) => p.colorblind.redGreenSafe);
   if (args.size !== undefined) list = list.filter((p: Json) => p.colors.length === requireInteger(args.size, "size", 2, 4));
   if (args.mood) list = list.filter((p: Json) => moodOfColors(p.colors.map((c: Json) => c.hex)) === args.mood);
@@ -346,7 +331,6 @@ function described(p: Json) {
     id: p.id,
     source: p.source,
     book: p.book,
-    ...(p.word ? { word: p.word } : {}),
     size: p.colors.length,
     colorblind: p.colorblind,
     colors: p.colors.map((c: Json) => {
@@ -364,19 +348,16 @@ function described(p: Json) {
 function handleToolCall(name: string, args: Json) {
   switch (name) {
     case "search_colors": {
-      if (args.query === undefined && !args.collection && !args.mood && !args.hue) throw new ToolError("Give at least one of query, collection, mood or hue.");
-      requireOneOf(args.collection, "collection", COLLECTIONS);
+      if (args.query === undefined && !args.mood && !args.hue) throw new ToolError("Give at least one of query, mood or hue.");
       requireOneOf(args.mood, "mood", MOODS);
       requireOneOf(args.hue, "hue", HUE_FAMILIES);
       const q = normalizeSearchText(args.query);
       const results = enrichedColors.filter((c: Json) =>
-        (!args.collection || c.collection === args.collection) &&
         (!args.mood || c.mood === args.mood) &&
         (!args.hue || c.hueFamily === args.hue) &&
         (c.name.toLowerCase().includes(q) ||
         c.hex.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
-        c.code?.toLowerCase() === q ||
         String(c.id) === q ||
         `#${c.id}` === q)
       );
@@ -384,7 +365,6 @@ function handleToolCall(name: string, args: Json) {
         id: c.id,
         name: c.name,
         source: c.source,
-        ...(c.code ? { code: c.code } : {}),
         hex: c.hex,
         oklch: c.oklch,
         mood: c.mood,
@@ -413,10 +393,6 @@ function handleToolCall(name: string, args: Json) {
       if (args.colorName) {
         const q = normalizeSearchText(args.colorName);
         list = list.filter((p: Json) => p.colors.some((c: Json) => c.name.toLowerCase().includes(q) || c.hex.toLowerCase() === q));
-      }
-      if (args.word) {
-        const q = normalizeSearchText(args.word);
-        list = list.filter((p: Json) => p.word?.toLowerCase().includes(q));
       }
       const limit = args.limit === undefined ? 50 : requireInteger(args.limit, "limit", 1, LAST_ID);
       const offset = args.offset === undefined ? 0 : requireInteger(args.offset, "offset", 0, LAST_ID);

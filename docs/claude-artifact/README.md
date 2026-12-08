@@ -123,4 +123,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:0b82e83f71e5228a7b1e41ba6ffb49facc08ef32520079eaf383aa7a8d79ae63 -->
+<!-- checked against docs/DESIGN.md: sha256:16d6a1b8f6e6065dafae928d0faa87054b423d44a3db4f43bf8bfac421b9ee39 -->

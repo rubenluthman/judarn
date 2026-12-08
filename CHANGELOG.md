@@ -20,7 +20,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Added
 
-- Color dictionary: colors by job. Kobayashi's 1,152 combinations join Wada's for accents, and Paul Tol's sets cover chart series, ramps and code. Every entry names its source and has a colorblind result, with a colorblind-safe filter in the explorer and the MCP server (new tool `list_sets`; `search_combinations` now returns `total` and `results`, 50 at a time). The MCP server's dark surfaces now match the tokens.
+- Color dictionary: colors by job. Wada's combinations serve accents, and Paul Tol's sets cover chart series, ramps and code. Every entry names its source and has a colorblind result, with a colorblind-safe filter in the explorer and the MCP server (new tool `list_sets`; `search_combinations` now returns `total` and `results`, 50 at a time). The MCP server's dark surfaces now match the tokens.
   - apps: take every color beyond the neutrals and the signal color from your own colors or the dictionary section for its job; where color carries meaning (charts, code, status), check it passes the red-green test (DESIGN.md sections 2 and 7)
 - Color dictionary: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma.
   - apps: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma; nothing to change otherwise

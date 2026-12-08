@@ -9,15 +9,16 @@ The Judarn Color Dictionary is where work gets color that its owner has not give
 - No combination or set is shipped in the tokens, styles or templates, and no accent combination is a default. A full harmony theme that replaces the substrate needs a project or its owner to ask.
 - Core contrast guarantees cover only Judarn's own surfaces. A dictionary color that fails the core matrix is not a defect, and the compile-time checks ([ADR-0005](0005-compile-time-contrast-checks-and-gamut-mapping.md)) must not treat it as one.
 - Dictionary colors are not compiled into Swift or CSS without a new record.
+- A collection goes in only when it may be republished: Judarn is public.
 
 ## Why
 
-A combination shipped as a token reads as Judarn's own choice, so work copies it instead of choosing for its job, and a failing combination reads as a defect in the core. Colors picked by eye, from memory or from a library's defaults have no source anyone can check. One collection cannot serve every job: combinations made for harmony are not made to keep chart series apart, and Wada's is thin in greens and blues. A local MCP server serves agents with no hosted service or supply chain. Undoing this would break something people rely on: work with no accent would start to carry one, and apps and agents would lose the source their colors come from.
+A combination shipped as a token reads as Judarn's own choice, so work copies it instead of choosing for its job, and a failing combination reads as a defect in the core. Colors picked by eye, from memory or from a library's defaults have no source anyone can check. One collection cannot serve every job: combinations made for harmony are not made to keep chart series apart, and Wada's is thin in greens and blues, a gap that stays. A local MCP server serves agents with no hosted service or supply chain. Undoing this would break something people rely on: work with no accent would start to carry one, and apps and agents would lose the source their colors come from.
 
 ## What we gave up
 
 - **Proven contrast.** Whoever uses a dictionary color verifies contrast per use.
-- **Exact values for one collection.** Kobayashi's colors are estimates from a scan of the book.
+- **A second accent collection.** *Color Image Scale* (Kodansha, 1991) is left out: its selection is likely protected by copyright, and Judarn is public.
 - **A ready accent.** An app or template that wants color chooses one itself.
 - **A hosted service.** Agent clients must attach to the local server.
 

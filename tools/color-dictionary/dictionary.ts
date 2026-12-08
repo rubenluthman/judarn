@@ -1,8 +1,8 @@
 // The color dictionary's data, sorted by job. The MCP server and the explorer's build script read
 // every collection through here, so the two show the same entries, sources and results.
 //
-// Accents come from Sanzo Wada's and Kobayashi's combinations. Chart series, chart ramps and code
-// colors come from Paul Tol's sets.
+// Accents come from Sanzo Wada's combinations. Chart series, chart ramps and code colors come from
+// Paul Tol's sets.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,6 @@ import type { Json } from '../../scripts/lib/json.ts';
 const read = (name: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'data', name), 'utf8'));
 const wadaCatalog = read('wada-catalog.json');
 const wadaColors = read('wada-colors.json');
-const kobayashi = read('kobayashi.json');
 const tol = read('tol-sets.json');
 
 /** A set passes the red-green test when no two colors come closer than this in OKLab. */
@@ -21,11 +20,9 @@ const PASS_DISTANCE = 0.05;
 /** A ramp is judged at this many evenly spaced steps. */
 const RAMP_STEPS = 5;
 
-const COLLECTIONS = ['wada', 'kobayashi'];
 const SET_JOBS = ['series', 'sequential', 'diverging', 'code'];
 const BOOKS: Record<string, string> = {
   wada: 'Haishoku Soukan, A Dictionary of Color Combinations (Sanzo Wada)',
-  kobayashi: kobayashi.source,
   tol: `Paul Tol's color schemes (${tol.license})`,
 };
 
@@ -34,56 +31,25 @@ function colorblindOf(hexes: string[]) {
   return { ...scores, redGreenSafe: Math.min(scores.protan, scores.deutan) >= PASS_DISTANCE };
 }
 
-/** Wada's combinations keep the book's numbers, 1 to 348; Kobayashi's follow in page order. */
-const kobayashiColor = new Map<string, Json>(kobayashi.colors.map((c: Json) => [c.code, c]));
-const combinations: Json[] = [
-  ...wadaCatalog.map((p: Json) => ({
+/** Combinations keep the book's numbers, 1 to 348. */
+const combinations: Json[] = wadaCatalog.map((p: Json) => {
+  const swatches = p.colors.map((c: Json) => ({ name: c.name, hex: c.hex }));
+  return {
     id: p.id,
-    collection: 'wada',
     source: `Sanzo Wada, no. ${p.id}`,
     book: BOOKS.wada,
-    colors: p.colors.map((c: Json) => ({ name: c.name, hex: c.hex })),
-  })),
-  ...kobayashi.combinations.map((p: Json, i: number) => ({
-    id: wadaCatalog.length + i + 1,
-    collection: 'kobayashi',
-    source: `Kobayashi, page ${p.page}`,
-    book: p.source,
-    word: p.word,
-    colors: p.codes.map((code: string) => {
-      const color = kobayashiColor.get(code)!;
-      return { name: color.name, hex: color.hex };
-    }),
-  })),
-].map((p: Json) => ({ ...p, colorblind: colorblindOf(p.colors.map((c: Json) => c.hex)) }));
+    colors: swatches,
+    colorblind: colorblindOf(swatches.map((c: Json) => c.hex)),
+  };
+});
 
 const rgbOf = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-/** Every single color of the two accent collections, with the combinations that use it. */
-const colors: Json[] = [
-  ...wadaColors.map((c: Json) => ({ ...c, collection: 'wada', source: `Sanzo Wada, color ${c.id}`, book: BOOKS.wada })),
-  ...kobayashi.colors.map((c: Json, i: number) => {
-    const id = wadaColors.length + i + 1;
-    const used = kobayashi.combinations
-      .map((p: Json, n: number) => (p.codes.includes(c.code) ? wadaCatalog.length + n + 1 : 0))
-      .filter(Boolean);
-    return {
-      id,
-      name: c.name,
-      slug: `kobayashi-${c.code.toLowerCase().replace(/[/.]/g, '-')}`,
-      code: c.code,
-      hex: c.hex,
-      rgb: rgbOf(c.hex),
-      combinationIds: used,
-      collection: 'kobayashi',
-      source: `Kobayashi, page ${c.page}`,
-      book: c.source,
-    };
-  }),
-];
+/** Every single color, with the combinations that use it. */
+const colors: Json[] = wadaColors.map((c: Json) => ({ ...c, source: `Sanzo Wada, color ${c.id}`, book: BOOKS.wada }));
 
 const luminance = (hex: string) => {
   const [r, g, b] = rgbOf(hex).map((v) => {
@@ -168,4 +134,4 @@ function codeEntry(spec: Json) {
 /** Tol's sets by job; the first of each job is the one to start from. */
 const sets: Json[] = [...tol.sets.map(tolEntry), ...tol.code.map(codeEntry)];
 
-export { combinations, colors, sets, contrast, SURFACES, COLLECTIONS, SET_JOBS, PASS_DISTANCE };
+export { combinations, colors, sets, contrast, SURFACES, SET_JOBS, PASS_DISTANCE };

@@ -4,7 +4,7 @@ Every color beyond the neutrals and the signal color comes from the project's ow
 
 | Job | Source |
 | --- | --- |
-| Accents | Sanzo Wada, *Haishoku Sōkan* (348 combinations), and Kobayashi, *Color Image Scale*, Kodansha 1991 (1,152 combinations) |
+| Accents | Sanzo Wada, *Haishoku Sōkan* (348 combinations) |
 | Chart series, chart ramps, code | Paul Tol's sets (BSD-3-Clause) |
 
 Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
@@ -40,8 +40,8 @@ The other sets are in `assets/color-dictionary/tol-sets.json`.
 Choose a combination only when the work uses accent color, the owner gives no colors and the project has none of its own. Choosing one per piece of work is a source rule: no combination is a default palette, and a full harmony theme still needs asking.
 
 1. If the request names a combination, use it, whatever its tier. Report any ratio it misses.
-2. Otherwise choose one for this artifact's subject from Wada (`assets/color-dictionary/wada-accents.json`) or Kobayashi (`assets/color-dictionary/kobayashi.json`, where each combination carries an image word such as "Lively"). Choose afresh each time. Never settle on one combination out of habit.
-3. Choose from the tier that fits the use. The tiers apply to any accent color. Wada's combinations are measured in `wada-accents.json`; measure a Kobayashi combination as you would an owner color:
+2. Otherwise choose one for this artifact's subject from Wada (`assets/color-dictionary/wada-accents.json`). Choose afresh each time. Never settle on one combination out of habit.
+3. Choose from the tier that fits the use. The tiers apply to any accent color. Wada's combinations are measured in `wada-accents.json`:
 
 | Tier | Combinations | Holds | Use for |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Choose a combination only when the work uses accent color, the owner gives no co
 | `mark` | 90 | 3:1 in light and dark, not 4.5:1 | Icons, a highlighted chart mark, focus rings, large text at 24px or more |
 | `named` | 58 | Misses 3:1 in at least one theme | Only when the request names it |
 
-4. Say which combination you used, and its source, in one line when you hand over the artifact: "Sanzo Wada, no. 119" or "Kobayashi, Lively, page 22". An accent combination need not pass the red-green test.
+4. Say which combination you used, and its source, in one line when you hand over the artifact: "Sanzo Wada, no. 119". An accent combination need not pass the red-green test.
 
 ## Reading the data
 

@@ -14,7 +14,6 @@ const judarnTokens = loadFlatOrThrow();
 // The page repeats the book of every entry nowhere: its source line and footer name them.
 const catalog = combinations.map(({ book, ...p }: Json) => p);
 const tolLicense = fs.readFileSync(path.join(import.meta.dirname, '../tools/color-dictionary/data/LICENSE-TOL'), 'utf8').trim();
-const kobayashiBook = combinations.find((p: Json) => p.collection === 'kobayashi')!.book;
 
 console.log(`Loaded ${catalog.length} combinations, ${colors.length} individual colors and ${sets.length} sets.`);
 
@@ -1605,7 +1604,7 @@ ${tolLicense}
     <div class="hero-eyebrow as-written">Judarn Design System</div>
     <h1 class="hero-title">Judarn Color Dictionary</h1>
     <p class="hero-subtitle">
-      Colors by job: accent combinations by Sanzo Wada and Kobayashi, and Paul Tol's sets for charts and code.
+      Colors by job: accent combinations by Sanzo Wada, and Paul Tol's sets for charts and code.
     </p>
     <div class="hero-provenance">
       <span>Archive: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank">mattdesl</a> (MIT)</span>
@@ -1644,7 +1643,7 @@ ${tolLicense}
       <div class="filter-group" style="flex:1; max-width:380px;">
         <div class="search-box" style="max-width:100%;">
           <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="combSearchInput" placeholder="Filter by color name, image word or hex..." oninput="onCombSearchInput(this.value)">
+          <input type="text" id="combSearchInput" placeholder="Filter by color name or hex..." oninput="onCombSearchInput(this.value)">
           <button class="search-clear-btn" id="combSearchClearBtn" onclick="clearCombSearch()" style="display:none;" title="Clear search">&times;</button>
         </div>
       </div>
@@ -1660,11 +1659,6 @@ ${tolLicense}
       </div>
 
       <div class="filter-group">
-        <select id="combCollectionSelect" aria-label="Source" onchange="setCombCollection(this.value)">
-          <option value="all">All sources</option>
-          <option value="wada">Sanzo Wada (${catalog.filter((p: Json) => p.collection === 'wada').length})</option>
-          <option value="kobayashi">Kobayashi (${catalog.filter((p: Json) => p.collection === 'kobayashi').length})</option>
-        </select>
         <label class="safe-toggle"><input type="checkbox" id="combSafeToggle" onchange="setColorblindSafe(this.checked)"> Colorblind-safe only</label>
       </div>
 
@@ -1798,12 +1792,6 @@ ${tolLicense}
                 <td>Matt DesLauriers</td>
                 <td>MIT License</td>
                 <td class="mono-nums">Verified</td>
-              </tr>
-              <tr>
-                <td><em>Color Image Scale</em></td>
-                <td>Kobayashi</td>
-                <td>Book, 1991</td>
-                <td class="mono-nums">Estimated</td>
               </tr>
               <tr>
                 <td>Chart &amp; code sets</td>
@@ -1955,9 +1943,6 @@ ${tolLicense}
       Archive: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank">mattdesl/dictionary-of-colour-combinations</a> (MIT)
     </div>
     <div>
-      Kobayashi: <em>${kobayashiBook}</em>; hex values are estimates from a scan
-    </div>
-    <div>
       Tol: <a href="https://sronpersonalpages.nl/~pault/" target="_blank">color schemes by Paul Tol</a> (BSD-3-Clause)
     </div>
     <div>
@@ -2057,9 +2042,8 @@ const THEMES = ${JSON.stringify(Object.fromEntries((['light', 'dark'] as const).
   ink: judarnTokens.color.ink100[t].hex,
   soft: judarnTokens.color.ink60[t].hex,
 }])))};
-const KOBAYASHI_BOOK = ${JSON.stringify(kobayashiBook)};
 const JOB_NOTES = {
-  accent: 'Accent colors: Sanzo Wada’s and Kobayashi’s combinations. The label says whether red-green colorblind readers can tell the colors apart; an accent need not.',
+  accent: 'Accent colors: Sanzo Wada’s combinations. The label says whether red-green colorblind readers can tell the colors apart; an accent need not.',
   series: 'Chart series, in Tol’s order: start with Bright. Label the series too, since some colors are faint on white and color alone carries no meaning.',
   sequential: 'Ramps from low to high: start with YlOrBr.',
   diverging: 'Ramps around a midpoint: start with BuRd.',
@@ -2067,7 +2051,6 @@ const JOB_NOTES = {
 };
 
 let currentJob = 'accent';
-let combCollection = 'all';
 let colorblindSafeOnly = false;
 
 // Red-green is the test; tritan is only a note.
@@ -2090,8 +2073,6 @@ function setJob(job) {
   if (job !== 'accent') renderSets();
   if (currentView === 'combinations') history.replaceState(null, '', job === 'accent' ? '#combinations' : '#job=' + job);
 }
-
-function setCombCollection(collection) { combCollection = collection; renderCombinationsGrid(); }
 
 function setColorblindSafe(on) {
   colorblindSafeOnly = on;
@@ -2383,8 +2364,6 @@ function setColorHue(hue) { colorHue = hue; renderColorsGrid(); }
 function resetCombFilters() {
   combHue = 'all';
   document.getElementById('combHueSelect').value = 'all';
-  combCollection = 'all';
-  document.getElementById('combCollectionSelect').value = 'all';
   setColorblindSafe(false);
   setCombSizeFilter('all', document.querySelector('#combSizeTabs .pill-tab'));
   setCombMood('all', document.querySelector('#combMoodTabs .pill-tab'));
@@ -2428,14 +2407,12 @@ function renderCombinationsGrid() {
   const favs = getFavorites();
 
   let list = CATALOG.filter(p => {
-    if (combCollection !== 'all' && p.collection !== combCollection) return false;
     if (colorblindSafeOnly && !p.colorblind.redGreenSafe) return false;
     if (combSizeFilter !== 'all' && p.colors.length !== combSizeFilter) return false;
     if (combMood !== 'all' && moodOfColors(p.colors.map(c => c.hex)) !== combMood) return false;
     if (combHue !== 'all' && !p.colors.some(c => hueFamilyOf(c.hex) === combHue)) return false;
     if (!combSearchQuery) return true;
     if (String(p.id) === combSearchQuery || ('#' + p.id) === combSearchQuery) return true;
-    if (p.word && p.word.toLowerCase().includes(combSearchQuery)) return true;
     const names = p.colors.map(c => c.name.toLowerCase()).join(' ');
     if (names.includes(combSearchQuery)) return true;
     const hexes = p.colors.map(c => c.hex.toLowerCase()).join(' ');
@@ -2486,7 +2463,7 @@ function renderCombinationsGrid() {
         <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
       </button>
       <div class="comb-meta-row">
-        <span class="comb-title mono-nums">\${p.word || 'Combination #' + p.id}</span>
+        <span class="comb-title mono-nums">Combination #\${p.id}</span>
         <span class="comb-badge as-written">\${p.colors.length} colors</span>
       </div>
       <div class="comb-colors-list">\${colorNames}</div>
@@ -2536,7 +2513,7 @@ function selectPalette(id) {
   updateFavButton();
   const item = CATALOG.find(x => x.id === id) || CATALOG[0];
   document.getElementById('pNum').textContent = '#' + item.id;
-  document.getElementById('pName').textContent = item.word || \`\${item.colors.length}-Color Harmony\`;
+  document.getElementById('pName').textContent = \`\${item.colors.length}-Color Harmony\`;
   document.getElementById('pSource').textContent = item.source;
   document.getElementById('pColorblind').textContent = colorblindLabel(item);
 
@@ -2574,7 +2551,7 @@ function selectPalette(id) {
     const card = document.createElement('div');
     card.className = 'swatch-card';
     card.title = \`Inspect \${c.name} (\${c.hex}) & view all combinations\`;
-    card.onclick = () => openColorModal(enrichedColors.find(e => e.hex === c.hex && e.collection === item.collection).id);
+    card.onclick = () => openColorModal(enrichedColors.find(e => e.hex === c.hex).id);
     card.innerHTML = \`
       <div class="swatch-color" style="background-color: \${c.hex}"></div>
       <div class="swatch-info">
@@ -2724,7 +2701,7 @@ function populateSelect(list) {
   list.forEach(p => {
     const opt = document.createElement('option');
     opt.value = p.id;
-    opt.textContent = \`#\${p.id} \${p.word || ''} (\${p.source}: \${p.colors.map(c => c.name).join(', ')})\`;
+    opt.textContent = \`#\${p.id} (\${p.source}: \${p.colors.map(c => c.name).join(', ')})\`;
     select.appendChild(opt);
   });
 }
@@ -2764,7 +2741,6 @@ function renderColorsGrid() {
     if (!colorSearchQuery) return true;
     if (c.name.toLowerCase().includes(colorSearchQuery)) return true;
     if (c.slug.toLowerCase().includes(colorSearchQuery)) return true;
-    if (c.code && c.code.toLowerCase() === colorSearchQuery) return true;
     if (c.hex.toLowerCase().includes(colorSearchQuery)) return true;
     if (String(c.id) === colorSearchQuery || ('#' + c.id) === colorSearchQuery) return true;
     return false;
@@ -2850,21 +2826,17 @@ function openColorModal(query) {
 
   document.getElementById('modalSwatch').style.backgroundColor = color.hex;
   document.getElementById('modalEyebrow').textContent = color.source;
-  // Kobayashi's colors are read from a scan, so they have no printed CMYK or L*a*b*.
-  document.getElementById('cardCmyk').style.display = color.cmyk ? '' : 'none';
-  document.getElementById('cardLab').style.display = color.lab ? '' : 'none';
   document.getElementById('modalColorName').textContent = color.name;
   document.getElementById('modalHexBadge').textContent = color.hex;
 
   const count = color.combinationIds.length;
-  const book = color.collection === 'kobayashi' ? KOBAYASHI_BOOK : 'A Dictionary of Color Combinations';
-  document.getElementById('modalUsageSummary').textContent = \`Used in \${count} \${count === 1 ? 'combination' : 'combinations'} in \${book}.\`;
+  document.getElementById('modalUsageSummary').textContent = \`Used in \${count} \${count === 1 ? 'combination' : 'combinations'} in A Dictionary of Color Combinations.\`;
   document.getElementById('modalCombinationsTitle').textContent = \`Used in \${count} \${count === 1 ? 'Combination' : 'Combinations'}\`;
 
   document.getElementById('valHex').textContent = color.hex;
   document.getElementById('valRgb').textContent = \`\${color.rgb[0]}, \${color.rgb[1]}, \${color.rgb[2]}\`;
-  if (color.cmyk) document.getElementById('valCmyk').textContent = color.cmyk.join(', ');
-  if (color.lab) document.getElementById('valLab').textContent = color.lab.join(', ');
+  document.getElementById('valCmyk').textContent = color.cmyk.join(', ');
+  document.getElementById('valLab').textContent = color.lab.join(', ');
   document.getElementById('valOklch').textContent = color.oklch.css;
 
   ['hex', 'rgb', 'cmyk', 'lab', 'oklch'].forEach(t => {
@@ -2900,7 +2872,7 @@ function openColorModal(query) {
     card.innerHTML = \`
       \${stripes}
       <div class="comb-card-meta">
-        <span class="comb-card-title mono-nums">\${item.word || 'Combination #' + item.id}</span>
+        <span class="comb-card-title mono-nums">Combination #\${item.id}</span>
         <span class="comb-card-sub">\${item.source}</span>
       </div>
     \`;
