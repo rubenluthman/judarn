@@ -2,10 +2,6 @@
 
 ## Active
 
-- On Apple, `JudarnTextList` number markers use only `.monospacedDigit()`, so a project font with old-style figures, or `judarnEditorialNumerals()`, draws them old-style. Section 2 asks for tabular lining figures there; the typography modifier's `tabular()` gives them.
-- On Apple, the path that builds a project font with extra features (label and micro case forms, editorial numerals) sizes it from the system text style's size, not as `Font.custom(_:size:relativeTo:)` scales it. Measure whether the two differ at large Dynamic Type sizes, and make them agree if they do.
-- On Apple, a comment in `JudarnChip.swift` says the default capsule's flat tab shows on iOS. It showed in Mac renders under Increase Contrast and not in the iOS 27.2 simulator: say it can draw one.
-- On Apple, the label and micro roles take the body slot, so a serif body face lands in uppercase labels. The web takes the sans face there.
 - On the web, some text takes its line height from a face it doesn't draw: `.jd-navbar__brand` draws the display face but reads `--jd-lh-h4`, which follows the bold body extent; buttons, fields, steppers, tags and links draw the sans face but read the body, small or body-lg line heights, which follow the body extent. A project whose sans and body faces differ gets the body face's line height there.
 - On the web, `.jd-stat__value` names no face, and `.jd-stepper__value` sets no line height, so both take the page's.
 - On the web, `styles.css` sets `h1`–`h6` in the sans face, while `.t-h1`–`.t-h3` take the display face and `.t-h4` the body face, so a bare heading and its class differ in a project that sets its own faces.

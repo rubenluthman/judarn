@@ -56,7 +56,7 @@ public struct JudarnTextField: View {
                     TextField(placeholder, text: $text)
                 }
             }
-            .judarnBody()
+            .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
             // Form Input Accessibility Semantics: Form inputs must expose explicit accessible names and invalid state hints, while hiding duplicate sibling text elements to streamline VoiceOver navigation.
             .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, locale: locale))
             .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid, locale: locale))

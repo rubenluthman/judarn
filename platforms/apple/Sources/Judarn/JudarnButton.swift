@@ -190,11 +190,11 @@ fileprivate extension View {
     func judarnButtonText(size: JudarnButtonSize) -> some View {
         switch size {
         case .sm:
-            self.judarnSmall()
+            self.modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
         case .md:
-            self.judarnBody()
+            self.modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
         case .lg:
-            self.judarnBodyLg()
+            self.modifier(JudarnTypographyStyle.bodyLg.typographyModifier.sansFace())
         }
     }
 

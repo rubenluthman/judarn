@@ -23,6 +23,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Color dictionary: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma.
   - apps: a project whose colors share one weight may redraw a combination's hues at its own lightness and chroma; nothing to change otherwise
 - Color dictionary: filter combinations and colors by mood (vivid or muted) and hue, in the explorer and the MCP server.
+- On Apple, `JudarnFontConfig` takes a `body:` face for running text and headings in the body face. Labels, micro text and controls keep the `sans:` face, as on the web. Unset, `body:` follows `sans:`.
+  - apps (swift): to set a serif or other reading face, pass it as `body:` instead of `sans:`.
 
 ### Changed
 
@@ -53,6 +55,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - On iOS 26 and macOS 26, a `.fontDesign` above a Judarn role gives it the line height of the face that draws, such as New York's under `.serif`, where it kept SF Pro's.
   - apps (swift): check wrapped text in views that set `.fontDesign` over a role; lines sit further apart under `.serif`.
   - apps: section 2 no longer says Judarn cannot detect `.fontDesign`.
+- On Apple, `JudarnTextList` number markers stay tabular and lining with a project font that has old-style figures and under `judarnEditorialNumerals()`.
+  - apps (swift): check numbered lists if the app sets a project font or editorial numerals.
+- On iOS, a project font with case forms (`label`, `micro`) or old-style figures scales with Dynamic Type as the plain one does, and its tracking and line height follow the size drawn. At the default text size nothing changes.
+  - apps (swift): with a project font, check uppercase labels and editorial numerals at large text sizes: labels were up to 6 pt too large.
 
 ### Removed
 

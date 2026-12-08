@@ -47,12 +47,35 @@ struct FigureTests {
         #expect(abs(stacked[0].bottom - stacked[1].bottom) <= 1)
     }
 
+    @Test("List number markers stay lining, also in editorial subtrees", arguments: [false, true])
+    func listMarkers(editorial: Bool) throws {
+        // Empty items leave the marker as the only ink; it is secondary ink, lighter than the other tests' black.
+        let markers = try [0, 4].map { start in
+            try ink(JudarnTextList([""], style: .numbered(start: start)).environment(\.judarnEditorialNumerals, editorial), below: 180)
+        }
+        #expect(abs(markers[0].bottom - markers[1].bottom) <= 1)
+    }
+
     @Test("A lining project font scales with Dynamic Type as the plain one does", arguments: [DynamicTypeSize.large, .accessibility3])
     func sameSize(size: DynamicTypeSize) throws {
         let body = JudarnTypographyStyle.body.typographyModifier
         let plain = try ink(figures("000", body, editorial: false).environment(\.dynamicTypeSize, size))
         let lining = try ink(figures("000", body.tabular(), editorial: false).environment(\.dynamicTypeSize, size))
         #expect(abs(plain.imageHeight - lining.imageHeight) <= 1)
+    }
+
+    @Test("A project font with case forms or old-style figures scales as the plain one does", arguments: [DynamicTypeSize.large, .accessibility3, .accessibility5])
+    func featureFontSize(size: DynamicTypeSize) throws {
+        for style in [JudarnTypographyStyle.label, .micro] {
+            let uppercase = style.typographyModifier
+            let withForms = try ink(figures("000", uppercase, editorial: false).environment(\.dynamicTypeSize, size))
+            let plain = try ink(figures("000", uppercase.casing(.asWritten), editorial: false).environment(\.dynamicTypeSize, size))
+            #expect(abs(withForms.imageHeight - plain.imageHeight) <= 1, "\(style)")
+        }
+        let body = JudarnTypographyStyle.body.typographyModifier
+        let oldStyle = try ink(figures("000", body, editorial: true).environment(\.dynamicTypeSize, size))
+        let plain = try ink(figures("000", body, editorial: false).environment(\.dynamicTypeSize, size))
+        #expect(abs(oldStyle.imageHeight - plain.imageHeight) <= 1)
     }
 
     #if os(macOS)
@@ -74,7 +97,7 @@ struct FigureTests {
     }
 
     /// The lowest inked row (counted from the top) in a band of columns, and the image's size in pixels.
-    private func ink(_ view: some View, columns: Range<Double> = 0..<1) throws -> (bottom: Int, imageWidth: Int, imageHeight: Int) {
+    private func ink(_ view: some View, columns: Range<Double> = 0..<1, below threshold: UInt8 = 100) throws -> (bottom: Int, imageWidth: Int, imageHeight: Int) {
         let renderer = ImageRenderer(content: view
             .environment(\.judarnFontConfig, oldStyle)
             .foregroundStyle(Color.black))
@@ -93,7 +116,7 @@ struct FigureTests {
         }
         let band = Int(Double(width) * columns.lowerBound)..<Int(Double(width) * columns.upperBound)
         let bottom = try #require((0..<height).reversed().first { row in
-            band.contains { pixels[row * width + $0] < 100 }
+            band.contains { pixels[row * width + $0] < threshold }
         })
         return (bottom, width, height)
     }

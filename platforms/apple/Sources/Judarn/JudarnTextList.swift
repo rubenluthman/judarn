@@ -27,6 +27,8 @@ public struct JudarnTextList: View {
     static let numberColumnWidth: CGFloat = JudarnSpacing.space4 - JudarnSpacing.space1
     static let itemSpacing: CGFloat = JudarnSpacing.space1
     static func markerColor(_ neutrals: JudarnNeutrals) -> Color { neutrals.ink60 }
+    /// Body in tabular lining figures, so 9 and 10 line up and a project font's old-style figures stay out.
+    @MainActor static var markerTypography: JudarnTypographyModifier { JudarnTypographyStyle.body.typographyModifier.tabular() }
 
     public init(_ items: [String], style: JudarnTextListStyle = .bulleted) {
         self.items = items
@@ -38,8 +40,7 @@ public struct JudarnTextList: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
                     Text(Self.marker(at: index, style: style))
-                        .judarnBody()
-                        .monospacedDigit()
+                        .modifier(Self.markerTypography)
                         .foregroundColor(Self.markerColor(neutrals))
                         .frame(width: style == .bulleted ? bulletColumn : numberColumn, alignment: .trailing)
                         .accessibilityHidden(style == .bulleted)

@@ -51,12 +51,12 @@ extension JudarnTypographyStyle {
             return JudarnTypographyModifier(textStyle: .callout, weight: .regular, trackingEm: 0, leading: .tight, isUppercase: false, slot: .body, usesCaseForms: false)
         case .label:
             #if os(macOS)
-            return JudarnTypographyModifier(textStyle: .subheadline, weight: .heavy, trackingEm: 0.06, leading: .standard, isUppercase: true, slot: .body, usesCaseForms: true)
+            return JudarnTypographyModifier(textStyle: .subheadline, weight: .heavy, trackingEm: 0.06, leading: .standard, isUppercase: true, slot: .sans, usesCaseForms: true)
             #else
-            return JudarnTypographyModifier(textStyle: .footnote, weight: .heavy, trackingEm: 0.06, leading: .standard, isUppercase: true, slot: .body, usesCaseForms: true)
+            return JudarnTypographyModifier(textStyle: .footnote, weight: .heavy, trackingEm: 0.06, leading: .standard, isUppercase: true, slot: .sans, usesCaseForms: true)
             #endif
         case .micro:
-            return JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0.08, leading: .standard, isUppercase: true, slot: .body, usesCaseForms: true)
+            return JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0.08, leading: .standard, isUppercase: true, slot: .sans, usesCaseForms: true)
         case .data:
             return JudarnTypographyModifier(textStyle: .callout, weight: .regular, trackingEm: 0, leading: .standard, isUppercase: false, slot: .data, isMonospacedDigit: true, usesCaseForms: false)
         case .mono:
@@ -201,25 +201,41 @@ public enum JudarnLineHeight {
 
 /// Semantic typographic font slot roles.
 public enum JudarnFontSlot: Sendable {
+    /// Labels and controls, so a project's serif body face never lands in them.
+    case sans
     case display
     case body
     case data
     case mono
 }
 
-/// Pluggable font configuration allowing projects to override display or data fonts while falling back to sans.
+/// Pluggable font configuration: a project may set a display, body or data font, each falling back to sans.
+/// The body font draws running text and h4; labels and controls stay in sans.
 public struct JudarnFontConfig: Sendable, Equatable {
     public let sans: String?
     public let display: String?
     public let data: String?
+    public let body: String?
     
-    public init(sans: String? = nil, display: String? = nil, data: String? = nil) {
+    public init(sans: String? = nil, display: String? = nil, data: String? = nil, body: String? = nil) {
         self.sans = sans
         self.display = display
         self.data = data
+        self.body = body
     }
     
     public static let `default` = JudarnFontConfig()
+
+    /// The project font of a slot, or nil for the system font. Mono is always the system's.
+    func fontName(for slot: JudarnFontSlot) -> String? {
+        switch slot {
+        case .sans:    return sans
+        case .display: return display ?? sans
+        case .body:    return body ?? sans
+        case .data:    return data ?? sans
+        case .mono:    return nil
+        }
+    }
 }
 
 private struct JudarnFontConfigKey: EnvironmentKey {
@@ -350,7 +366,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     /// Font leading from the role's `appleLeading` token, for systems before iOS 26 and macOS 26: tight removes the open gap Apple's standard leading adds between wrapped lines. Newer systems take the line height from the font's glyphs (`JudarnLineHeight`).
     public let leading: Font.Leading
     public let isUppercase: Bool
-    public let slot: JudarnFontSlot
+    public private(set) var slot: JudarnFontSlot
     public let isMonospacedDigit: Bool
     /// Applies the OpenType case-sensitive forms (`case` feature, token `caseFeature`) so punctuation and figures sit on the cap height. Meant for uppercase styles.
     public let usesCaseForms: Bool
@@ -407,12 +423,16 @@ public struct JudarnTypographyModifier: ViewModifier {
     }
 
     private var customFontName: String? {
-        switch slot {
-        case .display: return fontConfig.display ?? fontConfig.sans
-        case .body:    return fontConfig.sans
-        case .data:    return fontConfig.data ?? fontConfig.sans
-        case .mono:    return nil
-        }
+        fontConfig.fontName(for: slot)
+    }
+
+    /// The size the text is drawn at. A project font scales from the default size as
+    /// Font.custom(_:size:relativeTo:) does: by the font metrics, to a whole point. The text style's own sizes
+    /// differ from that under Dynamic Type.
+    private var drawnSize: CGFloat {
+        customFontName == nil
+            ? resolvedSize(at: dynamicTypeSize)
+            : scaledPointSize(customFontBaseSize, relativeTo: textStyle, dynamicTypeSize: dynamicTypeSize).rounded()
     }
 
     /// Tabular roles and values keep lining figures in editorial subtrees, and so does a role with its own starting
@@ -438,10 +458,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     #if os(macOS) || canImport(UIKit)
     /// Font with OpenType features, sized from the current Dynamic Type size so scaling and style composition survive.
     private var featureFont: Font {
-        // A lining project font replaces Font.custom(_:size:relativeTo:), so it scales the same way.
-        let pointSize = usesLiningFigures
-            ? scaledPointSize(customFontBaseSize, relativeTo: textStyle, dynamicTypeSize: dynamicTypeSize)
-            : resolvedSize(at: dynamicTypeSize)
+        let pointSize = drawnSize
         #if os(macOS)
         let base: NSFont
         if let name = customFontName, let custom = NSFont(name: name, size: pointSize) {
@@ -529,7 +546,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         let drawn = CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String
         return JudarnLineHeight.ratio(
             fontName: JudarnLineHeight.lookupName(configured: customFontName, drawn: drawn),
-            monospaced: slot == .mono, weight: lineHeightWeight, pointSize: resolvedSize(at: dynamicTypeSize))
+            monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -546,7 +563,7 @@ public struct JudarnTypographyModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         let base = styled(content)
-            .tracking(resolvedTracking(at: dynamicTypeSize))
+            .tracking(trackingEm * drawnSize)
             .textCase(isUppercase ? .uppercase : nil)
 
         if isMonospacedDigit {
@@ -554,6 +571,13 @@ public struct JudarnTypographyModifier: ViewModifier {
         } else {
             base
         }
+    }
+
+    /// This style in the sans face, for a control that sets its text at a running-text size.
+    func sansFace() -> JudarnTypographyModifier {
+        var copy = self
+        copy.slot = .sans
+        return copy
     }
 
     /// This style with tabular lining figures, for a value that changes or lines up in a role that has neither.
@@ -733,13 +757,7 @@ public extension JudarnTypographyStyle {
     func nsFont(config: JudarnFontConfig = .default, editorialNumerals: Bool = false) -> NSFont {
         let modifier = typographyModifier
         let pointSize = modifier.size
-        let customName: String?
-        switch modifier.slot {
-        case .display: customName = config.display ?? config.sans
-        case .body: customName = config.sans
-        case .data: customName = config.data ?? config.sans
-        case .mono: customName = nil
-        }
+        let customName = config.fontName(for: modifier.slot)
         let weight = platformWeight(modifier.weight)
         let base: NSFont
         if let customName, let custom = NSFont(name: customName, size: pointSize) {

@@ -83,7 +83,7 @@ public struct JudarnStepper: View {
         HStack(spacing: 0) {
             button("minus", enabled: model.canDecrease, action: model.decrease)
             Text(verbatim: valueText)
-                .modifier(JudarnTypographyStyle.body.typographyModifier.tabular())
+                .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace().tabular())
                 .lineLimit(1)
                 .foregroundColor(Self.valueColor(isEnabled: isEnabled, neutrals: neutrals))
                 .padding(.horizontal, JudarnSpacing.space1)
@@ -255,7 +255,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
             )
 
             configuration.label
-                .judarnBody()
+                .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
                 .foregroundColor(colors.foreground)
                 .padding(.horizontal, JudarnSpacing.space1)
                 .frame(minWidth: JudarnSpacing.spaceTouch, minHeight: JudarnSpacing.spaceTouch)

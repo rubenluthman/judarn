@@ -127,7 +127,7 @@ public struct JudarnTag: View {
 
     public var body: some View {
         Text(text)
-            .modifier(JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0, leading: .standard, isUppercase: false, slot: .body))
+            .modifier(JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0, leading: .standard, isUppercase: false, slot: .sans))
             .padding(.horizontal, JudarnSpacing.space1)
             .padding(.vertical, JudarnSpacing.spaceHalf)
             .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: JudarnBadge.shape)

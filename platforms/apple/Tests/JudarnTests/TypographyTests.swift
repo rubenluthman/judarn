@@ -63,6 +63,21 @@ struct TypographyTests {
         #endif
     }
 
+    @Test("A body font reaches running text and never labels, which stay in sans as on the web")
+    func bodyFontStaysOutOfLabels() {
+        let config = JudarnFontConfig(sans: "Avenir Next", body: "Georgia")
+        for style in [JudarnTypographyStyle.label, .micro] {
+            #expect(config.fontName(for: style.typographyModifier.slot) == "Avenir Next")
+            #expect(config.fontName(for: style.typographyModifier.casing(.asWritten).slot) == "Avenir Next")
+        }
+        for style in [JudarnTypographyStyle.h4, .bodyLg, .body, .small] {
+            #expect(config.fontName(for: style.typographyModifier.slot) == "Georgia")
+            #expect(config.fontName(for: style.typographyModifier.sansFace().slot) == "Avenir Next")
+        }
+        #expect(JudarnFontConfig(sans: "Avenir Next").fontName(for: .body) == "Avenir Next")
+        #expect(JudarnFontConfig(body: "Georgia").fontName(for: .sans) == nil)
+    }
+
     @Test("Generated styles carry the token slot, digits, uppercase and case-sensitive forms")
     func generatedStyleMetrics() {
         let label = JudarnTypographyStyle.label.typographyModifier

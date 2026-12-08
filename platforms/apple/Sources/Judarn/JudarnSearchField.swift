@@ -41,7 +41,7 @@ public struct JudarnSearchField: View {
                 clearButton
             }
         }
-        .judarnBody()
+        .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
         // The well wraps the whole row but follows the inner field's focus, so the focus ring goes round all of it.
         .modifier(JudarnFieldWell(isMultiline: false, isInvalid: false, isFocused: focus.wrappedValue))
     }

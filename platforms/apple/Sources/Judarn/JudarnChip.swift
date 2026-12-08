@@ -102,7 +102,7 @@ struct JudarnChipButtonStyle: ButtonStyle {
         @Environment(\.judarnElevatedFill) private var elevatedFill
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-        // A continuous capsule's strokeBorder draws a flat tab at each end on iOS, so the chip is circular.
+        // A continuous capsule's strokeBorder can draw a flat tab at each end, so the chip is circular.
         private static let shape = Capsule(style: .circular)
 
         var body: some View {
@@ -127,7 +127,7 @@ struct JudarnChipButtonStyle: ButtonStyle {
             )
 
             configuration.label
-                .judarnSmall()
+                .modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, JudarnSpacing.space1 + JudarnSpacing.spaceHalf)
                 .padding(.vertical, JudarnSpacing.spaceHalf + JudarnSpacing.ruleBold)
