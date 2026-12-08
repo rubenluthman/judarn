@@ -99,7 +99,7 @@ test('the default accent resolves per theme scope and a project accent survives 
   const bare = colors.replace(/\/\*[\s\S]*?\*\//g, '');
   const blocks = [...bare.matchAll(/(^|\n)\s*([^{}@\n][^{}]*)\{([^{}]*)\}/g)].map((m) => ({ sel: m[2].trim(), body: m[3] }));
   for (const b of blocks) {
-    assert.ok(!/(^|\n)\s*--jd-accent(-fg|-ink)?:/.test(b.body) || b.sel === '.palette-pastel',
+    assert.ok(!/(^|\n)\s*--jd-accent(-fg|-ink)?:/.test(b.body),
       `${b.sel} declares a hook default; hooks are project-owned`);
   }
   const ink = { light: /--accent-ink:\s+var\(--jd-accent-ink, #ffffff\)/, dark: /--accent-ink:\s+var\(--jd-accent-ink, #000000\)/ };
@@ -372,7 +372,7 @@ test('high-contrast rules match the dark-mode specificity and cover the scoped t
   assert.match(colors, /\[data-contrast="high"\] \.palette-dark,/);
   assert.match(colors, /:root:not\(\[data-contrast="normal"\]\),\s*\[data-theme\]:not\(\[data-contrast="normal"\]\)/);
   assert.match(colors, /--jd-signal-error: var\(--jd-signal-error-hc\);/);
-  for (const scope of ['[data-theme="dark"],\n.palette-dark {', '[data-theme="light"] {', '.palette-pastel {']) {
+  for (const scope of ['[data-theme="dark"],\n.palette-dark {', '[data-theme="light"] {']) {
     const block = colors.slice(colors.indexOf(scope), colors.indexOf('\n}', colors.indexOf(scope)));
     for (const alias of ['--white:', '--fg1:', '--bg1:', '--accent:', '--black:']) {
       assert.ok(block.includes(alias), `${scope.split('\n')[0]} must redeclare ${alias}`);

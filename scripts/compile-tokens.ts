@@ -18,7 +18,7 @@ import {
   type DerivedSurface
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
-import type { ColorModes, ColorName, FontName, Harmony, HarmonyName, SpaceName, TypographyName } from './lib/flat-tokens.generated.ts';
+import type { ColorModes, ColorName, FontName, SpaceName, TypographyName } from './lib/flat-tokens.generated.ts';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 
@@ -49,12 +49,6 @@ const APPLE_TEXT_STYLES = new Set([
   'largeTitle', 'title', 'title2', 'title3', 'headline', 'subheadline',
   'body', 'callout', 'footnote', 'caption', 'caption2'
 ]);
-
-// Harmonies are optional add-on data (ADR-0007); `$`-prefixed keys are W3C group metadata.
-const harmonyEntries = () =>
-  (Object.keys(tokens.theme) as (keyof typeof tokens.theme)[])
-    .filter((key): key is HarmonyName => !key.startsWith('$'))
-    .map((key): [HarmonyName, Harmony] => [key, tokens.theme[key]]);
 
 function parseOklch(str: string) {
   const m = str.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/);
@@ -159,26 +153,6 @@ function runCompilerProofGate() {
         `✗ Surface elevation invariant failed in mode "${mode}": expected ${expectedOrder}`
       );
       process.exit(1);
-    }
-  }
-
-  for (const [themeKey, theme] of harmonyEntries()) {
-    for (const baseMode of ['light', 'dark'] as const) {
-      const lRec = theme.surfaceRecessed?.[baseMode]
-        ? parseOklch(theme.surfaceRecessed[baseMode].$value).l
-        : parseOklch(c.surfaceRecessed[baseMode].$value).l;
-      const lSub = parseOklch(theme.substrate[baseMode].$value).l;
-      const lElv = parseOklch(theme.surfaceElevated[baseMode].$value).l;
-      const valid = baseMode === 'dark'
-        ? (lRec < lSub && lSub < lElv)
-        : (lRec < lSub && lRec < lElv && lSub !== lElv);
-      if (!valid) {
-        console.error(
-          `✗ Theme surface elevation invariant failed in "${themeKey}.${baseMode}": ` +
-          `expected L(surfaceRecessed)=${lRec} below distinct L(substrate)=${lSub} and L(surfaceElevated)=${lElv}`
-        );
-        process.exit(1);
-      }
     }
   }
 
@@ -2269,22 +2243,6 @@ ${scopedAliases(accentInkLight)}
      values are declared again here; otherwise the root's light values stay in force. */
 ${contrastAliases()}
 }
-
-/* =========================================================================
-   EXAMPLE PALETTES
-   ========================================================================= */
-.palette-pastel {
-${scopedAliases(null)}
-  --jd-bg1: var(--jd-paper);
-  --jd-bg2: oklch(0.93 0.012 92);
-  --jd-fg1: oklch(0.20 0 0);
-  --jd-fg2: var(--jd-ink-60);
-  --jd-line: oklch(0.20 0 0);
-  --jd-primary:   oklch(0.88 0.05 250);
-  --jd-secondary: oklch(0.88 0.06 30);
-  --jd-tertiary:  oklch(0.88 0.05 150);
-  --jd-accent: var(--jd-primary);
-}
 `;
 }
 
@@ -2426,21 +2384,6 @@ function generateDesignMarkdown() {
   const r = tokens.radius;
   const c = tokens.color;
   const t = tokens.typography;
-  const describeColor = (spec: { name?: string; hex?: string }, fallback: string) => {
-    const name = spec.name || fallback;
-    return spec.name ? `${name}, \`${spec.hex}\`` : name;
-  };
-
-  let themesSection = '';
-  for (const [key, theme] of harmonyEntries()) {
-    themesSection += `### ${theme.title || key}
-- **Substrate (Light)**: \`${theme.substrate.light.$value}\` (${describeColor(theme.substrate.light, 'Tint')})
-- **Surface Elevated (Light)**: \`${theme.surfaceElevated.light.$value}\` (${describeColor(theme.surfaceElevated.light, 'Surface')})
-- **Primary Accent**: \`${theme.accent.light.$value}\` (${describeColor(theme.accent.light, 'Accent')})
-- **Secondary Accent**: \`${theme.accentSecondary.light.$value}\` (${describeColor(theme.accentSecondary.light, 'Accent 2')})
-\n`;
-  }
-
   // Field fill against what surrounds it: substrate in surfaceElevated, surfaceRecessed on substrate.
   const fieldRatios = (['light', 'dark'] as const).flatMap((m) => [
     contrastRatio(parseOklch(c.substrate[m].$value), parseOklch(c.surfaceElevated[m].$value)),
@@ -2703,9 +2646,9 @@ A font with no 800 or 900 face takes the heaviest face it has. On the web, a pro
 | \`ink30\` | \`${c.ink30.light.$value}\` | \`${c.ink30.dark.$value}\` | Hairlines & disabled |
 | \`signalError\` | \`${c.signalError.light.$value}\` | \`${c.signalError.dark.$value}\` | Error & validation |
 
-${themesSection ? `## 7. Judarn Color Dictionary
+## 7. Judarn Color Dictionary
 
-${tokens.theme.$description} See [ADR-0007](adr/0007-color-dictionary-explorer-and-mcp-server.md).
+The Judarn Color Dictionary, an optional set of color combinations: an opt-in add-on, not part of Judarn's core identity. Core contrast guarantees cover only Judarn's own surfaces. See [ADR-0007](adr/0007-color-dictionary-explorer-and-mcp-server.md).
 
 - When work uses accent color and the owner gives none, take it from a Judarn Color Dictionary combination chosen for that work. Work that needs no accent stays neutral. Colors the owner gives take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. No single combination is ever a default.
 - A project whose own colors share one weight, one OKLCh lightness and chroma, may redraw a combination's hues at that lightness and chroma, keeping each hue and lowering chroma only where sRGB cannot hold it. Measure the redrawn colors like any accent and name the combination they come from. Colors of one lightness look alike in grayscale, so where two must be told apart, words or shape carry the difference.
@@ -2715,9 +2658,6 @@ ${tokens.theme.$description} See [ADR-0007](adr/0007-color-dictionary-explorer-a
 - Core inks are not guaranteed on a harmony's surfaces. Resolve foregrounds with \`contrastingInk\` (\`getContrastingInk\` on web) or \`contrastingAccent\` (Apple), then verify the resulting ratio per use, because the compile-time checks do not cover harmony contrast.
 - That check does not relax the filled surface ink invariant in section 2. A low ratio from \`contrastingInk\` is a finding to report to the project's owner, not a reason to replace the ink.
 - The dictionary's combinations come from Sanzo Wada's *Haishoku Sōkan* (1930s), calibrated in OKLCh. The full 348-combination dictionary is queryable via the \`tools/color-dictionary/\` MCP server.
-- Combination 264 carries calibration offsets from the dictionary hex: the substrate (dictionary \`#b7c2a9\`), Cerulian Blue (\`#0093a5\`) and Red Orange (\`#dd4027\`) are hand-tuned in OKLCh, and the two accents are pulled into sRGB (ADR-0007). Each token's \`hex\` is the sRGB value of its own OKLCh components, so values and \`hex\` agree; the dictionary hex survives only in \`tools/color-dictionary/data/\`.
-
-${themesSection}` : ''}
 `;
 }
 
@@ -2816,22 +2756,9 @@ function generateFlatTokenTypes() {
   out.push(`export interface LineExtentFont ${shape(extentFonts).replace('bands: object;', 'bands: LineExtentBand[];').replace('match: object;', 'match: string[];')}\n`);
 
   const modes = (Object.values(flat.color) as Json[]).flatMap((c) => Object.values(c) as Json[]);
-  const themeColors = (Object.values(flat.theme) as Json[])
-    .filter((h) => typeof h === 'object')
-    .flatMap((h) => Object.entries(h).filter(([, v]) => v && typeof v === 'object' && !('id' in (v as Json)) && Object.keys(v as Json).every((m) => m === 'light' || m === 'dark')).map(([, v]) => v as Json));
-  const harmonyNames = Object.keys(flat.theme).filter((k) => !k.startsWith('$'));
-  const themeNames = [...new Set((Object.values(flat.theme) as Json[]).filter((h) => typeof h === 'object').flatMap((h) => Object.keys(h).filter((k) => k !== 'id' && k !== 'title')))];
-
-  out.push(`export interface ColorValue ${shape([...modes, ...themeColors.flatMap((c) => Object.values(c) as Json[])])}\n`);
+  out.push(`export interface ColorValue ${shape(modes)}\n`);
   out.push(`export type ColorName = ${union(Object.keys(flat.color))};\n`);
   out.push(`export interface ColorModes ${shape(Object.values(flat.color))}\n`.replace(/: object;/g, ': ColorValue;'));
-  // Each harmony color gets its own mode shape: one color can lack `dark` while another has both.
-  const harmonies = (Object.values(flat.theme) as Json[]).filter((h) => typeof h === 'object');
-  const harmonyColor = (n: string) => `${shape(harmonies.filter((h) => n in h).map((h) => h[n]), '  ')}`.replace(/: object;/g, ': ColorValue;');
-  out.push(`export type HarmonyColorName = ${union(themeNames)};\n`);
-  out.push(`export type HarmonyName = ${union(harmonyNames)};\n`);
-  out.push(`export interface Harmony {\n  id: number;\n  title: string;\n${themeNames.map((n) => `  ${quote(n)}${harmonies.every((h) => n in h) ? '' : '?'}: ${harmonyColor(n)};`).join('\n')}\n}\n`);
-
   const field = (g: string, t: string, n: string) => `  ${g}: Record<${n}, ${t}>;`;
   out.push(`export interface FlatTokens {
 ${field('space', 'SpaceToken', 'SpaceName')}
@@ -2844,8 +2771,6 @@ ${field('typography', 'TypographyToken', 'TypographyName')}
 ${field('color', 'ColorModes', 'ColorName')}
   /** Measured line extents per font (typography group), read by the line height emitters. */
   lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
-  /** Optional add-on harmonies (ADR-0007), keyed by name such as \`combination119\`. */
-  theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }
 `);
   return `/**

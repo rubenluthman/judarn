@@ -48,9 +48,11 @@ def _token_hex(path):
         raise SystemExit(f"Token has no hex: {path}")
     return node["hex"].lstrip("#").upper()
 
-_hex_dark_tyrian = _token_hex("theme.combination119.surfaceElevated.dark")
-_hex_light_glaucous = _token_hex("theme.combination119.accent.light")
 _hex_ink60 = _token_hex("color.ink60.light")
+
+# The one place to set an accent. The template is neutral (primary ink): choose a color for each
+# document from the Judarn Color Dictionary and give its hex here, without "#".
+ACCENT = _token_hex("color.ink100.light")
 
 def create_judarn_template(output_path):
     doc = docx.Document()
@@ -66,14 +68,14 @@ def create_judarn_template(output_path):
     
     def style_callout_paragraph(p):
         pPr = p._element.get_or_add_pPr()
-        pBdr = parse_xml(r'<w:pBdr %s><w:left w:val="single" w:sz="28" w:space="14" w:color="A5C8D1"/></w:pBdr>' % nsdecls('w'))
+        pBdr = parse_xml(r'<w:pBdr %s><w:left w:val="single" w:sz="28" w:space="14" w:color="%s"/></w:pBdr>' % (nsdecls('w'), ACCENT))
         pPr.append(pBdr)
-        shd = parse_xml(r'<w:shd %s w:val="clear" w:color="auto" w:fill="F5F8FC"/>' % nsdecls('w'))
+        shd = parse_xml(r'<w:shd %s w:val="clear" w:color="auto" w:fill="F8F8F8"/>' % nsdecls('w'))
         pPr.append(shd)
 
     def style_code_block_paragraph(p):
         pPr = p._element.get_or_add_pPr()
-        pBdr = parse_xml(r'<w:pBdr %s><w:left w:val="single" w:sz="16" w:space="10" w:color="12354E"/></w:pBdr>' % nsdecls('w'))
+        pBdr = parse_xml(r'<w:pBdr %s><w:left w:val="single" w:sz="16" w:space="10" w:color="%s"/></w:pBdr>' % (nsdecls('w'), ACCENT))
         pPr.append(pBdr)
         shd = parse_xml(r'<w:shd %s w:val="clear" w:color="auto" w:fill="F8F8F8"/>' % nsdecls('w'))
         pPr.append(shd)
@@ -86,7 +88,7 @@ def create_judarn_template(output_path):
     run_label.font.name = "IBM Plex Sans"
     run_label.font.size = Pt(9.5)
     run_label.font.bold = True
-    run_label.font.color.rgb = RGBColor(0x12, 0x35, 0x4E)
+    run_label.font.color.rgb = RGBColor.from_string(ACCENT)
 
     # 2. Document Title (inherits Title style)
     p_title = doc.add_paragraph(style='Title')
@@ -176,7 +178,7 @@ def create_judarn_template(output_path):
     )
     run_b5_inline = p_body5.add_run("JudarnColors.substrate")
     run_b5_inline.font.name = "IBM Plex Mono"
-    run_b5_inline.font.color.rgb = RGBColor(0x12, 0x35, 0x4E)
+    run_b5_inline.font.color.rgb = RGBColor(0, 0, 0)
     run_b5_3 = p_body5.add_run(
         " sits on the 11 pt body baseline without changing the line height. "
         "Standalone code blocks are calibrated to 9.5 pt with single line leading to balance glyph horizontal advance:"
@@ -200,7 +202,7 @@ def create_judarn_template(output_path):
     )
     run_code.font.name = "IBM Plex Mono"
     run_code.font.size = Pt(9.5)
-    run_code.font.color.rgb = RGBColor(0x12, 0x35, 0x4E)
+    run_code.font.color.rgb = RGBColor(0, 0, 0)
 
     # 12. Decision Callout Block
     p_callout = doc.add_paragraph()
@@ -213,11 +215,11 @@ def create_judarn_template(output_path):
     run_callout_lead.font.name = "IBM Plex Sans"
     run_callout_lead.font.size = Pt(10.5)
     run_callout_lead.font.bold = True
-    run_callout_lead.font.color.rgb = RGBColor(0x12, 0x35, 0x4E)
+    run_callout_lead.font.color.rgb = RGBColor(0, 0, 0)
     
     run_callout_text = p_callout.add_run(
         "Color is strictly removed from body paragraphs and restricted to structural anchors: "
-        "callout indicator rules, table header boundaries, and metadata status badges using Combination 119 (Sanzo Wada)."
+        "callout indicator rules, table header boundaries, and metadata status badges, in one accent chosen for the document."
     )
     run_callout_text.font.name = "IBM Plex Sans"
     run_callout_text.font.size = Pt(10.5)
@@ -225,15 +227,15 @@ def create_judarn_template(output_path):
 
     # 13. Heading 1: Section 2
     p_h1_2 = doc.add_paragraph(style='Heading 1')
-    p_h1_2.add_run("2. Deliverables & Dictionary Accents")
+    p_h1_2.add_run("2. Deliverables & Accents")
 
     p_body6 = doc.add_paragraph(style='Normal')
     p_body6.add_run(
-        "Combination 119 (Sanzo Wada) pairs Dark Tyrian Blue (#12354e) and Light Glaucous Blue (#a5c8d1) as structural anchors "
-        "across data tables and status indicators:"
+        "The template is neutral. One accent, chosen for the document, marks data tables "
+        "and status indicators:"
     )
 
-    # 14. Data Table with Combination 119 Borders
+    # 14. Data Table with accent header rule
     table = doc.add_table(rows=4, cols=4)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
@@ -259,24 +261,24 @@ def create_judarn_template(output_path):
         run.font.name = "IBM Plex Sans"
         run.font.size = Pt(9.5)
         run.font.bold = True
-        run.font.color.rgb = RGBColor(0x12, 0x35, 0x4E)
+        run.font.color.rgb = RGBColor(0, 0, 0)
 
         tcPr = hdr_cells[idx]._element.get_or_add_tcPr()
         shd = parse_xml(r'<w:shd %s w:val="clear" w:color="auto" w:fill="F8F8F8"/>' % nsdecls('w'))
         tcPr.append(shd)
         tcBorders = parse_xml(
             r'<w:tcBorders %s>'
-            r'  <w:top w:val="single" w:sz="12" w:space="0" w:color="12354E"/>'
+            r'  <w:top w:val="single" w:sz="12" w:space="0" w:color="%s"/>'
             r'  <w:bottom w:val="single" w:sz="12" w:space="0" w:color="D1D5DB"/>'
             r'  <w:left w:val="none"/>'
             r'  <w:right w:val="none"/>'
-            r'</w:tcBorders>' % nsdecls('w')
+            r'</w:tcBorders>' % (nsdecls('w'), ACCENT)
         )
         tcPr.append(tcBorders)
 
     data = [
         ("Wire Protocol Specification", "Alice M.", "Oct 08, 2026", "Complete", (0x13, 0x73, 0x33)),
-        ("Log Replication Engine", "Bob K.", "Oct 12, 2026", "In Progress", (0x12, 0x35, 0x4E)),
+        ("Log Replication Engine", "Bob K.", "Oct 12, 2026", "In Progress", tuple(bytes.fromhex(ACCENT))),
         ("Compaction Pipeline", "Charlie T.", "Oct 16, 2026", "Pending", (0x55, 0x58, 0x5B))
     ]
 
@@ -365,7 +367,7 @@ def create_judarn_template(output_path):
         r_mark.font.size = Pt(11)
         r_mark.font.bold = True
         if checked:
-            r_mark.font.color.rgb = RGBColor(0xA5, 0xC8, 0xD1)
+            r_mark.font.color.rgb = RGBColor.from_string(ACCENT)
         else:
             r_mark.font.color.rgb = RGBColor(0x74, 0x77, 0x75)
             
@@ -431,14 +433,14 @@ def create_judarn_template(output_path):
             '      <a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>\n'
             '      <a:dk2><a:srgbClr val="000000"/></a:dk2>\n'
             '      <a:lt2><a:srgbClr val="F4F5F7"/></a:lt2>\n'
-            f'      <a:accent1><a:srgbClr val="{_hex_dark_tyrian}"/></a:accent1>\n'
-            f'      <a:accent2><a:srgbClr val="{_hex_light_glaucous}"/></a:accent2>\n'
+            f'      <a:accent1><a:srgbClr val="{ACCENT}"/></a:accent1>\n'
+            f'      <a:accent2><a:srgbClr val="{ACCENT}"/></a:accent2>\n'
             f'      <a:accent3><a:srgbClr val="{_hex_ink60}"/></a:accent3>\n'
             '      <a:accent4><a:srgbClr val="137333"/></a:accent4>\n'
             f'      <a:accent5><a:srgbClr val="{_hex_ink60}"/></a:accent5>\n'
             '      <a:accent6><a:srgbClr val="000000"/></a:accent6>\n'
-            f'      <a:hlink><a:srgbClr val="{_hex_dark_tyrian}"/></a:hlink>\n'
-            f'      <a:folHlink><a:srgbClr val="{_hex_light_glaucous}"/></a:folHlink>\n'
+            f'      <a:hlink><a:srgbClr val="{ACCENT}"/></a:hlink>\n'
+            f'      <a:folHlink><a:srgbClr val="{_hex_ink60}"/></a:folHlink>\n'
             '    </a:clrScheme>\n'
             '    <a:fontScheme name="Judarn Fonts">\n'
             '      <a:majorFont><a:latin typeface="IBM Plex Serif"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>\n'

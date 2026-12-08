@@ -70,7 +70,7 @@ test('valid calls still succeed', async () => {
 });
 
 test('export_tokens follows the light polarity', async () => {
-  const [r] = await exchange([call(1, 'export_tokens', { id: 264 })]);
+  const [r] = await exchange([call(1, 'export_tokens', { id: 300 })]);
   const roles = JSON.parse(r.result.content[0].text).roles;
   assert.equal(roles.substrate.light.$value.hex, '#ffffff');
   assert.equal(roles.surfaceElevated.light.$value.hex, '#f8f8f8');

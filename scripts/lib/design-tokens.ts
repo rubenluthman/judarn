@@ -578,22 +578,6 @@ function buildFlat(trees: Json) {
     }
   }
 
-  flat.theme = {};
-  if (light.theme && light.theme.$description) flat.theme.$description = light.theme.$description;
-  for (const [key, group] of entries(light.theme || {})) {
-    if (key.startsWith('$') || !isPlainObject(group)) continue;
-    const meta = ext({ $extensions: group.$extensions });
-    const entry: Json = { id: meta.id, title: meta.title };
-    for (const [name, tok] of entries(group)) {
-      if (!isToken(tok)) continue;
-      entry[name] = {};
-      for (const base of ['light', 'dark']) {
-        const t = trees[base].theme?.[key]?.[name];
-        if (t) entry[name][base] = flatColor(t);
-      }
-    }
-    flat.theme[key] = entry;
-  }
   // `flat` is built key by key above, so the compiler cannot see it complete; `compile-tokens.ts`
   // generates the type from this same output and `--check` fails if the two drift.
   return flat as FlatTokens;

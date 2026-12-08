@@ -18,12 +18,12 @@
     --ink-100: #0C0C0C;
     --ink-60: #6B6A68;
     --border-subtle: #E5E7EB;
-    --border-strong: #12354e;
+    --border-strong: var(--accent);
 
-    /* Judarn Color Dictionary: Combination 119 */
-    --accent-dark: #12354e; /* Dark Tyrian Blue */
-    --accent: #a5c8d1;      /* Light Glaucous Blue */
-    --accent-tint: rgba(165, 200, 209, 0.22);
+    /* The one place to set an accent. The starter is neutral: choose a color for each piece of
+       work from the Judarn Color Dictionary (tools/color-dictionary/). */
+    --accent: #020202;
+    --accent-tint: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   * {
@@ -70,7 +70,7 @@
     font-size: 28px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: var(--accent-dark);
+    color: var(--ink-100);
     margin-bottom: 6px;
     line-height: 1.25;
   }
@@ -96,7 +96,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--accent-dark);
+    color: var(--ink-100);
     padding: 10px 14px;
     border-top: 1px solid var(--border-subtle);
     border-bottom: 2px solid var(--border-strong);
@@ -136,7 +136,7 @@
 
   .status-pass {
     background: var(--accent-tint);
-    color: var(--accent-dark);
+    color: var(--accent);
   }
 
   .status-opt {
@@ -207,27 +207,27 @@
     </thead>
     <tbody>
       <tr>
-        <td><strong>Primary Canvas</strong></td>
-        <td><code>color.substrate</code></td>
-        <td><code>oklch(0.317 0.060 243.1)</code></td>
-        <td class="num">0.032</td>
-        <td class="num">12.77:1</td>
+        <td><strong>Primary Ink</strong></td>
+        <td><code>color.ink100</code></td>
+        <td><code>oklch(0.080 0.000 0)</code></td>
+        <td class="num">0.001</td>
+        <td class="num">20.75:1</td>
         <td class="status-col"><span class="status-pill status-pass">Passed AAA</span></td>
       </tr>
       <tr>
-        <td><strong>Accent Highlight</strong></td>
-        <td><code>color.accent</code></td>
-        <td><code>oklch(0.598 0.088 254.1)</code></td>
-        <td class="num">0.214</td>
-        <td class="num">3.21:1</td>
-        <td class="status-col"><span class="status-pill status-opt">AA, large text</span></td>
+        <td><strong>Secondary Ink</strong></td>
+        <td><code>color.ink60</code></td>
+        <td><code>oklch(0.520 0.005 92)</code></td>
+        <td class="num">0.141</td>
+        <td class="num">5.49:1</td>
+        <td class="status-col"><span class="status-pill status-opt">Passed AA</span></td>
       </tr>
       <tr>
         <td><strong>Grid Hairline</strong></td>
         <td><code>border.rule</code></td>
-        <td><code>1px solid var(--accent-dark)</code></td>
-        <td class="num">0.032</td>
-        <td class="num">&gt;7.0:1</td>
+        <td><code>1px solid var(--accent)</code></td>
+        <td class="num">0.001</td>
+        <td class="num">20.75:1</td>
         <td class="status-col"><span class="status-pill status-pass">Passed AAA</span></td>
       </tr>
     </tbody>

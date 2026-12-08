@@ -14,11 +14,12 @@
     --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 
-    /* Judarn Color Dictionary: Combination 119 */
-    --canvas-dark: #12354e; /* Dark Tyrian Blue */
-    --accent: #a5c8d1;      /* Light Glaucous Blue */
+    /* The one place to set an accent. The starter is neutral: choose a color for each piece of
+       work from the Judarn Color Dictionary (tools/color-dictionary/). */
+    --accent-on-dark: #F8F8F8;
+    --canvas-dark: #171717;
     --ink-light: #FFFFFF;
-    --ink-muted: #8aa3ba;
+    --ink-muted: #A6A4A1;
     --border-dark: rgba(255, 255, 255, 0.12);
   }
 
@@ -52,7 +53,7 @@
     flex-direction: column;
     justify-content: space-between;
     position: relative;
-    box-shadow: 0 12px 36px rgba(18, 53, 78, 0.25);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
     overflow: hidden;
   }
 
@@ -73,7 +74,7 @@
   }
 
   .slide-h1 span.accent {
-    color: var(--accent);
+    color: var(--accent-on-dark);
   }
 
   .slide-sub {
@@ -97,7 +98,7 @@
     font-size: 38px;
     font-weight: 800;
     letter-spacing: -0.025em;
-    color: var(--accent);
+    color: var(--accent-on-dark);
     font-variant-numeric: tabular-nums;
     line-height: 1.05;
     margin-bottom: 6px;
@@ -175,7 +176,7 @@
       <div class="metric-sub">Strict W3C schema emission</div>
     </div>
     <div>
-      <div class="metric-val">12.8:1</div>
+      <div class="metric-val">16.9:1</div>
       <div class="metric-lbl">Contrast Ratio</div>
       <div class="metric-sub">WCAG AAA ink-on-canvas floor</div>
     </div>

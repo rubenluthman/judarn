@@ -1615,7 +1615,7 @@
     <!-- Palette Header Strip -->
     <div class="palette-bar">
       <div class="palette-meta">
-        <div class="palette-number mono-nums" id="pNum">#264</div>
+        <div class="palette-number mono-nums" id="pNum">–</div>
         <div class="palette-name" id="pName">Harmonic Palette</div>
       </div>
       
@@ -2361,7 +2361,7 @@ function computePreviewRoles(
 
   const light = rolesFor('light');
   const dark = rolesFor('dark');
-  // A tier holds when each theme has some color at the limit (not always the same color: #119 swaps).
+  // A tier holds when each theme has some color at the limit (not always the same color: the two themes may swap).
   const holds = (limit        ) =>
     light.colors.some((c) => c.ratio >= limit) && dark.colors.some((c) => c.ratio >= limit);
   return { tier: holds(4.5) ? 'text' : holds(3) ? 'mark' : 'named', light, dark };

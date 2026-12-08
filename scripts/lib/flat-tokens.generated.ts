@@ -94,7 +94,6 @@ export interface ColorValue {
   $value: string;
   $type: 'color';
   hex: string;
-  name?: string;
 }
 
 export type ColorName = 'substrate' | 'surfaceElevated' | 'surfaceRecessed' | 'ink100' | 'ink60' | 'ink30' | 'signalError';
@@ -104,33 +103,6 @@ export interface ColorModes {
   dark: ColorValue;
   lightHighContrast: ColorValue;
   darkHighContrast: ColorValue;
-}
-
-export type HarmonyColorName = 'substrate' | 'surfaceElevated' | 'surfaceRecessed' | 'accent' | 'accentSecondary';
-
-export type HarmonyName = 'combination119' | 'combination264';
-
-export interface Harmony {
-  id: number;
-  title: string;
-  substrate: {
-    light: ColorValue;
-    dark: ColorValue;
-  };
-  surfaceElevated: {
-    light: ColorValue;
-    dark: ColorValue;
-  };
-  surfaceRecessed: {
-    light: ColorValue;
-    dark: ColorValue;
-  };
-  accent: {
-    light: ColorValue;
-  };
-  accentSecondary: {
-    light: ColorValue;
-  };
 }
 
 export interface FlatTokens {
@@ -144,6 +116,4 @@ export interface FlatTokens {
   color: Record<ColorName, ColorModes>;
   /** Measured line extents per font (typography group), read by the line height emitters. */
   lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
-  /** Optional add-on harmonies (ADR-0007), keyed by name such as `combination119`. */
-  theme: { $description?: string } & Record<HarmonyName, Harmony>;
 }

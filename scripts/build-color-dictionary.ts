@@ -1652,7 +1652,7 @@ const html = `<!DOCTYPE html>
     <!-- Palette Header Strip -->
     <div class="palette-bar">
       <div class="palette-meta">
-        <div class="palette-number mono-nums" id="pNum">#264</div>
+        <div class="palette-number mono-nums" id="pNum">–</div>
         <div class="palette-name" id="pName">Harmonic Palette</div>
       </div>
       

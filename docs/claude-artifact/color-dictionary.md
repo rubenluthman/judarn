@@ -38,7 +38,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 
 ## Applying it
 
-- Pick each theme's accent from the colors whose ratio holds in that theme. The accent may differ between light and dark. In #119, Dark Tyrian Blue `#12354e` holds 12.0:1 in light but only 1.2:1 in dark, and Light Glaucous Blue `#a5c8d1` is the reverse, so they swap.
+- Pick each theme's accent from the colors whose ratio holds in that theme. The accent may differ between light and dark. A very dark color can hold 12:1 in light and only 1.2:1 in dark while a pale one does the reverse, so the two swap.
 - Set `--jd-accent`, `--jd-accent-fg`, `--jd-accent-ink` and `--jd-accent-2` on `:root`, once per theme. `--jd-accent-ink` is the static ink on an accent fill, `#000000` or `#ffffff` by the 0.50 perceptual crossover. Set them on `:root`, or on a theme-scope element (`[data-theme]`, `.palette-*`) to override that subtree; a value on `:root` carries into nested scopes. On any other element they have no effect on `--accent`, which every theme scope resolves itself.
 - In light mode, use the accent colors as fills for slide panels, chart series, badges and media. Set text on those fills in the color's `ink`, and never in `jd-ink-60`.
 - Keep page backgrounds and running text in the neutrals. `jd-ink-60` holds 4.5:1 on only 14 of the 159 colors.
@@ -50,7 +50,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 
 Boxes and cards on the light `jd-substrate` may take a light tint of one of the artifact's accent colors, from the owner or the combination, instead of `jd-surface-elevated`. This needs no separate request.
 
-- Keep the tint at L 0.968 – 0.980 at the color's hue, with chroma of 0.04 or less. For a tint of Light Glaucous Blue, use `oklch(0.975 0.012 215)`.
+- Keep the tint at L 0.968 – 0.980 at the color's hue, with chroma of 0.04 or less. For a tint of a color at hue 215, use `oklch(0.975 0.012 215)`.
 - Mixing 10% – 18% of the color with white in OKLCh is another route, only when the result stays in that lightness range. A dark color leaves it: an 18% mix keeps `jd-ink-60` at 4.5:1 on only 76 of the 159 colors.
 - Set text on a tint in `jd-ink-100` and `jd-ink-60`, not in the color's `ink`. A tint is a box, not a filled surface. Within the range above, `jd-ink-60` holds 4.7:1 or better on every dictionary hue. Check an owner's hue the same way.
 - Check accent text on the tint in each use. The `light` values in `wada-accents.json` measure only `jd-substrate` and `jd-surface-elevated`.

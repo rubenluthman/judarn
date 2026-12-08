@@ -54,6 +54,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (swift): check wrapped text in views that set `.fontDesign` over a role; lines sit further apart under `.serif`.
   - apps: section 2 no longer says Judarn cannot detect `.fontDesign`.
 
+### Removed
+
+- Judarn names no color in advance: the `theme.combination119` and `theme.combination264` tokens and the `.palette-pastel` CSS class are gone, and the document and slide templates are neutral, with one place in each to set an accent.
+  - apps: if you used `theme.combination119`, `theme.combination264` or `.palette-pastel`, choose your own accent from the color dictionary and define it in the app; Apple's fallback to the app's or system accent is unchanged
+
 ## [0.8.64] - 2026-12-07
 
 ### Added

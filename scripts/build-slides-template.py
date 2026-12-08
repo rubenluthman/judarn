@@ -5,14 +5,14 @@ scripts/build-slides-template.py
 Generates the canonical Judarn Presentation Template (.pptx) from scratch
 with fully compliant OpenXML presentation markup, 16:9 widescreen dimensions,
 and comprehensive examples of every slide archetype in the Judarn system:
-- Title / Cover (Dark Tyrian Blue)
-- Section Divider / Chapter Break (Dark Tyrian Blue)
+- Title / Cover (Dark)
+- Section Divider / Chapter Break (Dark)
 - Executive Narrative & Textual Information (Light Paper)
 - Three-Pillar Architecture Grid (Light Paper)
 - Editorial Pullquote (Light Paper)
-- Impact Pullquote (Dark Tyrian Blue)
+- Impact Pullquote (Dark)
 - Dense Tabular Data Matrix (Light Paper)
-- Key Performance Metrics / KPI Grid (Dark Tyrian Blue)
+- Key Performance Metrics / KPI Grid (Dark)
 - Technical Architecture & Code Block (Light Paper)
 - Two-Way Trade-off Comparison (Light Paper)
 
@@ -55,20 +55,24 @@ def _token_rgb(path):
     h = _token_hex(path)
     return RGBColor(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
-COLOR_DARK_TYRIAN = _token_rgb("theme.combination119.surfaceElevated.dark")
-COLOR_LIGHT_GLAUCOUS = _token_rgb("theme.combination119.accent.light")
+# The one place to set an accent. The deck is neutral (primary ink): choose a color for each deck
+# from the Judarn Color Dictionary and set it here, as RGBColor(0x.., 0x.., 0x..).
+ACCENT = _token_rgb("color.ink100.light")          # on light slides
+ACCENT_ON_DARK = _token_rgb("color.ink100.dark")   # on dark slides
+
+COLOR_CANVAS_DARK = _token_rgb("color.substrate.dark")
 COLOR_WHITE = _token_rgb("color.surfaceElevated.light")
 COLOR_BLACK = _token_rgb("color.ink100.light")
 COLOR_SLATE_GREY = _token_rgb("color.ink60.light")
 COLOR_MUTED_GREY = COLOR_SLATE_GREY
 
-COLOR_LIGHT_MUTED  = RGBColor(0x8A, 0xA3, 0xBA) # #8aa3ba (on dark)
+COLOR_LIGHT_MUTED  = _token_rgb("color.ink60.dark")
 COLOR_CARD_LIGHT   = RGBColor(0xF8, 0xF9, 0xFA) # #f8f9fa
 COLOR_CARD_ALT     = _token_rgb("color.surfaceRecessed.light")       # Judarn surfaceRecessed
-COLOR_CALLOUT_TINT = RGBColor(0xF5, 0xF8, 0xFC) # #f5f8fc
+COLOR_CALLOUT_TINT = _token_rgb("color.surfaceRecessed.light")
 COLOR_BORDER_LIGHT = RGBColor(0xE5, 0xE7, 0xEB) # #e5e7eb
 COLOR_GREEN_STATUS = RGBColor(0x13, 0x73, 0x33) # #137333
-COLOR_DARK_CARD    = RGBColor(0x0D, 0x25, 0x38) # #0d2538
+COLOR_DARK_CARD    = _token_rgb("color.surfaceElevated.dark")
 
 FONT_SERIF = "IBM Plex Serif"
 FONT_SANS  = "IBM Plex Sans"
@@ -99,7 +103,7 @@ def add_header_group(slide, eyebrow, title, subtitle, is_dark=False):
     p.font.name = FONT_SANS
     p.font.size = Pt(10)
     p.font.bold = True
-    p.font.color.rgb = COLOR_LIGHT_GLAUCOUS if is_dark else COLOR_DARK_TYRIAN
+    p.font.color.rgb = ACCENT_ON_DARK if is_dark else ACCENT
 
     # Title
     p_title = tf.add_paragraph()
@@ -107,7 +111,7 @@ def add_header_group(slide, eyebrow, title, subtitle, is_dark=False):
     p_title.font.name = FONT_SANS
     p_title.font.size = Pt(28)
     p_title.font.bold = True
-    p_title.font.color.rgb = COLOR_WHITE if is_dark else COLOR_DARK_TYRIAN
+    p_title.font.color.rgb = COLOR_WHITE if is_dark else COLOR_BLACK
     p_title.space_before = Pt(4)
 
     # Subtitle
@@ -126,10 +130,10 @@ def build_presentation(output_path):
     blank_layout = prs.slide_layouts[6]
 
     # =========================================================
-    # SLIDE 1: Cover / Focus Headline (Dark Tyrian Blue)
+    # SLIDE 1: Cover / Focus Headline (Dark)
     # =========================================================
     s1 = prs.slides.add_slide(blank_layout)
-    add_solid_background(s1, prs, COLOR_DARK_TYRIAN)
+    add_solid_background(s1, prs, COLOR_CANVAS_DARK)
 
     # Slide Focus Message (Centered Vertical Rhythm)
     tx1 = s1.shapes.add_textbox(Inches(1.0), Inches(1.2), Inches(11.333), Inches(3.6))
@@ -142,7 +146,7 @@ def build_presentation(output_path):
     p_eye.font.name = FONT_SANS
     p_eye.font.size = Pt(11)
     p_eye.font.bold = True
-    p_eye.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+    p_eye.font.color.rgb = ACCENT_ON_DARK
 
     p_title = tf1.add_paragraph()
     p_title.font.name = FONT_SERIF
@@ -156,7 +160,7 @@ def build_presentation(output_path):
 
     r2 = p_title.add_run()
     r2.text = "OKLCh color"
-    r2.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+    r2.font.color.rgb = ACCENT_ON_DARK
 
     r3 = p_title.add_run()
     r3.text = " from one token set."
@@ -172,7 +176,7 @@ def build_presentation(output_path):
     # Metric Anchors (Balanced 3-column baseline)
     line1 = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.0), Inches(5.1), Inches(11.333), Inches(0.015))
     line1.fill.solid()
-    line1.fill.fore_color.rgb = RGBColor(0x28, 0x4D, 0x67)
+    line1.fill.fore_color.rgb = _token_rgb("color.ink30.dark")
     line1.line.fill.background()
 
     metrics_s1 = [
@@ -194,7 +198,7 @@ def build_presentation(output_path):
         p_v.font.name = FONT_MONO
         p_v.font.size = Pt(34)
         p_v.font.bold = True
-        p_v.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+        p_v.font.color.rgb = ACCENT_ON_DARK
 
         p_l = tf_m.add_paragraph()
         p_l.text = lbl
@@ -212,10 +216,10 @@ def build_presentation(output_path):
         p_s.space_before = Pt(2)
 
     # =========================================================
-    # SLIDE 2: Section Divider / Chapter Break (Dark Tyrian Blue)
+    # SLIDE 2: Section Divider / Chapter Break (Dark)
     # =========================================================
     s2 = prs.slides.add_slide(blank_layout)
-    add_solid_background(s2, prs, COLOR_DARK_TYRIAN)
+    add_solid_background(s2, prs, COLOR_CANVAS_DARK)
 
     tx2 = s2.shapes.add_textbox(Inches(1.0), Inches(2.0), Inches(11.333), Inches(4.0))
     tf2 = tx2.text_frame
@@ -227,7 +231,7 @@ def build_presentation(output_path):
     p2_num.font.name = FONT_MONO
     p2_num.font.size = Pt(64)
     p2_num.font.bold = True
-    p2_num.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+    p2_num.font.color.rgb = ACCENT_ON_DARK
 
     p2_title = tf2.add_paragraph()
     p2_title.text = "Scope and Typographic Rhythm"
@@ -262,7 +266,7 @@ def build_presentation(output_path):
     p_h2_1.font.name = FONT_SERIF
     p_h2_1.font.size = Pt(18)
     p_h2_1.font.bold = True
-    p_h2_1.font.color.rgb = COLOR_DARK_TYRIAN
+    p_h2_1.font.color.rgb = COLOR_BLACK
 
     p_body_1 = tf3_1.add_paragraph()
     p_body_1.text = (
@@ -285,7 +289,7 @@ def build_presentation(output_path):
     p_h2_2.font.name = FONT_SERIF
     p_h2_2.font.size = Pt(18)
     p_h2_2.font.bold = True
-    p_h2_2.font.color.rgb = COLOR_DARK_TYRIAN
+    p_h2_2.font.color.rgb = COLOR_BLACK
 
     p_body_2 = tf3_2.add_paragraph()
     p_body_2.text = (
@@ -302,7 +306,7 @@ def build_presentation(output_path):
     # Left indicator rule
     rule_s3 = s3.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(5.6), Inches(0.06), Inches(1.2))
     rule_s3.fill.solid()
-    rule_s3.fill.fore_color.rgb = COLOR_LIGHT_GLAUCOUS
+    rule_s3.fill.fore_color.rgb = ACCENT
     rule_s3.line.fill.background()
 
     tx3_callout = s3.shapes.add_textbox(Inches(1.1), Inches(5.75), Inches(11.2), Inches(0.9))
@@ -314,7 +318,7 @@ def build_presentation(output_path):
     p_callout.font.name = FONT_SANS
     p_callout.font.size = Pt(12)
     p_callout.font.bold = True
-    p_callout.font.color.rgb = COLOR_DARK_TYRIAN
+    p_callout.font.color.rgb = COLOR_BLACK
 
     run_c_text = p_callout.add_run()
     run_c_text.text = "Distinguish surfaces by background fill contrast (surfaceElevated on substrate). Never apply .border() or .overlay(strokeBorder()) around card perimeters. Hairlines belong only inside tabular matrices."
@@ -336,7 +340,7 @@ def build_presentation(output_path):
         ("02", "Native Curve Authority", 
          "Judarn never overrides host platform physics, hardware curves, or native interaction states. Squircle geometry and corner radii belong to the operating system."),
         ("03", "Dictionary Accents", 
-         "Optional accents from the Judarn Color Dictionary's combinations (Tyrian Blue and Olympic Blue), used here for indicators, data tables, and badges.")
+         "The starter is neutral. Each piece of work takes its own accent from the Judarn Color Dictionary for indicators, data tables, and badges.")
     ]
 
     card_w = Inches(3.75)
@@ -357,14 +361,14 @@ def build_presentation(output_path):
         p_idx.font.name = FONT_MONO
         p_idx.font.size = Pt(24)
         p_idx.font.bold = True
-        p_idx.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+        p_idx.font.color.rgb = ACCENT
 
         p_h = tf_p.add_paragraph()
         p_h.text = p_title
         p_h.font.name = FONT_SANS
         p_h.font.size = Pt(18)
         p_h.font.bold = True
-        p_h.font.color.rgb = COLOR_DARK_TYRIAN
+        p_h.font.color.rgb = COLOR_BLACK
         p_h.space_before = Pt(14)
 
         p_b = tf_p.add_paragraph()
@@ -384,7 +388,7 @@ def build_presentation(output_path):
     # Vertical Olympic Blue bar
     bar5 = s5.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.2), Inches(2.3), Inches(0.08), Inches(3.8))
     bar5.fill.solid()
-    bar5.fill.fore_color.rgb = COLOR_LIGHT_GLAUCOUS
+    bar5.fill.fore_color.rgb = ACCENT
     bar5.line.fill.background()
 
     tx5 = s5.shapes.add_textbox(Inches(1.6), Inches(2.3), Inches(10.5), Inches(3.8))
@@ -404,7 +408,7 @@ def build_presentation(output_path):
     p5_attr.font.name = FONT_SANS
     p5_attr.font.size = Pt(16)
     p5_attr.font.bold = True
-    p5_attr.font.color.rgb = COLOR_DARK_TYRIAN
+    p5_attr.font.color.rgb = COLOR_BLACK
     p5_attr.space_before = Pt(24)
 
     p5_role = tf5.add_paragraph()
@@ -415,16 +419,16 @@ def build_presentation(output_path):
     p5_role.space_before = Pt(4)
 
     # =========================================================
-    # SLIDE 6: Impact Pullquote (Dark Tyrian Blue)
+    # SLIDE 6: Impact Pullquote (Dark)
     # =========================================================
     s6 = prs.slides.add_slide(blank_layout)
-    add_solid_background(s6, prs, COLOR_DARK_TYRIAN)
+    add_solid_background(s6, prs, COLOR_CANVAS_DARK)
     add_header_group(s6, "TYPOGRAPHY", "Body Text", None, is_dark=True)
 
     # Vertical Olympic Blue bar
     bar6 = s6.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.2), Inches(2.3), Inches(0.08), Inches(3.8))
     bar6.fill.solid()
-    bar6.fill.fore_color.rgb = COLOR_LIGHT_GLAUCOUS
+    bar6.fill.fore_color.rgb = ACCENT_ON_DARK
     bar6.line.fill.background()
 
     tx6 = s6.shapes.add_textbox(Inches(1.6), Inches(2.3), Inches(10.5), Inches(3.8))
@@ -444,7 +448,7 @@ def build_presentation(output_path):
     p6_attr.font.name = FONT_SANS
     p6_attr.font.size = Pt(16)
     p6_attr.font.bold = True
-    p6_attr.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+    p6_attr.font.color.rgb = ACCENT_ON_DARK
     p6_attr.space_before = Pt(24)
 
     p6_role = tf6.add_paragraph()
@@ -480,7 +484,7 @@ def build_presentation(output_path):
         p.font.name = FONT_SANS
         p.font.size = Pt(11)
         p.font.bold = True
-        p.font.color.rgb = COLOR_DARK_TYRIAN
+        p.font.color.rgb = COLOR_BLACK
         if idx == 4:
             p.alignment = PP_ALIGN.RIGHT
 
@@ -493,6 +497,11 @@ def build_presentation(output_path):
     ]
 
     for row_idx, (track, env, ver, latency, status_txt, status_col) in enumerate(data, start=1):
+        for col_idx in range(5):
+            cell = table.cell(row_idx, col_idx)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = _token_rgb("color.substrate.light")
+
         # Target
         c0 = table.cell(row_idx, 0)
         c0.text = track
@@ -537,10 +546,10 @@ def build_presentation(output_path):
         p4.alignment = PP_ALIGN.RIGHT
 
     # =========================================================
-    # SLIDE 8: Key Performance Metrics / KPI Grid (Dark Tyrian Blue)
+    # SLIDE 8: Key Performance Metrics / KPI Grid (Dark)
     # =========================================================
     s8 = prs.slides.add_slide(blank_layout)
-    add_solid_background(s8, prs, COLOR_DARK_TYRIAN)
+    add_solid_background(s8, prs, COLOR_CANVAS_DARK)
     add_header_group(s8, "VERIFICATION", "What the Checks Cover", "Figures come from the token set and the web test suite", is_dark=True)
 
     metrics = [
@@ -568,7 +577,7 @@ def build_presentation(output_path):
         p_v.font.name = FONT_MONO
         p_v.font.size = Pt(44)
         p_v.font.bold = True
-        p_v.font.color.rgb = COLOR_LIGHT_GLAUCOUS
+        p_v.font.color.rgb = ACCENT_ON_DARK
 
         p_l = tf_m.add_paragraph()
         p_l.text = lbl
@@ -603,7 +612,7 @@ def build_presentation(output_path):
     p9_h.font.name = FONT_SERIF
     p9_h.font.size = Pt(20)
     p9_h.font.bold = True
-    p9_h.font.color.rgb = COLOR_DARK_TYRIAN
+    p9_h.font.color.rgb = COLOR_BLACK
 
     p9_desc = tf9_l.add_paragraph()
     p9_desc.text = (
@@ -620,7 +629,7 @@ def build_presentation(output_path):
     # Dark indicator rule
     rule_s9 = s9.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(6.6), Inches(2.2), Inches(0.06), Inches(4.5))
     rule_s9.fill.solid()
-    rule_s9.fill.fore_color.rgb = COLOR_DARK_TYRIAN
+    rule_s9.fill.fore_color.rgb = ACCENT
     rule_s9.line.fill.background()
 
     tx9_code = s9.shapes.add_textbox(Inches(6.9), Inches(2.5), Inches(5.4), Inches(4.0))
@@ -635,8 +644,8 @@ def build_presentation(output_path):
         "  colors: {\n"
         "    substrate: \"oklch(1.000 0.000 0)\",\n"
         "    elevated:  \"oklch(0.980 0.000 0)\",\n"
-        "    tyrian:    \"#12354e\",\n"
-        "    glaucous:  \"#a5c8d1\"\n"
+        "    ink:       \"oklch(0.080 0.000 0)\",\n"
+        "    accent:    \"chosen per use\"\n"
         "  },\n"
         "  authority: {\n"
         "    judarn: [\"color\", \"type\", \"grid\"],\n"
@@ -648,7 +657,7 @@ def build_presentation(output_path):
     p_code.text = code_text
     p_code.font.name = FONT_MONO
     p_code.font.size = Pt(11.5)
-    p_code.font.color.rgb = COLOR_DARK_TYRIAN
+    p_code.font.color.rgb = COLOR_BLACK
 
     # =========================================================
     # SLIDE 10: Two-Way Trade-off Comparison (Light Paper)
@@ -671,7 +680,7 @@ def build_presentation(output_path):
     p10_lh.font.name = FONT_SERIF
     p10_lh.font.size = Pt(18)
     p10_lh.font.bold = True
-    p10_lh.font.color.rgb = COLOR_DARK_TYRIAN
+    p10_lh.font.color.rgb = COLOR_BLACK
 
     conv_points = [
         "Overrides native controls, so touch behavior differs from the host",
@@ -699,7 +708,7 @@ def build_presentation(output_path):
     p10_rh.font.name = FONT_SERIF
     p10_rh.font.size = Pt(18)
     p10_rh.font.bold = True
-    p10_rh.font.color.rgb = COLOR_DARK_TYRIAN
+    p10_rh.font.color.rgb = COLOR_BLACK
 
     judarn_points = [
         "Leaves platform physics, curves, and haptics to the host",
@@ -713,7 +722,7 @@ def build_presentation(output_path):
         p_pt.font.name = FONT_SANS
         p_pt.font.size = Pt(12.5)
         p_pt.font.bold = True
-        p_pt.font.color.rgb = COLOR_DARK_TYRIAN
+        p_pt.font.color.rgb = COLOR_BLACK
         p_pt.space_before = Pt(10)
 
     # Save output

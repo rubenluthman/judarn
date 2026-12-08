@@ -16,7 +16,7 @@ Apps pin exact Judarn releases and import these names directly, so a rename turn
 
 ## What we gave up
 
-- **Free renaming.** A clearer name costs every app an edit, so a misleading name such as the `theme` key ([ADR-0007](0007-color-dictionary-explorer-and-mcp-server.md)) may stay.
+- **Free renaming.** A clearer name costs every app an edit, so a misleading name may stay.
 - **A lean surface.** Names no app uses any more stay until someone checks every consumer.
 
 ## Revisit if

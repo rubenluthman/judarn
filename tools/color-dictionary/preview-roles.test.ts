@@ -15,17 +15,23 @@ const roles = (id: number) => {
   const item = catalog.find((c: { id: number }) => c.id === id);
   return { item, roles: computePreviewRoles(item.colors, surfaces) };
 };
+const rolesFor = (...names: string[]) => {
+  const item = catalog.find((c: { colors: { name: string }[] }) => c.colors.map((x) => x.name).join() === names.join());
+  assert.ok(item, `no combination of ${names.join(', ')}`);
+  return roles(item.id);
+};
+const blues = () => rolesFor('Light Glaucous Blue', 'Dark Tyrian Blue');
 
-test('#119: the text accent swaps between light and dark', () => {
-  const { roles: r } = roles(119);
+test('two blues: the text accent swaps between light and dark', () => {
+  const { roles: r } = blues();
   assert.equal(r.light.text?.name, 'Dark Tyrian Blue');
   assert.ok(floorRatio(r.light.text!.ratio) >= 12.0);
   assert.equal(r.dark.text?.name, 'Light Glaucous Blue');
   assert.equal(r.tier, 'text');
 });
 
-test('#264: no color holds 4.5:1 in light, and Red Orange is the mark accent', () => {
-  const { roles: r } = roles(264);
+test('no color holds 4.5:1 in light, and Red Orange is the mark accent', () => {
+  const { roles: r } = rolesFor('Corinthian Pink', 'Red Orange', 'Dark Greenish Glaucous', 'Cerulian Blue');
   assert.equal(r.light.text, null);
   assert.equal(r.light.mark?.name, 'Red Orange');
   assert.equal(floorRatio(r.light.mark!.ratio), 4.0);
@@ -45,8 +51,8 @@ test('tiers across all 348 combinations', () => {
   assert.deepEqual(count, { text: 200, mark: 90, named: 58 });
 });
 
-test('the export of #119 has no page color and an accent for each theme', () => {
-  const { item, roles: r } = roles(119);
+test('an export has no page color and an accent for each theme', () => {
+  const { item, roles: r } = blues();
   const out = buildTokenExport(item.id, item.colors, r);
   assert.ok(!('substrate' in out.color));
   assert.ok(!('surfaceWash' in out.color));
@@ -61,7 +67,7 @@ test('slide: white text on the panel where it carries a headline', () => {
   assert.equal(two.slidePanel.name, 'Yellow Orange');
   assert.equal(two.slideMark?.name, 'Dark Tyrian Blue');
   assert.equal(roles(46).roles.light.slidePanel.name, 'Orange');
-  const r = roles(119).roles.light;
+  const r = blues().roles.light;
   assert.equal(r.slidePanel.name, 'Dark Tyrian Blue');
   assert.equal(r.slidePanel.ink, '#ffffff');
   assert.equal(r.slideMark, null);

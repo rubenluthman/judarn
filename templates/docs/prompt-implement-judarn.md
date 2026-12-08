@@ -1,4 +1,4 @@
-Reformat this document's typography, hierarchy, and paragraph spacing to adhere strictly to the Judarn Google Docs template (Combination 119 (Sanzo Wada)):
+Reformat this document's typography, hierarchy, and paragraph spacing to adhere strictly to the Judarn Google Docs template. Before you start, set one accent: use the color I give you, or primary ink (#020202) if I give none. Every "accent" below means that color.
 
 1. Document Title:
 - Font: IBM Plex Serif
@@ -47,9 +47,9 @@ Reformat this document's typography, hierarchy, and paragraph spacing to adhere 
 
 9. Code & Technical Figures:
 - Inline Code & Numerals: IBM Plex Mono, 11 pt, tabular figures (tabular-nums)
-- Standalone Code Blocks: IBM Plex Mono, 9.5 pt, single leading (1.0), background #F8F8F8, 2 pt solid left border in Dark Tyrian Blue (#12354e), 8 pt space-before, 16 pt space-after
+- Standalone Code Blocks: IBM Plex Mono, 9.5 pt, single leading (1.0), background #F8F8F8, 2 pt solid left border in the accent, 8 pt space-before, 16 pt space-after
 
-10. Structural Dictionary Accents (Combination 119):
-- Tables: Header in uppercase 9.5 pt bold, 1.5 pt top rule in Dark Tyrian Blue (#12354e), 1.5 pt bottom border in #D1D5DB, background #F8F8F8. Data cells 10.5 pt with 1 pt subtle bottom border (#E5E7EB)
-- Callouts: 3.5 pt solid left border in Light Glaucous Blue (#a5c8d1), wash background tint rgba(165, 200, 209, 0.08), 10.5 pt IBM Plex Sans, bold labels in #12354e (zero perimeter outline)
-- Status Badges: Complete (green #137333 on #E6F4EA), In Progress (blue #12354e on rgba(165, 200, 209, 0.22)), Pending (grey #55585B on #F3F4F6)
+10. Structural accents:
+- Tables: Header in uppercase 9.5 pt bold, 1.5 pt top rule in the accent, 1.5 pt bottom border in #D1D5DB, background #F8F8F8. Data cells 10.5 pt with 1 pt subtle bottom border (#E5E7EB)
+- Callouts: 3.5 pt solid left border in the accent, wash background of the accent at 4%, 10.5 pt IBM Plex Sans, bold labels in black (zero perimeter outline)
+- Status Badges: Complete (green #137333 on #E6F4EA), In Progress (accent on the accent at 10%), Pending (grey #55585B on #F3F4F6)

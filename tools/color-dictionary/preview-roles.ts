@@ -147,7 +147,7 @@ function computePreviewRoles(
 
   const light = rolesFor('light');
   const dark = rolesFor('dark');
-  // A tier holds when each theme has some color at the limit (not always the same color: #119 swaps).
+  // A tier holds when each theme has some color at the limit (not always the same color: the two themes may swap).
   const holds = (limit: number) =>
     light.colors.some((c) => c.ratio >= limit) && dark.colors.some((c) => c.ratio >= limit);
   return { tier: holds(4.5) ? 'text' : holds(3) ? 'mark' : 'named', light, dark };
