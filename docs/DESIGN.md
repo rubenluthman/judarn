@@ -221,6 +221,8 @@ A local variant keeps its own values, because the tool needs choices made up fro
 
 Line height follows section 2: the extent of the font that renders the role, plus 0.03 of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI, Roboto and the monospace fonts of Windows and Android), so web roles keep the px value in the third column until a project sets `--jd-font-<slot>-extent` for its own font (`platforms/web/README.md`).
 
+On web, a page narrower than 480px steps its large headings down so a long word fits the line: `.t-display`, `.t-h1`, `.t-h2` and `.t-h3` each take the next smaller size, and a card title takes `bodyLg`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (`lang`). A bare heading element hyphenates too, and keeps its own size.
+
 `figure` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures. On web it is `.t-figure`, and on Apple `judarnFigure()`.
 
 ### Measured fonts

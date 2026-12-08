@@ -343,9 +343,19 @@ const pressStep: Check = {
   },
 };
 
-/** The role each piece of text plays, by the size it sets. A one-glyph stepper button is not text. */
-const ROLES: readonly (readonly [string, string])[] = [
-  ...['display', 'h1', 'h2', 'h3', 'h4', 'body-lg', 'body', 'small', 'label', 'micro', 'data', 'mono', 'figure']
+/** A page narrower than 480px steps its large headings down (DESIGN.md, section 5). */
+const NARROW = '(max-width: 479px)';
+
+/**
+ * The role each piece of text plays, by the size it sets, and for a heading that steps down the line height it takes on a
+ * narrow page. A one-glyph stepper button is not text.
+ */
+const ROLES: readonly (readonly [selector: string, role: string, narrow?: string])[] = [
+  ['.t-display', 'display', 'var(--jd-lh-h1)'],
+  ['.t-h1', 'h1', 'var(--jd-lh-h2)'],
+  ['.t-h2', 'h2', 'var(--jd-lh-h3)'],
+  ['.t-h3', 'h3', 'var(--jd-lh-h3-narrow)'],
+  ...['h4', 'body-lg', 'body', 'small', 'label', 'micro', 'data', 'mono', 'figure']
     .map((role) => [`.t-${role}`, role] as const),
   ['.jd-btn:not(.jd-btn--sm, .jd-btn--lg, .jd-banner__action .jd-btn)', 'body'],
   ['.jd-btn--sm, .jd-banner__action .jd-btn', 'small'],
@@ -353,17 +363,18 @@ const ROLES: readonly (readonly [string, string])[] = [
   ['.jd-field__label, .jd-badge, .jd-table th, .jd-matrix th, .jd-stat__label', 'label'],
   ['.jd-field__hint, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message', 'small'],
   ['textarea.jd-field__input, .jd-stepper__value, .jd-card__body, .jd-facts > dd:not(.num), .jd-list > li', 'body'],
-  ['.jd-card__title, .jd-navbar__brand, .jd-stat__value, .jd-lockup__name', 'h4'],
+  ['.jd-card__title', 'h4', 'var(--jd-lh-title-narrow)'],
+  ['.jd-navbar__brand, .jd-stat__value, .jd-lockup__name', 'h4'],
   ['.jd-facts > dd.num', 'data'],
 ];
 
 /** Text takes its role's line height, so a project's font extent reaches it (DESIGN.md, section 2). */
 const lineHeight: Check = {
   id: 'line-height',
-  run: (page) => page.evaluate((roles) => {
-    const wanted = (role: string): number => {
+  run: (page) => page.evaluate(({ roles, query }) => {
+    const wanted = (value: string): number => {
       const probe = document.createElement('i');
-      probe.style.lineHeight = `var(--jd-lh-${role})`;
+      probe.style.lineHeight = value;
       document.body.append(probe);
       const px = parseFloat(getComputedStyle(probe).lineHeight);
       probe.remove();
@@ -371,19 +382,21 @@ const lineHeight: Check = {
     };
     const findings: { selector: string; detail: string }[] = [];
     const seen = new Set<Element>();
-    for (const [selector, role] of roles) {
-      const px = wanted(role);
+    const isNarrow = matchMedia(query).matches;
+    for (const [selector, role, narrow] of roles) {
+      const value = (isNarrow && narrow) || `var(--jd-lh-${role})`;
+      const px = wanted(value);
       for (const el of document.querySelectorAll(`main :is(${selector})`)) {
         if (seen.has(el)) continue;
         seen.add(el);
         const real = getComputedStyle(el).lineHeight;
         if (!(Math.abs(parseFloat(real) - px) <= 0.1)) {
-          findings.push({ selector: window.sheetName(el), detail: `${real}, --jd-lh-${role} is ${+px.toFixed(2)}px` });
+          findings.push({ selector: window.sheetName(el), detail: `${real}, ${value} is ${+px.toFixed(2)}px` });
         }
       }
     }
     return findings;
-  }, ROLES),
+  }, { roles: ROLES, query: NARROW }),
 };
 
 /**

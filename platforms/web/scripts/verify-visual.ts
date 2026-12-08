@@ -197,7 +197,7 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   }
   assert.ok(!/--outline\b/.test(bare), 'no outline variants remain');
   // A disabled ghost button is outlined too: its dash would otherwise be transparent.
-  const outlined = ':is\\(\\.jd-btn:not\\(\\.jd-btn--ghost\\), \\.jd-btn--ghost:is\\(:disabled, \\[aria-disabled="true"\\]\\), \\.jd-badge, \\.jd-tag, \\.jd-control\\)';
+  const outlined = ':is\\(\\.jd-btn:not\\(\\.jd-btn--ghost\\), \\.jd-btn--ghost:is\\(:disabled, \\[aria-disabled="true"\\]\\), \\.jd-badge, \\.jd-tag, \\.jd-banner__dismiss, \\.jd-control\\)';
   assert.match(components, new RegExp(`\\n${outlined}:where\\(\\[data-contrast="high"\\], \\[data-contrast="high"\\] \\*\\) \\{ border-color: var\\(--ink-100\\) !important; \\}`));
   assert.match(components, new RegExp(`:where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${outlined} \\{ border-color: var\\(--ink-100\\) !important; \\}`));
   assert.match(rule(components, '.jd-card'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
@@ -276,7 +276,8 @@ test('a stepper reads as disabled only when every button is disabled', () => {
 test('every component class carries the jd- prefix', () => {
   const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
   const classes = new Set([...bare.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]));
-  const allowed = new Set(['is-error', 'is-invalid', 'num', 't-as-written', 'palette-dark']); // states, utilities, theme scope
+  const allowed = new Set(['is-error', 'is-invalid', 'num', 't-as-written', 'palette-dark', // states, utilities, theme scope
+    't-display', 't-h1', 't-h2', 't-h3', 't-h4', 't-body-lg', 't-body', 't-small']); // Judarn's type classes, for wrapping and narrow pages
   for (const cls of classes) {
     assert.ok(cls.startsWith('jd-') || allowed.has(cls), `.${cls} has no jd- prefix`);
   }

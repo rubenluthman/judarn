@@ -33,6 +33,11 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: var(--weight-bold);
   letter-spacing: var(--track-head);
   margin: 0;
+  /* A long word wraps inside the heading's box, hyphenated where the page names its language. */
+  max-width: 100%;
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }
 
 p { margin: 0; text-wrap: pretty; }

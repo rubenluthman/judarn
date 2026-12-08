@@ -36,6 +36,19 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Fixed
 
+- Web: rows wrap on a narrow page instead of running past it: the navbar and its links, a card's action row, and a button name wider than its container. The navbar keeps a gap between brand and links. A button in a table or matrix stays on one line.
+  - apps (npm): on a narrow page, check the navbar, card actions and banner actions, which may now take two lines
+- Web: a word wider than its box, such as a URL or an email address, breaks in body and small text, field hints, list items and fact terms.
+- Web: card titles, headings, badges, tags, footer columns and bare `h1`–`h6` break a word wider than their box. Headings and card titles hyphenate where the page names its language.
+  - apps (npm): set `lang` on the page, and on any passage in another language, then check long headings, card titles, badges and tags on a narrow page
+- Web: below 480px, `.t-display` to `.t-h3` and card titles take the next smaller size.
+  - apps: on web, a page narrower than 480px steps large headings and card titles down one size, and headings hyphenate (DESIGN.md section 5)
+- Web: below 480px, `.jd-footer` stacks its columns in one.
+  - apps (npm): check the footer on a phone width
+- Web: table and matrix column heads stay on one line, so a wide table scrolls sideways instead of wrapping its heads. A head marked `.t-as-written` wraps as before.
+  - apps (npm): put each wide table or matrix in a box with `overflow-x: auto`, or it widens the page
+- Web: a button and a stepper button show their press at once and fade it on release, so a quick tap is visible.
+- Web: in high contrast, a disabled ghost button keeps space between its text and its outline.
 - On the web, figures in steppers, stats, facts, tables and matrices stay tabular and lining inside `.t-editorial-nums`.
 - On the web, a `.jd-stat__unit` takes the size adjustment of small text. The unit goes inside `.jd-stat__value`.
   - apps (npm): where you set `--jd-font-sans-adjust` or `--jd-font-body-adjust`, check stat units: they are now adjusted.
@@ -61,6 +74,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (swift): check numbered lists if the app sets a project font or editorial numerals.
 - On iOS, a project font with case forms (`label`, `micro`) or old-style figures scales with Dynamic Type as the plain one does, and its tracking and line height follow the size drawn. At the default text size nothing changes.
   - apps (swift): with a project font, check uppercase labels and editorial numerals at large text sizes: labels were up to 6 pt too large.
+- On the web, a `.jd-stepper` keeps its own height in a flex row or a grid.
+- On the web, a long press on a `.jd-btn` or a banner's dismiss button selects no text.
+- On the web in high contrast, a hovered stepper button, banner dismiss button or ghost button presses to the well, so the press shows, and the dismiss button draws the `ink100` outline.
+  - apps (npm): check banners in high contrast: the dismiss button now has an outline.
 
 ### Removed
 

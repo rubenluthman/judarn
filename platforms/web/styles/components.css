@@ -31,7 +31,13 @@
   border-radius: var(--radius-control);
   transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear;
   text-align: center;
-  white-space: nowrap;
+  /* A name stays on one line while its container can hold it: the button never shrinks in a row, and only a name
+     wider than the whole container wraps. */
+  max-width: 100%;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
 }
 @media (hover: hover) { .jd-btn:hover { background: var(--jd-surface-recessed); color: var(--black); } }     /* invert by fill */
 .jd-btn:active { background: var(--ink-60); color: var(--paper); }
@@ -52,7 +58,11 @@
 
 .jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); line-height: var(--jd-lh-small); min-height: var(--space-touch); }
 .jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); line-height: var(--jd-lh-body-lg); }
-.jd-btn--block { display: flex; width: 100%; }
+/* A quick tap shows its press at once; only the release fades. */
+.jd-btn:active { transition-duration: 0s; }
+/* A table scrolls sideways instead, so a name in a cell stays on one line. */
+.jd-table .jd-btn, .jd-matrix .jd-btn { white-space: nowrap; }
+.jd-btn--block { display: flex; width: 100%; flex-shrink: 1; }
 
 .jd-btn:disabled, .jd-btn[aria-disabled="true"] {
   background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-30);
@@ -98,9 +108,14 @@
 }
 .jd-field__input:not(:focus, [aria-invalid="true"], .is-invalid):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-control) { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-banner__dismiss, .jd-control) { border-color: var(--ink-100) !important; }
 }
-:is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-control):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+:is(.jd-btn:not(.jd-btn--ghost), .jd-btn--ghost:is(:disabled, [aria-disabled="true"]), .jd-badge, .jd-tag, .jd-banner__dismiss, .jd-control):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+/* The disabled ghost's dashed outline stands clear of its name. */
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-btn--ghost:is(:disabled, [aria-disabled="true"]) { padding-inline: var(--space-1); }
+}
+.jd-btn--ghost:is(:disabled, [aria-disabled="true"]):where([data-contrast="high"], [data-contrast="high"] *) { padding-inline: var(--space-1); }
 /* High contrast turns ink60 into ink100, so a button released on ink100 or the accent presses to the
    well instead, as Apple's JudarnButton does: a primary or accent button, and a hovered secondary, which
    hover fills with ink100. A hovered primary or accent sits on the well, so it keeps the ink press.
@@ -116,6 +131,14 @@
 @media (hover: hover) {
   .jd-btn:not(.jd-btn--secondary, .jd-btn--ghost):hover:active:where(:not(:disabled, [aria-disabled="true"])):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--ink-60); color: var(--paper); }
   .jd-btn--secondary:hover:active:where(:not(:disabled, [aria-disabled="true"])):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
+/* A hovered stepper button or banner dismiss is filled with ink100, and a hovered ghost looks like its press once ink60
+   turns ink100, so all three press to the well too. */
+@media (hover: hover) and (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) :is(.jd-stepper__btn, .jd-banner__dismiss, .jd-btn--ghost):hover:active:where(:not(:disabled, [aria-disabled="true"])) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
+@media (hover: hover) {
+  :is(.jd-stepper__btn, .jd-banner__dismiss, .jd-btn--ghost):hover:active:where(:not(:disabled, [aria-disabled="true"])):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 }
 /* High contrast promotes ink-30 to ink-100, so a disabled control would match its enabled twin.
    Its outline turns dashed instead; text never takes opacity. */
@@ -137,10 +160,10 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- STEPPER ----------------------------------------------------------- */
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card. The buttons are bare
    ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. A limit button does nothing;
-   on the web mark it aria-disabled, not disabled, so it keeps keyboard focus. The width is set so a flex column cannot
-   stretch the well past +. */
+   on the web mark it aria-disabled, not disabled, so it keeps keyboard focus. Width and height are set so a flex column,
+   a flex row or a grid cannot stretch the well. */
 .jd-stepper {
-  display: inline-flex; align-items: stretch; width: fit-content;
+  display: inline-flex; align-items: stretch; width: fit-content; height: fit-content;
   background: var(--jd-well, var(--jd-surface-recessed));
   border: var(--rule) solid transparent;
   border-radius: var(--radius-control);
@@ -156,7 +179,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   transition: background-color 120ms linear, color 120ms linear;
 }
 @media (hover: hover) { .jd-stepper__btn:hover { background: var(--black); color: var(--paper); } }
-.jd-stepper__btn:active { background: var(--ink-60); color: var(--paper); }
+.jd-stepper__btn:active { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
 .jd-stepper__btn:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
 .jd-stepper__btn:disabled, .jd-stepper__btn[aria-disabled="true"] { background: transparent; color: var(--ink-30); cursor: not-allowed; }
 .jd-stepper__value {
@@ -192,6 +215,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-card__eyebrow { color: var(--accent); } /* type comes from t-label */
 .jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--jd-lh-body); }
+.jd-card > div:has(> .jd-btn) { flex-wrap: wrap; } /* the action row */
 .jd-card__media { aspect-ratio: 3 / 2; background: var(--jd-surface-recessed); border-radius: var(--radius-control); overflow: hidden; }
 
 /* ---- BADGE / TAG ------------------------------------------------------- */
@@ -231,13 +255,14 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 
 /* ---- NAVBAR ------------------------------------------------------------ */
 .jd-navbar {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-bottom: var(--rule-bold) solid var(--line);
   background: var(--white);
 }
 .jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--track-head); }
-.jd-navbar__links { display: flex; align-items: center; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.jd-navbar__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); list-style: none; margin: 0; padding: 0; }
 .jd-navbar__link {
   font-size: var(--size-small); line-height: var(--jd-lh-small); font-weight: var(--weight-medium);
   border-bottom: var(--rule-bold) solid transparent;
@@ -289,6 +314,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-field__label.t-as-written,
 .jd-table th.t-as-written,
 .jd-matrix th.t-as-written { text-transform: none; letter-spacing: var(--track-body); }
+/* An uppercase column head stays on one line, and a table too wide for its page scrolls in the project's own wrapper. */
+.jd-table th:not(.t-as-written), .jd-matrix th:not(.t-as-written) { white-space: nowrap; }
 
 /* ---- LOGO LOCKUP FRAME ------------------------------------------------- */
 .jd-lockup { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -445,13 +472,14 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
 }
 /* A button in a banner is drawn as tall as one line with its space, and keeps the touch target. */
-.jd-banner__action .jd-btn { position: relative; min-height: 0; height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); line-height: var(--jd-lh-small); }
+.jd-banner__action .jd-btn { position: relative; min-height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); line-height: var(--jd-lh-small); }
 .jd-banner__dismiss {
   position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: var(--jd-space-3); height: var(--jd-space-3); margin-inline-start: var(--jd-space-half); padding: 0;
   -webkit-appearance: none; appearance: none; cursor: pointer;
   border: var(--rule) solid transparent; border-radius: var(--radius-control);
   background: transparent; color: var(--jd-ink-60);
+  user-select: none; -webkit-user-select: none;
 }
 .jd-banner__dismiss > svg { width: var(--jd-space-2); height: var(--jd-space-2); }
 @media (hover: hover) { .jd-banner__dismiss:hover { background: var(--black); color: var(--paper); } }
@@ -461,6 +489,38 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-banner__dismiss::after {
   content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
   width: max(100%, var(--jd-space-touch)); height: var(--jd-space-touch);
+}
+
+/* ---- LONG WORDS -------------------------------------------------------- */
+/* A word wider than its box, such as a URL or an email address, breaks instead of running out of it. break-word
+   leaves a row's own sizing alone, so a short word is never split to give a neighbor room; a grid column needs
+   anywhere, which also lets the column shrink. The type classes are Judarn's own, so they are named here too. */
+:where(.t-body-lg, .t-body, .t-small) { max-width: 100%; overflow-wrap: break-word; }
+.jd-field__hint, .jd-list > li { overflow-wrap: break-word; }
+.jd-facts > dt, .jd-footer__col { min-width: 0; overflow-wrap: anywhere; }
+.jd-card__title, .jd-card__body { overflow-wrap: anywhere; }
+:where(.t-display, .t-h1, .t-h2, .t-h3, .t-h4) { max-width: 100%; overflow-wrap: break-word; }
+.jd-badge, .jd-tag { max-width: 100%; flex-shrink: 0; overflow-wrap: anywhere; }
+/* A table scrolls sideways instead, so a cell never squeezes a badge or tag into pieces. */
+:is(.jd-table, .jd-matrix) :is(.jd-badge, .jd-tag) { overflow-wrap: normal; }
+.t-display, .t-h1, .t-h2, .t-h3, .t-h4, .jd-card__title { -webkit-hyphens: auto; hyphens: auto; } /* needs lang */
+
+/* ---- NARROW PAGES ------------------------------------------------------ */
+/* Below 480px a heading takes the next smaller step of the scale. h3 and the card title keep their own face's extent,
+   which the step below them does not use. */
+:root {
+  --_jd-lh-h3-narrow: calc((var(--_jd-ext-display) + 0.03) * var(--jd-size-h4));
+  --_jd-lh-title-narrow: calc((var(--_jd-ext-body-bold) + 0.03) * var(--jd-size-body-lg));
+  --jd-lh-h3-narrow: var(--_jd-lh-h3-narrow, var(--jd-lh-h4));
+  --jd-lh-title-narrow: var(--_jd-lh-title-narrow, var(--jd-lh-body-lg));
+}
+@media (max-width: 479px) {
+  .t-display { font-size: var(--jd-size-h1); line-height: var(--jd-lh-h1); }
+  .t-h1 { font-size: var(--jd-size-h2); line-height: var(--jd-lh-h2); font-size-adjust: none; }
+  .t-h2 { font-size: var(--jd-size-h3); line-height: var(--jd-lh-h3); font-size-adjust: none; }
+  .t-h3 { font-size: var(--jd-size-h4); line-height: var(--jd-lh-h3-narrow); font-size-adjust: none; }
+  .jd-card__title { font-size: var(--jd-size-body-lg); line-height: var(--jd-lh-title-narrow); font-size-adjust: none; }
+  .jd-footer { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- HIGH CONTRAST DROPS PROJECT FILLS --------------------------------- */
