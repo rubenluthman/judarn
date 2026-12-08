@@ -294,7 +294,7 @@ test('lists: secondary-ink markers, hanging indent, items space1 apart, reading 
   assert.match(rule(components, '.jd-list > li + li'), /margin-block-start: var\(--jd-space-1\);/);
   const marker = rule(components, '.jd-list > li::marker');
   assert.match(marker, /color: var\(--jd-ink-60\);/, 'markers take secondary ink, never an accent');
-  assert.match(marker, /font-variant-numeric: tabular-nums;/);
+  assert.match(marker, /font-variant-numeric: tabular-nums lining-nums;/, 'numbers stay lining inside old-style text');
   assert.match(rule(components, '.jd-card .jd-list'), /max-width: var\(--jd-measure-compact\);/);
   assert.match(rule(components, '.jd-list .jd-list'), /margin-block-start: var\(--jd-space-1\);/);
   assert.match(rule(components, 'ul.jd-list ul.jd-list'), /list-style-type: circle;/);
@@ -331,7 +331,7 @@ test('every rule that names a face names its size adjustment, off by default and
     'var(--font-display)': 'none',
     'var(--jd-font-display)': 'none',
   };
-  const headings = /^(\.t-h\d|h1, h2, h3, h4, h5, h6|\.jd-(card__title|navbar__brand|lockup__name|stat__value))$/;
+  const headings = /^(\.t-h\d|h1, h2, h3(, h4, h5, h6)?|h4, h5, h6|\.jd-(card__title|navbar__brand|lockup__name|stat__value))$/;
   const all = [colors, components, styles('styles.css')].join('\n');
   const seen: string[] = [];
   for (const m of all.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

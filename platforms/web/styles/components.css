@@ -27,7 +27,7 @@
   cursor: pointer;
   padding: var(--space-2) var(--space-3);
   font-size: var(--size-body);
-  line-height: var(--jd-lh-body);
+  line-height: var(--jd-lh-sans-body);
   border-radius: var(--radius-control);
   transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear;
   text-align: center;
@@ -56,8 +56,8 @@
 @media (hover: hover) { .jd-btn--accent:hover { background: var(--jd-surface-recessed); color: var(--accent-fg); } }
 .jd-btn--accent:active { background: var(--ink-60); color: var(--paper); }  /* after hover, so a press wins */
 
-.jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); line-height: var(--jd-lh-small); min-height: var(--space-touch); }
-.jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); line-height: var(--jd-lh-body-lg); }
+.jd-btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--size-small); line-height: var(--jd-lh-sans-small); min-height: var(--space-touch); }
+.jd-btn--lg { padding: var(--space-3) var(--space-4); font-size: var(--size-body-lg); line-height: var(--jd-lh-sans-body-lg); }
 /* A quick tap shows its press at once; only the release fades. */
 .jd-btn:active { transition-duration: 0s; }
 /* A table scrolls sideways instead, so a name in a cell stays on one line. */
@@ -154,7 +154,7 @@
 .jd-field__input[aria-invalid="true"]:focus, .jd-field__input.is-invalid:focus { border-color: transparent; box-shadow: none; outline-color: var(--signal-error); }
 .jd-field__hint { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
 .jd-field__hint.is-error, .jd-field__hint--error { color: var(--signal-error); font-weight: var(--weight-medium); }
-textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-body); }
+textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-sans-body); }
 select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
 
 /* ---- STEPPER ----------------------------------------------------------- */
@@ -174,7 +174,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   width: var(--space-touch); min-height: var(--space-touch); padding: 0;
   border: var(--rule) solid transparent; border-radius: var(--radius-control);
   background: transparent; color: var(--black);
-  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body-lg); line-height: var(--jd-lh-body-lg);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body-lg); line-height: var(--jd-lh-sans-body-lg);
   cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transition: background-color 120ms linear, color 120ms linear;
 }
@@ -185,7 +185,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-stepper__value {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 3ch; padding: 0 var(--space-1);
-  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body); color: var(--black);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body); line-height: var(--jd-lh-sans-body); color: var(--black);
   font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; white-space: nowrap;
 }
 /* A stepper is disabled when no button can act. A button at a limit is aria-disabled, which keeps keyboard focus on it;
@@ -261,7 +261,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   border-bottom: var(--rule-bold) solid var(--line);
   background: var(--white);
 }
-.jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--track-head); }
+.jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-display-h4); letter-spacing: var(--track-head); }
 .jd-navbar__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); list-style: none; margin: 0; padding: 0; }
 .jd-navbar__link {
   font-size: var(--size-small); line-height: var(--jd-lh-small); font-weight: var(--weight-medium);
@@ -376,7 +376,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 }
 ol.jd-list { list-style-type: decimal; padding-inline-start: var(--jd-space-4); }
 .jd-list > li + li { margin-block-start: var(--jd-space-1); }
-.jd-list > li::marker { color: var(--jd-ink-60); font-variant-numeric: tabular-nums; }
+.jd-list > li::marker { color: var(--jd-ink-60); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
 .jd-card .jd-list { max-width: var(--jd-measure-compact); }
 /* One nested level: hollow bullets, same ink, spacing and indent. */
 .jd-list .jd-list { margin-block-start: var(--jd-space-1); max-width: none; }
@@ -425,7 +425,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-stat__label.t-as-written { text-transform: none; letter-spacing: var(--jd-track-body); font-feature-settings: normal; }
 .jd-stat__value {
   margin: 0;
-  font-size-adjust: none;
+  font-family: var(--jd-font-body); font-size-adjust: none;
   font-size: var(--jd-size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--jd-track-head);
   font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1;
   color: var(--jd-ink-100);
@@ -472,7 +472,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
 }
 /* A button in a banner is drawn as tall as one line with its space, and keeps the touch target. */
-.jd-banner__action .jd-btn { position: relative; min-height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); line-height: var(--jd-lh-small); }
+.jd-banner__action .jd-btn { position: relative; min-height: var(--jd-space-3); padding: 0 var(--jd-space-1); font-size: var(--jd-size-small); line-height: var(--jd-lh-sans-small); }
 .jd-banner__dismiss {
   position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: var(--jd-space-3); height: var(--jd-space-3); margin-inline-start: var(--jd-space-half); padding: 0;

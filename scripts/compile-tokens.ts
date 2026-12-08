@@ -1842,6 +1842,10 @@ function generateWebCss() {
   const webSlot = (key: TypographyName) => (t[key].isUppercase ? 'sans' : t[key].slot);
   // A bold heading in the body face reaches higher than that face's running text, so it takes its own extent.
   const webExtent = (key: TypographyName) => (isHeadingRole(key) && webSlot(key) === 'body' ? 'body-bold' : webSlot(key));
+  // Components that draw a role's size in another face than the role's own take that face's line height: controls are set
+  // in the sans face, and the navbar brand in the display face.
+  const faceLineHeights = ([['sans', 'bodyLg'], ['sans', 'body'], ['sans', 'small'], ['display', 'h4']] as const)
+    .map(([face, role]) => ({ name: `${face}-${cssKey(role)}`, face, spec: t[role] }));
 
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
@@ -2186,9 +2190,12 @@ ${declare(aliases.shortRoles)}
   --_jd-ext-mono: var(--jd-font-mono-extent);
 ${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webExtent(key)}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
 ${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${t[key].lineHeight});`).join('\n')}
+${faceLineHeights.map((l) => `  --_jd-lh-${l.name}: calc((var(--_jd-ext-${l.face}) + ${tokens.lineExtent.gap}) * ${l.spec.fontSize});`).join('\n')}
+${faceLineHeights.map((l) => `  --jd-lh-${l.name}: var(--_jd-lh-${l.name}, ${l.spec.lineHeight});`).join('\n')}
 
   --_jd-lhr-display: calc(var(--_jd-ext-display) + ${tokens.lineExtent.gap});
   --_jd-lhr-body: calc(var(--_jd-ext-body) + ${tokens.lineExtent.gap});
+  --_jd-lhr-body-bold: calc(var(--_jd-ext-body-bold) + ${tokens.lineExtent.gap});
   --lh-tight: var(--_jd-lhr-display, ${t.display.lineHeightRatio});
   --lh-head: var(--_jd-lhr-display, ${t.h1.lineHeightRatio});
   --lh-body: var(--_jd-lhr-body, ${t.body.lineHeightRatio});

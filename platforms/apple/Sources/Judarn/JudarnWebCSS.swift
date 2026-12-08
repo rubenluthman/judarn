@@ -185,8 +185,17 @@ public enum JudarnWebCSS {
       --jd-lh-data: var(--_jd-lh-data, 20px);
       --jd-lh-mono: var(--_jd-lh-mono, 16px);
       --jd-lh-figure: var(--_jd-lh-figure, 64px);
+      --_jd-lh-sans-body-lg: calc((var(--_jd-ext-sans) + 0.03) * 20px);
+      --_jd-lh-sans-body: calc((var(--_jd-ext-sans) + 0.03) * 16px);
+      --_jd-lh-sans-small: calc((var(--_jd-ext-sans) + 0.03) * 14px);
+      --_jd-lh-display-h4: calc((var(--_jd-ext-display) + 0.03) * 24px);
+      --jd-lh-sans-body-lg: var(--_jd-lh-sans-body-lg, 24px);
+      --jd-lh-sans-body: var(--_jd-lh-sans-body, 20px);
+      --jd-lh-sans-small: var(--_jd-lh-sans-small, 16px);
+      --jd-lh-display-h4: var(--_jd-lh-display-h4, 28px);
       --_jd-lhr-display: calc(var(--_jd-ext-display) + 0.03);
       --_jd-lhr-body: calc(var(--_jd-ext-body) + 0.03);
+      --_jd-lhr-body-bold: calc(var(--_jd-ext-body-bold) + 0.03);
       --lh-tight: var(--_jd-lhr-display, 1);
       --lh-head: var(--_jd-lhr-display, 1.0625);
       --lh-body: var(--_jd-lhr-body, 1.25);

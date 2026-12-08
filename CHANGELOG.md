@@ -71,6 +71,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): check where buttons, tags, field labels and hints, table and matrix rows, and navbar and footer links sit: with the default fonts their lines move by a few pixels.
 - On the web, `--jd-font-body-bold-extent` sets the line height of the bold headings in the body face (`.t-h4`, card titles, the lockup name), so a wrapped one keeps its lines apart without loosening running text.
   - apps (npm): where you set `--jd-font-body-extent`, set the new hook to your face's 800 value; unset, nothing changes.
+- On the web, buttons, textareas and steppers take their line height from the sans face, and the navbar brand from the display face, through `--jd-lh-sans-small`, `--jd-lh-sans-body`, `--jd-lh-sans-body-lg` and `--jd-lh-display-h4`. A `.jd-stat__value` takes the body face.
+  - apps (npm): where your sans or display face differs from your body face, set `--jd-font-sans-extent` and `--jd-font-display-extent`, then check buttons, textareas, steppers and the brand.
+- On the web, a bare `h1` to `h3` takes the display face and a bare `h4` to `h6` the body face, as their type classes do, with that face's line height.
+  - apps (npm): where `--jd-font-display` or `--jd-font-body` differs from the sans face, check headings that carry no type class.
+- On the web, numbered `.jd-list` markers stay tabular and lining inside `.t-editorial-nums`.
 - On Apple, a `JudarnStepper` button at its limit stays enabled and does nothing, so it no longer drops keyboard focus when the value reaches the limit. It looks as before.
   - apps (swift): a UI test that expects the button at a limit to be disabled must check the value instead.
 - On Apple, `JudarnBadge` and `JudarnTag` use a circular capsule, so their Increase Contrast outline no longer draws a flat tab at each end.

@@ -26,9 +26,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Headings default to bold neo-grotesque, tight tracking */
+/* A bare heading is bold with tight tracking, in the face of its type class: h1 to h3 take the display face, h4 and the
+   smaller levels the body face. It keeps its own size, so its line height is a ratio of that face's extent. */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-sans);
   font-size-adjust: none;
   font-weight: var(--weight-bold);
   letter-spacing: var(--track-head);
@@ -39,6 +39,8 @@ h1, h2, h3, h4, h5, h6 {
   -webkit-hyphens: auto;
   hyphens: auto;
 }
+h1, h2, h3 { font-family: var(--jd-font-display); font-size-adjust: none; line-height: var(--_jd-lhr-display, 1.25); }
+h4, h5, h6 { font-family: var(--jd-font-body); font-size-adjust: none; line-height: var(--_jd-lhr-body-bold, 1.25); }
 
 p { margin: 0; text-wrap: pretty; }
 
