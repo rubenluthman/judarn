@@ -43,6 +43,7 @@
 
 ## Icebox
 
+- Give a card's action row a class (`jd-card__actions`): `Card.tsx` lays it out with an inline style, so the stylesheet can reach it only as `.jd-card > div:has(> .jd-btn)`.
 - A group-level label casing (a SwiftUI environment value, a wrapper class on web), so a form or header row sets one style once instead of per field or column.
 - A selectable chip on web, when a web app needs one.
 - A web search field (`.jd-search`), when a web app needs one.
