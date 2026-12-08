@@ -766,6 +766,7 @@ public extension Color {
     /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
     /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher \`minRatio\` can resolve to the strongest reachable ink instead.
+    /// The default \`surface\` is Judarn's \`surfaceElevated\`: a color cannot read the view tree, so under a project's \`JudarnNeutrals\` pass the surface of that set, such as \`neutrals.surfaceElevated\`.
     func contrastingAccent(against surface: Color = JudarnColors.surfaceElevated, minRatio: Double = 4.5) -> Color {
         #if canImport(UIKit)
         return Color(UIColor { trait in
@@ -814,6 +815,8 @@ public extension Color {
 }
 
 public extension Color {
+    /// Judarn's own colors. They are static values that cannot read the view tree, so they stay Judarn's under a
+    /// project's \`JudarnNeutrals\`: there, read the neutrals from \`@Environment(\\.judarnNeutrals)\`.
     struct JudarnColorScope: Sendable {
         public var substrate: Color { JudarnColors.substrate }
         public var surfaceElevated: Color { JudarnColors.surfaceElevated }
@@ -844,8 +847,13 @@ public struct JudarnAccentKey: EnvironmentKey {
     public static let defaultValue: Color = Color.accentColor
 }
 
+/// Storage for \`judarnAccent2\`. Read the environment value, not this key: only the value follows the project's neutrals.
 public struct JudarnAccent2Key: EnvironmentKey {
     public static let defaultValue: Color = JudarnColors.ink60
+}
+
+private struct JudarnAccent2IsSetKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 public extension EnvironmentValues {
@@ -855,20 +863,29 @@ public extension EnvironmentValues {
         set { self[JudarnAccentKey.self] = newValue }
     }
     
-    /// Optional secondary project accent color
+    /// Optional secondary project accent color. Until one is set it is the \`ink60\` of \`judarnNeutrals\`.
     var judarnAccent2: Color {
-        get { self[JudarnAccent2Key.self] }
-        set { self[JudarnAccent2Key.self] = newValue }
+        get { judarnAccent2Override ?? judarnNeutrals.ink60 }
+        set { judarnAccent2Override = newValue }
+    }
+
+    /// The secondary accent a view set, or nil to follow the neutrals.
+    fileprivate var judarnAccent2Override: Color? {
+        get { self[JudarnAccent2IsSetKey.self] ? self[JudarnAccent2Key.self] : nil }
+        set {
+            self[JudarnAccent2Key.self] = newValue ?? JudarnAccent2Key.defaultValue
+            self[JudarnAccent2IsSetKey.self] = newValue != nil
+        }
     }
 }
 
 public extension View {
     /// Set the project-specific accent colors for this view hierarchy.
-    /// The secondary accent defaults to \`JudarnColors.ink60\`, the same value as \`Color.judarn.accent2\` and the \`judarnAccent2\` environment default.
-    func judarnAccent(_ accent: Color, secondaryAccent: Color = JudarnColors.ink60) -> some View {
+    /// Without a secondary accent, \`judarnAccent2\` is the \`ink60\` of \`judarnNeutrals\`.
+    func judarnAccent(_ accent: Color, secondaryAccent: Color? = nil) -> some View {
         self
             .environment(\\.judarnAccent, accent)
-            .environment(\\.judarnAccent2, secondaryAccent)
+            .environment(\\.judarnAccent2Override, secondaryAccent)
     }
 }
 
@@ -1500,10 +1517,11 @@ public struct JudarnTypographyModifier: ViewModifier {
     /// draws it. Nil when the project's font is not in the table.
     @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
     private func lineHeightFactor(of font: Font) -> CGFloat? {
-        let drawn = CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String
+        // The sans slot drops any fontDesign (\`body\`), but this context still carries it, so it is not asked there.
+        let name = slot == .sans ? customFontName : JudarnLineHeight.lookupName(
+            configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
         return JudarnLineHeight.ratio(
-            fontName: JudarnLineHeight.lookupName(configured: customFontName, drawn: drawn),
-            monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
+            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -1518,7 +1536,20 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
+    /// Labels, micro text and controls (the sans slot) keep their face under an app's \`fontDesign\`, as on the web,
+    /// where a project's serif never reaches them. The other slots follow it.
+    @ViewBuilder
     public func body(content: Content) -> some View {
+        if slot == .sans {
+            // nil, not .default: .default still turns a project's sans font into New York under .serif.
+            text(content).fontDesign(nil)
+        } else {
+            text(content)
+        }
+    }
+
+    @ViewBuilder
+    private func text(_ content: Content) -> some View {
         let base = styled(content)
             .tracking(trackingEm * drawnSize)
             .textCase(isUppercase ? .uppercase : nil)
@@ -2576,7 +2607,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\`, \`contrastingAccent\` in light and dark), and never copy a value or a formula.
-  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a role swaps the face, and the height follows it: New York under \`.serif\`, SF Mono under \`.monospaced\`. Earlier systems and text views do not see it, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
   - Restrict uppercase transformations to \`label\` and \`micro\`, with tracking of \`+0.06em\` on label and \`+0.08em\` on micro. Both styles take an as-written casing (\`judarnLabel(casing: .asWritten)\`, \`.t-as-written\`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.

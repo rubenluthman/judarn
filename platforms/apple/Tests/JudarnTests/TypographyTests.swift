@@ -381,6 +381,40 @@ struct TypographyTests {
         #expect(abs(drawn - own) <= 1, "Avenir Next: pitch \(drawn) against \(own)")
     }
 
+    /// The rendered pixels of one line, to tell two faces apart.
+    private func pixels(_ modifier: JudarnTypographyModifier, config: JudarnFontConfig = JudarnFontConfig(),
+                        design: Font.Design? = nil) -> Data? {
+        let view = Text("Rag 1234").modifier(modifier).fixedSize().judarnFontConfig(config).fontDesign(design)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        return renderer.cgImage?.dataProvider?.data as Data?
+    }
+
+    @Test("Labels, micro text and controls keep the sans face under an app's fontDesign",
+          arguments: [Font.Design.serif, .rounded, .monospaced], [nil, "Avenir Next"])
+    func sansSlotIgnoresFontDesign(design: Font.Design, sans: String?) throws {
+        let config = JudarnFontConfig(sans: sans)
+        let roles = [JudarnTypographyStyle.label, .micro].map(\.typographyModifier)
+            + [JudarnTypographyStyle.body.typographyModifier.sansFace()]
+        for role in roles {
+            let plain = try #require(pixels(role, config: config))
+            #expect(pixels(role, config: config, design: design) == plain, "\(role.textStyle)")
+        }
+        // The control: a body role does follow, so the render can see a design at all.
+        let body = JudarnTypographyStyle.body.typographyModifier
+        #expect(pixels(body, design: design) != pixels(body))
+    }
+
+    @Test("A sans role keeps its own line height under a fontDesign",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
+    func sansSlotKeepsItsLineHeight() throws {
+        let large = JudarnTypographyModifier(size: 100, weight: .regular, slot: .sans)
+        let system = try #require(JudarnLineHeight.points(fontName: nil, weight: 400, pointSize: 100))
+        let avenir = try #require(JudarnLineHeight.points(fontName: "Avenir Next", weight: 400, pointSize: 100))
+        #expect(abs(pitch(large, design: .serif) - system) <= 1)
+        #expect(abs(pitch(large, config: JudarnFontConfig(sans: "Avenir Next"), design: .serif) - avenir) <= 1)
+    }
+
     @Test("Before iOS 26 and macOS 26 a fontDesign above a role changes nothing in how the height is set")
     func earlierSystemsKeepFontLeading() {
         var body = JudarnTypographyStyle.body.typographyModifier

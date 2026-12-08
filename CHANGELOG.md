@@ -49,6 +49,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): put each wide table or matrix in a box with `overflow-x: auto`, or it widens the page
 - Web: a button and a stepper button show their press at once and fade it on release, so a quick tap is visible.
 - Web: in high contrast, a disabled ghost button keeps space between its text and its outline.
+- On Apple, labels, micro text and controls keep the sans face under an app's `.fontDesign`, as on the web. Display, body and data text still follow it.
+  - apps: on Apple, a `.fontDesign` no longer reaches labels, micro text, badges or controls, rounded and monospaced included; check screens that set one. To change their face, pass `JudarnFontConfig(sans:)`.
+- On Apple, `judarnAccent2` follows the project's neutrals until a secondary accent is given, so an app with its own set reads its own `ink60`. The docs list what stays Judarn's: `Color.judarn` and the default surface of `contrastingAccent(against:)` and `JudarnWebCSS.accentVariables`.
+  - apps (swift): with your own neutrals, check views that read `judarnAccent2`, and pass `neutrals.surfaceElevated` to `contrastingAccent(against:)` and `accentVariables`.
 - On the web, figures in steppers, stats, facts, tables and matrices stay tabular and lining inside `.t-editorial-nums`.
 - On the web, a `.jd-stat__unit` takes the size adjustment of small text. The unit goes inside `.jd-stat__value`.
   - apps (npm): where you set `--jd-font-sans-adjust` or `--jd-font-body-adjust`, check stat units: they are now adjusted.

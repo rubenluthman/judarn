@@ -39,6 +39,40 @@ struct NeutralsTests {
         #expect(set.ink30 == JudarnColors.ink30)
     }
 
+    @Test("Without a secondary accent, judarnAccent2 is the ink60 of the set")
+    func secondaryAccentFollowsTheSet() {
+        var environment = EnvironmentValues()
+        #expect(environment.judarnAccent2 == JudarnColors.ink60)
+        environment.judarnNeutrals = .warm
+        #expect(environment.judarnAccent2 == JudarnNeutrals.warm.ink60)
+        // One a view gave stays, whichever set it sits in, Judarn's own `ink60` included.
+        environment.judarnAccent2 = JudarnColors.ink60
+        #expect(environment.judarnAccent2 == JudarnColors.ink60)
+    }
+
+    @Test("judarnAccent on the view tree leaves the secondary accent to the set unless it names one")
+    func accentModifier() {
+        final class Seen { var color: Color? }
+        struct Probe: View {
+            @Environment(\.judarnAccent2) private var accent2
+            let seen: Seen
+            var body: some View {
+                seen.color = accent2
+                return Color.clear.frame(width: 1, height: 1)
+            }
+        }
+        func read(_ view: (Probe) -> some View) -> Color? {
+            let seen = Seen()
+            _ = ImageRenderer(content: view(Probe(seen: seen))).cgImage
+            return seen.color
+        }
+        #expect(read { $0.judarnAccent(.red) } == JudarnColors.ink60)
+        #expect(read { $0.judarnAccent(.red).judarnNeutrals(.warm) } == JudarnNeutrals.warm.ink60)
+        #expect(read { $0.judarnAccent(.red, secondaryAccent: .blue).judarnNeutrals(.warm) } == .blue)
+        // As before, a `judarnAccent` without one resets what a view above gave.
+        #expect(read { $0.judarnAccent(.red).judarnAccent(.green, secondaryAccent: .blue).judarnNeutrals(.warm) } == JudarnNeutrals.warm.ink60)
+    }
+
     @Test("Increase Contrast turns a set's ink60 and ink30 into its own ink100, in both appearances")
     func increasedContrast() throws {
         let set = JudarnNeutrals.warm

@@ -273,6 +273,7 @@ public extension Color {
     /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
     /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher `minRatio` can resolve to the strongest reachable ink instead.
+    /// The default `surface` is Judarn's `surfaceElevated`: a color cannot read the view tree, so under a project's `JudarnNeutrals` pass the surface of that set, such as `neutrals.surfaceElevated`.
     func contrastingAccent(against surface: Color = JudarnColors.surfaceElevated, minRatio: Double = 4.5) -> Color {
         #if canImport(UIKit)
         return Color(UIColor { trait in
@@ -321,6 +322,8 @@ public extension Color {
 }
 
 public extension Color {
+    /// Judarn's own colors. They are static values that cannot read the view tree, so they stay Judarn's under a
+    /// project's `JudarnNeutrals`: there, read the neutrals from `@Environment(\.judarnNeutrals)`.
     struct JudarnColorScope: Sendable {
         public var substrate: Color { JudarnColors.substrate }
         public var surfaceElevated: Color { JudarnColors.surfaceElevated }
@@ -351,8 +354,13 @@ public struct JudarnAccentKey: EnvironmentKey {
     public static let defaultValue: Color = Color.accentColor
 }
 
+/// Storage for `judarnAccent2`. Read the environment value, not this key: only the value follows the project's neutrals.
 public struct JudarnAccent2Key: EnvironmentKey {
     public static let defaultValue: Color = JudarnColors.ink60
+}
+
+private struct JudarnAccent2IsSetKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 public extension EnvironmentValues {
@@ -362,20 +370,29 @@ public extension EnvironmentValues {
         set { self[JudarnAccentKey.self] = newValue }
     }
     
-    /// Optional secondary project accent color
+    /// Optional secondary project accent color. Until one is set it is the `ink60` of `judarnNeutrals`.
     var judarnAccent2: Color {
-        get { self[JudarnAccent2Key.self] }
-        set { self[JudarnAccent2Key.self] = newValue }
+        get { judarnAccent2Override ?? judarnNeutrals.ink60 }
+        set { judarnAccent2Override = newValue }
+    }
+
+    /// The secondary accent a view set, or nil to follow the neutrals.
+    fileprivate var judarnAccent2Override: Color? {
+        get { self[JudarnAccent2IsSetKey.self] ? self[JudarnAccent2Key.self] : nil }
+        set {
+            self[JudarnAccent2Key.self] = newValue ?? JudarnAccent2Key.defaultValue
+            self[JudarnAccent2IsSetKey.self] = newValue != nil
+        }
     }
 }
 
 public extension View {
     /// Set the project-specific accent colors for this view hierarchy.
-    /// The secondary accent defaults to `JudarnColors.ink60`, the same value as `Color.judarn.accent2` and the `judarnAccent2` environment default.
-    func judarnAccent(_ accent: Color, secondaryAccent: Color = JudarnColors.ink60) -> some View {
+    /// Without a secondary accent, `judarnAccent2` is the `ink60` of `judarnNeutrals`.
+    func judarnAccent(_ accent: Color, secondaryAccent: Color? = nil) -> some View {
         self
             .environment(\.judarnAccent, accent)
-            .environment(\.judarnAccent2, secondaryAccent)
+            .environment(\.judarnAccent2Override, secondaryAccent)
     }
 }
 

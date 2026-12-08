@@ -15,7 +15,7 @@ public extension JudarnWebCSS {
     /// Increase Contrast has no rules of its own.
     /// - Parameters:
     ///   - accent: The project's accent. A dynamic color resolves once per scheme.
-    ///   - surface: The surface the accent sits on. The default, `surfaceElevated`, also covers `substrate` in both schemes.
+    ///   - surface: The surface the accent sits on. The default, Judarn's `surfaceElevated`, also covers its `substrate` in both schemes. Under a project's ``JudarnNeutrals`` pass `neutrals.surfaceElevated`: this function cannot read the view tree.
     ///   - minRatio: Target WCAG contrast ratio, as in `contrastingAccent`.
     static func accentVariables(
         _ accent: Color,

@@ -543,10 +543,11 @@ public struct JudarnTypographyModifier: ViewModifier {
     /// draws it. Nil when the project's font is not in the table.
     @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
     private func lineHeightFactor(of font: Font) -> CGFloat? {
-        let drawn = CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String
+        // The sans slot drops any fontDesign (`body`), but this context still carries it, so it is not asked there.
+        let name = slot == .sans ? customFontName : JudarnLineHeight.lookupName(
+            configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
         return JudarnLineHeight.ratio(
-            fontName: JudarnLineHeight.lookupName(configured: customFontName, drawn: drawn),
-            monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
+            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -561,7 +562,20 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
+    /// Labels, micro text and controls (the sans slot) keep their face under an app's `fontDesign`, as on the web,
+    /// where a project's serif never reaches them. The other slots follow it.
+    @ViewBuilder
     public func body(content: Content) -> some View {
+        if slot == .sans {
+            // nil, not .default: .default still turns a project's sans font into New York under .serif.
+            text(content).fontDesign(nil)
+        } else {
+            text(content)
+        }
+    }
+
+    @ViewBuilder
+    private func text(_ content: Content) -> some View {
         let base = styled(content)
             .tracking(trackingEm * drawnSize)
             .textCase(isUppercase ? .uppercase : nil)
