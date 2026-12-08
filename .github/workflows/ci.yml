@@ -28,6 +28,11 @@ jobs:
         with:
           node-version: "24.x"
 
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
       - name: Install Root Dependencies
         run: npm ci --no-audit --no-fund
 
@@ -54,6 +59,12 @@ jobs:
         run: |
           node --test scripts/stylelint/stylelint.test.ts
           node scripts/stylelint/run.ts
+
+      - name: Office Templates Match Their Build Scripts
+        run: |
+          pip install -r scripts/requirements.txt
+          python3 scripts/check-templates.test.py
+          python3 scripts/check-templates.py
 
       - name: Verify Design Token Parity
         run: node scripts/compile-tokens.ts --check

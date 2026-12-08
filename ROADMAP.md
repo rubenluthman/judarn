@@ -18,11 +18,7 @@
 - A card's light tint shows under light Increase Contrast on Apple, while the web drops `--jd-card-fill` in high contrast. Decide which is right in section 2, then make the hosts agree.
 - Add a segmented control on Apple, then web: pick one of two to four options, with tokens for the well and the selected segment, labels that grow with text size, segments at least 44pt tall, the selection announced to VoiceOver, and an Increase Contrast outline. An app with no such piece builds its own at small sizes or falls back to the system control, whose labels stay small at the largest text sizes.
 - On the web, `TextField` renders its hint and error below the control. On a phone the keyboard and autofill bar cover what sits below a focused field, so a format hint or the error being fixed is hidden while typing. GOV.UK's text input and error message put both between the label and the input. Render label, hint, error, then control, after rendered examples; check `JudarnTextField` too. Screen readers are not affected, since `aria-describedby` links both.
-- `templates/slides/Judarn-Presentation-Template.pptx` keeps PowerPoint's default theme accents, because `scripts/build-slides-template.py` writes no theme part, so a shape or table inserted into a deck comes out Office blue. Write a theme whose accents are Judarn's neutrals.
-- Nothing checks that the committed `.docx` and `.pptx` templates match their build scripts; the `.pptx` had fallen behind its script. Add a check, or build them in the gate.
-- The color dictionary explorer departs from DESIGN.md in two places: its search fields and selects draw an outline at rest, against the text-field rule, and its `pre` block uses a hardcoded `#090B0E`.
 - Check the web and Swift components against section 2's rule that in dark mode color is only an accent. Start with the primary button, a white `ink100` fill in dark mode: the rule counts controls as accents but does not say whether a white control fill is one. Decide with renders.
-- Nothing generates or checks `wada-accents.json`, the measured copy of Wada's combinations in Claude's artifact (`docs/claude-artifact/color-dictionary.md`), so a change to the surface tokens leaves its contrast values stale. Build it with the dictionary, or check it in the gate.
 
 ## Icebox
 

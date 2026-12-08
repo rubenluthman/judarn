@@ -8,6 +8,7 @@ import { buildTokenExport, computePreviewRoles, floorRatio } from '../tools/colo
 import { oklchOfHex, chromaShare, moodOfShare, moodOfColors, hueFamilyOf, HUE_FAMILIES } from '../tools/color-dictionary/color-filter.ts';
 import type { Json } from './lib/json.ts';
 import { combinations, colors, sets, PASS_DISTANCE } from '../tools/color-dictionary/dictionary.ts';
+import { wadaAccents } from '../tools/color-dictionary/wada-accents.ts';
 
 const judarnTokens = loadFlatOrThrow();
 
@@ -257,8 +258,8 @@ ${tolLicense}
 
   select {
     appearance: none;
-    background: var(--surface) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="%234B5360" viewBox="0 0 16 16"><path d="M8 11L3 6h10l-5 5z"/></svg>') no-repeat right 12px center;
-    border: 1px solid var(--rule);
+    background: var(--substrate) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="%234B5360" viewBox="0 0 16 16"><path d="M8 11L3 6h10l-5 5z"/></svg>') no-repeat right 12px center;
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     padding: var(--space-1) 34px var(--space-1) 12px;
     font-size: 13px;
@@ -1020,8 +1021,8 @@ ${tolLicense}
     margin-bottom: 14px;
   }
   pre {
-    background: #090B0E;
-    color: #E2E8F0;
+    background: var(--surface-recessed);
+    color: var(--ink-100);
     padding: 18px;
     border-radius: 10px;
     font-family: var(--font-mono);
@@ -1040,17 +1041,22 @@ ${tolLicense}
     width: 100%;
     padding: 9px var(--space-4) 9px 36px;
     border-radius: var(--radius-control);
-    border: 1px solid var(--rule);
-    background: var(--surface);
+    border: 1px solid transparent;
+    background: var(--substrate);
     font-size: 13px;
     font-family: inherit;
     color: var(--ink-100);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .search-box input:focus {
-    outline: none;
-    border-color: var(--ink-100);
-    box-shadow: 0 0 0 2px rgba(9, 11, 14, 0.08);
+  /* Fields are wells, set apart by fill alone: one line at most, the focus ring, and in more
+     contrast an ink outline instead. */
+  .search-box input:focus,
+  select:focus-visible {
+    outline: 2px solid var(--ink-100);
+    outline-offset: 2px;
+  }
+  @media (prefers-contrast: more) {
+    .search-box input:not(:focus),
+    select:not(:focus-visible) { border-color: var(--ink-100); }
   }
   .search-box .search-icon {
     position: absolute;
@@ -3008,18 +3014,25 @@ if (document.readyState === 'loading') {
 </html>
 `;
 
-const outputPath = path.join(import.meta.dirname, '../tools/color-dictionary/index.html');
+const outputs = [
+  ['tools/color-dictionary/index.html', html],
+  ['tools/color-dictionary/data/wada-accents.json', wadaAccents(combinations, judarnTokens)],
+];
 
-if (process.argv.includes('--check')) {
-  // index.html is generated output: hand edits to it are lost on the next build.
-  const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf8') : null;
-  if (current !== html) {
-    console.error('✗ tools/color-dictionary/index.html differs from scripts/build-color-dictionary.ts output.');
-    console.error('  Make the change in the build script, then run: node scripts/build-color-dictionary.ts');
-    process.exit(1);
+for (const [file, content] of outputs) {
+  const outputPath = path.join(import.meta.dirname, '..', file);
+  if (!process.argv.includes('--check')) {
+    fs.writeFileSync(outputPath, content);
+    console.log(`Successfully wrote ${file}`);
+    continue;
   }
-  console.log('✓ tools/color-dictionary/index.html matches its build script.');
-} else {
-  fs.writeFileSync(outputPath, html);
-  console.log('Successfully wrote tools/color-dictionary/index.html');
+  // Generated output: hand edits to it are lost on the next build.
+  const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf8') : null;
+  if (current !== content) {
+    console.error(`✗ ${file} differs from scripts/build-color-dictionary.ts output.`);
+    console.error('  Make the change in the build script, then run: node scripts/build-color-dictionary.ts');
+    process.exitCode = 1;
+  } else {
+    console.log(`✓ ${file} matches its build script.`);
+  }
 }

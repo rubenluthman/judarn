@@ -4,7 +4,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 
 ## Setup and checks
 - Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0017](docs/adr/0017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npx tsc --noEmit` checks the types; keep syntax erasable (no enums).
-- Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`), and the render sheet needs Google Chrome.
+- Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`) and the Python libraries that build the Office templates (`pip install -r scripts/requirements.txt`), and the render sheet needs Google Chrome.
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
 - `.claude/settings.json` sets `HEAVY_RUN_HIGH=1`, so where the shared heavy-job queue (`heavy-run`) is installed, this repository's jobs go first: apps load Judarn, so a fix here unblocks them.
 - When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS, web and render suites. The check that each known failure names one `ROADMAP.md` item still runs, so run the gate after editing the roadmap. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
@@ -13,7 +13,8 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 ## Generated files
 - `docs/DESIGN.md` and the compiled token files (each says so in its header) come from `node scripts/compile-tokens.ts`. Edit `tokens/` or the template in that script, then run it.
 - A change to `docs/DESIGN.md` also needs `docs/claude-artifact/` re-checked against it. Edit the copy where a rule an artifact needs changed, then run `node scripts/artifact-copy.ts --stamp`; the gate (step 7b) fails until the stamp in the copy's README matches.
-- `tools/color-dictionary/index.html` comes from `node scripts/build-color-dictionary.ts`. Edit the script, then run it.
+- `tools/color-dictionary/index.html` and `tools/color-dictionary/data/wada-accents.json` come from `node scripts/build-color-dictionary.ts`. Edit the script, then run it.
+- The `.docx` and `.pptx` in `templates/` come from `scripts/build-*-template.py`. Run the script after editing it or the tokens; `python3 scripts/check-templates.py` (step 7d) fails until the file matches.
 - Scripts read tokens through `scripts/lib/design-tokens.ts`, never as raw JSON (ADR-0001).
 
 ## Releases

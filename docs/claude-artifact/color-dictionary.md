@@ -60,7 +60,7 @@ Each entry in `wada-accents.json` lists its `colors` with `name`, `hex` and four
 - `ink`: the result of `getContrastingInk` for that fill.
 - `inkRatio`: that ink's contrast on the fill.
 
-`wada-accents.json` is a measured copy of the dictionary, kept in the design system's `assets/color-dictionary/` folder. No script in this repository generates it. It is derived from `wada-colors.json` by measuring each color against `jd-substrate` and `jd-surface-elevated` in light and dark and resolving `getContrastingInk` at the 0.50 perceptual crossover, then grouping combinations into the three tiers. Regenerate it by repeating that measurement whenever the surface or ink tokens change.
+`wada-accents.json` is a measured copy of the dictionary, kept in the design system's `assets/color-dictionary/` folder. In the repository, `scripts/build-color-dictionary.ts` writes it to `tools/color-dictionary/data/wada-accents.json`: change it there and copy it, never by hand.
 
 `wada-catalog.json` is the plain combination list. `wada-colors.json` holds each color's full specification: HEX, RGB, CMYK, CIE L\*a\*b\* and the combinations it appears in.
 

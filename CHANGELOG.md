@@ -33,6 +33,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Color dictionary: filter combinations and colors by mood (vivid or muted) and hue, in the explorer and the MCP server.
 - On Apple, `JudarnFontConfig` takes a `body:` face for running text and headings in the body face. Labels, micro text and controls keep the `sans:` face, as on the web. Unset, `body:` follows `sans:`.
   - apps (swift): to set a serif or other reading face, pass it as `body:` instead of `sans:`.
+- Color dictionary: the build writes `data/wada-accents.json`, Wada's combinations measured on Judarn's surfaces.
 
 ### Changed
 
@@ -42,6 +43,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Fixed
 
+- The slides template has its own theme, so inserted shapes, tables and charts take Judarn's neutrals instead of Office blue.
+- Color dictionary explorer: search fields and selects have no outline at rest, and the code block sits on the recessed surface.
 - Web: rows wrap on a narrow page instead of running past it: the navbar and its links, a card's action row, and a button name wider than its container. The navbar keeps a gap between brand and links. A button in a table or matrix stays on one line.
   - apps (npm): on a narrow page, check the navbar, card actions and banner actions, which may now take two lines
 - Web: a word wider than its box, such as a URL or an email address, breaks in body and small text, field hints, list items and fact terms.

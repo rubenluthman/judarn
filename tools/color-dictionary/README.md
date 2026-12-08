@@ -17,6 +17,9 @@ The explorer has three views:
 ## Color detail inspector
 Modal inspection for any color with a large swatch, its source, copy buttons for HEX, RGB, CMYK, CIE L*a*b* and OKLCh, and every combination containing the color with click-through to the Live Explorer.
 
+## Measured accents
+`data/wada-accents.json` lists Wada's combinations with each color's contrast on Judarn's surfaces in light and dark, the ink that sits on it, and whether the combination holds as text (4.5:1), as a mark (3:1) or only by name. `node scripts/build-color-dictionary.ts` writes it.
+
 ## Colorblind results
 Each combination and set is simulated for protan, deutan and tritan vision (Machado et al. 2009, `colorblind.ts`), and scored as the smallest OKLab distance between two of its colors. 0.05 or more under both protan and deutan is red-green safe, which is what the colorblind-safe filter keeps; a low tritan score shows as a note. Ramps are judged at five evenly spaced steps. A series set that fails as a whole says how many of its first colors pass.
 

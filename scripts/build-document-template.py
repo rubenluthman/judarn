@@ -12,6 +12,8 @@ Guarantees:
 - Exact spacing and single leading defined directly in styles without colliding inline overrides.
 - Judarn custom color scheme in word/theme/theme1.xml.
 
+Takes an optional output path (scripts/check-templates.py builds into a temporary folder).
+
 Needs Node 22.18 or later on Node 22, or 24.2 or later (it reads the tokens through scripts/lib/design-tokens.ts) and the Python
 libraries pinned in scripts/requirements.txt: pip install -r scripts/requirements.txt
 """
@@ -20,6 +22,7 @@ import os
 import json
 import subprocess
 import shutil
+import sys
 import tempfile
 import zipfile
 import docx
@@ -587,4 +590,4 @@ def create_judarn_template(output_path):
 
 if __name__ == '__main__':
     repo_path = 'templates/docs/Judarn-Document-Template.docx'
-    create_judarn_template(repo_path)
+    create_judarn_template(sys.argv[1] if len(sys.argv) > 1 else repo_path)

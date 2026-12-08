@@ -28,6 +28,8 @@ Choose a color for the deck from the Judarn Color Dictionary (`tools/color-dicti
 - `--accent` and `--accent-on-dark` in each HTML starter's `:root` block
 - `ACCENT` and `ACCENT_ON_DARK` in [`scripts/build-slides-template.py`](../../scripts/build-slides-template.py), then run the script to rebuild the `.pptx`
 
+In the `.pptx` theme, `ACCENT` is also the first accent and the other five are grays, so an inserted shape, table or chart takes the deck's accent or a neutral.
+
 ## Ten production slide archetypes
 
 1. **Cover / Focus Headline Slide (Dark)**: Uppercase tracked eyebrow in the accent, 40 pt IBM Plex Serif title with inline accent run, upright IBM Plex Sans subtitle in secondary ink, and a 3-figure row (`348 Combinations`, `159 Colors`, `2 Compiled hosts`).

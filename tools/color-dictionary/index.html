@@ -209,8 +209,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
   select {
     appearance: none;
-    background: var(--surface) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="%234B5360" viewBox="0 0 16 16"><path d="M8 11L3 6h10l-5 5z"/></svg>') no-repeat right 12px center;
-    border: 1px solid var(--rule);
+    background: var(--substrate) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="%234B5360" viewBox="0 0 16 16"><path d="M8 11L3 6h10l-5 5z"/></svg>') no-repeat right 12px center;
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     padding: var(--space-1) 34px var(--space-1) 12px;
     font-size: 13px;
@@ -972,8 +972,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
     margin-bottom: 14px;
   }
   pre {
-    background: #090B0E;
-    color: #E2E8F0;
+    background: var(--surface-recessed);
+    color: var(--ink-100);
     padding: 18px;
     border-radius: 10px;
     font-family: var(--font-mono);
@@ -992,17 +992,22 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
     width: 100%;
     padding: 9px var(--space-4) 9px 36px;
     border-radius: var(--radius-control);
-    border: 1px solid var(--rule);
-    background: var(--surface);
+    border: 1px solid transparent;
+    background: var(--substrate);
     font-size: 13px;
     font-family: inherit;
     color: var(--ink-100);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .search-box input:focus {
-    outline: none;
-    border-color: var(--ink-100);
-    box-shadow: 0 0 0 2px rgba(9, 11, 14, 0.08);
+  /* Fields are wells, set apart by fill alone: one line at most, the focus ring, and in more
+     contrast an ink outline instead. */
+  .search-box input:focus,
+  select:focus-visible {
+    outline: 2px solid var(--ink-100);
+    outline-offset: 2px;
+  }
+  @media (prefers-contrast: more) {
+    .search-box input:not(:focus),
+    select:not(:focus-visible) { border-color: var(--ink-100); }
   }
   .search-box .search-icon {
     position: absolute;

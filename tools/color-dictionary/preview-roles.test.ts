@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildTokenExport, computePreviewRoles, floorRatio } from './preview-roles.ts';
 import { loadFlatOrThrow } from '../../scripts/lib/design-tokens.ts';
+import { wadaAccents } from './wada-accents.ts';
+import { combinations } from './dictionary.ts';
 
 const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'data/wada-catalog.json'), 'utf8'));
 const tokens = loadFlatOrThrow();
@@ -124,4 +126,28 @@ test('dark: every mark holds 3:1 on the dark surfaces', () => {
   for (const item of catalog) {
     for (const c of computePreviewRoles(item.colors, surfaces).dark.marks) assert.ok(c.ratio >= 3, `#${item.id}`);
   }
+});
+
+test('wada-accents.json measures its colors on the surface tokens', () => {
+  type Entry = { surfaces: Record<string, string[]>; combinations: { tier: string; colors: Record<string, unknown>[] }[] };
+  const measure = (t: unknown): Entry => JSON.parse(wadaAccents(combinations, t));
+  const before = measure(tokens);
+  const moved = structuredClone(tokens);
+  moved.color.surfaceElevated.light.$value = 'oklch(0.900 0.000 0)';
+  const after = measure(moved);
+
+  assert.deepEqual(after.surfaces.light, ['oklch(1.000 0.000 0)', 'oklch(0.900 0.000 0)']);
+  // English Red, the first color of no. 1: a darker surface lowers its light ratio, and only that.
+  const [old, now] = [before.combinations[0].colors[0], after.combinations[0].colors[0]];
+  assert.equal(old.light, 3.3);
+  assert.ok((now.light as number) < 3, `light stayed ${now.light}`);
+  assert.deepEqual({ ...now, light: old.light }, old);
+  // Combination 1 held 3:1 in both themes and no longer does.
+  assert.equal(before.combinations[0].tier, 'mark');
+  assert.equal(after.combinations[0].tier, 'named');
+});
+
+test('the committed wada-accents.json matches the current tokens', () => {
+  const committed = fs.readFileSync(path.join(import.meta.dirname, 'data/wada-accents.json'), 'utf8');
+  assert.equal(committed, wadaAccents(combinations, tokens), 'run: node scripts/build-color-dictionary.ts');
 });

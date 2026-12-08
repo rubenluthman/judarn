@@ -16,6 +16,10 @@ and comprehensive examples of every slide archetype in the Judarn system:
 - Technical Architecture & Code Block (Light Paper)
 - Two-Way Trade-off Comparison (Light Paper)
 
+The theme's colors are Judarn's neutrals, so a shape, table or chart inserted into a deck takes no hue.
+
+Takes an optional output path (scripts/check-templates.py builds into a temporary folder).
+
 Needs Node 22.18 or later on Node 22, or 24.2 or later (it reads the tokens through scripts/lib/design-tokens.ts) and the Python
 libraries pinned in scripts/requirements.txt: pip install -r scripts/requirements.txt
 """
@@ -23,7 +27,11 @@ import datetime
 import os
 import json
 import subprocess
+import sys
+from lxml import etree
 from pptx import Presentation
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -78,6 +86,41 @@ FONT_SERIF = "IBM Plex Serif"
 FONT_SANS  = "IBM Plex Sans"
 FONT_MONO  = "IBM Plex Mono"
 
+# What PowerPoint draws an inserted shape, table or chart with. Neutrals only, except that accent1
+# and links follow ACCENT above, so a deck's own accent reaches what is inserted into it.
+THEME_COLORS = {
+    "dk1": _token_hex("color.ink100.light"),
+    "lt1": _token_hex("color.substrate.light"),
+    "dk2": _token_hex("color.ink100.light"),
+    "lt2": _token_hex("color.surfaceRecessed.light"),
+    "accent1": str(ACCENT),
+    "accent2": _token_hex("color.ink60.light"),
+    "accent3": _token_hex("color.ink30.light"),
+    "accent4": _token_hex("color.ink30.dark"),
+    "accent5": _token_hex("color.ink60.dark"),
+    "accent6": _token_hex("color.ink60.light"),
+    "hlink": str(ACCENT),
+    "folHlink": _token_hex("color.ink60.light"),
+}
+
+
+def set_theme_colors(prs):
+    """Rewrites the color scheme in the master's theme part (python-pptx's default is Office's)."""
+    part = prs.slide_master.part.part_related_by(RT.THEME)
+    theme = etree.fromstring(part.blob)
+    theme.set("name", "Judarn")
+    scheme = theme.find(f"{qn('a:themeElements')}/{qn('a:clrScheme')}")
+    scheme.set("name", "Judarn")
+    names = [etree.QName(slot).localname for slot in scheme]
+    if names != list(THEME_COLORS):
+        raise SystemExit(f"Unexpected theme color slots: {names}")
+    for slot, hex_value in zip(scheme, THEME_COLORS.values()):
+        for child in list(slot):
+            slot.remove(child)
+        etree.SubElement(slot, qn("a:srgbClr"), val=hex_value)
+    part._blob = etree.tostring(theme, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
 def add_solid_background(slide, prs, color):
     bg = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
     bg.fill.solid()
@@ -127,6 +170,7 @@ def build_presentation(output_path):
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
+    set_theme_colors(prs)
     blank_layout = prs.slide_layouts[6]
 
     # =========================================================
@@ -726,7 +770,7 @@ def build_presentation(output_path):
         p_pt.space_before = Pt(10)
 
     # Save output
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     props = prs.core_properties
     props.title = "Judarn Presentation Template"
     props.author = "Ruben Luthman"
@@ -740,4 +784,4 @@ def build_presentation(output_path):
 
 if __name__ == '__main__':
     repo_path = 'templates/slides/Judarn-Presentation-Template.pptx'
-    build_presentation(repo_path)
+    build_presentation(sys.argv[1] if len(sys.argv) > 1 else repo_path)

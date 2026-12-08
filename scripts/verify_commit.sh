@@ -49,6 +49,10 @@ node --test scripts/check-roadmap-items.test.ts scripts/stylelint/stylelint.test
 node scripts/check-roadmap-items.ts
 node scripts/stylelint/run.ts
 
+echo "7d. Office Template Drift Check (.docx and .pptx against their build scripts)..."
+python3 scripts/check-templates.test.py > /dev/null 2>&1
+python3 scripts/check-templates.py
+
 if [ "$DOCS_ONLY" = 1 ]; then
   echo "8 to 11. Skipped (Swift, iOS, web, render sheet and consumption steps): docs-only change."
 else
