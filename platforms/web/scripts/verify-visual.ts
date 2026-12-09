@@ -49,7 +49,7 @@ test('every component renders the markup the stylesheet targets', () => {
     h(ui.DataMatrix, { columns: [{ key: 'a', label: 'A', numeric: true }], rows: [{ a: 1 }, { a: null }] }),
     h(ui.DataTable, { columns: ['a'], rows: [{ a: 1 }] }),
     h(ui.TextField, { label: 'Name', hint: 'Hint' }),
-    h(ui.LogoLockup, { tagline: 'Tools' }),
+    h(ui.LogoLockup, { name: 'Acme', tagline: 'Tools' }),
     h(ui.Footer, { columns: [{ head: 'Product', links: ['A'] }] }),
   ));
   for (const needle of [
@@ -71,7 +71,7 @@ test('label-value rows take their type roles from the tokens', () => {
 test('every class the components emit has a rule in components.css', () => {
   const html = render(h('div', null,
     h(ui.Button, { variant: 'accent', size: 'lg', block: true }, 'x'), h(ui.Button, { variant: 'secondary' }, 'x'), h(ui.Badge, { variant: 'accent-tint' }, 'x'),
-    h(ui.Card, { eyebrow: 'e', media: h('i'), flat: true, compact: true }, 'x'), h(ui.LogoLockup, { variant: 'reversed', tagline: 't' }),
+    h(ui.Card, { eyebrow: 'e', media: h('i'), flat: true, compact: true }, 'x'), h(ui.LogoLockup, { name: 'Acme', variant: 'reversed', tagline: 't', mark: h('svg') }),
     h(ui.Footer, { columns: [{ head: 'h', links: ['a'] }] }),
     h(ui.Banner, { variant: 'error', action: h(ui.Button, null, 'x'), onDismiss: () => {} }, 'x'), h(ui.Banner, null, 'x'),
   ));

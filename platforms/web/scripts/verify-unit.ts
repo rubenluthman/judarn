@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type * as ReactTypes from 'react';
+import type { LogoLockupProps } from '../src/index.ts';
 
 // The tests load the CommonJS build in dist/, the file consumers receive; Node cannot load the ESM build
 // because React 18 has no exports map. `require` keeps one React instance for both.
@@ -307,9 +308,22 @@ test('LogoLockup merges className and forwards other attributes', () => {
   assert.match(render(h(LogoLockup, { name: 'Acme', variant: 'icon', className: 'x' })), /class="jd-lockup__mark x"/);
 });
 
+test('LogoLockup draws no mark of its own', () => {
+  for (const variant of ['horizontal', 'vertical', 'reversed']) {
+    assert.doesNotMatch(render(h(LogoLockup, { name: 'Acme', variant })), /<svg|jd-lockup__mark/);
+  }
+  assert.match(render(h(LogoLockup, { name: 'Acme', mark: h('svg') })), /<span class="jd-lockup__mark"><svg/);
+});
+
+// The icon variant shows only the mark and every lockup is named, so these must not compile (npm run typecheck).
+// @ts-expect-error -- an icon lockup without a mark
+({ name: 'Acme', variant: 'icon' }) satisfies LogoLockupProps;
+// @ts-expect-error -- a lockup without a name
+({ tagline: 'Tools' }) satisfies LogoLockupProps;
+
 test('LogoLockup exposes an image role with a name', () => {
   assert.match(render(h(LogoLockup, { name: 'Acme', tagline: 'Tools' })), /role="img" aria-label="Acme – Tools"/);
-  assert.match(render(h(LogoLockup, { name: 'Acme', variant: 'icon' })), /role="img" aria-label="Acme"/);
+  assert.match(render(h(LogoLockup, { name: 'Acme', variant: 'icon', mark: h('svg') })), /role="img" aria-label="Acme"/);
 });
 
 test('Card eyebrow, footer head and lockup tagline route through t-label with an as-written option', () => {
@@ -317,8 +331,8 @@ test('Card eyebrow, footer head and lockup tagline route through t-label with an
   assert.match(render(h(Card, { eyebrow: 'e1RM', eyebrowCasing: 'asWritten' })), /class="jd-card__eyebrow t-label t-as-written"/);
   assert.match(render(h(Footer, { columns: [{ head: 'Product', links: ['A'] }] })), /<h2 class="jd-footer__head t-label">Product<\/h2>/);
   assert.match(render(h(Footer, { headCasing: 'asWritten', columns: [{ head: 'Q&A', links: [] }] })), /footer__head t-label t-as-written/);
-  assert.match(render(h(LogoLockup, { tagline: 'T' })), /class="jd-lockup__tag t-label"/);
-  assert.match(render(h(LogoLockup, { tagline: 'T', taglineCasing: 'asWritten' })), /lockup__tag t-label t-as-written/);
+  assert.match(render(h(LogoLockup, { name: 'Acme', tagline: 'T' })), /class="jd-lockup__tag t-label"/);
+  assert.match(render(h(LogoLockup, { name: 'Acme', tagline: 'T', taglineCasing: 'asWritten' })), /lockup__tag t-label t-as-written/);
 });
 
 test('Navbar marks the current link', () => {

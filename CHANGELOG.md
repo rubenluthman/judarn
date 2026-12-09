@@ -59,6 +59,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps: in dark mode, make every colored, light or mid-gray surface a dark neutral (a large color area becomes `surfaceElevated`), keep the color on text, marks, progress and controls, and show a selection by more than fill
 - The explorer's dark previews follow that rule.
 
+### Removed
+
+- The web `LogoLockup`'s placeholder mark, its default name and its `markSize` prop: Judarn has no logo, so a lockup without a `mark` is the name alone.
+  - apps (npm): pass `name` to `LogoLockup` (it no longer defaults), pass your own `mark` for the `icon` variant, and drop `markSize`
+
 ### Fixed
 
 - A hovered unselected `JudarnChip` fills with `surfaceElevated` and keeps its ink instead of inverting, which with an `ink100` accent looked the same as a selected chip.

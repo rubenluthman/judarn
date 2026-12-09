@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="700x240" name="LogoLockup" subtitle="Geometric mark + wordmark – 4 variants" -->
+<!-- @dsCard group="Components" viewport="700x240" name="LogoLockup" subtitle="Wordmark and tagline" -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,10 +17,8 @@
   const e = React.createElement;
   ReactDOM.createRoot(document.getElementById("root")).render(
     e("div", { className:"grid" },
-      e(LogoLockup, { name:"JUDARN", tagline:"Standard", variant:"horizontal" }),
-      e(LogoLockup, { name:"JUDARN", tagline:"Standard", variant:"vertical" }),
-      e(LogoLockup, { variant:"icon" }),
-      e(LogoLockup, { name:"JUDARN", tagline:"Reversed", variant:"reversed" }),
+      e(LogoLockup, { name:"Example", tagline:"Standard", variant:"horizontal" }),
+      e(LogoLockup, { name:"Example", tagline:"Reversed", variant:"reversed" }),
     )
   );
 </script>

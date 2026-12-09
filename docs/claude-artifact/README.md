@@ -125,7 +125,7 @@ Judarn ships no icon set. Use the host's own first: SF Symbols on Apple, Materia
 
 ## Logo
 
-Judarn has no logo. Set the name in plain type, and never draw, invent or imply a mark. `LogoLockup` stays in the bundle for a mark the owner supplies, such as a project's own. Without a `mark` it shows a construction placeholder, so never use it without one.
+Judarn has no logo. Set the name in plain type, and never draw, invent or imply a mark. `LogoLockup` stays in the bundle for a mark the owner supplies, such as a project's own. Without a `mark` it shows the name alone.
 
 ## Not in this system
 
