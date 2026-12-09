@@ -26,6 +26,10 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - Releases reach consumers through the shared commit-checks roll-out; never edit a consumer or file an item there.
 - Never rename or remove a published name (the `@judarn/ui` package and its export paths, the SwiftPM library `Judarn`, token names and the CSS variables built from them) without the owner's yes ([ADR-0018](docs/adr/0018-published-names-stay-stable.md)).
 
+## New components
+- Before building a component that apps that load Judarn built for themselves, read their versions and keep what holds up in use: the states, sizes and edge cases they settled. Judarn's piece replaces them, so it does at least what they do.
+- The release that adds it gives its CHANGELOG bullet an `apps:` line naming what it replaces, such as "replace a hand-built checkbox with `.jd-checkbox`", so the roll-out holds each app until it has checked for its own copy.
+
 ## Boundaries
 - Nothing in this repository writes to an agent's global configuration. The `judarn` skill lives outside it, as a short pointer to `docs/DESIGN.md`, `tokens/judarn-tokens.json` and `docs/profiles/`. Moving or renaming one of those needs a matching change to the skill, made in the shared configuration repository.
 - `docs/claude-artifact/` is the source of Claude's artifact copy of the rules. Edit it there, never only in the artifact.
