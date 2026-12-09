@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+main() {
 set -euo pipefail
 
 echo "======================================================="
@@ -107,3 +108,5 @@ scripts/commit-checks verify
 echo "======================================================="
 echo "✓ All Monorepo Verification Checks Passed Successfully!"
 echo "======================================================="
+}
+main "$@"; exit
