@@ -64,7 +64,7 @@ test('a nested tree hydrates into the real components', () => {
   const html = render(deserializeComponent(tree));
   for (const expected of [
     'class="jd-card"', 'class="jd-card__eyebrow t-label"', 'class="jd-matrix"', 'aria-label="Latency"',
-    'class="jd-btn jd-btn--accent jd-btn--sm"', 'class="jd-badge jd-badge--accent"', 'color:#ffffff', 'class="jd-field__input"',
+    'class="jd-btn jd-btn--accent jd-btn--sm"', 'class="jd-badge jd-badge--accent"', '--jd-badge-ink:#ffffff', '--jd-badge-ink-more:#000000', 'class="jd-field__input"',
     'aria-describedby=', '​',
   ]) {
     assert.ok(html.includes(expected), `rendered markup is missing ${JSON.stringify(expected)}\n${html}`);

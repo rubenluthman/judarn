@@ -63,13 +63,13 @@ struct WebCSSTests {
         #expect(depth == 0)
     }
 
-    /// `--jd-accent-fg` for light and dark, read from the generated rules.
-    private func accentValues(_ accent: Color) throws -> (light: String, dark: String) {
+    /// `--jd-accent-fg` (or `--jd-accent-fg-more`) for light and dark, read from the generated rules.
+    private func accentValues(_ accent: Color, name: String = "--jd-accent-fg") throws -> (light: String, dark: String) {
         let accentCSS = JudarnWebCSS.accentVariables(accent)
         func value(after selector: String) throws -> String {
             let start = try #require(accentCSS.range(of: selector + " {"))
-            let name = try #require(accentCSS.range(of: "--jd-accent-fg: ", range: start.upperBound..<accentCSS.endIndex))
-            return String(accentCSS[name.upperBound...].prefix(7))
+            let found = try #require(accentCSS.range(of: name + ": ", range: start.upperBound..<accentCSS.endIndex))
+            return String(accentCSS[found.upperBound...].prefix(7))
         }
         return (try value(after: ":root"), try value(after: ".palette-dark"))
     }
@@ -79,20 +79,21 @@ struct WebCSSTests {
         return [number >> 16, (number >> 8) & 0xFF, number & 0xFF]
     }
 
-    // `web` holds what `getContrastingAccent` returns for the accent against `--jd-surface-elevated`, light then dark.
+    // `web` holds what `getContrastingAccent` returns, light then dark, then both under Increase Contrast.
+    // Light is clamped against `surfaceRecessed`, where a button hover draws; dark against `surfaceElevated`.
     @Test(
         "The CSS accent is contrastingAccent, and matches the web clamp",
         arguments: [
-            (accent: 0x0B3D91, web: ("#0b3d91", "#5388e2")),
-            (accent: 0x2E8B57, web: ("#23824f", "#3e9964")),
-            (accent: 0xFFBF00, web: ("#a16500", "#ffbf00")),
-            (accent: 0xFFF176, web: ("#a16500", "#fff176")),
-            (accent: 0x0066CC, web: ("#0066cc", "#3388f2")),
-            (accent: 0x0000FF, web: ("#0000ff", "#4c82ff")),
-            (accent: 0xFFFF00, web: ("#a16500", "#ffff00"))
+            (accent: 0x0B3D91, web: ("#0b3d91", "#5388e2", "#0b3d91", "#7cadff")),
+            (accent: 0x2E8B57, web: ("#1c7d4a", "#3e9964", "#005e33", "#64be86")),
+            (accent: 0xFFBF00, web: ("#9b6100", "#ffbf00", "#744700", "#ffbf00")),
+            (accent: 0xFFF176, web: ("#9b6100", "#fff176", "#744700", "#fff176")),
+            (accent: 0x0066CC, web: ("#0066cc", "#3388f2", "#004fa2", "#71afff")),
+            (accent: 0x0000FF, web: ("#0000ff", "#4c82ff", "#0000ff", "#83acff")),
+            (accent: 0xFFFF00, web: ("#9b6100", "#ffff00", "#744700", "#ffff00"))
         ]
     )
-    func accentMatchesContrastingAccent(accent: Int, web: (String, String)) throws {
+    func accentMatchesContrastingAccent(accent: Int, web: (String, String, String, String)) throws {
         let color = Color(
             .sRGB,
             red: Double(accent >> 16) / 255,
@@ -100,17 +101,25 @@ struct WebCSSTests {
             blue: Double(accent & 0xFF) / 255
         )
         let css = try accentValues(color)
-        let clamped = color.contrastingAccent(against: JudarnColors.surfaceElevated)
-        for (value, expected, mode) in [(css.light, web.0, JudarnAppearanceMode.light), (css.dark, web.1, .dark)] {
+        let more = try accentValues(color, name: "--jd-accent-fg-more")
+        let cases: [(String, String, JudarnAppearanceMode, Color, Double)] = [
+            (css.light, web.0, .light, JudarnColors.surfaceRecessed, 4.5),
+            (css.dark, web.1, .dark, JudarnColors.surfaceElevated, 4.5),
+            (more.light, web.2, .light, JudarnColors.surfaceRecessed, 7),
+            (more.dark, web.3, .dark, JudarnColors.surfaceElevated, 7)
+        ]
+        for (value, expected, mode, surface, minRatio) in cases {
+            let clamped = color.contrastingAccent(against: surface, minRatio: minRatio)
             let rgb = try #require(JudarnContrastVerifier.sRGBComponents(of: clamped, in: mode))
-            #expect(try bytes(value) == [rgb.red, rgb.green, rgb.blue].map { Int(($0 * 255).rounded()) }, "\(mode)")
-            #expect(value == expected, "\(mode)")
-            let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: clamped, background: JudarnColors.surfaceElevated, in: mode))
-            #expect(ratio >= 4.5, "\(mode)")
+            #expect(try bytes(value) == [rgb.red, rgb.green, rgb.blue].map { Int(($0 * 255).rounded()) }, "\(mode) \(minRatio)")
+            #expect(value == expected, "\(mode) \(minRatio)")
+            let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: clamped, background: surface, in: mode))
+            // The flat 7 is out of reach on surfaces near the WCAG crossover for some accents, so only the floor is asserted.
+            #expect(ratio >= min(minRatio, 4.5), "\(mode) \(minRatio)")
         }
     }
 
-    // 114.6/255 gray is just over 4.5:1 on the light surface, so `contrastingAccent` returns it unchanged,
+    // 114.6/255 gray is just over 4.5:1 on the light surface (surfaceRecessed), so `contrastingAccent` returns it unchanged,
     // but nearest-byte rounding would give 115/255, which is under 4.5:1.
     @Test("An accent that passes between whole bytes keeps its ratio in the emitted hex")
     func unchangedAccentOffByteGridHoldsRatio() throws {
@@ -120,19 +129,19 @@ struct WebCSSTests {
         for (value, mode) in [(css.light, JudarnAppearanceMode.light), (css.dark, .dark)] {
             let rgb = try bytes(value).map { Double($0) / 255 }
             let fg = JudarnContrastVerifier.relativeLuminance(red: rgb[0], green: rgb[1], blue: rgb[2])
-            let bg = try #require(JudarnContrastVerifier.relativeLuminance(of: JudarnColors.surfaceElevated, in: mode))
+            let bg = try #require(JudarnContrastVerifier.relativeLuminance(of: mode == .light ? JudarnColors.surfaceRecessed : JudarnColors.surfaceElevated, in: mode))
             #expect(JudarnContrastVerifier.contrastRatio(luminance1: fg, luminance2: bg) >= 4.5, "\(mode): \(value)")
         }
     }
 
-    @Test("Accent rules use only selectors that the variables use, and set only --jd-accent-fg")
+    @Test("Accent rules use only selectors that the variables use, and set only --jd-accent-fg and --jd-accent-fg-more")
     func accentRulesMirrorVariables() {
         for line in JudarnWebCSS.accentVariables(.blue).split(separator: "\n") {
             let text = line.trimmingCharacters(in: .whitespaces)
             if text.hasSuffix("{") || text.hasSuffix(",") {
                 #expect(css.contains(text), "unknown selector: \(text)")
             } else if text != "}" {
-                #expect(text.hasPrefix("--jd-accent-fg: #"), "unexpected declaration: \(text)")
+                #expect(text.hasPrefix("--jd-accent-fg: #") || text.hasPrefix("--jd-accent-fg-more: #"), "unexpected declaration: \(text)")
             }
         }
     }

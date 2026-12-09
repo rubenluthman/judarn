@@ -41,8 +41,8 @@ A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-fon
 | `--jd-font-body-adjust`, `--jd-font-data-adjust` | The same for the body face (the page body of `@judarn/ui/styles`, `.t-body-lg`, `.t-body`, `.t-small`, `.jd-stat__unit`) and the data face (`.t-data`, `.jd-facts > dd.num`, table and matrix `td.num`). Unset, each follows the sans hook; `none` turns it off |
 | `--jd-font-mono-adjust` | The same for `.t-mono` |
 | `--jd-font-sans-extent`, `--jd-font-display-extent`, `--jd-font-body-extent`, `--jd-font-body-bold-extent`, `--jd-font-data-extent`, `--jd-font-mono-extent` | The line extent of the face, as a share of the font size (below). Each role's `--jd-lh-*` and the `--lh-*` ratios become (extent + 0.03) times its size. Display, body and data follow the sans hook when unset, and the bold body hook (`.t-h4`, card titles, the lockup name, a bare `h4` to `h6`) follows the body hook; mono has no fallback. Text a component draws in another face than its role's takes that face's line height: buttons, textareas and steppers follow the sans hook (`--jd-lh-sans-small`, `--jd-lh-sans-body`, `--jd-lh-sans-body-lg`), and the navbar brand the display hook (`--jd-lh-display-h4`). Set them on `:root`, where Judarn reads them |
-| `--jd-table-head-fill`, `--jd-table-head-ink` | The fill of a `.jd-table` or `.jd-matrix` header row and the ink on it |
-| `--jd-card-fill` | The fill of a card, and of the pinned first column of a table inside it |
+| `--jd-table-head-fill`, `--jd-table-head-ink` | The fill of a `.jd-table` or `.jd-matrix` header row and the ink on it; high contrast ignores both |
+| `--jd-card-fill` | The fill of a card, and of the pinned first column of a table inside it. High contrast keeps it, as Apple does, so keep it a light tint that holds `ink-100` text above 7:1 |
 
 Judarn's sizes fit `system-ui`, whose x-height is about 0.51 of the font size on macOS. A face with a lower x-height reads small at the same size. Its adjust value is the x-height ratio to draw it at, not a scale factor: `0.51` draws a face with a 0.42 x-height 1.21 times larger. Headings, large figures and the navbar brand are never adjusted (a `.jd-stat__unit` inside its figure is, as small text), and elements that set no face inherit both face and adjustment from their parent.
 
@@ -61,7 +61,7 @@ A line height is the top of the tallest of Å Ä Ö É, plus the bottom of the d
 
 `font-size-adjust` draws the glyphs larger by `adjust / xHeight`, where xHeight is the face's value in the same table, so the extent grows by the same factor. Set the extent to the table value times `adjust / xHeight`: Jost at 400 (1.19, x-height 0.46) adjusted to 0.51 takes 1.19 × 0.51 / 0.46 = 1.32. Headings are never adjusted, so the display and bold body extents stay the table values. A face that is not in the table: measure it with `swift scripts/MeasureLineExtents.swift` (see ARCHITECTURE.md).
 
-Resolve the head ink with `getContrastingInk`. Tints belong to light mode, so set the color hooks where only light mode reads them. High contrast ignores all three color hooks.
+Resolve the head ink with `getContrastingInk`. Tints belong to light mode, so set the color hooks where only light mode reads them. High contrast ignores the two head hooks and keeps the card fill, as Apple does.
 
 ## Guarantees and the checks behind them
 

@@ -28,7 +28,7 @@ What follows the set, and what stays Judarn's:
 
 - `@Environment(\.judarnNeutrals)` gives your views the set, and `judarnAccent2` is its `ink60` until you give a secondary accent.
 - ``JudarnColors`` and `Color.judarn` stay Judarn's: they are static values, which cannot read the view tree.
-- `contrastingAccent(against:minRatio:)` and ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` measure against Judarn's `surfaceElevated` unless you pass a surface, such as `neutrals.surfaceElevated`.
+- `contrastingAccent(against:minRatio:)` and ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` measure against Judarn's `surfaceElevated` (`contrastingAccent`) or `surfaceRecessed` in light and `surfaceElevated` in dark (`accentVariables`) unless you pass a surface, such as `neutrals.surfaceElevated`.
 - ``JudarnWebCSS/variables`` holds Judarn's neutrals.
 
 ## Your own controls
@@ -47,7 +47,7 @@ Text("Filter")
 
 ## Hosts that render HTML
 
-A WebKit preview or exported HTML loads ``JudarnWebCSS/variables``. Its accent is the project's own, so ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` adds the accent as text, `var(--accent-fg)`, clamped as `contrastingAccent` clamps it in light and dark:
+A WebKit preview or exported HTML loads ``JudarnWebCSS/variables``. Its accent is the project's own, so ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` adds the accent as text, `var(--accent-fg)`, clamped as `contrastingAccent` clamps it in light and dark, with `--jd-accent-fg-more` for Increase Contrast:
 
 ```swift
 let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAccent)

@@ -83,28 +83,33 @@ function parseLuminance(input: unknown): number | null {
   return rgb ? luminanceOf(rgb) : null;
 }
 
+// WCAG crossover, where black and white reach equal contrast: sqrt(1.05 * 0.05) - 0.05 (ADR-0005).
+// Non-Negotiable Invariant: getContrastingAccent clamps by this crossover, never the perceptual one.
+const WCAG_CROSSOVER = Math.sqrt(1.05 * 0.05) - 0.05;
+
+// A text ratio of 4.5:1 rises to this under Increase Contrast (more contrast); a mark ratio below 4.5 stays.
+const INCREASED_TEXT_RATIO = 7;
+
 /**
  * Resolves the foreground ink (pure black or pure white) for a filled surface
  * from its relative luminance and the perceptual crossover.
+ * With `contrast: "more"` (Increase Contrast) the WCAG crossover decides instead: the ink with the higher ratio.
  * Inks are static literals because a fill does not change with color scheme,
  * while `--white` and `--jd-ink-100` invert in dark mode.
  * Accepts #hex, rgb() and oklch(); anything else throws.
  * @param color - Hex (#fff, #ffffff), rgb(r, g, b) or oklch(L C H) string.
+ * @param contrast - "normal" (default) or "more", the Increase Contrast setting.
  * @returns "#000000" or "#ffffff".
  * @throws {TypeError} For any other format (hsl, named colours, var()), which cannot be resolved without a DOM.
  */
-export function getContrastingInk(color: string): string {
+export function getContrastingInk(color: string, contrast: "normal" | "more" = "normal"): string {
   const lum = typeof color === "string" ? parseLuminance(color) : null;
   if (lum === null) {
     throw new TypeError(`getContrastingInk: unsupported colour "${String(color)}". Use #hex, rgb() or oklch().`);
   }
   const perceptualCrossover = 0.50; // perceptual polarity crossover, as in docs/DESIGN.md
-  return lum > perceptualCrossover ? "#000000" : "#ffffff";
+  return lum > (contrast === "more" ? WCAG_CROSSOVER : perceptualCrossover) ? "#000000" : "#ffffff";
 }
-
-// WCAG crossover, where black and white reach equal contrast: sqrt(1.05 * 0.05) - 0.05 (ADR-0005).
-// Non-Negotiable Invariant: getContrastingAccent clamps by this crossover, never the perceptual one.
-const WCAG_CROSSOVER = Math.sqrt(1.05 * 0.05) - 0.05;
 
 /** OKLCh coordinates (lightness, chroma, hue in degrees) of gamma-encoded sRGB channels in 0..1. */
 function srgbToOklch(rgb: Rgb): [number, number, number] {
@@ -152,16 +157,20 @@ function contrastByte(channel: number, darker: boolean): number {
  * by the smallest amount that reaches the ratio. Chroma and hue stay, with chroma reduced only as far
  * as sRGB requires, except that a darkened yellow (hue about 70 – 110, fading out by 125) turns toward 70. The hex is
  * rounded toward the contrast side, so it never lands under the ratio.
- * Call it once per colour scheme, with that scheme's surface.
+ * Call it once per colour scheme, with the surface the text draws on: in light the recessed surface
+ * (`surface-recessed`, where a button hover draws), in dark the elevated one (`surface-elevated`).
+ * With `contrast: "more"` (Increase Contrast) a `minRatio` of 4.5 or more rises to 7:1.
  * Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher `minRatio` can
  * resolve to the strongest reachable ink instead.
  * @param accent - Hex, rgb() or oklch() foreground.
  * @param surface - Hex, rgb() or oklch() surface it sits on.
  * @param minRatio - Target WCAG contrast ratio.
+ * @param contrast - "normal" (default) or "more", the Increase Contrast setting.
  * @returns The accent as given, or a "#rrggbb" clamp of it.
  * @throws {TypeError} For any format that cannot be resolved without a DOM.
  */
-export function getContrastingAccent(accent: string, surface: string, minRatio = 4.5): string {
+export function getContrastingAccent(accent: string, surface: string, minRatio = 4.5, contrast: "normal" | "more" = "normal"): string {
+  if (contrast === "more" && minRatio >= 4.5) minRatio = Math.max(minRatio, INCREASED_TEXT_RATIO);
   const fg = parseSrgb(accent);
   const bg = parseSrgb(surface);
   if (!fg || !bg) {
@@ -208,7 +217,9 @@ export function Badge({ children, variant = "neutral", accentColor, style, class
   if (accentColor) {
     if (variant === "accent") {
       inlineStyle.backgroundColor = accentColor;
-      inlineStyle.color = getContrastingInk(accentColor);
+      // The stylesheet picks one by the Increase Contrast setting; an inline color could not.
+      inlineStyle["--jd-badge-ink"] = getContrastingInk(accentColor);
+      inlineStyle["--jd-badge-ink-more"] = getContrastingInk(accentColor, "more");
     } else if (variant === "accent-tint") {
       // The stylesheet mixes the tint and drops it in dark mode, so pass the color, not a fill.
       inlineStyle["--jd-badge-accent"] = accentColor;

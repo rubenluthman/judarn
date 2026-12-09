@@ -108,6 +108,7 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h('dd', { className: 'jd-stat__value' }, '142.5', h('span', { className: 'jd-stat__unit' }, 'kg')))),
     box('list', h('ul', { className: 'jd-list' }, h('li', null, t.body), h('li', null, t.word))),
     box('lockup', h(ui.LogoLockup, { name: 'Judarn', tagline: t.label })),
+    box('lockup-reversed', h(ui.LogoLockup, { name: 'Judarn', tagline: 'Design system', variant: 'reversed' })),
     box('type',
       ...['t-display', 't-h1', 't-h2', 't-h3', 't-h4'].map((c) => h('div', { key: c, className: c }, t.heading)),
       ...['t-body-lg', 't-body', 't-small'].map((c) => h('p', { key: c, className: c }, t.body)),

@@ -350,6 +350,7 @@ public enum JudarnWebCSS {
       --jd-fg3: var(--jd-ink-30);
       --fg2: var(--jd-fg2);
       --fg3: var(--jd-fg3);
+      --accent-fg: var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));
     }
     """
 }

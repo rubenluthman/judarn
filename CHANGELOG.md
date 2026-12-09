@@ -37,12 +37,25 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Changed
 
+- Under Increase Contrast, `contrastingInk` and `getContrastingInk(color, "more")` pick the ink with the higher WCAG ratio, black above Y 0.179. The default stays the owner's white up to Y 0.50.
+  - apps: under Increase Contrast an accent fill's ink may turn black on a mid-tone fill; check accent buttons, badges and chips in light and dark high contrast
+- Under Increase Contrast, the accent as text and `contrastingAccent` aim at 7:1 where the ratio is a text ratio, and `JudarnWebCSS.accentVariables` and the web output add `--jd-accent-fg-more`; a project can set `--jd-accent-ink-more` and `--jd-badge-ink-more` for the ink on an accent fill.
+  - apps (swift): check links and icons drawn with the accent in high contrast
+  - apps (npm): `getContrastingAccent(accent, surface, minRatio, "more")` and `getContrastingInk(color, "more")` give the high-contrast values; `Badge` sets them for you
+- A card keeps its light tint under Increase Contrast on the web, as on Apple. Only the table head hooks are ignored in high contrast.
+  - apps (npm): check a card that sets `--jd-card-fill` in high contrast; the fill must hold `ink-100` text above 7:1
+- The main button in dark mode stays the accent control (white by default), as section 2 says; the rule now says so.
+- Section 7 bounds a light tint by its resulting lightness (L 0.968 or more), not by the mix percentage. The compile-time gate fails a tint mix, and any copy of the role table (the Swift `audit` matrix, the tint shares in `components.css`, `JudarnBanner` and `JudarnBadge`, the web ratio constants), that no longer matches `tokens/color-roles.json`.
 - In dark mode, color is only an accent: every surface is a dark neutral.
   - apps: in dark mode, make every colored, light or mid-gray surface a dark neutral (a large color area becomes `surfaceElevated`), keep the color on text, marks, progress and controls, and show a selection by more than fill
 - The explorer's dark previews follow that rule.
 
 ### Fixed
 
+- On the web, `.jd-btn--accent:hover` reaches 4.5:1: `accentVariables` clamps the light accent against `surface-recessed`, the surface the hover draws on, and the docs name the surface for each scheme.
+  - apps (swift): load `JudarnWebCSS.accentVariables` again if you pass no surface; the light value may be slightly darker
+  - apps (npm): pass `surface-recessed` in light to `getContrastingAccent` for text that sits on a hover
+- On the web in light high contrast, the reversed lockup's tagline draws in `paper` instead of black on black. The render sheet shows a reversed lockup.
 - The slides template has its own theme, so inserted shapes, tables and charts take Judarn's neutrals instead of Office blue.
 - Color dictionary explorer: search fields and selects have no outline at rest, and the code block sits on the recessed surface.
 - Web: rows wrap on a narrow page instead of running past it: the navbar and its links, a card's action row, and a button name wider than its container. The navbar keeps a gap between brand and links. A button in a table or matrix stays on one line.

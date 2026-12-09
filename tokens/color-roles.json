@@ -1,10 +1,15 @@
 {
   "$description": "The contrast gate's table (ADR-0005): each role, the color that draws it, every surface it is drawn on, and the WCAG ratio it must reach there, normally and under Increase Contrast. A surface is a color token or one of those derived below; derived surfaces exist in the light modes only. Not a Design Tokens file: nothing here is compiled into a host.",
+  "tintBound": {
+    "$description": "A color mixed with white is a light tint, and carries ink60 text, only when the mix reaches this OKLCh lightness (section 7). The share does not bound it: 14% of ink100 gives L 0.871. Each mixed surface below declares the lightness it must reach (minLightness), and the compiler fails when the mix falls under it. A surface that carries ink60 text declares at least secondaryTextMinLightness; the error banner is 0.001 under the bound, and the gate checks its ratio directly.",
+    "lightMinLightness": 0.968,
+    "secondaryTextMinLightness": 0.967
+  },
   "surfaces": {
     "lightTint": { "$description": "The darkest light tint of any accent, such as a card's fill: checked at every hue.", "lightness": 0.968, "chroma": 0.04 },
     "highlightTint": { "$description": "The darkest highlight tint of any accent: checked at every hue.", "lightness": 0.9, "chroma": 0.04 },
-    "errorTint": { "$description": "The error banner's fill: signalError mixed with white in OKLCh.", "mixWithWhite": "signalError", "share": 0.07 },
-    "accentBadgeTint": { "$description": "The tinted accent badge with the default accent, ink100.", "mixWithWhite": "ink100", "share": 0.14 }
+    "errorTint": { "$description": "The error banner's fill: signalError mixed with white in OKLCh. Copies: components.css, JudarnBanner.errorTintAmount (the compiler checks both).", "mixWithWhite": "signalError", "share": 0.07, "minLightness": 0.967 },
+    "accentBadgeTint": { "$description": "The tinted accent badge with the default accent, ink100. Under the light tint bound, so it carries ink100 only. Copies: components.css, JudarnBadge.tint (the compiler checks both).", "mixWithWhite": "ink100", "share": 0.14, "minLightness": 0.87 }
   },
   "roles": {
     "primaryInk": {
@@ -50,7 +55,7 @@
       "increasedContrast": 3
     },
     "inkOnInkFill": {
-      "$description": "Text and icons on a button, badge or chip filled with an ink.",
+      "$description": "Text and icons on a button, badge, chip or reversed lockup filled with an ink. The lockup tagline takes substrate, never ink30, which Increase Contrast turns into ink100.",
       "color": "substrate",
       "surfaces": ["ink100", "ink60"],
       "minimum": 4.5,

@@ -44,6 +44,11 @@ const WCAG_LUMINANCE_CROSSOVER = Math.sqrt(1.05 * 0.05) - 0.05;
 // Luminance above which filled surfaces take black ink instead of white.
 const PERCEPTUAL_LUMINANCE_CROSSOVER = 0.50;
 
+// Under Increase Contrast a text ratio of 4.5:1 rises to 7:1 (the secondaryInk row of tokens/color-roles.json);
+// a mark ratio (3:1) stays. Emitted into Swift, and the web keeps a copy that the compiler checks.
+const TEXT_RATIO = 4.5;
+const INCREASED_TEXT_RATIO = 7;
+
 // SwiftUI Font.TextStyle cases that appleTextStyle and appleTextStyleMacOS may name.
 const APPLE_TEXT_STYLES = new Set([
   'largeTitle', 'title', 'title2', 'title3', 'headline', 'subheadline',
@@ -198,6 +203,73 @@ function runCompilerProofGate() {
     process.exit(1);
   }
 
+
+  // 2b. Tint bound (section 7): a mix with white is a light tint only when its lightness reaches the bound,
+  //     whatever its share. Each mixed surface declares the lightness it must reach.
+  const boundProblems: string[] = [];
+  for (const [name, surface] of Object.entries(table.surfaces)) {
+    if (!('mixWithWhite' in surface)) continue;
+    const base = resolveColorMode(c[surface.mixWithWhite], 'light');
+    const lightness = 1 + (base.l - 1) * surface.share;
+    if (lightness < surface.minLightness) boundProblems.push(`${name}: mixes to L ${lightness.toFixed(3)}, under its minLightness ${surface.minLightness}`);
+    const carriesSecondaryText = table.roles.some((role) => role.color === 'ink60' && role.minimum >= TEXT_RATIO && role.surfaces.includes(name));
+    if (carriesSecondaryText && surface.minLightness < table.tintBound.secondaryTextMinLightness) {
+      boundProblems.push(`${name}: carries ink60 text, so its minLightness must be at least ${table.tintBound.secondaryTextMinLightness}`);
+    }
+  }
+  const lightTint = table.surfaces.lightTint;
+  if (!lightTint || !('lightness' in lightTint) || lightTint.lightness !== table.tintBound.lightMinLightness) {
+    boundProblems.push(`lightTint.lightness must equal tintBound.lightMinLightness (${table.tintBound.lightMinLightness})`);
+  }
+  if (boundProblems.length) {
+    console.error(`✗ Tint bound failed (tokens/color-roles.json):\n  ${boundProblems.join('\n  ')}`);
+    process.exit(1);
+  }
+
+  // 2c. Copies of the table (ADR-0005): the tint shares in the stylesheet and the Swift components, and the
+  //     foregrounds, surfaces and ratios of the Swift verifier, equal the table.
+  const copyProblems: string[] = [];
+  const read = (file: string) => fs.readFileSync(path.join(rootDir, file), 'utf8');
+  const share = (name: string) => {
+    const surface = table.surfaces[name];
+    return 'share' in surface ? surface.share : NaN;
+  };
+  const percent = (n: number) => `${Math.round(n * 1000) / 10}%`;
+  const css = read('platforms/web/styles/components.css');
+  const errorCss = [...css.matchAll(/color-mix\(in oklch, var\(--jd-signal-error\) ([\d.]+)%, white\)/g)].map((m) => `${m[1]}%`);
+  const badgeCss = [...css.matchAll(/color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) ([\d.]+)%, white\)/g)].map((m) => `${m[1]}%`);
+  if (!errorCss.length || errorCss.some((v) => v !== percent(share('errorTint')))) copyProblems.push(`components.css: the error banner mixes ${errorCss.join(', ') || 'nothing'}, the table says errorTint ${percent(share('errorTint'))}`);
+  if (!badgeCss.length || badgeCss.some((v) => v !== percent(share('accentBadgeTint')))) copyProblems.push(`components.css: the tinted badge mixes ${badgeCss.join(', ') || 'nothing'}, the table says accentBadgeTint ${percent(share('accentBadgeTint'))}`);
+  const bannerSwift = read('platforms/apple/Sources/Judarn/JudarnBanner.swift').match(/static var errorTintAmount: Double \{ ([\d.]+) \}/);
+  if (!bannerSwift || Number(bannerSwift[1]) !== share('errorTint')) copyProblems.push(`JudarnBanner.errorTintAmount is ${bannerSwift?.[1] ?? 'missing'}, the table says errorTint ${share('errorTint')}`);
+  const badgeSwift = read('platforms/apple/Sources/Judarn/JudarnBadge.swift').match(/static func tint\([^)]*amount: Double = ([\d.]+)\)/);
+  if (!badgeSwift || Number(badgeSwift[1]) !== share('accentBadgeTint')) copyProblems.push(`JudarnBadge.tint defaults to ${badgeSwift?.[1] ?? 'missing'}, the table says accentBadgeTint ${share('accentBadgeTint')}`);
+
+  const verifier = read('platforms/apple/Sources/Judarn/JudarnContrastVerifier.swift');
+  const neutralSurfaces = [...new Set(table.roles.flatMap((role) => role.surfaces).filter((name) => name in c && ['substrate', 'surfaceElevated', 'surfaceRecessed'].includes(name)))].sort();
+  const textColors = [...new Set(table.roles.filter((role) => role.surfaces.some((name) => neutralSurfaces.includes(name)) && role.color !== 'substrate').map((role) => role.color))].sort();
+  const auditBody = verifier.split('public static func audit(')[1]?.split('public static func shortfalls')[0] ?? '';
+  const auditForegrounds = [...(auditBody.split('let surfaces')[0].matchAll(/\("(\w+)", /g))].map((m) => m[1]).sort();
+  const auditSurfaces = [...(auditBody.split('let surfaces')[1]?.matchAll(/\("(\w+)", /g) ?? [])].map((m) => m[1]).sort();
+  if (auditForegrounds.join() !== textColors.join()) copyProblems.push(`JudarnContrastVerifier.audit draws ${auditForegrounds.join(', ')}, the table's roles draw ${textColors.join(', ')} on the neutral surfaces`);
+  if (auditSurfaces.join() !== neutralSurfaces.join()) copyProblems.push(`JudarnContrastVerifier.audit uses surfaces ${auditSurfaces.join(', ')}, the table names ${neutralSurfaces.join(', ')}`);
+  const shortfallBody = verifier.split('public static func shortfalls')[1] ?? '';
+  for (const role of table.roles.filter((r) => ['ink100', 'ink60', 'signalError'].includes(r.color) && r.surfaces.some((name) => ['substrate', 'surfaceElevated', 'surfaceRecessed'].includes(name)) && r.surfaces.every((name) => name in table.surfaces || ['substrate', 'surfaceElevated', 'surfaceRecessed'].includes(name)))) {
+    if (role.name === 'secondaryMark' || role.name === 'errorMark') continue;
+    const m = shortfallBody.match(new RegExp(`\\("${role.color}", [^,]+, ([\\d.]+), ([\\d.]+)\\)`));
+    if (!m || Number(m[1]) !== role.minimum || Number(m[2]) !== role.increasedContrast) {
+      copyProblems.push(`JudarnContrastVerifier.shortfalls has ${role.color} at ${m ? `${m[1]} / ${m[2]}` : 'nothing'}, the table's ${role.name} says ${role.minimum} / ${role.increasedContrast}`);
+    }
+  }
+  const secondary = table.roles.find((role) => role.name === 'secondaryInk');
+  if (!secondary || secondary.minimum !== TEXT_RATIO || secondary.increasedContrast !== INCREASED_TEXT_RATIO) {
+    copyProblems.push(`secondaryInk must read ${TEXT_RATIO} / ${INCREASED_TEXT_RATIO}, the text ratios of contrastingAccent and getContrastingAccent`);
+  }
+  if (copyProblems.length) {
+    console.error(`✗ A copy of tokens/color-roles.json drifted:\n  ${copyProblems.join('\n  ')}`);
+    process.exit(1);
+  }
+
   // 3. Typographic and spatial lattice arithmetic
   const tScale = tokens.typography;
   if (!tScale) {
@@ -308,6 +380,14 @@ function runCompilerProofGate() {
   const webWcag = badgeSource.match(/WCAG_CROSSOVER = Math\.sqrt\(([\d.]+) \* ([\d.]+)\) - ([\d.]+);/);
   if (!webWcag || Math.abs(Math.sqrt(Number(webWcag[1]) * Number(webWcag[2])) - Number(webWcag[3]) - WCAG_LUMINANCE_CROSSOVER) > 1e-12) {
     console.error(`✗ Web WCAG_CROSSOVER must equal Math.sqrt(1.05 * 0.05) - 0.05 (${WCAG_LUMINANCE_CROSSOVER})`);
+    process.exit(1);
+  }
+
+  // The web keeps copies of the Increase Contrast text ratio and crossover for getContrastingAccent and
+  // getContrastingInk; fail if they drift from the values emitted into Swift.
+  const webText = badgeSource.match(/INCREASED_TEXT_RATIO = ([\d.]+);/);
+  if (!webText || Number(webText[1]) !== INCREASED_TEXT_RATIO) {
+    console.error(`✗ Web INCREASED_TEXT_RATIO must equal ${INCREASED_TEXT_RATIO}`);
     process.exit(1);
   }
 
@@ -628,6 +708,32 @@ public extension Color {
     /// Only the direction with the higher reachable ratio can meet \`minRatio\` on mid-tone surfaces.
     private static let wcagLuminanceCrossover: Double = ${WCAG_LUMINANCE_CROSSOVER}
 
+    /// The ratio \`contrastingAccent\` aims at for text by default, and under Increase Contrast (tokens/color-roles.json, \`secondaryInk\`).
+    /// A mark ratio below the text ratio, such as 3:1, stays the same under Increase Contrast.
+    private static let textRatio: Double = ${TEXT_RATIO}
+    private static let increasedTextRatio: Double = ${INCREASED_TEXT_RATIO}
+
+    /// \`minRatio\` under Increase Contrast: a text ratio rises to 7:1, a mark ratio stays.
+    static func requiredRatio(_ minRatio: Double, increasedContrast: Bool) -> Double {
+        increasedContrast && minRatio >= textRatio ? max(minRatio, increasedTextRatio) : minRatio
+    }
+
+    /// Whether black is the ink for a fill of this luminance. Normally the perceptual crossover decides, which favors white.
+    /// Under Increase Contrast the WCAG crossover decides: the ink with the higher ratio.
+    static func prefersBlackInk(onLuminance luminance: Double, increasedContrast: Bool) -> Bool {
+        luminance > (increasedContrast ? wcagLuminanceCrossover : perceptualLuminanceCrossover)
+    }
+
+    #if canImport(AppKit) && !canImport(UIKit)
+    /// Whether the appearance that resolves a dynamic color has Increase Contrast on.
+    private static func isIncreasedContrast(_ appearance: NSAppearance) -> Bool {
+        switch appearance.bestMatch(from: [.accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua, .darkAqua, .aqua]) {
+        case .accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua: return true
+        default: return false
+        }
+    }
+    #endif
+
     private static func linearizeSrgbChannel(_ c: Double) -> Double {
         let clamped = max(0.0, min(1.0, c))
         return clamped <= 0.04045 ? (clamped / 12.92) : pow((clamped + 0.055) / 1.055, 2.4)
@@ -731,6 +837,7 @@ public extension Color {
     }
 
     /// Resolves the foreground ink (pureBlack or pureWhite) for a filled surface from its linearized relative luminance and the perceptual crossover.
+    /// Under Increase Contrast it picks the ink with the higher WCAG ratio instead, which is black above Y 0.179 (section 2).
     var contrastingInk: Color {
         #if canImport(UIKit)
         return Color(UIColor { trait in
@@ -740,7 +847,8 @@ public extension Color {
                 return UIColor(JudarnColors.pureWhite)
             }
             let lum = Self.srgbRelativeLuminance(r: Double(r), g: Double(g), b: Double(b))
-            return lum > Self.perceptualLuminanceCrossover ? UIColor(JudarnColors.pureBlack) : UIColor(JudarnColors.pureWhite)
+            let black = Self.prefersBlackInk(onLuminance: lum, increasedContrast: trait.accessibilityContrast == .high)
+            return black ? UIColor(JudarnColors.pureBlack) : UIColor(JudarnColors.pureWhite)
         })
         #elseif canImport(AppKit)
         return Color(NSColor(name: nil) { appearance in
@@ -754,7 +862,8 @@ public extension Color {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
             rgb.getRed(&r, green: &g, blue: &b, alpha: &a)
             let lum = Self.srgbRelativeLuminance(r: Double(r), g: Double(g), b: Double(b))
-            return lum > Self.perceptualLuminanceCrossover ? NSColor(JudarnColors.pureBlack) : NSColor(JudarnColors.pureWhite)
+            let black = Self.prefersBlackInk(onLuminance: lum, increasedContrast: Self.isIncreasedContrast(appearance))
+            return black ? NSColor(JudarnColors.pureBlack) : NSColor(JudarnColors.pureWhite)
         })
         #else
         return JudarnColors.pureWhite
@@ -766,6 +875,8 @@ public extension Color {
     /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
     /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher \`minRatio\` can resolve to the strongest reachable ink instead.
+    /// Under Increase Contrast a text ratio (4.5:1 or more) rises to 7:1; a mark ratio such as 3:1 stays.
+    /// Pass the surface where the foreground has the lowest contrast of those it is drawn on: the darkest one in light mode, the lightest in dark mode.
     /// The default \`surface\` is Judarn's \`surfaceElevated\`: a color cannot read the view tree, so under a project's \`JudarnNeutrals\` pass the surface of that set, such as \`neutrals.surfaceElevated\`.
     func contrastingAccent(against surface: Color = JudarnColors.surfaceElevated, minRatio: Double = 4.5) -> Color {
         #if canImport(UIKit)
@@ -781,7 +892,7 @@ public extension Color {
             guard let rgb = Self.clampedAccent(
                 (Double(fr), Double(fg), Double(fb)),
                 against: (Double(br), Double(bg), Double(bb)),
-                minRatio: minRatio
+                minRatio: Self.requiredRatio(minRatio, increasedContrast: trait.accessibilityContrast == .high)
             ) else { return fgUIColor }
             return UIColor(red: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: fa)
         })
@@ -804,7 +915,7 @@ public extension Color {
             guard let rgb = Self.clampedAccent(
                 (Double(fr), Double(fg), Double(fb)),
                 against: (Double(br), Double(bg), Double(bb)),
-                minRatio: minRatio
+                minRatio: Self.requiredRatio(minRatio, increasedContrast: Self.isIncreasedContrast(appearance))
             ) else { return fgRgb }
             return NSColor(srgbRed: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: fa)
         })
@@ -1941,7 +2052,9 @@ function generateWebCss() {
         if ([...value.matchAll(/var\((--[\w-]+)/g)].some(([, ref]) => follows.has(ref))) follows.add(name);
       }
     }
-    return declare(Object.fromEntries(all.filter(([name]) => follows.has(name))));
+    const lines = declare(Object.fromEntries(all.filter(([name]) => follows.has(name))));
+    // The accent as text has its own Increase Contrast hook, so a project can give a value that reaches 7:1.
+    return `${lines}\n  --accent-fg:    var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));`;
   };
 
   const typeClasses = entries(t).map(([key, spec]) => {
@@ -2527,7 +2640,7 @@ These hold on every host.
    - Group surfaces by fill contrast: an elevated surface (or a light tint of an accent color) on the substrate.
    - A deeper **highlight tint** of the same color, about \`L ≈ 0.90 – 0.95\` at the color's hue with chroma of 0.04 or less, may mark a highlighted item or a header row inside a white or light-tinted area. Set its lightness directly, because the right mix with white depends on how light the color is.
    - Use at most two tint steps per color, the light tint and the highlight tint. Lightness carries the hierarchy and the hue says which color family or section it is. \`ink100\` sits on both, and the ratio is measured per use like any accent use.
-   - **In dark mode color is only an accent.** Every surface (page, card, panel, or part of a slide) is one of Judarn's dark neutrals, never light, mid-gray, colored, or a gray tinted toward a color; what is a large color area in light mode becomes \`surfaceElevated\`. Text, marks, icons, focus rings, progress, chart marks, and controls such as the main button, a selected chip, or a badge may carry the accent. Pictures and color samples are content, not surfaces. Tints belong to light mode. Where a fill no longer marks a selection, show it by more than fill, such as the accent on the title or a check mark. Why: a light or colored area in a dark design reads as a light design cut into it, and dark mode keeps its order through dark fills alone.
+   - **In dark mode color is only an accent.** Every surface (page, card, panel, or part of a slide) is one of Judarn's dark neutrals, never light, mid-gray, colored, or a gray tinted toward a color; what is a large color area in light mode becomes \`surfaceElevated\`. Text, marks, icons, focus rings, progress, chart marks, and controls such as the main button, a selected chip, or a badge may carry the accent. Pictures and color samples are content, not surfaces. Tints belong to light mode. The main button is an accent control: its fill is the accent, \`ink100\` by default, which is white in dark mode, so a default button there is a white control and the dark surfaces stay dark. Where a fill no longer marks a selection, show it by more than fill, such as the accent on the title or a check mark. Why: a light or colored area in a dark design reads as a light design cut into it, and dark mode keeps its order through dark fills alone.
    - **Never outline a card.**
    - Hairlines belong strictly inside tables and divider rules.
    - Where the host offers native translucent materials, elevated cards use them over synthetic fills.
@@ -2536,7 +2649,7 @@ These hold on every host.
    - Every field has a visible label, and a placeholder is not a label. A search field is the exception: its magnifying glass is its visible label. The focus ring and the invalid ring each reach 3:1 against the surface around the field. High-contrast modes add an \`ink100\` outline.
    - The fill sits at ${fieldRange} against its surroundings, below the 3:1 that WCAG's Understanding document for 1.4.11 gives for fill-only inputs. That is an accepted cost, like white ink: **never darken a field fill or add an outline on ratios alone.** A project that must claim formal WCAG conformance records an outline in its profile.
    - **Buttons, badges, and tags** are set apart by fill alone too, with no outline at rest and no outlined variant. A quiet control or a neutral badge is a well like a text field, an accent badge may take the light tint of its color, and high-contrast modes add an \`ink100\` outline. On Apple that outline, like a text field's, is \`ruleBold\` wide. High contrast turns disabled ink to \`ink100\`, so a disabled button or field keeps its fill and ink and draws that outline dashed.
-   - **State shows in the ink, never in transparency.** A paused or stopped value takes \`ink60\`, and words beside it say the state. \`ink30\` text belongs to disabled controls alone, which WCAG exempts from contrast. Never fade text with opacity. Why: faded text takes its contrast from whatever lies under it, a faded container takes every label inside along, and the tokens cannot say what either comes to. \`ink60\` holds AA at any size on the three neutral surfaces, at ${secondaryInkFloor} or more, and on light tints at \`L ≈ 0.968\` or above. On a highlight tint (\`L ≈ 0.90 – 0.95\`) it measures about 4.0 – 4.8:1, so text there is \`ink100\`.
+   - **State shows in the ink, never in transparency.** A paused or stopped value takes \`ink60\`, and words beside it say the state. \`ink30\` text belongs to disabled controls alone, which WCAG exempts from contrast. Never fade text with opacity. Why: faded text takes its contrast from whatever lies under it, a faded container takes every label inside along, and the tokens cannot say what either comes to. \`ink60\` holds AA at any size on the three neutral surfaces, at ${secondaryInkFloor} or more, and on light tints at \`L ≈ 0.968\` or above. A tint is bound by its resulting lightness, never by the mix percentage, because the same percentage of a darker color lands lower: the compile-time gate (\`tintBound\` in \`tokens/color-roles.json\`) fails a mix whose result is under the bound. On a highlight tint (\`L ≈ 0.90 – 0.95\`) it measures about 4.0 – 4.8:1, so text there is \`ink100\`.
 
 3. **Rhythm**:
    - Space things on an 8-unit grid, with a 4-unit subgrid for fine offsets.
@@ -2578,7 +2691,7 @@ These hold on every host.
 
 6. **Filled Surface Ink**:
    - Resolve ink on a filled surface with \`contrastingInk\`.
-   - Judarn deliberately favors white ink beyond what contrast ratios suggest, because contrast math and the human eye disagree on filled components, and black ink turns saturated and mid-tone fills muddy. White ink falls to ${(1.05 / (PERCEPTUAL_LUMINANCE_CROSSOVER + 0.05)).toFixed(2)}:1 at the crossover, an accepted cost rather than a defect.
+   - Judarn deliberately favors white ink beyond what contrast ratios suggest, because contrast math and the human eye disagree on filled components, and black ink turns saturated and mid-tone fills muddy. White ink falls to ${(1.05 / (PERCEPTUAL_LUMINANCE_CROSSOVER + 0.05)).toFixed(2)}:1 at the crossover, an accepted cost rather than a defect. Under Increase Contrast the owner's preference gives way to the ratio: \`contrastingInk\` then picks the ink with the higher WCAG ratio, black above \`Y ≈ 0.179\`, so no filled surface falls under 4.58:1 (7:1 is out of reach on mid-tones, where the two inks tie).
    - **Never override the resolved ink or add a local ink helper on ratios alone.** The crossover changes only in Judarn, after the owner reviews rendered examples.
 
 7. **Icons**:
@@ -2617,13 +2730,13 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Web hover fills sit under \`@media (hover: hover)\`, so a tap on a touch screen shows the \`:active\` press step and no hover fill; a project's own hover rule does the same.
   - Web component classes carry the \`jd-\` prefix (\`.jd-btn\`, \`.jd-card\`, \`.jd-table\`), so a project's own class names never pick up Judarn's styles.
   - The focus ring takes the accent, or \`signalError\` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its \`signalError\` edge. Apple clamps the focus ring to 3:1 with \`contrastingAccent\`; on web a project that sets \`--jd-accent\` measures it.
-  - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores all three. The header row of \`.jd-matrix\` takes the same two head hooks. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
+  - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores the two head hooks, and a card keeps its fill, as on Apple, because the tint holds \`ink100\` above 7:1. The header row of \`.jd-matrix\` takes the same two head hooks. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
 - **Type**:
   - Use the type roles in section 5, and the system font stack in the tokens.
   - Figures are proportional and lining by default. Old-style figures (\`onum\`) are opt-in, for editorial prose only.
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
-  - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\`, \`contrastingAccent\` in light and dark), and never copy a value or a formula.
+  - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\` and \`--jd-accent-fg-more\`, \`contrastingAccent\` in light and dark, and under Increase Contrast), and never copy a value or a formula.
   - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
@@ -2637,7 +2750,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
 - **Notice banner** (\`.jd-banner\`, \`JudarnBanner\`): a message in the content, not floating: an icon that carries the kind, one message in \`small\` and \`ink100\`, an optional action and ✕. An error takes a light tint of \`signalError\` in light mode and is neutral in dark mode; a notice is neutral in both. Errors announce themselves.
 - **Ink**:
   - \`contrastingInk\` is \`getContrastingInk\` on web.
-  - \`contrastingAccent\` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([ADR-0005](adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. A yellow (hue about 70 – 110) turns toward 70 as it darkens, and the turn fades out by 125, because a dark yellow at its own hue reads as olive: amber \`#FFBF00\` clamped to 3:1 on white is dark amber \`#D08400\`. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is \`getContrastingAccent(accent, surface, minRatio)\` on web, which has no color scheme to read, so call it once per scheme with that scheme's surface and never hand-mix an accent with ink.
+  - \`contrastingAccent\` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([ADR-0005](adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. A yellow (hue about 70 – 110) turns toward 70 as it darkens, and the turn fades out by 125, because a dark yellow at its own hue reads as olive: amber \`#FFBF00\` clamped to 3:1 on white is dark amber \`#D08400\`. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is \`getContrastingAccent(accent, surface, minRatio)\` on web, which has no color scheme to read, so call it once per scheme with the surface the text draws on and never hand-mix an accent with ink. In light that is \`surfaceRecessed\`, the lowest-contrast surface an accent text meets (a button hover draws there, a card or the substrate is lighter), and in dark \`surfaceElevated\`. Under Increase Contrast a 4.5:1 target rises to 7:1 (\`getContrastingAccent(…, "more")\` on web, \`--jd-accent-fg-more\`, and Apple's \`contrastingAccent\` under the high-contrast appearance).
 - **Touch**: Keep touch targets at or above \`spaceTouch\`.
 - **Rendered AI artifacts**: An artifact follows the rules of the host it depicts or ships to, not the container it is delivered in. A page, deck, or dashboard rendered in a browser follows the web rules, a mockup of an app screen follows that app's host, and a poster or invitation follows print. For any visual or HTML artifact created solely for the owner (pages, dashboards, decks, widgets, and local documents) with no other named typeface, put \`"Offentlig Sans"\` ahead of the system sans-serif stack so a locally installed copy resolves and sandboxed browsers fall back cleanly. Judarn's own public pages (such as the Judarn Color Dictionary) serve Offentlig Sans from their own files, pinned to an Offentlig release with its OFL licence beside it, with \`local("Offentlig Sans")\` tried first. Loading it from outside servers or Google Fonts stays banned. Native OS screen mockups keep the depicted host's own typeface, and tools that cannot load local fonts (such as Google Docs) keep their own font choices.
 
@@ -2726,7 +2839,7 @@ The Judarn Color Dictionary holds colors by job: accent combinations from Sanzo 
 - **Code**: four syntax colors per theme from Tol's sets, for keywords, calls, numbers and strings. Light mode takes the hues of Tol's Dark set, each at the most chroma and the lightest lightness that still holds 4.5:1 on the block; dark mode takes Tol's Light set. Comments take \`ink60\` and the code block sits on \`surfaceRecessed\`.
 - **Red-green test**: simulated for protan and deutan vision (Machado et al. 2009), the closest two colors in use stay at least 0.05 apart in OKLab. A ramp is judged at five steps. Tritan results are a note, not a requirement. Test the owner's colors the same way where they carry meaning, and report a failure.
 - A project whose own colors share one weight, one OKLCh lightness and chroma, may redraw a combination's hues at that lightness and chroma, keeping each hue and lowering chroma only where sRGB cannot hold it. Measure the redrawn colors like any accent and name the combination they come from. Colors of one lightness look alike in grayscale, so where two must be told apart, words or shape carry the difference.
-- Light tints of accent colors, the owner's or the dictionary's (for example, \`L ≈ 0.968 – 0.980\` at the color's hue or mixing \`10% – 18%\` of the color with white in OKLCh), are welcome in general work as box and card fills on the white light-mode substrate. The deeper highlight tint in section 2 (\`L ≈ 0.90 – 0.95\`) follows the same rule, with at most two tint steps per color.
+- Light tints of accent colors, the owner's or the dictionary's (\`L ≈ 0.968 – 0.980\` at the color's hue, reached for example by mixing \`10% – 18%\` of a light color with white in OKLCh; the lightness is the rule, never the percentage, so a mix counts as a light tint only when its result is \`L ≥ 0.968\`, and a darker color takes a smaller share), are welcome in general work as box and card fills on the white light-mode substrate. The deeper highlight tint in section 2 (\`L ≈ 0.90 – 0.95\`) follows the same rule, with at most two tint steps per color.
 - **Color relay** is one slide design among several, used when asked for: the deck changes color slowly by handing each slide's accent on to the next. Build a cycle of at most 15 colors, where each pair of neighbors, the last and the first included, appears together in one combination and sits within 75° of hue. Slide n fills its panel with color n and uses color n + 1 as its accent, and after the last color the deck starts over at the first. Every color holds 3:1 on the page, and a panel whose ink holds less than 4.5:1 carries only text of 24px or more. Pages, running text and other chart series stay in the neutrals. Slides are light, and dark only when the owner asks for a dark deck. A dark deck fills no panel: color n colors the slide's title and color n + 1 stays its accent, both measured on the dark page.
 - Use a full harmony theme (replacing the substrate) only when a project or its owner asks for one, and only in light mode, because in dark mode its colors are accents (section 2) ([ADR-0020](adr/0020-color-dictionary-by-job.md)).
 - Core inks are not guaranteed on a harmony's surfaces. Resolve foregrounds with \`contrastingInk\` (\`getContrastingInk\` on web) or \`contrastingAccent\` (Apple), then verify the resulting ratio per use, because the compile-time checks do not cover harmony contrast.

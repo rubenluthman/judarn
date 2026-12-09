@@ -52,7 +52,7 @@
 @media (hover: hover) { .jd-btn--ghost:hover { background: transparent; color: var(--black); border-bottom-color: var(--black); } }
 .jd-btn--ghost:active { background: transparent; color: var(--ink-60); border-bottom-color: var(--ink-60); }
 
-.jd-btn--accent { background: var(--accent); color: var(--accent-ink); }
+.jd-btn--accent { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); }
 @media (hover: hover) { .jd-btn--accent:hover { background: var(--jd-surface-recessed); color: var(--accent-fg); } }
 .jd-btn--accent:active { background: var(--ink-60); color: var(--paper); }  /* after hover, so a press wins */
 
@@ -232,7 +232,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   border-radius: var(--radius-badge);
 }
 .jd-badge--solid { background: var(--black); color: var(--paper); }
-.jd-badge--accent { background: var(--accent); color: var(--accent-ink); }
+.jd-badge--accent { background: var(--accent); color: var(--jd-ink-on-accent, var(--jd-badge-ink, var(--accent-ink))); }
 /* A light tint of the accent (or of --jd-badge-accent) with ink-100 text. Tints belong to light mode,
    so dark mode falls back to the neutral well. */
 .jd-badge--accent-tint {
@@ -325,7 +325,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-lockup__words { display: flex; flex-direction: column; }
 .jd-lockup__name { font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); margin-block: calc((var(--jd-size-h4) - var(--jd-lh-h4)) / 2); letter-spacing: var(--track-head); }
 .jd-lockup__tag { color: var(--fg2); margin-top: 4px; } /* type comes from t-label */
-.jd-lockup--reversed .jd-lockup__tag { color: var(--ink-30); }
+.jd-lockup--reversed .jd-lockup__tag { color: var(--paper); } /* ink-30 becomes ink-100 in high contrast, black on this black */
 
 /* ---- DATA MATRIX ------------------------------------------------------- */
 .jd-matrix {
@@ -524,13 +524,28 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 }
 
 /* ---- HIGH CONTRAST DROPS PROJECT FILLS --------------------------------- */
+/* The card fill is a light tint that keeps ink-100 text above 7:1, so a card keeps it, as on Apple.
+   A table head's fill and ink are free project values, so high contrast drops them. */
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) :is(.jd-card, .jd-table, .jd-table thead th, .jd-matrix, .jd-matrix thead th) {
-    --jd-card-fill: initial !important; --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
+  :where(:root:not([data-contrast="normal"])) :is(.jd-table thead th, .jd-matrix thead th) {
+    --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
   }
 }
-:is(.jd-card, .jd-table, .jd-table thead th, .jd-matrix, .jd-matrix thead th):where([data-contrast="high"], [data-contrast="high"] *) {
-  --jd-card-fill: initial !important; --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
+:is(.jd-table thead th, .jd-matrix thead th):where([data-contrast="high"], [data-contrast="high"] *) {
+  --jd-table-head-fill: initial !important; --jd-table-head-ink: initial !important;
+}
+
+/* ---- HIGH CONTRAST INK ON THE ACCENT ------------------------------------ */
+/* A project gives the ink on an accent fill for Increase Contrast as --jd-accent-ink-more (a button) or
+   --jd-badge-ink-more (a badge, set by Badge from getContrastingInk(color, "more")). The hover and press
+   colors set `color` themselves and stay in force. */
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) :is(.jd-btn--accent, .jd-badge--accent) {
+    --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink))));
+  }
+}
+:is(.jd-btn--accent, .jd-badge--accent):where([data-contrast="high"], [data-contrast="high"] *) {
+  --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink))));
 }
 
 /* ---- HIGH CONTRAST RULE SCALING ---------------------------------------- */

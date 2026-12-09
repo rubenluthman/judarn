@@ -135,6 +135,23 @@ struct ColorTests {
         expectBytes(vivid, mapped, "gamut boundary")
     }
 
+    @Test("Under Increase Contrast the ink is the one with the higher WCAG ratio")
+    func contrastingInkUnderIncreasedContrast() {
+        // #bababa (Y 0.49) is under the perceptual crossover, so white normally, but black has the higher ratio (WCAG crossover Y 0.179).
+        let grayBelowPerceptual = Color(red: 186.0 / 255.0, green: 186.0 / 255.0, blue: 186.0 / 255.0)
+        let coral = Color(red: 255.0 / 255.0, green: 127.0 / 255.0, blue: 80.0 / 255.0)
+        let steelBlue = Color(red: 70.0 / 255.0, green: 130.0 / 255.0, blue: 180.0 / 255.0)
+        for mode in [JudarnAppearanceMode.lightHighContrast, .darkHighContrast] {
+            #expect(grayBelowPerceptual.contrastingInk.relativeLuminance(in: mode) == 0.0, "\(mode)")
+            #expect(coral.contrastingInk.relativeLuminance(in: mode) == 0.0, "\(mode)")
+            #expect(steelBlue.contrastingInk.relativeLuminance(in: mode) == 0.0, "\(mode)")
+            #expect(Color.black.contrastingInk.relativeLuminance(in: mode) == 1.0, "\(mode)")
+        }
+        // The normal setting keeps the owner-reviewed white on mid-tones.
+        #expect(grayBelowPerceptual.contrastingInk.relativeLuminance(in: .light) == 1.0)
+        #expect(steelBlue.contrastingInk.relativeLuminance(in: .lightHighContrast) == 0.0)
+    }
+
     @Test("Contrasting ink resolution")
     func contrastingInk() {
         let whiteInk = Color.black.contrastingInk

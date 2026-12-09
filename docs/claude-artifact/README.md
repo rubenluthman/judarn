@@ -94,9 +94,9 @@ Judarn has no default color. Build every surface and all running text from the n
 ## Filled surfaces
 
 Resolve ink on any filled surface with `getContrastingInk` (`contrastingInk` on Apple). It returns black or white.
-Clamp an accent used as text with `getContrastingAccent(accent, surface)` (`contrastingAccent` on Apple), once per color scheme with that scheme's surface. Never hand-mix an accent with ink.
+Clamp an accent used as text with `getContrastingAccent(accent, surface)` (`contrastingAccent` on Apple), once per color scheme with the surface the text draws on (in light `surface-recessed`, in dark `surface-elevated`). Under Increase Contrast pass `"more"` to either function: the ink becomes the one with the higher ratio and a 4.5:1 text ratio rises to 7:1. Never hand-mix an accent with ink.
 
-Judarn deliberately favors white ink beyond what contrast ratios suggest, because contrast math and the human eye disagree on filled components, and black ink turns saturated and mid-tone fills muddy. White ink falls to 1.91:1 at the crossover, and that is an accepted cost. Never replace the resolved ink on ratios alone. Report a low ratio to the owner instead.
+Judarn deliberately favors white ink beyond what contrast ratios suggest, because contrast math and the human eye disagree on filled components, and black ink turns saturated and mid-tone fills muddy. White ink falls to 1.91:1 at the crossover, and that is an accepted cost. Under Increase Contrast the ratio decides. Never replace the resolved ink on ratios alone. Report a low ratio to the owner instead.
 
 ## Motion and states
 
@@ -128,4 +128,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:5034d4994a7bf5cd54bfb010835e81b3b37bd8f992af5a9e8e3184654b0b8263 -->
+<!-- checked against docs/DESIGN.md: sha256:9b8dabdba2f08afee0a574190ce3263114fd44c65c16bc836d86cf8221ca8a6e -->

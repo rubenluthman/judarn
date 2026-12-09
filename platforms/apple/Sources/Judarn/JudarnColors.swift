@@ -135,6 +135,32 @@ public extension Color {
     /// Only the direction with the higher reachable ratio can meet `minRatio` on mid-tone surfaces.
     private static let wcagLuminanceCrossover: Double = 0.17912878474779204
 
+    /// The ratio `contrastingAccent` aims at for text by default, and under Increase Contrast (tokens/color-roles.json, `secondaryInk`).
+    /// A mark ratio below the text ratio, such as 3:1, stays the same under Increase Contrast.
+    private static let textRatio: Double = 4.5
+    private static let increasedTextRatio: Double = 7
+
+    /// `minRatio` under Increase Contrast: a text ratio rises to 7:1, a mark ratio stays.
+    static func requiredRatio(_ minRatio: Double, increasedContrast: Bool) -> Double {
+        increasedContrast && minRatio >= textRatio ? max(minRatio, increasedTextRatio) : minRatio
+    }
+
+    /// Whether black is the ink for a fill of this luminance. Normally the perceptual crossover decides, which favors white.
+    /// Under Increase Contrast the WCAG crossover decides: the ink with the higher ratio.
+    static func prefersBlackInk(onLuminance luminance: Double, increasedContrast: Bool) -> Bool {
+        luminance > (increasedContrast ? wcagLuminanceCrossover : perceptualLuminanceCrossover)
+    }
+
+    #if canImport(AppKit) && !canImport(UIKit)
+    /// Whether the appearance that resolves a dynamic color has Increase Contrast on.
+    private static func isIncreasedContrast(_ appearance: NSAppearance) -> Bool {
+        switch appearance.bestMatch(from: [.accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua, .darkAqua, .aqua]) {
+        case .accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua: return true
+        default: return false
+        }
+    }
+    #endif
+
     private static func linearizeSrgbChannel(_ c: Double) -> Double {
         let clamped = max(0.0, min(1.0, c))
         return clamped <= 0.04045 ? (clamped / 12.92) : pow((clamped + 0.055) / 1.055, 2.4)
@@ -238,6 +264,7 @@ public extension Color {
     }
 
     /// Resolves the foreground ink (pureBlack or pureWhite) for a filled surface from its linearized relative luminance and the perceptual crossover.
+    /// Under Increase Contrast it picks the ink with the higher WCAG ratio instead, which is black above Y 0.179 (section 2).
     var contrastingInk: Color {
         #if canImport(UIKit)
         return Color(UIColor { trait in
@@ -247,7 +274,8 @@ public extension Color {
                 return UIColor(JudarnColors.pureWhite)
             }
             let lum = Self.srgbRelativeLuminance(r: Double(r), g: Double(g), b: Double(b))
-            return lum > Self.perceptualLuminanceCrossover ? UIColor(JudarnColors.pureBlack) : UIColor(JudarnColors.pureWhite)
+            let black = Self.prefersBlackInk(onLuminance: lum, increasedContrast: trait.accessibilityContrast == .high)
+            return black ? UIColor(JudarnColors.pureBlack) : UIColor(JudarnColors.pureWhite)
         })
         #elseif canImport(AppKit)
         return Color(NSColor(name: nil) { appearance in
@@ -261,7 +289,8 @@ public extension Color {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
             rgb.getRed(&r, green: &g, blue: &b, alpha: &a)
             let lum = Self.srgbRelativeLuminance(r: Double(r), g: Double(g), b: Double(b))
-            return lum > Self.perceptualLuminanceCrossover ? NSColor(JudarnColors.pureBlack) : NSColor(JudarnColors.pureWhite)
+            let black = Self.prefersBlackInk(onLuminance: lum, increasedContrast: Self.isIncreasedContrast(appearance))
+            return black ? NSColor(JudarnColors.pureBlack) : NSColor(JudarnColors.pureWhite)
         })
         #else
         return JudarnColors.pureWhite
@@ -273,6 +302,8 @@ public extension Color {
     /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
     /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher `minRatio` can resolve to the strongest reachable ink instead.
+    /// Under Increase Contrast a text ratio (4.5:1 or more) rises to 7:1; a mark ratio such as 3:1 stays.
+    /// Pass the surface where the foreground has the lowest contrast of those it is drawn on: the darkest one in light mode, the lightest in dark mode.
     /// The default `surface` is Judarn's `surfaceElevated`: a color cannot read the view tree, so under a project's `JudarnNeutrals` pass the surface of that set, such as `neutrals.surfaceElevated`.
     func contrastingAccent(against surface: Color = JudarnColors.surfaceElevated, minRatio: Double = 4.5) -> Color {
         #if canImport(UIKit)
@@ -288,7 +319,7 @@ public extension Color {
             guard let rgb = Self.clampedAccent(
                 (Double(fr), Double(fg), Double(fb)),
                 against: (Double(br), Double(bg), Double(bb)),
-                minRatio: minRatio
+                minRatio: Self.requiredRatio(minRatio, increasedContrast: trait.accessibilityContrast == .high)
             ) else { return fgUIColor }
             return UIColor(red: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: fa)
         })
@@ -311,7 +342,7 @@ public extension Color {
             guard let rgb = Self.clampedAccent(
                 (Double(fr), Double(fg), Double(fb)),
                 against: (Double(br), Double(bg), Double(bb)),
-                minRatio: minRatio
+                minRatio: Self.requiredRatio(minRatio, increasedContrast: Self.isIncreasedContrast(appearance))
             ) else { return fgRgb }
             return NSColor(srgbRed: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: fa)
         })

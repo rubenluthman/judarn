@@ -84,8 +84,11 @@ test('every class the components emit has a rule in components.css', () => {
 });
 
 test('accent fills take a static ink, never the scheme-following --white', () => {
-  assert.match(rule(components, '.jd-btn--accent'), /color: var\(--accent-ink\)/);
-  assert.match(rule(components, '.jd-badge--accent'), /color: var\(--accent-ink\)/);
+  // The ink is static in each scheme; Increase Contrast swaps it through --jd-ink-on-accent (set in the high-contrast block).
+  assert.match(rule(components, '.jd-btn--accent'), /color: var\(--jd-ink-on-accent, var\(--accent-ink\)\)/);
+  assert.match(rule(components, '.jd-badge--accent'), /color: var\(--jd-ink-on-accent, var\(--jd-badge-ink, var\(--accent-ink\)\)\)/);
+  assert.match(components, /--jd-ink-on-accent: var\(--jd-badge-ink-more, var\(--jd-accent-ink-more,/);
+  assert.match(rule(components, '.jd-lockup--reversed .jd-lockup__tag'), /color: var\(--paper\)/);
   assert.match(colors, /--accent-ink:\s+var\(--jd-accent-ink, #(ffffff|000000)\);/);
   assert.match(colors, /--accent:\s+var\(--jd-accent, var\(--jd-ink-100\)\);/);
   assert.ok(!/≥ 4\.5:1 clamp|contrast-clamped/.test(colors), 'the false clamp comment must stay removed');
@@ -360,10 +363,11 @@ test('table head and card colors are project hooks that default to today’s loo
   ]) assert.ok(bare.includes(use), `missing ${use}`);
   assert.match(rule(bare, '\n.jd-card'), /background: var\(--jd-card-fill, var\(--white\)\);/);
   assert.ok(bare.indexOf('.jd-table thead th:first-child') > bare.indexOf('.jd-table :is(th, td):first-child'), 'the head fill must follow the sticky column rule');
-  const resets = [...bare.matchAll(/(?:(:where\(:root:not\(\[data-contrast="normal"\]\)\)) :is\(\.jd-card, \.jd-table, \.jd-table thead th, \.jd-matrix, \.jd-matrix thead th\)|:is\(\.jd-card, \.jd-table, \.jd-table thead th, \.jd-matrix, \.jd-matrix thead th\)(:where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\))) \{([^}]*)\}/g)];
+  const resets = [...bare.matchAll(/(?:(:where\(:root:not\(\[data-contrast="normal"\]\)\)) :is\(\.jd-table thead th, \.jd-matrix thead th\)|:is\(\.jd-table thead th, \.jd-matrix thead th\)(:where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\))) \{([^}]*)\}/g)];
   assert.deepStrictEqual(resets.map((m) => (m[1] ?? m[2]).trim()), [':where(:root:not([data-contrast="normal"]))', ':where([data-contrast="high"], [data-contrast="high"] *)'], 'the reset covers the element that carries the attribute too');
   for (const m of resets) {
-    for (const hook of ['--jd-card-fill', '--jd-table-head-fill', '--jd-table-head-ink']) assert.ok(m[3].includes(`${hook}: initial !important;`), `high contrast must drop ${hook}`);
+    for (const hook of ['--jd-table-head-fill', '--jd-table-head-ink']) assert.ok(m[3].includes(`${hook}: initial !important;`), `high contrast must drop ${hook}`);
+    assert.ok(!m[3].includes('--jd-card-fill'), 'a card keeps its fill in high contrast, as on Apple');
   }
   assert.ok(!/--jd-(card-fill|table-head-\w+)\s*:(?! initial !important)/.test(bare + colors), 'the color hooks are project settings and are never declared');
 });

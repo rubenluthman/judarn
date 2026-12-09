@@ -49,6 +49,17 @@ test('getContrastingInk parses oklch()', () => {
   assert.strictEqual(getContrastingInk('oklch(0.9 0.15 100 / 0.5)'), '#000000');
 });
 
+test('getContrastingInk under Increase Contrast picks the ink with the higher ratio', () => {
+  // Luminance 0.179 is where black and white tie. #bababa (0.49) is under the perceptual crossover, so white
+  // normally, but black has the higher ratio.
+  assert.strictEqual(getContrastingInk('#bababa', 'more'), '#000000');
+  assert.strictEqual(getContrastingInk('#ff5353', 'more'), '#000000');
+  assert.strictEqual(getContrastingInk('#767676', 'more'), '#000000');
+  assert.strictEqual(getContrastingInk('#6f6f6f', 'more'), '#ffffff');
+  assert.strictEqual(getContrastingInk('#ffffff', 'more'), '#000000');
+  assert.strictEqual(getContrastingInk('#000', 'more'), '#ffffff');
+});
+
 test('getContrastingInk throws on unsupported formats instead of guessing white', () => {
   for (const bad of ['hsl(10, 50%, 50%)', 'var(--accent)', 'red', '', '#12', undefined, 42]) {
     assert.throws(() => getContrastingInk(bad as string), TypeError, `expected a throw for ${String(bad)}`);
@@ -83,20 +94,33 @@ test('getContrastingAccent reaches 4.5:1 by darkening on light surfaces and ligh
 });
 
 // The same table as the Swift test of `JudarnWebCSS.accentVariables`, so neither host's clamp can drift alone.
-test('getContrastingAccent matches the Apple CSS accent on surface-elevated', () => {
-  const table: [string, string, string][] = [
-    ['#0b3d91', '#0b3d91', '#5388e2'],
-    ['#2e8b57', '#23824f', '#3e9964'],
-    ['#ffbf00', '#a16500', '#ffbf00'],
-    ['#fff176', '#a16500', '#fff176'],
-    ['#0066cc', '#0066cc', '#3388f2'],
-    ['#0000ff', '#0000ff', '#4c82ff'],
-    ['#ffff00', '#a16500', '#ffff00'],
+// Light is clamped against surface-recessed, where a button hover draws, dark against surface-elevated.
+test('getContrastingAccent matches the Apple CSS accent on the lowest-contrast surface of each scheme', () => {
+  const table: [string, string, string, string, string][] = [
+    // accent, light, dark, light under Increase Contrast, dark under Increase Contrast
+    ['#0b3d91', '#0b3d91', '#5388e2', '#0b3d91', '#7cadff'],
+    ['#2e8b57', '#1c7d4a', '#3e9964', '#005e33', '#64be86'],
+    ['#ffbf00', '#9b6100', '#ffbf00', '#744700', '#ffbf00'],
+    ['#fff176', '#9b6100', '#fff176', '#744700', '#fff176'],
+    ['#0066cc', '#0066cc', '#3388f2', '#004fa2', '#71afff'],
+    ['#0000ff', '#0000ff', '#4c82ff', '#0000ff', '#83acff'],
+    ['#ffff00', '#9b6100', '#ffff00', '#744700', '#ffff00'],
   ];
-  for (const [accent, light, dark] of table) {
-    assert.strictEqual(getContrastingAccent(accent, 'oklch(0.980 0 0)'), light, accent);
+  for (const [accent, light, dark, lightMore, darkMore] of table) {
+    assert.strictEqual(getContrastingAccent(accent, 'oklch(0.958 0 0)'), light, accent);
     assert.strictEqual(getContrastingAccent(accent, 'oklch(0.252 0 0)'), dark, accent);
+    assert.strictEqual(getContrastingAccent(accent, 'oklch(0.958 0 0)', 4.5, 'more'), lightMore, `${accent} more`);
+    assert.strictEqual(getContrastingAccent(accent, 'oklch(0.252 0 0)', 4.5, 'more'), darkMore, `${accent} more`);
   }
+});
+
+test('Increase Contrast raises a text ratio to 7:1 and leaves a mark ratio alone', () => {
+  const ratio = (a: string, b: string): number => {
+    const y = [lumHex(a), lumHex(b)];
+    return (Math.max(...y) + 0.05) / (Math.min(...y) + 0.05);
+  };
+  assert.ok(ratio(getContrastingAccent('#2e8b57', '#f1f1f1', 4.5, 'more'), '#f1f1f1') >= 7);
+  assert.strictEqual(getContrastingAccent('#2e8b57', '#f1f1f1', 3, 'more'), getContrastingAccent('#2e8b57', '#f1f1f1', 3));
 });
 
 const hue = (hex: string): number => {
@@ -195,6 +219,14 @@ test('an accent-tint Badge passes its color to the stylesheet, not a fill or str
   assert.match(html, /class="jd-badge jd-badge--accent-tint"/);
   assert.match(html, /style="--jd-badge-accent:#3366ff"/);
   assert.ok(!/border-color|background-color/.test(html), html);
+});
+
+test('an accent Badge hands its ink to the stylesheet, one per Increase Contrast setting', () => {
+  // #bababa: white by the perceptual crossover, black once Increase Contrast picks the higher ratio.
+  const html = render(h(Badge, { variant: 'accent', accentColor: '#bababa' }, 'x'));
+  assert.match(html, /--jd-badge-ink:#ffffff/);
+  assert.match(html, /--jd-badge-ink-more:#000000/);
+  assert.ok(!/[; "]color:/.test(html), 'an inline color would win over the high-contrast rule');
 });
 
 test('TextField ids are unique and hint and error are linked with aria-describedby', () => {

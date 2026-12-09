@@ -617,7 +617,10 @@ function loadFlatOrThrow() {
 // ---------------------------------------------------------------------------
 
 /** A surface that is not a color token: a tint checked at every hue, or a color mixed with white. */
-export type DerivedSurface = { lightness: number; chroma: number } | { mixWithWhite: ColorName; share: number };
+export type DerivedSurface = { lightness: number; chroma: number } | { mixWithWhite: ColorName; share: number; minLightness: number };
+
+/** The lightness a mix with white must reach to count as a light tint (section 7). */
+export interface TintBound { lightMinLightness: number; secondaryTextMinLightness: number }
 
 export interface ColorRole {
   name: string;
@@ -638,10 +641,13 @@ function loadColorRoles(colors: object) {
   for (const [name, s] of entries(doc.surfaces || {})) {
     if (isColor(name)) problems.push(`surfaces.${name}: a color token already has this name`);
     const tint = within(s.lightness, 0, 1) && within(s.chroma, 0, 0.4);
-    const mix = isColor(s.mixWithWhite) && within(s.share, 0, 1);
-    if (tint === mix) problems.push(`surfaces.${name}: needs lightness and chroma, or mixWithWhite and share`);
+    const mix = isColor(s.mixWithWhite) && within(s.share, 0, 1) && within(s.minLightness, 0, 1);
+    if (tint === mix) problems.push(`surfaces.${name}: needs lightness and chroma, or mixWithWhite, share and minLightness`);
     surfaces[name] = s;
   }
+
+  const bound = doc.tintBound;
+  if (!bound || !within(bound.lightMinLightness, 0, 1) || !within(bound.secondaryTextMinLightness, 0, 1)) problems.push('tintBound: needs lightMinLightness and secondaryTextMinLightness');
 
   const roles: ColorRole[] = [];
   for (const [name, r] of entries(doc.roles || {})) {
@@ -653,7 +659,8 @@ function loadColorRoles(colors: object) {
   }
   if (!roles.length) problems.push('roles: the table is empty');
   if (problems.length) throw new Error(`tokens/color-roles.json:\n  - ${problems.join('\n  - ')}`);
-  return { surfaces, roles };
+  const tintBound: TintBound = { lightMinLightness: bound.lightMinLightness, secondaryTextMinLightness: bound.secondaryTextMinLightness };
+  return { surfaces, roles, tintBound };
 }
 
 /**
