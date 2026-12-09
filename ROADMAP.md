@@ -25,16 +25,19 @@
 - On the web, `--jd-lh-h3-narrow` computes the same value as `--jd-lh-display-h4` under a name that means something else. Both are published names (ADR-0018): renaming or removing one needs the owner's yes.
 - No check catches a web line height read from the wrong face: the stylelint rule asks only for a `var(--jd-lh-*)`. Add one that matches each component's face to the line-height variable it reads.
 - On the web, `.jd-tag`, `.jd-navbar__link`, `.jd-footer__link`, field hints and banner text name no face and so draw the body face, while buttons and fields draw sans. With the default faces they look alike; in a profile whose sans and body faces differ they split. Decide each against what the Apple components draw in the same place.
+- Make Judarn hold every piece a new app or site needs before work on it starts, so building from a finished spec never waits on a missing component. List the components apps and sites commonly need, checked against Apple's Human Interface Guidelines and the GOV.UK Design System, and mark for each host whether Judarn has it, the native control covers it, or it is missing. File each missing piece here. Do this first, so the items below are not taken for the whole list.
+- Add a checkbox and a radio group on web and Apple: the label beside the mark as part of the tap target, at least 44pt tall, a group label for the set, checked, mixed, error and disabled states announced to assistive technology, and an Increase Contrast outline. macOS has native checkbox and radio styles; iOS has neither, so Apple needs its own piece there. Two apps that use Judarn build a checkbox by hand.
+- Add switch and slider inputs: semantic tokens, and web components that meet the 44pt touch floor. On Apple, SwiftUI's `Toggle` and `Slider` take the accent and keep their native look (section 3 never overrides native interaction states); document that, and add a Judarn piece only where the native control falls short.
+- Add a selectable chip on web to match Apple's `JudarnChip`: unselected a well with `ink100`, selected the accent with `contrastingInk`, announced as pressed. Two apps that use Judarn build selectable chips or filter strips by hand.
+- Add a web search field (`.jd-search`) to match Apple's `JudarnSearchField`: the text-field well with a magnifying glass, a clear button with a 44px tap area, and Escape to clear. A web app that uses Judarn builds one by hand.
+- Add overlays: a dialog, a menu or popover anchored to a control, and a toast that confirms an action and leaves on its own. Settle the `surfaceOverlay` step first: its fill, shadow and dark-mode lift, and how it maps to Apple's materials. On Apple, sheets, alerts and menus stay native, so Apple needs the toast and the overlay surface; the web needs all three.
+- Add chart styling for bar and line charts: axes, gridlines in `rule`, tick labels in `micro` with tabular figures, series in section 7's chart colors, direct labels or a legend, and values that can be read without hovering. On Apple it is a Swift Charts style built from the tokens; on web an SVG component.
 
 ## Icebox
 
 - Give a card's action row a class (`jd-card__actions`): `Card.tsx` lays it out with an inline style, so the stylesheet can reach it only as `.jd-card > div:has(> .jd-btn)`.
 - A group-level label casing (a SwiftUI environment value, a wrapper class on web), so a form or header row sets one style once instead of per field or column.
-- A selectable chip on web, when a web app needs one.
-- A web search field (`.jd-search`), when a web app needs one.
 - Decide whether Offentlig Sans should become the `font.sans` default for web. Wait until the owner says Offentlig is finished and no longer updated. Then compare the projects that use Judarn, set in their current font and in Offentlig Sans, before any token change. A switch ships the token, an `@font-face` snippet and the rewritten artifact rule together; native Apple and the cloud document templates stay as they are.
-- Add switch and slider inputs: semantic tokens, and native SwiftUI and web components that meet the 44pt touch floor.
-- Formalize surface elevation progression (`substrate`, `surfaceElevated`, `surfaceOverlay`) with native platform materials.
 - Support watchOS and tvOS: declare them in `Package.swift`, check API availability, and calibrate compact watch density and 10-foot tvOS typography.
 - Windows App SDK / WinUI token generator.
 - Figma Token Bridge / Tokens Studio bidirectional sync.
