@@ -9,12 +9,15 @@ Every rule here is the owner's default: how they want things when they ask for n
 - Adapt the rules that depend on an overridden choice: tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
 - When the owner asks for something that departs from a Judarn default, argue for the default (name the rule, what the request uses instead, and why Judarn holds it; show both when the difference is visible), weigh the request on its merits, then do the work as asked. Judarn is often wrong or silent: when the request is better, say so.
 - Raise the departure again at the end of every reply until it settles: Judarn changes, the project records it in its profile's `Overrides` with the date and the owner's reason, or the owner drops it. A recorded override is not raised in ordinary work; it is reviewed when a plan starts in the project. Work without a profile gets the same discussion; when the owner keeps a departure, ask whether it should become Judarn's rule.
+- A difference that predates a rule, and that no profile records, is a departure too: raise it the same way.
 - Every "never", "only" and "must" here binds your own initiative. Depart from a default only at the owner's word.
 - Choices Judarn leaves open, such as which dictionary combination to use, are not overrides.
 
 ## Which rules apply
 
 General rules hold on every host: the neutrals and ink roles, a pure white light-mode substrate with boxes on the elevated surface or a light accent tint, fill contrast instead of outlines, hairlines only inside tables and dividers, the 8-unit rhythm and reading measure, the casing rules, tabular figures, and the filled surface ink.
+
+Where people already know how something works, from the host or from most work of its kind (scrolling, navigation, search, lists, pickers, gestures, the keyboard, where things sit), the artifact behaves the same way; Judarn sets only its color, space and type. A custom control needs a measured failure of the host's own and keeps everything that control does. A private site, open only to signed-in members, needs no footer of privacy, legal or contact links.
 
 The rest follows the host the artifact depicts or ships to, not the artifact type it is delivered in.
 
@@ -91,7 +94,7 @@ Judarn has no default color. Build every surface and all running text from the n
 - A segmented control picks one of two to four options. On Apple, use `Picker` with `.pickerStyle(.segmented)`, the system's own, because people know how it works; its size and look belong to the host. On the web, `SegmentedControl` (`.jd-segmented`) draws it as one well (`jd-surface-recessed`, `jd-substrate` inside a card). The selected segment takes the accent with its contrasting ink; labels are rem-sized and grow with text size, and each segment is at least `jd-space-touch` tall. Announce the selection (`aria-checked`), and add a `jd-ink-100` outline to the well in high contrast. In `tabs` mode it is a `tablist` with `tabpanel`s, arrow keys, Home and End, and a roving `tabindex`. A hovered unselected option takes the `surfaceElevated` fill and keeps its ink, never inverting, so it never looks selected; selectable chips do the same.
 - A stepper (`Stepper`) is one well holding −, the value and +, with `jd-space-touch` buttons and the value in tabular figures. At a limit that button takes `jd-ink-30` and does nothing; on the web mark it `aria-disabled`, not `disabled`, so it keeps keyboard focus; never fade the value. Name the buttons after what they change.
 - Use `jd-radius-card` for cards, `jd-radius-control` for controls, `jd-radius-badge` for badges and tags, `jd-radius-subtle` for small inner elements. Never clip a card to a sharp rectangle.
-- On Apple platforms use continuous corners. The host owns corner geometry, materials and safe areas.
+- On Apple platforms use continuous corners. The host owns corner geometry, materials, safe areas and screen margins: content takes the system's margins, never a `space` token at a screen's edge.
 
 ## Filled surfaces
 
@@ -130,4 +133,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:bd4b8c6b70453569303a03b1b702531acdbe04ca022d87283075e0df2982905d -->
+<!-- checked against docs/DESIGN.md: sha256:94ea56e1eb08df955f12d90347ac936a5172422b8a73a0db53a8472047cf4ae9 -->

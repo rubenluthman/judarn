@@ -38,6 +38,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - On Apple, `JudarnFontConfig` takes a `body:` face for running text and headings in the body face. Labels, micro text and controls keep the `sans:` face, as on the web. Unset, `body:` follows `sans:`.
   - apps (swift): to set a serif or other reading face, pass it as `body:` instead of `sans:`.
 - Color dictionary: the build writes `data/wada-accents.json`, Wada's combinations measured on Judarn's surfaces.
+- Familiar behavior (DESIGN.md section 2): where people already know how something works, from the host or from most work of its kind, Judarn's work behaves the same way, and a custom control needs a measured failure of the host's own. A private site open only to signed-in members needs no footer of privacy, legal or contact links.
+  - apps: check hand-built controls and layouts against the host's own and record any you keep as a departure in your profile
+- Screen margins (DESIGN.md section 3): on Apple, a screen's edges take the system's margins, never a `space` token.
+  - apps (swift): replace padding on a screen's edges with a `List` or `Form`'s insets, `scenePadding()` or the readable-content width
+- A difference from a rule that predates it, and that no profile records, is a departure too, raised the same way.
 
 ### Changed
 

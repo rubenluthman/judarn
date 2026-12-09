@@ -2602,7 +2602,7 @@ Every rule here is the owner's default: how they want things when they ask for n
 2. **Scope**: an override changes only what it names. Every other rule still applies.
 3. **Adaptation**: rules that depend on an overridden choice adapt to it. Tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
 4. **Pushback**: when the owner asks for something that departs from a Judarn default, argue for the default before doing the work: name the rule, what the request uses instead, and why Judarn holds the default (the rule's "Why", or a measured cost such as a contrast ratio below its tier). When the difference is visible, show both rendered. Weigh the request on its merits too, because Judarn is often wrong or silent: when the request is better, say so and propose changing Judarn. Then do the work as the owner asked.
-5. **Open until settled**: a departure stays open, and is raised again at the end of every reply in that work, until it settles in one of three ways: Judarn changes (an item in Judarn's \`ROADMAP.md\`), the project records it, or the owner drops it. Each discussion leaves Judarn or the work better than before.
+5. **Open until settled**: a departure stays open, and is raised again at the end of every reply in that work, until it settles in one of three ways: Judarn changes (an item in Judarn's \`ROADMAP.md\`), the project records it, or the owner drops it. Each discussion leaves Judarn or the work better than before. A difference that predates the rule, and that no profile records, is a departure too: work that finds one raises it the same way.
 6. **Record and review**: a project records a departure in its profile with the date and the owner's reason, and ordinary work does not raise it again. Review recorded departures when a plan starts in that project, and when Judarn changes the rule a departure leaves: check whether the reason still holds, then ask the owner to keep or drop each one, one question per departure, and record the review date.
 7. **Work without a profile**, such as a one-off artifact or deck, gets the same discussion. When the owner keeps a departure there, ask whether it should become Judarn's rule, since a preference that comes back belongs in Judarn. No departure needs an ADR.
 8. **Agents**: every "never", "only", and "must" binds an agent's own initiative. Depart from a default only at the owner's word.
@@ -2704,6 +2704,12 @@ These hold on every host.
    - Draw an icon in one color, that of its text (\`currentColor\` on the web). It may step back to \`ink60\` beside \`ink100\` text, or take the signal color to mark its kind, as in a notice banner.
    - An icon reaches the 3:1 mark tier against what it sits on. \`ink30\` icons belong to disabled controls.
 
+8. **Familiar behavior**:
+   - Where people already know how something works, from the host or from most work of its kind, Judarn's work behaves the same way: scrolling, navigation, search, lists, pickers, gestures, the keyboard, and where things sit. Judarn sets color, space and type on those patterns and never re-teaches them.
+   - A custom control needs a measured failure of the host's own, and it keeps everything the host's control does.
+   - Exception: a private site, open only to signed-in members, needs no footer of privacy, legal or contact links; they may sit on the member's own page.
+   - Why: people spend most of their time in other apps and sites, so a different behavior costs them more to learn than it gains (Jakob's Law).
+
 ---
 
 ## 3. Host Rules
@@ -2718,6 +2724,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Never clip cards with sharp rectangles (\`Rectangle()\`).
   - SwiftUI: Cards use \`RoundedRectangle(cornerRadius: ${parsePx(r.card.$value)}, style: .continuous)\`, Controls use \`RoundedRectangle(cornerRadius: ${parsePx(r.control.$value)}, style: .continuous)\` on iOS and \`cornerRadius: ${parsePx(r.subtle.$value)}\` on macOS, Tags use \`Capsule(style: .circular)\`, since the default capsule's outline draws a flat tab at each end.
   - Web CSS: Cards use \`var(--jd-radius-card, ${r.card.$value})\`, Controls use \`var(--jd-radius-control, ${r.control.$value})\`.
+- **Space**: a screen's edges belong to the host. On Apple, content takes the system's margins: a \`List\` or \`Form\`'s own insets, \`scenePadding()\`, or the readable-content width. Never pad a screen's edges with a \`space\` token; those tokens set spacing inside cards and controls and between blocks. Why: navigation titles, back buttons, search fields, sheets and system lists all start at the system margin, so a screen padded by hand gets a second text edge.
 - **Surfaces**:
   - Contrast surfaces by background fill (\`surfaceElevated\` on \`substrate\`).
   - **Never apply \`.border(...)\` or \`.overlay(strokeBorder(...))\` around card perimeters.**
