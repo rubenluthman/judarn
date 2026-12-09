@@ -304,6 +304,40 @@
         }
       }
     },
+    "Optional": {
+      "comment": "Marker on the label of a JudarnTextField that may stay empty, used when most fields of the form are required.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valfritt"
+          }
+        }
+      }
+    },
+    "Required": {
+      "comment": "Marker on the label of a JudarnTextField that must be filled in, used when most fields of the form are optional.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obligatoriskt"
+          }
+        }
+      }
+    },
     "Row %lld": {
       "comment": "Entry in the Rows rotor of a JudarnDataMatrix. The number is the row's position.",
       "localizations": {

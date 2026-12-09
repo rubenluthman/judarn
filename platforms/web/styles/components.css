@@ -81,6 +81,12 @@
   text-transform: uppercase;
   color: var(--black);
 }
+/* The requirement marker sits in the label row, as written in ink-60, so the uppercase label keeps its casing. */
+.jd-field__marker {
+  margin-inline-start: var(--space-half);
+  font-weight: var(--weight-regular); font-size: var(--size-small); line-height: var(--jd-lh-small);
+  letter-spacing: var(--track-body); text-transform: none; color: var(--ink-60);
+}
 /* A field is a well set apart by fill alone (DESIGN.md, Surface Hierarchy): surfaceRecessed on the
    page, substrate inside a card. The resting border is transparent: it keeps the field's size, and
    Windows high-contrast mode still draws it. High-contrast modes turn it into an ink-100 outline. */
@@ -156,6 +162,52 @@
 .jd-field__hint.is-error, .jd-field__hint--error { color: var(--signal-error); font-weight: var(--weight-medium); }
 textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-sans-body); }
 select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
+
+/* ---- SEGMENTED CONTROL ------------------------------------------------- */
+/* One well, like a field: surfaceRecessed on the page, substrate inside a card (--jd-well sets both). The selected
+   segment takes the accent and its ink, like the accent button; the others are bare ink on the well and lift to
+   the elevated surface on hover, so a hovered one never reads as selected. Labels are set in rem, so they grow with text size and a segment grows with its label, never under
+   44px. Grid columns of equal width size the control from its widest label. The hidden medium copy of each label
+   holds its width, so selecting never moves a neighbor. */
+.jd-segmented {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  width: fit-content; max-width: 100%; gap: var(--space-half); padding: var(--space-half);
+  background: var(--jd-well, var(--jd-surface-recessed));
+  border: var(--rule) solid transparent;
+  border-radius: var(--radius-control);
+}
+.jd-segmented__segment {
+  -webkit-appearance: none; appearance: none;
+  min-width: 0; min-height: var(--space-touch);
+  display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  padding: var(--space-half) var(--space-1);
+  border: var(--rule) solid transparent; border-radius: var(--radius-subtle);
+  background: transparent; color: var(--black);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-small); line-height: var(--jd-lh-sans-small);
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+.jd-segmented__panel { overflow-wrap: anywhere; }
+.jd-segmented__label { display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
+.jd-segmented__label::after { content: attr(data-label); font-weight: var(--weight-medium); height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
+@media (hover: hover) { .jd-segmented__segment:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) { background: var(--jd-surface-elevated); } }
+.jd-segmented__segment[aria-checked="true"], .jd-segmented__segment[aria-selected="true"] { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); font-weight: var(--weight-medium); }
+.jd-segmented__segment:active:not(:disabled) { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
+.jd-segmented__segment:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-segmented__segment:disabled { background: transparent; color: var(--ink-30); cursor: not-allowed; }
+.jd-segmented__segment:disabled:where([aria-checked="true"], [aria-selected="true"]) { background: var(--ink-30); color: var(--paper); }
+.jd-segmented__panel:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-segmented { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-segmented[aria-disabled="true"] { border-style: dashed !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+  :where(:root:not([data-contrast="normal"])) .jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]):active:not(:disabled) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
+.jd-segmented:where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+.jd-segmented[aria-disabled="true"]:where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
+.jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]):where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+.jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]):active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+
 
 /* ---- STEPPER ----------------------------------------------------------- */
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card. The buttons are bare

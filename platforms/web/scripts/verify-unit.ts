@@ -14,7 +14,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -244,6 +244,54 @@ test('TextField ids are unique and hint and error are linked with aria-described
   assert.ok(html.includes(`aria-describedby="${ids[1]}-error"`));
   assert.ok(html.includes(`id="${ids[0]}-hint"`) && html.includes(`id="${ids[1]}-error"`));
   assert.ok(/<input[^>]*aria-invalid="true"/.test(html), 'an error marks the control invalid');
+});
+
+test('TextField renders label, hint, error, then the control', () => {
+  const html = render(h(TextField, { label: 'Name', hint: 'As on your card', error: 'Enter a name' }));
+  const at = (needle: string): number => html.indexOf(needle);
+  assert.ok(at('<label') < at('As on your card') && at('As on your card') < at('Enter a name') && at('Enter a name') < at('<input'),
+    'a phone keyboard covers what sits below a focused field');
+});
+
+test('TextField marks the rarer of optional and required on the label row, in English or Swedish', () => {
+  const label = (props: Record<string, unknown>): string => render(h(TextField, { label: 'Name', ...props })).match(/<label[^>]*>.*?<\/label>/)![0];
+  assert.match(label({ requirement: 'optional' }), /Name<span class="jd-field__marker"> Optional<\/span>/);
+  assert.match(label({ requirement: 'required', lang: 'sv' }), /Obligatoriskt/);
+  assert.match(label({ requirement: 'optional', requirementLabel: 'Not needed' }), /Not needed/);
+  assert.ok(!label({}).includes('jd-field__marker'), 'no marker unless asked');
+  assert.match(render(h(TextField, { label: 'Name', requirement: 'required' })), /<input[^>]*aria-required="true"/);
+  assert.ok(!/aria-required/.test(render(h(TextField, { label: 'Name', requirement: 'optional' }))), 'optional adds no required state');
+});
+
+test('SegmentedControl in choice mode is a radiogroup with one tab stop on the selected segment', () => {
+  const html = render(h(SegmentedControl, { label: 'Period', defaultValue: 'month', options: [
+    { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }] }));
+  assert.match(html, /role="radiogroup" aria-label="Period"/);
+  const radios = html.match(/<button[^>]*>/g)!;
+  assert.strictEqual(radios.length, 3);
+  assert.ok(radios.every((r) => /role="radio"/.test(r)));
+  assert.deepStrictEqual(radios.map((r) => /aria-checked="true"/.test(r)), [false, true, false]);
+  assert.deepStrictEqual(radios.map((r) => /tabindex="0"/.test(r)), [false, true, false]);
+  assert.deepStrictEqual(radios.map((r) => /tabindex="-1"/.test(r)), [true, false, true]);
+});
+
+test('SegmentedControl puts the tab stop on the first enabled segment when none is selected', () => {
+  const html = render(h(SegmentedControl, { label: 'Answer', options: [
+    { value: 'a', label: 'A', disabled: true }, { value: 'b', label: 'B' }] }));
+  const [a, b] = html.match(/<button[^>]*>/g)!;
+  assert.ok(/disabled/.test(a) && /tabindex="-1"/.test(a));
+  assert.ok(/tabindex="0"/.test(b) && /aria-checked="true"/.test(b), 'the first enabled option is selected by default');
+});
+
+test('SegmentedControl in tabs mode renders tablist, tab and the selected tabpanel, linked', () => {
+  const html = render(h(SegmentedControl, { label: 'View', mode: 'tabs', defaultValue: 'b', id: 'v',
+    options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }], panels: { a: 'Panel A', b: 'Panel B' } }));
+  assert.match(html, /role="tablist" aria-label="View"/);
+  const [a, b] = html.match(/<button[^>]*>/g)!;
+  assert.ok(/role="tab"/.test(a) && /aria-selected="false"/.test(a) && !/aria-controls/.test(a));
+  assert.ok(/aria-selected="true"/.test(b) && /aria-controls="v-panel-b"/.test(b) && /id="v-tab-b"/.test(b));
+  assert.match(html, /role="tabpanel" id="v-panel-b" aria-labelledby="v-tab-b" tabindex="0"[^>]*>Panel B</);
+  assert.ok(!html.includes('Panel A'), 'only the selected panel is rendered');
 });
 
 test('TextField select renders its options', () => {

@@ -3,6 +3,11 @@ import SwiftUI
 /// Judarn TextField component: a well set apart by fill alone, with an optional label and, on macOS, an accent focus ring.
 /// The well itself is `judarnFieldWell(isMultiline:isInvalid:)`, which any SwiftUI field can use.
 ///
+/// Above the control it stacks the label, the hint and then the control, because on a phone the keyboard and the
+/// autofill bar cover what sits below a focused field. When the field is invalid the hint takes `signalError`.
+/// A `requirement` adds a marker to the label row: mark the rarer of the two, "Optional" when most fields of the
+/// form are required and "Required" when most are optional.
+///
 /// The field fills with `surfaceRecessed`, or `substrate` inside a `JudarnCard` or any view that sets
 /// `judarnOnElevatedSurface`. It draws no outline at rest; Increase Contrast adds an `ink100` outline.
 /// The fill's low ratio is an accepted cost (DESIGN.md, Surface Hierarchy).
@@ -18,6 +23,8 @@ public struct JudarnTextField: View {
     /// Pass .asWritten when this label, or any other in its group, is a sentence, question, or instruction,
     /// wraps at the narrowest width shown, or holds a unit, mixed-case term, or lowercase code.
     public let labelCasing: JudarnTextCasing
+    /// The marker beside the label, or nil for none.
+    public let requirement: JudarnFieldRequirement?
 
     public init(
         label: String? = nil,
@@ -26,7 +33,8 @@ public struct JudarnTextField: View {
         hint: String? = nil,
         isInvalid: Bool = false,
         isMultiline: Bool = false,
-        labelCasing: JudarnTextCasing = .uppercase
+        labelCasing: JudarnTextCasing = .uppercase,
+        requirement: JudarnFieldRequirement? = nil
     ) {
         self.label = label
         self.placeholder = placeholder
@@ -35,18 +43,35 @@ public struct JudarnTextField: View {
         self.isInvalid = isInvalid
         self.isMultiline = isMultiline
         self.labelCasing = labelCasing
+        self.requirement = requirement
     }
     
     public var body: some View {
         VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
-            // Label
-            if let label = label {
-                Text(label)
-                    .judarnLabel(casing: labelCasing)
-                    .foregroundColor(neutrals.ink100)
+            // Label row, then the hint, so the keyboard never covers them.
+            if label != nil || requirement != nil {
+                HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
+                    if let label = label {
+                        Text(label)
+                            .judarnLabel(casing: labelCasing)
+                            .foregroundColor(neutrals.ink100)
+                    }
+                    if let requirement = requirement {
+                        Text(requirement.text(locale: locale))
+                            .judarnSmall()
+                            .foregroundColor(neutrals.ink60)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+
+            if let hint = hint {
+                Text(hint)
+                    .judarnSmall()
+                    .foregroundColor(isInvalid ? JudarnColors.signalError : neutrals.ink60)
                     .accessibilityHidden(true)
             }
-            
+
             // Input Control
             Group {
                 if isMultiline {
@@ -58,28 +83,24 @@ public struct JudarnTextField: View {
             }
             .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
             // Form Input Accessibility Semantics: Form inputs must expose explicit accessible names and invalid state hints, while hiding duplicate sibling text elements to streamline VoiceOver navigation.
-            .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, locale: locale))
+            .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, requirement: requirement, locale: locale))
             .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid, locale: locale))
             .accessibilityHint(Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
             // Fill, outline, radius, padding, focus ring and disabled ink all come from the shared modifier, so the field and any other field using it cannot drift.
             .judarnFieldWell(isMultiline: isMultiline, isInvalid: isInvalid)
-            
-            // Hint/Error
-            if let hint = hint {
-                Text(hint)
-                    .judarnSmall()
-                    .foregroundColor(isInvalid ? JudarnColors.signalError : neutrals.ink60)
-                    .accessibilityHidden(true)
-            }
         }
     }
-    
+
     // MARK: - Accessibility Semantics Helpers
-    public static func accessibilityLabel(label: String?, placeholder: String, locale: Locale = .current) -> String {
+    public static func accessibilityLabel(label: String?, placeholder: String, requirement: JudarnFieldRequirement? = nil, locale: Locale = .current) -> String {
+        let name: String
         if let label = label, !label.isEmpty {
-            return label
+            name = label
+        } else {
+            name = placeholder.isEmpty ? JudarnStrings.textInput(locale: locale) : placeholder
         }
-        return placeholder.isEmpty ? JudarnStrings.textInput(locale: locale) : placeholder
+        guard let requirement else { return name }
+        return "\(name), \(requirement.text(locale: locale).lowercased())"
     }
 
     /// The spoken value: the field text, followed by the invalid state so it is announced with the value and not only through the hint.
@@ -122,6 +143,20 @@ public struct JudarnTextField: View {
     }
 
     static var cornerRadius: CGFloat { JudarnFieldWell.cornerRadius }
+}
+
+/// The marker beside a field's label. Mark the rarer of the two: `.optional` when most fields of the form are
+/// required, `.required` when most are optional, because a marker on every field says nothing.
+public enum JudarnFieldRequirement: Sendable {
+    case optional
+    case required
+
+    func text(locale: Locale = .current) -> String {
+        switch self {
+        case .optional: JudarnStrings.optional(locale: locale)
+        case .required: JudarnStrings.required(locale: locale)
+        }
+    }
 }
 
 extension EnvironmentValues {

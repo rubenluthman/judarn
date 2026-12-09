@@ -12,6 +12,7 @@ export const STATE_TARGETS: readonly string[] = [
   '[data-sheet="buttons"] .jd-btn--accent',
   '[data-sheet="banner"] .jd-banner__dismiss',
   '[data-sheet="fields"] input >> nth=0',
+  '[data-sheet="segmented"] .jd-segmented__segment >> nth=0',
   '[data-sheet="stepper-column"] .jd-stepper__btn >> nth=0',
   '[data-sheet="navbar"] .jd-navbar__link >> nth=1',
   '[data-sheet="footer"] .jd-footer__link >> nth=1',

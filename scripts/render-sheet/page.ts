@@ -94,6 +94,16 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h(ui.TextField, { label: t.label, as: 'textarea', defaultValue: t.body }),
       h(ui.TextField, { label: t.label2, as: 'select' }, options)),
     // A stepper in the containers that stretch their children: a column, a row beside a taller item, a grid.
+    // A segmented control: at rest with a neighbor selected, disabled, in tabs mode, and with the label size of an accessibility text size.
+    box('segmented',
+      h(ui.SegmentedControl, { label: t.label, defaultValue: 'b', options: [{ value: 'a', label: t.word }, { value: 'b', label: t.action }, { value: 'c', label: t.label3 }] }),
+      h(ui.SegmentedControl, { label: t.label2, defaultValue: 'a', disabled: true, options: [{ value: 'a', label: t.action }, { value: 'b', label: t.word }] }),
+      h(ui.SegmentedControl, { label: t.label3, mode: 'tabs', defaultValue: 'a', options: [{ value: 'a', label: t.label3 }, { value: 'b', label: t.label2 }], panels: { a: t.body, b: t.title } })),
+    box('segmented-large', h('div', { style: { '--size-small': '2rem', '--jd-lh-sans-small': '1.3' }, className: 'sheet-large' },
+      h(ui.SegmentedControl, { label: t.label, defaultValue: 'b', options: [{ value: 'a', label: t.word }, { value: 'b', label: t.action }, { value: 'c', label: t.label3 }, { value: 'd', label: t.label2 }] }))),
+    box('fields-marked',
+      h(ui.TextField, { label: t.label, hint: t.body, requirement: 'optional' }),
+      h(ui.TextField, { label: t.label2, hint: t.body, error: t.body, requirement: 'required' })),
     box('stepper-column', h('div', { className: 'sheet-column' }, stepper())),
     box('stepper-row', h('div', { className: 'sheet-row' }, h('div', { className: 'sheet-tall' }, 'Sets'), stepper())),
     box('stepper-grid', h('div', { className: 'sheet-grid' }, h('div', { className: 'sheet-tall' }, 'Sets'), stepper())),
@@ -129,6 +139,7 @@ section[data-sheet] { display: flex; flex-direction: column; align-items: flex-s
 section[data-sheet] > :where(nav, footer, div, dl, ul, p) { align-self: stretch; }
 section[data-sheet] > .jd-stat, section[data-sheet] > .jd-stepper, section[data-sheet] > .jd-lockup { align-self: flex-start; }
 .sheet-scroll { overflow-x: auto; }
+.sheet-large { align-self: stretch; }
 .sheet-column { display: flex; flex-direction: column; }
 .sheet-row { display: flex; gap: var(--jd-space-2); }
 .sheet-grid { display: grid; grid-template-columns: auto auto; justify-content: start; gap: var(--jd-space-2); }

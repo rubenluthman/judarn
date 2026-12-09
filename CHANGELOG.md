@@ -20,6 +20,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Added
 
+- Segmented control on the web: `SegmentedControl` (`.jd-segmented`) picks one of two to four options in one well, the selected segment in the accent. Labels grow with text size, each segment is at least 44 tall, the selection is announced and high contrast adds an outline. `mode="tabs"` makes it a tab list that switches a panel in place, with arrow keys, Home and End. On Apple, DESIGN.md names the system's own segmented `Picker`, and the Swift package adds none.
+  - apps: on Apple, replace a hand-built segmented control, tinted period switch or yes/no pair with `Picker` and `.pickerStyle(.segmented)`; on the web, replace a hand-built tab bar or switch with `SegmentedControl` or `.jd-segmented`
+- Text fields: the web `TextField` renders label, hint, error, then the control, so a phone's keyboard no longer covers the hint or the error being fixed. `JudarnTextField` and `TextField` take a `requirement` that marks the rarer of optional and required on the label row. `JudarnTextField` also moves its hint above the control.
+  - apps: check each form where a hint or error was read below its field, and mark only the rarer of optional and required with `requirement` instead of a hand-written "(optional)" in the label
 - Icon rules: the host's own symbols first and [Lucide](https://lucide.dev) on the web, on one grid and line weight, sized by text role, drawn in the text color, at 3:1 or more.
   - apps: use your host's symbol set, or Lucide on the web, and check icon size, color and contrast against DESIGN.md section 2
 - Charts: series the neutrals cannot separate get end labels, line styles or markers, or small multiples before any color.
@@ -52,6 +56,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Fixed
 
+- A hovered unselected `JudarnChip` fills with `surfaceElevated` and keeps its ink instead of inverting, which with an `ink100` accent looked the same as a selected chip.
+  - apps (swift): with a pointer, check that a hovered chip reads apart from a selected one, and give a hand-built chip the same hover
 - On the web, `.jd-btn--accent:hover` reaches 4.5:1: `accentVariables` clamps the light accent against `surface-recessed`, the surface the hover draws on, and the docs name the surface for each scheme.
   - apps (swift): load `JudarnWebCSS.accentVariables` again if you pass no surface; the light value may be slightly darker
   - apps (npm): pass `surface-recessed` in light to `getContrastingAccent` for text that sits on a hover

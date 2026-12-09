@@ -45,6 +45,14 @@ enum JudarnStrings {
         text(LocalizedStringResource("Invalid entry. \(hint)", bundle: bundle), locale)
     }
 
+    static func optional(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Optional", bundle: bundle), locale)
+    }
+
+    static func required(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Required", bundle: bundle), locale)
+    }
+
     static func decrease(locale: Locale = .current) -> String {
         text(LocalizedStringResource("Decrease", bundle: bundle), locale)
     }

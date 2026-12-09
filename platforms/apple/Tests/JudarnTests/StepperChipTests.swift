@@ -300,19 +300,20 @@ struct ChipTests {
         #expect(colors(selected: true).foreground.relativeLuminance(in: .light) == Color.red.contrastingInk.relativeLuminance(in: .light))
     }
 
-    @Test("Hover inverts only an unselected chip; press is flat ink60")
+    @Test("Hover lifts only an unselected chip; press is flat ink60")
     func states() {
-        #expect(colors(selected: false, hovered: true).background == JudarnColors.ink100)
+        #expect(colors(selected: false, hovered: true).background == JudarnColors.surfaceElevated)
+        #expect(colors(selected: false, hovered: true).foreground == JudarnColors.ink100)
         #expect(colors(selected: true, hovered: true).background == Color.red)
         #expect(colors(selected: true, pressed: true).background == JudarnColors.ink60)
     }
 
-    @Test("Under Increase Contrast a hovered or selected chip presses to the well; a touch press stays inked")
+    @Test("Under Increase Contrast a selected chip presses to the well; an unselected one stays inked")
     func contrastPress() {
         func pressed(selected: Bool, hovered: Bool) -> Color {
             JudarnChipButtonStyle.colors(isSelected: selected, accentColor: .red, isEnabled: true, isPressed: true, isHovered: hovered, increasedContrast: true, neutrals: .judarn).background
         }
-        #expect(pressed(selected: false, hovered: true) == JudarnColors.surfaceRecessed)
+        #expect(pressed(selected: false, hovered: true) == JudarnColors.ink60)
         #expect(pressed(selected: true, hovered: false) == JudarnColors.surfaceRecessed)
         #expect(pressed(selected: false, hovered: false) == JudarnColors.ink60)
     }
