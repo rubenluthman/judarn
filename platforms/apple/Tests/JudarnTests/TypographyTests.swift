@@ -314,6 +314,17 @@ struct TypographyTests {
         #expect(try #require(JudarnLineHeight.ratio(fontName: "Jost-Regular", weight: 800, pointSize: 32)) == 1.25 + gap)
     }
 
+    @Test("A sibling family with its own shapes is not taken for the font its name starts with")
+    func siblingFamiliesAreUnmeasured() {
+        for name in ["Roboto Mono", "RobotoSlab-Regular", "Noto Serif CJK JP", "NotoSerifDisplay-Bold", "Avenir Next Condensed", "SF Pro Rounded"] {
+            #expect(JudarnLineHeight.font(named: name) == nil, "\(name)")
+        }
+        #expect(JudarnLineHeight.font(named: "Roboto-Regular")?.key == "roboto")
+        #expect(JudarnLineHeight.font(named: "RobotoCondensed-Bold")?.key == "roboto")
+        #expect(JudarnLineHeight.font(named: "NotoSerif-Bold")?.key == "notoSerif")
+        #expect(JudarnLineHeight.font(named: "NotoSerif-SemiCondensedThin")?.key == "notoSerif")
+    }
+
     @Test("A font that is not in the table keeps its default line height and never crashes")
     func unknownFontFallsBack() {
         #expect(JudarnLineHeight.font(named: "Papyrus") == nil)

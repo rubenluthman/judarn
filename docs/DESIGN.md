@@ -239,7 +239,7 @@ A local variant keeps its own values, because the tool needs choices made up fro
 | `mono` | `12px` | `16px` | `14.14px` | `standard` | `400` | `0em` | `.caption` |
 | `figure` | `64px` | `64px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle`, from 64pt |
 
-Line height follows section 2: the extent of the font that renders the role, plus 0.03 of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI, Roboto and the monospace fonts of Windows and Android), so web roles keep the px value in the third column until a project sets `--jd-font-<slot>-extent` for its own font (`platforms/web/README.md`).
+Line height follows section 2: the extent of the font that renders the role, plus 0.03 of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI and Consolas), so web roles keep the px value in the third column until a project sets `--jd-font-<slot>-extent` for its own font (`platforms/web/README.md`).
 
 On web, a page narrower than 480px steps its large headings down so a long word fits the line: `.t-display`, `.t-h1`, `.t-h2` and `.t-h3` each take the next smaller size, and a card title takes `bodyLg`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (`lang`). A bare heading element hyphenates too, and keeps its own size.
 
@@ -247,7 +247,7 @@ On web, a page narrower than 480px steps its large headings down so a long word 
 
 ### Measured fonts
 
-Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, as a share of the text size, in the face that renders each weight. A band holds the loosest value from its size up to the next band; a font whose design does not change with size has one band. Run `swift scripts/MeasureLineExtents.swift` (usage in its header) to measure a font and paste its `entry` into `tokens/judarn-tokens.json`, with a label, `match` prefixes and a note; `node scripts/compile-tokens.ts` does the rest.
+Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, as a share of the text size, in the face that renders each weight. A band holds the loosest value from its size up to the next band; a font whose design does not change with size has one band. Run `swift scripts/MeasureLineExtents.swift` (usage in its header) to measure a font and paste its `entry` into `tokens/judarn-tokens.json`, with a label, `match` prefixes and a note, and an `exclude` prefix for each sibling family whose name starts the same way and whose shapes differ; `node scripts/compile-tokens.ts` does the rest. A name in an excluded family counts as not measured.
 
 | Font | From size | 400 | 500 | 800 | 900 | x-height and note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -268,7 +268,9 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 | Jost | 6 | 1.19 | 1.204 | 1.25 | 1.25 | 0.46 · Jost 4.x, one static file per weight. |
 | League Spartan | 6 | 1.0765 | 1.0855 | 1.123 | 1.1335 | 0.4105 · Latin woff2 files, weights 400, 500, 800 and 900. |
 | Crimson Pro | 6 | 1.0411 | 1.045 | 1.045 | 1.045 | 0.42 · Latin woff2 files, weights 400 and 500; 800 and 900 use 500. |
-| Noto Serif | 6 | 1.171 | 1.171 | 1.171 | 1.171 | 0.536 · Variable font (wdth, wght). Android may ship a slightly different build. |
+| Noto Serif | 6 | 1.1714 | 1.1714 | 1.1714 | 1.1714 | 0.5362 · Android's own files, 400 and 700: 500 draws the 400 face, 800 and 900 the 700 face, which Android's own text also thickens at 900. The Google Fonts build may differ slightly. |
+| Roboto | 6 | 1.1602 | 1.1592 | 1.1573 | 1.1568 | 0.5284 · Android's own variable file (ital, wdth, wght), measured upright at width 100. The Google Fonts build may differ slightly. |
+| Droid Sans Mono | 6 | 1.1714 | 1.1714 | 1.1714 | 1.1714 | 0.5362 · Android's monospace file, 400 only; 500 draws the 400 face, and Android thickens it for 800 and 900. The Google Fonts build may differ slightly. |
 
 A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use; the bold headings in the body face have a hook of their own (`--jd-font-body-bold-extent`), so running text keeps its line height. A face that `font-size-adjust` scales by `adjust / xHeight` draws glyphs that much larger, so the project sets the extent to the table value times `adjust / xHeight`, and the line height follows.
 

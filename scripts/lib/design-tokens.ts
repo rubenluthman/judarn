@@ -430,6 +430,7 @@ function validateLineExtent(tree: Json, where: string, problems: string[]) {
     const at = `${where}: lineExtent.fonts.${key}`;
     if (!isPlainObject(font) || typeof font.label !== 'string') { problems.push(`${at} needs a label`); continue; }
     if (!Array.isArray(font.match) || !font.match.length || font.match.some((m: Json) => typeof m !== 'string' || m !== m.toLowerCase() || /[^a-z0-9]/.test(m))) problems.push(`${at}.match must list lowercase letters and digits`);
+    if (font.exclude !== undefined && (!Array.isArray(font.exclude) || font.exclude.some((m: Json) => typeof m !== 'string' || m !== m.toLowerCase() || /[^a-z0-9]/.test(m) || !font.match.some((p: Json) => m.startsWith(p))))) problems.push(`${at}.exclude must list lowercase letters and digits that start with one of its match prefixes`);
     if (typeof font.xHeight !== 'number' || font.xHeight <= 0 || font.xHeight > 1) problems.push(`${at}.xHeight must be a share of the text size`);
     const bands = Array.isArray(font.bands) ? font.bands : [];
     if (!bands.length || bands[0].from > 6) problems.push(`${at}.bands must start at or below 6`);
@@ -564,6 +565,7 @@ function buildFlat(trees: Json) {
     fonts: Object.fromEntries(entries(extent.fonts).map(([key, font]) => [key, {
       label: font.label,
       match: font.match,
+      exclude: font.exclude ?? [],
       note: font.note,
       xHeight: font.xHeight,
       bands: font.bands.map((b: Json) => ({ from: b.from, 400: b[400], 500: b[500], 800: b[800], 900: b[900] }))

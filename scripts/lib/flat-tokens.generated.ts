@@ -72,7 +72,7 @@ export interface TypographyToken {
   appleStartsAtFontSize?: boolean;
 }
 
-export type MeasuredFontKey = 'sfPro' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif';
+export type MeasuredFontKey = 'sfPro' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif' | 'roboto' | 'droidSansMono';
 
 export interface LineExtentBand {
   '400': number;
@@ -85,6 +85,7 @@ export interface LineExtentBand {
 export interface LineExtentFont {
   label: string;
   match: string[];
+  exclude: string[];
   note: string;
   xHeight: number;
   bands: LineExtentBand[];

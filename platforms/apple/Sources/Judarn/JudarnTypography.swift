@@ -87,20 +87,22 @@ public enum JudarnLineHeight {
         let label: String
         /// Lowercase letters and digits a font name starts with; the longest match wins.
         let match: [String]
+        /// Prefixes of sibling families that a `match` prefix also starts: such a name is not this font.
+        let exclude: [String]
         let bands: [Band]
     }
 
     static let fonts: [Font] = [
-        Font(key: "sfPro", label: "SF Pro", match: ["applesystemuifont", "sfpro", "sfns", "sfui"], bands: [
+        Font(key: "sfPro", label: "SF Pro", match: ["applesystemuifont", "sfpro", "sfns", "sfui"], exclude: ["sfprorounded"], bands: [
             Band(from: 6, extents: [1.1392, 1.1436, 1.1583, 1.1636]),
             Band(from: 20, extents: [1.1299, 1.1348, 1.1514, 1.1578]),
             Band(from: 24, extents: [1.107, 1.1143, 1.1382, 1.1475]),
             Band(from: 28, extents: [1.0997, 1.108, 1.1343, 1.1441])
         ]),
-        Font(key: "sfMono", label: "SF Mono", match: ["applesystemuifontmonospaced", "sfmono", "sfnsmono", "sfuimono"], bands: [
+        Font(key: "sfMono", label: "SF Mono", match: ["applesystemuifontmonospaced", "sfmono", "sfnsmono", "sfuimono"], exclude: [], bands: [
             Band(from: 6, extents: [1.148, 1.149, 1.1543, 1.1543])
         ]),
-        Font(key: "newYork", label: "New York", match: ["applesystemuifontserif", "newyork"], bands: [
+        Font(key: "newYork", label: "New York", match: ["applesystemuifontserif", "newyork"], exclude: [], bands: [
             Band(from: 6, extents: [1.1924, 1.1939, 1.1963, 1.1973]),
             Band(from: 20, extents: [1.188, 1.1885, 1.1924, 1.1939]),
             Band(from: 24, extents: [1.1861, 1.1871, 1.1905, 1.1915]),
@@ -108,26 +110,32 @@ public enum JudarnLineHeight {
             Band(from: 48, extents: [1.1753, 1.1763, 1.1802, 1.1817]),
             Band(from: 96, extents: [1.1583, 1.1602, 1.1646, 1.1666])
         ]),
-        Font(key: "menlo", label: "Menlo", match: ["menlo"], bands: [
+        Font(key: "menlo", label: "Menlo", match: ["menlo"], exclude: [], bands: [
             Band(from: 6, extents: [1.1431, 1.1431, 1.1363, 1.1363])
         ]),
-        Font(key: "avenirNext", label: "Avenir Next", match: ["avenirnext"], bands: [
+        Font(key: "avenirNext", label: "Avenir Next", match: ["avenirnext"], exclude: ["avenirnextcondensed", "avenirnextrounded"], bands: [
             Band(from: 6, extents: [1.185, 1.191, 1.211, 1.211])
         ]),
-        Font(key: "georgia", label: "Georgia", match: ["georgia"], bands: [
+        Font(key: "georgia", label: "Georgia", match: ["georgia"], exclude: ["georgiapro"], bands: [
             Band(from: 6, extents: [1.129, 1.129, 1.129, 1.129])
         ]),
-        Font(key: "jost", label: "Jost", match: ["jost"], bands: [
+        Font(key: "jost", label: "Jost", match: ["jost"], exclude: [], bands: [
             Band(from: 6, extents: [1.19, 1.204, 1.25, 1.25])
         ]),
-        Font(key: "leagueSpartan", label: "League Spartan", match: ["leaguespartan"], bands: [
+        Font(key: "leagueSpartan", label: "League Spartan", match: ["leaguespartan"], exclude: [], bands: [
             Band(from: 6, extents: [1.0765, 1.0855, 1.123, 1.1335])
         ]),
-        Font(key: "crimsonPro", label: "Crimson Pro", match: ["crimsonpro"], bands: [
+        Font(key: "crimsonPro", label: "Crimson Pro", match: ["crimsonpro"], exclude: [], bands: [
             Band(from: 6, extents: [1.0411, 1.045, 1.045, 1.045])
         ]),
-        Font(key: "notoSerif", label: "Noto Serif", match: ["notoserif"], bands: [
-            Band(from: 6, extents: [1.171, 1.171, 1.171, 1.171])
+        Font(key: "notoSerif", label: "Noto Serif", match: ["notoserif"], exclude: ["notoserifahom", "notoserifarmenian", "notoserifbalinese", "notoserifbengali", "notoserifcjk", "notoserifdevanagari", "notoserifdisplay", "notoserifdivesakuru", "notoserifdogra", "notoserifethiopic", "notoserifgeorgian", "notoserifgrantha", "notoserifgujarati", "notoserifgurmukhi", "notoserifhebrew", "notoserifhentaigana", "notoserifhk", "notoserifjp", "notoserifkannada", "notoserifkhitansmallscript", "notoserifkhmer", "notoserifkhojki", "notoserifkr", "notoseriflao", "notoserifmakasar", "notoserifmalayalam", "notoserifmyanmar", "notoserifnphmong", "notoserifnyiakengpuachuehmong", "notoserifolduyghur", "notoseriforiya", "notoserifottomansiyaq", "notoserifsc", "notoserifsinhala", "notoseriftamil", "notoseriftangut", "notoseriftc", "notoseriftelugu", "notoserifthai", "notoseriftibetan", "notoseriftodhri", "notoseriftoto", "notoserifvithkuqi", "notoserifyezidi"], bands: [
+            Band(from: 6, extents: [1.1714, 1.1714, 1.1714, 1.1714])
+        ]),
+        Font(key: "roboto", label: "Roboto", match: ["roboto"], exclude: ["robotoflex", "robotomono", "robotoserif", "robotoslab"], bands: [
+            Band(from: 6, extents: [1.1602, 1.1592, 1.1573, 1.1568])
+        ]),
+        Font(key: "droidSansMono", label: "Droid Sans Mono", match: ["droidsansmono"], exclude: [], bands: [
+            Band(from: 6, extents: [1.1714, 1.1714, 1.1714, 1.1714])
         ])
     ]
 
@@ -143,6 +151,7 @@ public enum JudarnLineHeight {
         let n = normalized(name)
         var best: (font: Font, length: Int)?
         for font in fonts {
+            if font.exclude.contains(where: { n.hasPrefix($0) }) { continue }
             for m in font.match where n.hasPrefix(m) && m.count > (best?.length ?? 0) { best = (font, m.count) }
         }
         return best?.font

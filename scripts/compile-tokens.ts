@@ -1119,7 +1119,7 @@ function generateSwiftLineHeight() {
   const entriesSwift = keys.map((key) => {
     const f = fonts[key];
     const bands = f.bands.map((b) => `            Band(from: ${b.from}, extents: [${b['400']}, ${b['500']}, ${b['800']}, ${b['900']}])`).join(',\n');
-    return `        Font(key: "${key}", label: "${f.label}", match: [${f.match.map((m) => `"${m}"`).join(', ')}], bands: [\n${bands}\n        ])`;
+    return `        Font(key: "${key}", label: "${f.label}", match: [${f.match.map((m) => `"${m}"`).join(', ')}], exclude: [${f.exclude.map((m) => `"${m}"`).join(', ')}], bands: [\n${bands}\n        ])`;
   }).join(',\n');
   return `
 /// Line heights from the glyphs of the font that draws the text. A role's line height is the top of the
@@ -1141,6 +1141,8 @@ public enum JudarnLineHeight {
         let label: String
         /// Lowercase letters and digits a font name starts with; the longest match wins.
         let match: [String]
+        /// Prefixes of sibling families that a \`match\` prefix also starts: such a name is not this font.
+        let exclude: [String]
         let bands: [Band]
     }
 
@@ -1160,6 +1162,7 @@ ${entriesSwift}
         let n = normalized(name)
         var best: (font: Font, length: Int)?
         for font in fonts {
+            if font.exclude.contains(where: { n.hasPrefix($0) }) { continue }
             for m in font.match where n.hasPrefix(m) && m.count > (best?.length ?? 0) { best = (font, m.count) }
         }
         return best?.font
@@ -2808,7 +2811,7 @@ A local variant keeps its own values, because the tool needs choices made up fro
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${typeRows}
 
-Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI, Roboto and the monospace fonts of Windows and Android), so web roles keep the px value in the third column until a project sets \`--jd-font-<slot>-extent\` for its own font (\`platforms/web/README.md\`).
+Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI and Consolas), so web roles keep the px value in the third column until a project sets \`--jd-font-<slot>-extent\` for its own font (\`platforms/web/README.md\`).
 
 On web, a page narrower than 480px steps its large headings down so a long word fits the line: \`.t-display\`, \`.t-h1\`, \`.t-h2\` and \`.t-h3\` each take the next smaller size, and a card title takes \`bodyLg\`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (\`lang\`). A bare heading element hyphenates too, and keeps its own size.
 
@@ -2816,7 +2819,7 @@ On web, a page narrower than 480px steps its large headings down so a long word 
 
 ### Measured fonts
 
-Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, as a share of the text size, in the face that renders each weight. A band holds the loosest value from its size up to the next band; a font whose design does not change with size has one band. Run \`swift scripts/MeasureLineExtents.swift\` (usage in its header) to measure a font and paste its \`entry\` into \`tokens/judarn-tokens.json\`, with a label, \`match\` prefixes and a note; \`node scripts/compile-tokens.ts\` does the rest.
+Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest of g j p q y, as a share of the text size, in the face that renders each weight. A band holds the loosest value from its size up to the next band; a font whose design does not change with size has one band. Run \`swift scripts/MeasureLineExtents.swift\` (usage in its header) to measure a font and paste its \`entry\` into \`tokens/judarn-tokens.json\`, with a label, \`match\` prefixes and a note, and an \`exclude\` prefix for each sibling family whose name starts the same way and whose shapes differ; \`node scripts/compile-tokens.ts\` does the rest. A name in an excluded family counts as not measured.
 
 | Font | From size | 400 | 500 | 800 | 900 | x-height and note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -2950,7 +2953,7 @@ function generateFlatTokenTypes() {
   const extentFonts = Object.values(flat.lineExtent.fonts) as Json[];
   out.push(`export type MeasuredFontKey = ${union(Object.keys(flat.lineExtent.fonts))};\n`);
   out.push(`export interface LineExtentBand ${shape(extentFonts.flatMap((f) => f.bands as Json[]))}\n`);
-  out.push(`export interface LineExtentFont ${shape(extentFonts).replace('bands: object;', 'bands: LineExtentBand[];').replace('match: object;', 'match: string[];')}\n`);
+  out.push(`export interface LineExtentFont ${shape(extentFonts).replace('bands: object;', 'bands: LineExtentBand[];').replace('match: object;', 'match: string[];').replace('exclude: object;', 'exclude: string[];')}\n`);
 
   const modes = (Object.values(flat.color) as Json[]).flatMap((c) => Object.values(c) as Json[]);
   out.push(`export interface ColorValue ${shape(modes)}\n`);

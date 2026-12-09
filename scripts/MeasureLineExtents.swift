@@ -16,8 +16,8 @@
 //   xcrun simctl spawn booted /tmp/measure-extents sf
 //
 // Every face is measured at every whole size from 6 to 200 pt: a variable font at each weight a
-// role uses (400, 500, 800, 900), an installed family in each of its upright faces. Italic faces
-// are skipped. The output is JSON. `entry` is what a font takes in the tokens
+// role uses (400, 500, 800, 900) with width, italic and slant at the font's default, an installed
+// family in each of its upright faces. Italic faces are skipped. The output is JSON. `entry` is what a font takes in the tokens
 // ($extensions["design.judarn"].lineExtent in tokens/judarn-tokens.json, with a `label`, a
 // `match` list and a `note` added): the x-height share, which an adjusted web face needs, and
 // the largest extent per role weight in bands of sizes. `sizes` holds every face at every size.
@@ -36,6 +36,8 @@ let roleWeights: [(css: Int, system: SystemFont.Weight)] = [(400, .regular), (50
 let topLetters = "ÅÄÖÉ"
 let bottomLetters = "gjpqy"
 let weightAxis = 0x77676874 // 'wght'
+/// Axes a role never varies: width ('wdth'), italic ('ital') and slant ('slnt') are held at the font's default.
+let uprightAxes = [0x77647468, 0x6974616C, 0x736C6E74]
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("MeasureLineExtents: \(message)\n".utf8))
@@ -61,14 +63,15 @@ struct Face {
     let at: (CGFloat) -> CTFont
 }
 
-func variationAxes(_ font: CTFont) -> [Int: (min: Double, max: Double)] {
+func variationAxes(_ font: CTFont) -> [Int: (min: Double, max: Double, base: Double)] {
     guard let axes = CTFontCopyVariationAxes(font) as? [[String: Any]] else { return [:] }
-    var result: [Int: (Double, Double)] = [:]
+    var result: [Int: (Double, Double, Double)] = [:]
     for axis in axes {
         guard let id = axis[kCTFontVariationAxisIdentifierKey as String] as? Int,
               let low = axis[kCTFontVariationAxisMinimumValueKey as String] as? Double,
-              let high = axis[kCTFontVariationAxisMaximumValueKey as String] as? Double else { continue }
-        result[id] = (low, high)
+              let high = axis[kCTFontVariationAxisMaximumValueKey as String] as? Double,
+              let base = axis[kCTFontVariationAxisDefaultValueKey as String] as? Double else { continue }
+        result[id] = (low, high, base)
     }
     return result
 }
@@ -85,9 +88,15 @@ func weightClass(_ font: CTFont) -> Int {
 func faces(_ descriptor: CTFontDescriptor, label: String) -> [Face] {
     let probe = CTFontCreateWithFontDescriptor(descriptor, 12, nil)
     let name = CTFontCopyPostScriptName(probe) as String
-    if let range = variationAxes(probe)[weightAxis] {
+    let axes = variationAxes(probe)
+    if let range = axes[weightAxis] {
         return roleWeights.filter { Double($0.css) >= range.min && Double($0.css) <= range.max }.map { weight in
-            let varied = CTFontDescriptorCreateCopyWithVariation(descriptor, weightAxis as CFNumber, CGFloat(weight.css))
+            // A file lists a descriptor per named instance, condensed ones too, so the other axes are set back.
+            var varied = CTFontDescriptorCreateCopyWithVariation(descriptor, weightAxis as CFNumber, CGFloat(weight.css))
+            for axis in uprightAxes {
+                guard let base = axes[axis]?.base else { continue }
+                varied = CTFontDescriptorCreateCopyWithVariation(varied, axis as CFNumber, CGFloat(base))
+            }
             return Face(label: "\(label) \(weight.css)", weight: weight.css) { CTFontCreateWithFontDescriptor(varied, $0, nil) }
         }
     }
@@ -168,6 +177,9 @@ case "file":
 default:
     fail("unknown mode \(mode)")
 }
+// The named instances of a variable font come to the same faces once their axes are set.
+var labels = Set<String>()
+measured = measured.filter { labels.insert($0.label).inserted }
 guard !measured.isEmpty else { fail("no upright face to measure") }
 
 var perSize: [[String: Any]] = []

@@ -104,11 +104,12 @@
         "lineExtent": {
           "description": "A role's line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the text size. Each font lists its extent per size band (from this size up) at the role weights, measured by scripts/MeasureLineExtents.swift.",
           "gap": 0.03,
-          "matchNote": "A font name a project sets (JudarnFontConfig, a PostScript or family name) belongs to the font whose longest `match` prefix starts it, after lowercasing and dropping everything but letters and digits.",
+          "matchNote": "A font name a project sets (JudarnFontConfig, a PostScript or family name) belongs to the font whose longest `match` prefix starts it, after lowercasing and dropping everything but letters and digits. A font whose `exclude` list holds a prefix of the name is left out: a sibling family with that name start has other shapes.",
           "apple": { "sans": "sfPro", "mono": "sfMono" },
           "fonts": {
             "sfPro": {
               "match": ["applesystemuifont", "sfpro", "sfns", "sfui"],
+              "exclude": ["sfprorounded"],
               "label": "SF Pro",
               "note": "The system font on Apple hosts, drawn by the sans, display and data slots when a project sets no font.",
               "xHeight": 0.5264,
@@ -153,6 +154,7 @@
             },
             "avenirNext": {
               "match": ["avenirnext"],
+              "exclude": ["avenirnextcondensed", "avenirnextrounded"],
               "label": "Avenir Next",
               "note": "Installed with macOS and iOS.",
               "xHeight": 0.468,
@@ -162,6 +164,7 @@
             },
             "georgia": {
               "match": ["georgia"],
+              "exclude": ["georgiapro"],
               "label": "Georgia",
               "note": "Installed with macOS and iOS.",
               "xHeight": 0.4815,
@@ -198,11 +201,31 @@
             },
             "notoSerif": {
               "match": ["notoserif"],
+              "exclude": ["notoserifahom", "notoserifarmenian", "notoserifbalinese", "notoserifbengali", "notoserifcjk", "notoserifdevanagari", "notoserifdisplay", "notoserifdivesakuru", "notoserifdogra", "notoserifethiopic", "notoserifgeorgian", "notoserifgrantha", "notoserifgujarati", "notoserifgurmukhi", "notoserifhebrew", "notoserifhentaigana", "notoserifhk", "notoserifjp", "notoserifkannada", "notoserifkhitansmallscript", "notoserifkhmer", "notoserifkhojki", "notoserifkr", "notoseriflao", "notoserifmakasar", "notoserifmalayalam", "notoserifmyanmar", "notoserifnphmong", "notoserifnyiakengpuachuehmong", "notoserifolduyghur", "notoseriforiya", "notoserifottomansiyaq", "notoserifsc", "notoserifsinhala", "notoseriftamil", "notoseriftangut", "notoseriftc", "notoseriftelugu", "notoserifthai", "notoseriftibetan", "notoseriftodhri", "notoseriftoto", "notoserifvithkuqi", "notoserifyezidi"],
               "label": "Noto Serif",
-              "note": "Variable font (wdth, wght). Android may ship a slightly different build.",
-              "xHeight": 0.536,
+              "note": "Android's own files, 400 and 700: 500 draws the 400 face, 800 and 900 the 700 face, which Android's own text also thickens at 900. The Google Fonts build may differ slightly.",
+              "xHeight": 0.5362,
               "bands": [
-                { "from": 6, "400": 1.171, "500": 1.171, "800": 1.171, "900": 1.171 }
+                { "from": 6, "400": 1.1714, "500": 1.1714, "800": 1.1714, "900": 1.1714 }
+              ]
+            },
+            "roboto": {
+              "match": ["roboto"],
+              "exclude": ["robotoflex", "robotomono", "robotoserif", "robotoslab"],
+              "label": "Roboto",
+              "note": "Android's own variable file (ital, wdth, wght), measured upright at width 100. The Google Fonts build may differ slightly.",
+              "xHeight": 0.5284,
+              "bands": [
+                { "from": 6, "400": 1.1602, "500": 1.1592, "800": 1.1573, "900": 1.1568 }
+              ]
+            },
+            "droidSansMono": {
+              "match": ["droidsansmono"],
+              "label": "Droid Sans Mono",
+              "note": "Android's monospace file, 400 only; 500 draws the 400 face, and Android thickens it for 800 and 900. The Google Fonts build may differ slightly.",
+              "xHeight": 0.5362,
+              "bands": [
+                { "from": 6, "400": 1.1714, "500": 1.1714, "800": 1.1714, "900": 1.1714 }
               ]
             }
           }
