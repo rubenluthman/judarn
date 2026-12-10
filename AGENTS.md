@@ -10,6 +10,9 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - When every changed file is a doc in `docs_only` (`.commit-checks.json`), the gate skips the Swift, iOS, web and render suites. The check that each known failure names one `ROADMAP.md` item still runs, so run the gate after editing the roadmap. A doc that a build reads or a package ships belongs under `docs_only.except`, or a change to it skips the tests that would catch a break.
 - `ci.yml` repeats the gate on a clean machine for pushes to `main` that change code or a doc under `docs_only.except`. A red run on `main` is a failure to fix. Its render sheet runs with the Linux runner's fonts, so a render check can pass on a Mac and fail there: read the CI run of every push that changes the stylesheets or the render sheet.
 
+## Roadmap
+- Order `ROADMAP.md`'s Active list by importance, most important first, because work here can stop for another project before the list is done: what is being built; defects in the next release; defects people see in apps that load Judarn; gaps in the gate that let a defect through; components apps built by hand, most copies first; then checks, docs and chores. A new item goes where it ranks, not at the top.
+
 ## Generated files
 - `docs/DESIGN.md` and the compiled token files (each says so in its header) come from `node scripts/compile-tokens.ts`. Edit `tokens/` or the template in that script, then run it.
 - A change to `docs/DESIGN.md` also needs `docs/claude-artifact/` re-checked against it. Edit the copy where a rule an artifact needs changed, then run `node scripts/artifact-copy.ts --stamp`; the gate (step 7b) fails until the stamp in the copy's README matches.
