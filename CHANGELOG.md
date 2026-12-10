@@ -16,7 +16,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
-## [0.8.67] - Unreleased
+## [0.8.67] - 2026-12-10
 
 ### Added
 
