@@ -162,6 +162,33 @@ struct ComponentTests {
         #expect(colors(.accentTint, dark: true).background == C.surfaceRecessed, "tints belong to light mode")
     }
 
+    @Test("A success badge takes the success tint in light mode and the neutral well otherwise")
+    func successBadgeColours() {
+        typealias C = JudarnColors
+        func fill(_ successFill: Color?, elevated: Bool = false) -> Color {
+            JudarnBadge.colors(variant: .success, accentColor: .red, isOnElevatedSurface: elevated, isDark: false, tint: { $0 }, neutrals: .judarn, successFill: successFill).background
+        }
+        #expect(fill(JudarnSuccess.fallbackTint) == JudarnSuccess.fallbackTint)
+        #expect(fill(nil) == C.surfaceRecessed, "dark mode and the neutral state")
+        #expect(fill(nil, elevated: true) == C.substrate)
+        #expect(JudarnSuccess.neutral.iconColor(neutrals: .judarn) == C.ink60)
+        #expect(JudarnSuccess.color(.green).iconColor(neutrals: .judarn) == Color.green, "a project color is taken as given")
+        #expect(JudarnSuccess.neutral.tint(in: EnvironmentValues()) == nil)
+        #expect(JudarnSuccess.fallback.tint(in: EnvironmentValues()) == JudarnSuccess.fallbackTint)
+    }
+
+    @Test("A project color's tint stays at L 0.968 or lighter, however dark the color")
+    func successTintLightness() {
+        var light = EnvironmentValues()
+        light.colorScheme = .light
+        let projects: [Color] = [.black, Color(.sRGB, red: 0, green: 0.2, blue: 0), Color(.sRGB, red: 0.2, green: 0.53, blue: 0.2), .green, .white]
+        for project in projects {
+            let tint = JudarnSuccess.color(project).tint(in: light)!.resolve(in: light)
+            let lab = OKLab(linearRed: Double(tint.linearRed), green: Double(tint.linearGreen), blue: Double(tint.linearBlue))
+            #expect(lab.l >= 0.968, "\(project): \(lab.l)")
+        }
+    }
+
     @Test("The accent tint mixes 14% of the color with white in OKLab")
     func accentTintMix() {
         var light = EnvironmentValues()
@@ -207,7 +234,7 @@ struct ComponentTests {
 
     @Test("Badge presentation variants")
     func badges() {
-        let variants: [JudarnBadgeVariant] = [.neutral, .solid, .accent, .accentTint]
+        let variants: [JudarnBadgeVariant] = [.neutral, .solid, .accent, .accentTint, .success]
         for variant in variants {
             let badge = JudarnBadge("Pro", variant: variant)
             #if os(macOS)

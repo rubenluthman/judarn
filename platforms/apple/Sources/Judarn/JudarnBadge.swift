@@ -7,6 +7,9 @@ public enum JudarnBadgeVariant: Sendable {
     case accent
     /// A light tint of the accent with `ink100` text. Tints belong to light mode, so dark mode falls back to the neutral well.
     case accentTint
+    /// A check mark and the text on a light tint of the success color, or on the neutral well in dark mode
+    /// and where the project turns color off (``JudarnSuccess``).
+    case success
 }
 
 /// SwiftUI Status Badge. Set as written, because a status is a value, not a label. Capsule geometry.
@@ -20,6 +23,7 @@ public struct JudarnBadge: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.self) private var environment
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnSuccess) private var success
 
     // A continuous capsule's strokeBorder draws a flat tab at each end, so the badge is circular.
     static let shape = Capsule(style: .circular)
@@ -36,9 +40,18 @@ public struct JudarnBadge: View {
             isOnElevatedSurface: isOnElevatedSurface,
             isDark: colorScheme == .dark,
             tint: { Self.tint($0, in: environment) },
-            neutrals: neutrals
+            neutrals: neutrals,
+            successFill: colorScheme == .dark ? nil : success.tint(in: environment)
         )
-        Text(text)
+        HStack(spacing: JudarnSpacing.spaceHalf) {
+            if variant == .success {
+                // The word beside it says the state, so VoiceOver reads the text alone.
+                Image(systemName: "checkmark")
+                    .foregroundStyle(success.iconColor(neutrals: neutrals))
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+        }
             .judarnLabel(casing: .asWritten)
             .padding(.horizontal, JudarnSpacing.space1)
             .padding(.vertical, JudarnSpacing.spaceHalf)
@@ -53,7 +66,8 @@ public struct JudarnBadge: View {
         isOnElevatedSurface: Bool,
         isDark: Bool,
         tint: (Color) -> Color,
-        neutrals: JudarnNeutrals
+        neutrals: JudarnNeutrals,
+        successFill: Color? = nil
     ) -> (background: Color, foreground: Color) {
         let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
         switch variant {
@@ -65,6 +79,8 @@ public struct JudarnBadge: View {
             return (accentColor, accentColor.contrastingInk)
         case .accentTint:
             return (isDark ? well : tint(accentColor), neutrals.ink100)
+        case .success:
+            return (successFill ?? well, neutrals.ink100)
         }
     }
 

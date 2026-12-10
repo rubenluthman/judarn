@@ -21,20 +21,25 @@ struct BannerTests {
         #expect(JudarnStrings.error(locale: sv) == "Fel")
     }
 
-    @Test("An error announces itself with its kind; a notice does not interrupt")
+    @Test("An error announces itself with its kind, a success with its message; a notice does not interrupt")
     func announcement() {
         #expect(JudarnBanner<EmptyView>.announcement(message: "Import failed.", kind: .error, locale: en) == "Error. Import failed.")
         #expect(JudarnBanner<EmptyView>.announcement(message: "Importen misslyckades.", kind: .error, locale: sv) == "Fel. Importen misslyckades.")
         #expect(JudarnBanner<EmptyView>.announcement(message: "Saved.", kind: .notice, locale: en) == nil)
+        #expect(JudarnBanner<EmptyView>.announcement(message: "Imported 12 days.", kind: .success, locale: sv) == "Imported 12 days.")
     }
 
-    @Test("Only an error in light mode is tinted; every other banner takes the neutral surface")
+    @Test("Only an error or a success in light mode is tinted; every other banner takes the neutral surface")
     func fills() {
         typealias B = JudarnBanner<EmptyView>
         #expect(B.isTinted(kind: .error, isDark: false))
         #expect(!B.isTinted(kind: .error, isDark: true), "tints belong to light mode")
         #expect(!B.isTinted(kind: .notice, isDark: false))
         #expect(!B.isTinted(kind: .notice, isDark: true))
+        #expect(B.isTinted(kind: .success, isDark: false))
+        #expect(B.isTinted(kind: .success, isDark: false, success: .color(.green)))
+        #expect(!B.isTinted(kind: .success, isDark: false, success: .neutral))
+        #expect(!B.isTinted(kind: .success, isDark: true))
         #expect(B.neutralFill(isOnElevatedSurface: false, neutrals: .judarn) == JudarnColors.surfaceElevated)
         #expect(B.neutralFill(isOnElevatedSurface: true, neutrals: .judarn) == JudarnColors.substrate)
     }
@@ -61,9 +66,10 @@ struct BannerTests {
                 amount: JudarnBanner<EmptyView>.errorTintAmount
             )
             fills.append(("error tint", tint))
+            fills.append(("success tint", JudarnSuccess.fallbackTint))
         }
         for fill in fills {
-            for (name, foreground, minimum) in [("message", JudarnColors.ink100, 4.5), ("error icon", JudarnColors.signalError, 3.0), ("notice icon and ✕", JudarnColors.ink60, 3.0)] {
+            for (name, foreground, minimum) in [("message", JudarnColors.ink100, 4.5), ("error icon", JudarnColors.signalError, 3.0), ("success icon", JudarnSuccess.fallbackColor, 4.5), ("notice icon and ✕", JudarnColors.ink60, 3.0)] {
                 let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: foreground, background: fill.color, in: appearance))
                 #expect(ratio >= minimum, "\(name) on \(fill.name) in \(appearance): \(ratio)")
             }

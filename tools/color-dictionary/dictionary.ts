@@ -2,25 +2,26 @@
 // every collection through here, so the two show the same entries, sources and results.
 //
 // Accents come from Sanzo Wada's combinations. Chart series, chart ramps and code colors come from
-// Paul Tol's sets.
+// Paul Tol's sets. The success fallback is Judarn's own.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { colorblindScores } from './colorblind.ts';
-import { loadFlatOrThrow } from '../../scripts/lib/design-tokens.ts';
+import { loadFlatOrThrow, oklchToHex } from '../../scripts/lib/design-tokens.ts';
 import type { Json } from '../../scripts/lib/json.ts';
 
 const read = (name: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'data', name), 'utf8'));
 const wadaCatalog = read('wada-catalog.json');
 const wadaColors = read('wada-colors.json');
 const tol = read('tol-sets.json');
+const successFallback = read('success-fallback.json');
 
 /** A set passes the red-green test when no two colors come closer than this in OKLab. */
 const PASS_DISTANCE = 0.05;
 /** A ramp is judged at this many evenly spaced steps. */
 const RAMP_STEPS = 5;
 
-const SET_JOBS = ['series', 'sequential', 'diverging', 'code'];
+const SET_JOBS = ['series', 'sequential', 'diverging', 'code', 'status'];
 const BOOKS: Record<string, string> = {
   wada: 'Haishoku Soukan, A Dictionary of Color Combinations (Sanzo Wada)',
   tol: `Paul Tol's color schemes (${tol.license})`,
@@ -131,7 +132,44 @@ function codeEntry(spec: Json) {
   };
 }
 
+/**
+ * The success fallback, judged against signalError in each appearance: the red-green test holds for the
+ * pair a reader meets, never across themes. The tint is light mode's fill and carries no meaning alone.
+ */
+function statusEntry() {
+  const signal = tokens.color.signalError;
+  const signalOf: Record<string, Json> = {
+    light: signal.light,
+    dark: signal.dark,
+    lightHighContrast: signal.lightHighContrast,
+    darkHighContrast: signal.darkHighContrast,
+  };
+  const colors = Object.entries(successFallback.oklch as Record<string, number[]>).map(([role, [l, c, h]]) => ({
+    role,
+    theme: role.startsWith('dark') ? 'dark' : 'light',
+    hex: oklchToHex(l, c, h) as string,
+    oklch: `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h})`,
+  }));
+  const pairs = colors.filter((c) => c.role !== 'tint').map((c) => colorblindOf([c.hex, signalOf[c.role].hex]));
+  const least = (vision: 'protan' | 'deutan' | 'tritan') => Math.min(...pairs.map((p) => p[vision]));
+  const scores = { protan: least('protan'), deutan: least('deutan'), tritan: least('tritan') };
+  const hexOf = (role: string) => colors.find((c) => c.role === role)!.hex;
+  return {
+    id: successFallback.id,
+    job: 'status',
+    name: successFallback.name,
+    source: 'Judarn, success fallback',
+    book: 'Judarn',
+    note: successFallback.note,
+    fallback: true,
+    against: 'signalError',
+    colors,
+    colorblind: { ...scores, redGreenSafe: Math.min(scores.protan, scores.deutan) >= PASS_DISTANCE },
+    onSurfaces: { light: onSurfaces([hexOf('light')], 'light'), dark: onSurfaces([hexOf('dark')], 'dark') },
+  };
+}
+
 /** Tol's sets by job; the first of each job is the one to start from. */
-const sets: Json[] = [...tol.sets.map(tolEntry), ...tol.code.map(codeEntry)];
+const sets: Json[] = [...tol.sets.map(tolEntry), ...tol.code.map(codeEntry), statusEntry()];
 
 export { combinations, colors, sets, contrast, SURFACES, SET_JOBS, PASS_DISTANCE };

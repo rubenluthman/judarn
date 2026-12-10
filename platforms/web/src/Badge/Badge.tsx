@@ -3,8 +3,9 @@ import { cx } from "../internal/cx.js";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   children?: React.ReactNode;
-  /** Neutral is a well fill, accent-tint a light tint of the accent (neutral in dark mode). @default "neutral" */
-  variant?: "neutral" | "solid" | "accent" | "accent-tint";
+  /** Neutral is a well fill, accent-tint a light tint of the accent (neutral in dark mode). Success adds a check
+   * mark and tints with `--jd-success`, or the success fallback. @default "neutral" */
+  variant?: "neutral" | "solid" | "accent" | "accent-tint" | "success";
   /** Optional custom accent color (#hex, rgb() or oklch()). The accent variant fills with it and resolves contrasting ink; accent-tint tints with it. */
   accentColor?: string;
 }
@@ -210,6 +211,7 @@ export function Badge({ children, variant = "neutral", accentColor, style, class
     variant === "solid" && "jd-badge--solid",
     variant === "accent" && "jd-badge--accent",
     variant === "accent-tint" && "jd-badge--accent-tint",
+    variant === "success" && "jd-badge--success",
     className,
   );
 
@@ -228,6 +230,12 @@ export function Badge({ children, variant = "neutral", accentColor, style, class
 
   return (
     <span {...rest} className={cls} style={Object.keys(inlineStyle).length > 0 ? (inlineStyle as React.CSSProperties) : undefined}>
+      {/* The words state success, so the check adds nothing to a screen reader. */}
+      {variant === "success" ? (
+        <svg className="jd-badge__icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 8.5 6.5 12 13 4.5" />
+        </svg>
+      ) : null}
       {children}
     </span>
   );

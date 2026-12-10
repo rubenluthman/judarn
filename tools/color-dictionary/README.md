@@ -1,12 +1,12 @@
 # Judarn color dictionary
 
-Colors by job, each entry naming its source: accent combinations from Sanzo Wada (1883–1967), *A Dictionary of Color Combinations* (*Haishoku Sōkan*, 1933–1934), and Paul Tol's sets for charts and code. [`docs/DESIGN.md`](../../docs/DESIGN.md) section 7 says which to use when.
+Colors by job, each entry naming its source: accent combinations from Sanzo Wada (1883–1967), *A Dictionary of Color Combinations* (*Haishoku Sōkan*, 1933–1934), Paul Tol's sets for charts and code, and Judarn's success fallback. [`docs/DESIGN.md`](../../docs/DESIGN.md) section 7 says which to use when.
 
 This tool is an optional add-on, not part of Judarn's core identity ([ADR-0020](../../docs/adr/0020-color-dictionary-by-job.md)). Judarn's core contrast guarantees cover only its own surfaces.
 
 ## Overview
 The explorer has three views:
-1. **By Job**: tabs for accents, chart series, sequential ramps, diverging ramps and code. Accents are Wada's 348 combinations with filters for size, mood and hue, search across color names and hex codes, sorting and favorites. The other tabs show Tol's sets on light and dark surfaces, with how many colors hold their contrast tier on every surface, and a code sample for the syntax sets. Every tab has a colorblind-safe filter.
+1. **By Job**: tabs for accents, chart series, sequential ramps, diverging ramps, code and the success fallback. Accents are Wada's 348 combinations with filters for size, mood and hue, search across color names and hex codes, sorting and favorites. The other tabs show Tol's sets on light and dark surfaces, with how many colors hold their contrast tier on every surface, and a code sample for the syntax sets. Every tab has a colorblind-safe filter.
 2. **Live Multi-Context Explorer**: Real-time rendering of any combination across 4 Judarn design contexts, with a Light | Dark switch above them. Pages stay neutral (`substrate`, `ink-100`, `ink-60`); in light mode a combination fills panels, badges and marks, with text in each color's own ink. Per theme, the accent is the most chromatic color that holds 4.5:1 (text) or 3:1 (marks) on `substrate` and `surfaceElevated`, and a line under the previews names each accent with its measured ratio, or says that none holds. In the dark previews every surface is a neutral, and a combination's colors appear only on text, marks, dots and the main button. The slide among them is a source of ideas, since decks are light.
    - **Presentation Slide Master (16:9)**: A color panel with the headline in its ink, and another color as the accent on a neutral side (the color relay). The panel starts as the most chromatic color besides the "348" color whose ink holds 4.5:1 (else the one with the best ink), and stays if its text is white and reaches 2.08:1 (the WCAG ratio that matches APCA Lc 45 for a 24px bold headline). Otherwise the most chromatic color that holds white at 4.5:1 fills it; with none, a panel whose white text is under 2.08:1 gives way to the color that carries white best. A replaced panel moves the "348" to the most chromatic other color that holds 3:1 on the page, and the tag takes the lightest remaining color whose own ink holds 4.5:1. The tag is neutral when no color qualifies or the panel was not replaced.
    - **Technical Specification Document**: A data table whose header row takes a light tint of the accent's hue (light mode only), and a measured accent contrast row.
@@ -54,7 +54,7 @@ Add to `claude_desktop_config.json`:
 - `search_combinations`: Filter combinations by size (2, 3, or 4), color name, mood, hue or colorblind safety. Returns `total` and up to `limit` results (default 50) from `offset`.
 - `get_combination`: Get full details and calibrated OKLCh values for a combination by ID (1 – 348).
 - `random_combination`: Get a random combination, within the same filters.
-- `list_sets`: List the sets for chart series, sequential ramps, diverging ramps or code.
+- `list_sets`: List the sets for chart series, sequential ramps, diverging ramps, code or status.
 - `export_tokens`: Export any combination as Design Tokens Format Module 2025.10 JSON, CSS variables, or Tailwind CSS theme.
 
 ## Usage
@@ -68,5 +68,6 @@ open tools/color-dictionary/index.html
 ## Attribution & provenance
 - Original harmonies by **Sanzo Wada** (*A Dictionary of Color Combinations*, 1930s, Public Domain).
 - Digitized color dataset based on the open-source archive by **Matt DesLauriers** ([mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations)), MIT License.
+- The success fallback, a teal for a project without a success color of its own, in [`data/success-fallback.json`](data/success-fallback.json). A project's own color replaces it.
 - Chart and code sets by **Paul Tol** ([color schemes](https://sronpersonalpages.nl/~pault/)), BSD-3-Clause, in [`data/LICENSE-TOL`](data/LICENSE-TOL).
 - Harmonic reference: [espectro.dev](https://espectro.dev) by Labro.

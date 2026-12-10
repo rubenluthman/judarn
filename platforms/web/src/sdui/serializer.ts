@@ -30,7 +30,7 @@ export type SDUIRow = Record<string, string | number | boolean | null>;
 /** Props accepted per node type. Any other prop is rejected by `validateSDUINode`. */
 export interface SDUIPropsByType {
   button: { variant?: "primary" | "secondary" | "ghost" | "accent"; size?: "sm" | "md" | "lg"; block?: boolean; disabled?: boolean; type?: "button" | "submit" | "reset"; token?: string };
-  badge: { variant?: "neutral" | "solid" | "accent" | "accent-tint"; accentColor?: string; token?: string };
+  badge: { variant?: "neutral" | "solid" | "accent" | "accent-tint" | "success"; accentColor?: string; token?: string };
   tag: { token?: string };
   card: { eyebrow?: string; eyebrowCasing?: "uppercase" | "asWritten"; title?: string; flat?: boolean; compact?: boolean; token?: string };
   "data-matrix": { columns?: SDUIColumn[]; rows?: SDUIRow[]; label?: string; token?: string };
@@ -87,7 +87,7 @@ export const VALID_NODE_TYPES: Set<SDUINodeType> = new Set<SDUINodeType>([
 ]);
 
 const BUTTON_VARIANTS = ["primary", "secondary", "ghost", "accent"];
-const BADGE_VARIANTS = ["neutral", "solid", "accent", "accent-tint"];
+const BADGE_VARIANTS = ["neutral", "solid", "accent", "accent-tint", "success"];
 const SIZES = ["sm", "md", "lg"];
 const CASINGS = ["uppercase", "asWritten"];
 

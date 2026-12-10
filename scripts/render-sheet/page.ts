@@ -87,6 +87,10 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h(ui.Badge, { variant: 'accent-tint' }, t.word), h(ui.Tag, null, t.word)),
     box('banner', h(ui.Banner, { action: button({}), onDismiss: () => {} }, t.body)),
     box('banner-error', h(ui.Banner, { variant: 'error', onDismiss: () => {} }, t.body)),
+    // The success forms with the fallback color, and with color turned off.
+    box('success', h(ui.Badge, { variant: 'success' }, t.word), h(ui.Banner, { variant: 'success', onDismiss: () => {} }, t.body)),
+    box('success-off', h(ui.Badge, { variant: 'success', 'data-success': 'neutral' }, t.word),
+      h(ui.Banner, { variant: 'success', 'data-success': 'neutral' }, t.body)),
     box('fields',
       h(ui.TextField, { label: t.label, hint: t.body, defaultValue: t.word }),
       h(ui.TextField, { label: t.label2, error: t.body, placeholder: t.word }),

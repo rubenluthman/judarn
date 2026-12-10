@@ -350,6 +350,16 @@ test('Banner announces an error at once and a notice politely', () => {
   assert.match(notice, /aria-hidden="true"/);
 });
 
+test('a success Badge and Banner draw a hidden check and leave color to the stylesheet', () => {
+  const badge = render(h(Badge, { variant: 'success', accentColor: '#3366ff' }, 'Paid'));
+  assert.match(badge, /^<span class="jd-badge jd-badge--success"><svg class="jd-badge__icon" viewBox="0 0 16 16" aria-hidden="true">/);
+  assert.ok(badge.endsWith('</svg>Paid</span>'), badge);
+  const banner = render(h(Banner, { variant: 'success' }, 'Imported.'));
+  assert.match(banner, /class="jd-banner jd-banner--success"/);
+  assert.match(banner, /role="status"/);
+  assert.match(banner, /<svg class="jd-banner__icon" viewBox="0 0 16 16" aria-hidden="true">/);
+});
+
 test('Banner shows an action and a ✕ only when asked, named in the chosen language', () => {
   const bare = render(h(Banner, null, 'Saved.'));
   assert.ok(!bare.includes('<button') && !bare.includes('jd-banner__action'));

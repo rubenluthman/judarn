@@ -83,6 +83,7 @@ let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAcce
 - ``JudarnFieldWell``
 - ``JudarnBadge``
 - ``JudarnBadgeVariant``
+- ``JudarnSuccess``
 - ``JudarnTag``
 - ``JudarnTextList``
 - ``JudarnTextListStyle``

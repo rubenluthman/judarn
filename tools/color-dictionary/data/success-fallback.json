@@ -1,0 +1,12 @@
+{
+  "id": "success-fallback",
+  "name": "Success fallback",
+  "note": "For success where a project has no color of its own; the project's color replaces it. It is told apart from signalError by red-green colorblind readers, and a check icon and a word always carry the meaning too.",
+  "oklch": {
+    "light": [0.52, 0.09, 185],
+    "dark": [0.74, 0.12, 185],
+    "lightHighContrast": [0.42, 0.07, 185],
+    "darkHighContrast": [0.82, 0.12, 185],
+    "tint": [0.97, 0.02, 185]
+  }
+}

@@ -6,17 +6,20 @@ public enum JudarnBannerKind: Sendable {
     case notice
     /// A warning triangle in `signalError`, on a light tint of it in light mode and the neutral surface in dark mode.
     case error
+    /// A check mark in the success color, on a light tint of it in light mode and the neutral surface in dark
+    /// mode or where the project turns color off (``JudarnSuccess``).
+    case success
 }
 
 /// A message in the content, not floating over it: an icon, one message in `small`, an optional action and
 /// an optional ✕.
 ///
 /// The text stays in `ink100`. The neutral surface is `surfaceElevated` on the substrate and `substrate` on an
-/// elevated surface; an error takes a light tint of `signalError` in light mode, because tints belong to light
-/// mode. The action takes the secondary button style unless it sets its own, and moves under a message that
+/// elevated surface; an error takes a light tint of `signalError` and a success one of its color in light mode,
+/// because tints belong to light mode. The action takes the secondary button style unless it sets its own, and moves under a message that
 /// does not fit beside it on one line.
 ///
-/// An error posts an accessibility announcement when it appears and when its message changes. The ✕ is named
+/// An error or a success posts an accessibility announcement when it appears and when its message changes. The ✕ is named
 /// "Dismiss" ("Stäng") and, on iOS, keeps the 44pt touch target; the host removes the banner in `onDismiss`.
 ///
 /// ```swift
@@ -35,6 +38,7 @@ public struct JudarnBanner<Action: View>: View {
     @Environment(\.locale) private var locale
     @Environment(\.self) private var environment
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnSuccess) private var success
 
     /// Creates a banner with an action. `message` is shown as given, so look it up in the app's strings first.
     public init(
@@ -51,7 +55,7 @@ public struct JudarnBanner<Action: View>: View {
 
     public var body: some View {
         let isDark = colorScheme == .dark
-        let isTinted = Self.isTinted(kind: kind, isDark: isDark)
+        let isTinted = Self.isTinted(kind: kind, isDark: isDark, success: success)
         // The ✕ sits on the message's first line, whether the action is beside it or below.
         HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
             Group {
@@ -79,14 +83,18 @@ public struct JudarnBanner<Action: View>: View {
         .padding(.horizontal, JudarnSpacing.space2)
         .padding(.vertical, JudarnSpacing.space1)
         .background(
-            isTinted
-                ? JudarnBanner.errorTint(in: environment)
-                : Self.neutralFill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
+            fill(isTinted: isTinted),
             in: RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous)
         )
         .accessibilityElement(children: .contain)
         .onAppear(perform: announce)
         .onChange(of: message) { announce() }
+    }
+
+    private func fill(isTinted: Bool) -> Color {
+        let neutral = Self.neutralFill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
+        guard isTinted else { return neutral }
+        return kind == .success ? success.tint(in: environment) ?? neutral : JudarnBanner.errorTint(in: environment)
     }
 
     private var messageRow: some View {
@@ -99,6 +107,11 @@ public struct JudarnBanner<Action: View>: View {
             case .notice:
                 Image(systemName: "info.circle")
                     .foregroundStyle(neutrals.ink60)
+                    .accessibilityHidden(true)
+            case .success:
+                // The message says what succeeded, so the check adds nothing to VoiceOver.
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(success.iconColor(neutrals: neutrals))
                     .accessibilityHidden(true)
             }
             Text(message)
@@ -140,13 +153,21 @@ public struct JudarnBanner<Action: View>: View {
         AccessibilityNotification.Announcement(text).post()
     }
 
-    /// What an error says as it appears; a notice waits to be read.
+    /// What an error or a success says as it appears; a notice waits to be read.
     static func announcement(message: String, kind: JudarnBannerKind, locale: Locale) -> String? {
-        kind == .error ? "\(JudarnStrings.error(locale: locale)). \(message)" : nil
+        switch kind {
+        case .error: return "\(JudarnStrings.error(locale: locale)). \(message)"
+        case .success: return message
+        case .notice: return nil
+        }
     }
 
-    static func isTinted(kind: JudarnBannerKind, isDark: Bool) -> Bool {
-        kind == .error && !isDark
+    static func isTinted(kind: JudarnBannerKind, isDark: Bool, success: JudarnSuccess = .fallback) -> Bool {
+        switch kind {
+        case .error: return !isDark
+        case .success: return !isDark && success != .neutral
+        case .notice: return false
+        }
     }
 
     static func neutralFill(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals) -> Color {

@@ -31,6 +31,10 @@ On a narrow page, rows wrap, long words break, the footer takes one column and l
 
 A project that sets its own `--jd-accent` also sets `--jd-accent-ink` to `#000000` or `#ffffff`, whichever stays readable on that fill. Accent buttons and badges read the resolved `--accent-ink`. The `--jd-accent*` hooks have no default, so a value set on `:root` carries into nested scopes.
 
+## Success color
+
+The success badge and banner take `--jd-success`, a project's own success color, and a project without one gets the color dictionary's success fallback, a teal. Set `--jd-success` for both color schemes. Light mode tints with the color too; set `--jd-success-tint` where it is darker than OKLCh L 0.47, so the tint stays light. `data-success="neutral"` on an element turns the color off inside it: the check mark and the words still say success. Check a color of your own against the error signal for red-green vision before using it: most greens fail.
+
 ## Own typefaces and colors
 
 A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-font-display`, `--jd-font-body`, `--jd-font-data` and `--jd-font-mono`. The page and running text take the body face, as do `.t-h4`, card titles and the lockup name. Controls and labels take the sans face, and figure cells the data face. The hooks below fit the pieces to them. Judarn declares none of them, so unset, nothing changes.

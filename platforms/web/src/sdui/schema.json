@@ -141,7 +141,8 @@
                   "neutral",
                   "solid",
                   "accent",
-                  "accent-tint"
+                  "accent-tint",
+                  "success"
                 ]
               },
               "accentColor": {

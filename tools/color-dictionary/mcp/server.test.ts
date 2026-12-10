@@ -193,6 +193,39 @@ test('each job starts with its own set, and the code colors read on the code blo
   }
 });
 
+test('the success fallback holds its ratios and the red-green test', async () => {
+  const [status] = (await exchange([call(1, 'list_sets', { job: 'status' })])).map(parsed);
+  assert.equal(status.length, 1);
+  const [set] = status;
+  assert.equal(set.id, 'success-fallback');
+  assert.ok(set.fallback);
+  assert.ok(set.colorblind.redGreenSafe, `against signalError: ${JSON.stringify(set.colorblind)}`);
+  const tokens: Json = loadFlatOrThrow();
+  const hexOf = (role: string): string => set.colors.find((c: Json) => c.role === role).hex;
+  // The tint belongs to light mode and takes the same lightness floor as the error tint.
+  const [l] = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/success-fallback.json'), 'utf8')).oklch.tint;
+  assert.ok(l >= 0.968);
+  for (const [role, theme, minimum] of [['light', 'light', 4.5], ['dark', 'dark', 4.5], ['lightHighContrast', 'light', 7], ['darkHighContrast', 'dark', 7]] as const) {
+    const surfaces = ['substrate', 'surfaceElevated', 'surfaceRecessed'].map((s) => tokens.color[s][theme].hex);
+    if (theme === 'light') surfaces.push(hexOf('tint'));
+    for (const surface of surfaces) assert.ok(contrast(hexOf(role), surface) >= minimum, `${role} on ${surface}`);
+  }
+  for (const ink of ['ink100', 'ink60']) assert.ok(contrast(tokens.color[ink].light.hex, hexOf('tint')) >= 4.5, ink);
+});
+
+test('the web and Apple copies of the success fallback match the dictionary', () => {
+  const { oklch } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/success-fallback.json'), 'utf8'));
+  const root = path.join(import.meta.dirname, '../../..');
+  const css = fs.readFileSync(path.join(root, 'platforms/web/styles/components.css'), 'utf8');
+  const swift = fs.readFileSync(path.join(root, 'platforms/apple/Sources/Judarn/JudarnSuccess.swift'), 'utf8');
+  const cssColor = ([l, c, h]: number[]) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h})`;
+  const swiftColor = ([l, c, h]: number[]) => `Color(oklchL: ${l.toFixed(3)}, c: ${c.toFixed(3)}, h: ${h.toFixed(1)})`;
+  for (const [role, value] of Object.entries(oklch as Record<string, number[]>)) {
+    assert.ok(css.includes(cssColor(value)), `components.css lacks the ${role} value`);
+    assert.ok(swift.includes(swiftColor(value)), `JudarnSuccess.swift lacks the ${role} value`);
+  }
+});
+
 test('the explorer page inlines the same search normalizer', () => {
   const page = fs.readFileSync(path.join(import.meta.dirname, '../index.html'), 'utf8');
   assert.ok(page.includes(normalizeSearchText.toString()));

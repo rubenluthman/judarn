@@ -297,6 +297,47 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 [data-theme="dark"] .jd-badge--accent-tint,
 .palette-dark .jd-badge--accent-tint { background: var(--jd-well, var(--jd-surface-recessed)); }
 
+/* ---- SUCCESS ----------------------------------------------------------- */
+/* A success badge or banner: a check icon in the success color, ink-100 text and, in light mode, a light
+   tint. The icon and the words carry success; color is never the only cue. --jd-success is the project's own
+   success color and --jd-success-tint its tint (needed where the color is darker than L 0.47). A project
+   without one gets the color dictionary's success fallback, which is not a core token. data-success="neutral"
+   on the element or an ancestor turns the color off. */
+:root,
+[data-theme="light"] { --jd-success-fallback: oklch(0.520 0.090 185); --jd-success-fallback-hc: oklch(0.420 0.070 185); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --jd-success-fallback: oklch(0.740 0.120 185); --jd-success-fallback-hc: oklch(0.820 0.120 185); }
+}
+[data-theme="dark"],
+.palette-dark { --jd-success-fallback: oklch(0.740 0.120 185); --jd-success-fallback-hc: oklch(0.820 0.120 185); }
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]),
+  [data-theme]:not([data-contrast="normal"]),
+  .palette-dark:not([data-contrast="normal"]) { --jd-success-fallback: var(--jd-success-fallback-hc); }
+}
+:root[data-contrast="high"],
+[data-contrast="high"],
+[data-contrast="high"] [data-theme],
+[data-contrast="high"] .palette-dark,
+[data-theme][data-contrast="high"],
+.palette-dark[data-contrast="high"] { --jd-success-fallback: var(--jd-success-fallback-hc); }
+
+.jd-badge--success,
+.jd-banner--success {
+  --jd-success-fg: var(--jd-success, var(--jd-success-fallback));
+  --jd-success-mix: color-mix(in oklch, var(--jd-success) 6%, white);
+  --jd-success-fill: var(--jd-success-tint, var(--jd-success-mix, oklch(0.970 0.020 185)));
+}
+.jd-badge--success:where([data-success="neutral"], [data-success="neutral"] *),
+.jd-banner--success:where([data-success="neutral"], [data-success="neutral"] *) { --jd-success-fg: var(--jd-ink-60); }
+.jd-badge--success:where(:not([data-success="neutral"], [data-success="neutral"] *)) { background: var(--jd-success-fill); color: var(--ink-100); }
+.jd-badge__icon { flex: none; width: 1em; height: 1em; color: var(--jd-success-fg); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .jd-badge--success { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black); }
+}
+[data-theme="dark"] .jd-badge--success,
+.palette-dark .jd-badge--success { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black); }
+
 .jd-tag {
   display: inline-flex; align-items: center;
   font-size: var(--size-small); font-weight: var(--weight-medium);
@@ -519,6 +560,18 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-banner__body { flex: 1 1 16ch; display: flex; align-items: flex-start; gap: var(--jd-space-1); }
 .jd-banner__icon { flex: none; display: block; width: var(--jd-space-2); height: var(--jd-space-2); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
 .jd-banner--error .jd-banner__icon { color: var(--jd-signal-error); }
+/* A success is tinted as an error is; with the color off it is drawn like a notice. */
+.jd-banner.jd-banner--success:where(:not([data-success="neutral"], [data-success="neutral"] *)),
+.jd-card .jd-banner.jd-banner--success:where(:not([data-success="neutral"], [data-success="neutral"] *)) { --jd-banner-fill: var(--jd-success-fill); --jd-well: var(--paper); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .jd-banner.jd-banner--success { --jd-banner-fill: var(--jd-surface-elevated); }
+  :root:not([data-theme="light"]) .jd-card .jd-banner.jd-banner--success { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+}
+[data-theme="dark"] .jd-banner.jd-banner--success,
+.palette-dark .jd-banner.jd-banner--success { --jd-banner-fill: var(--jd-surface-elevated); }
+[data-theme="dark"] .jd-card .jd-banner.jd-banner--success,
+.palette-dark .jd-card .jd-banner.jd-banner--success { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+.jd-banner--success .jd-banner__icon { color: var(--jd-success-fg); }
 .jd-banner__message {
   min-width: 0; padding-block: var(--jd-space-half); overflow-wrap: anywhere;
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);

@@ -26,6 +26,7 @@ const JOB_TABS = [
   ['sequential', `Sequential (${setsOf('sequential')})`],
   ['diverging', `Diverging (${setsOf('diverging')})`],
   ['code', `Code (${setsOf('code')})`],
+  ['status', `Success fallback (${setsOf('status')})`],
 ];
 
 const hexesOf = (p: Json) => p.colors.map((c: Json) => c.hex);
@@ -1610,7 +1611,7 @@ ${tolLicense}
     <div class="hero-eyebrow as-written">Judarn Design System</div>
     <h1 class="hero-title">Judarn Color Dictionary</h1>
     <p class="hero-subtitle">
-      Colors by job: accent combinations by Sanzo Wada, and Paul Tol's sets for charts and code.
+      Colors by job: accent combinations by Sanzo Wada, Paul Tol's sets for charts and code, and a success fallback.
     </p>
     <div class="hero-provenance">
       <span>Archive: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank">mattdesl</a> (MIT)</span>
@@ -2054,6 +2055,7 @@ const JOB_NOTES = {
   sequential: 'Ramps from low to high: start with YlOrBr.',
   diverging: 'Ramps around a midpoint: start with BuRd.',
   code: 'Syntax colors, one set per theme. The block sits on surfaceRecessed and comments take ink60.',
+  status: 'A fallback for success, used only where a project has no color of its own, which always replaces it. It is a mark beside the words, never the only cue.',
 };
 
 let currentJob = 'accent';
@@ -2063,7 +2065,7 @@ let colorblindSafeOnly = false;
 function colorblindLabel(entry) {
   const cb = entry.colorblind;
   let text;
-  if (cb.redGreenSafe) text = cb.judgedSteps ? 'Red-green safe at ' + cb.judgedSteps + ' steps' : 'Red-green safe';
+  if (cb.redGreenSafe) text = cb.judgedSteps ? 'Red-green safe at ' + cb.judgedSteps + ' steps' : 'Red-green safe' + (entry.against ? ' against ' + entry.against : '');
   else if (cb.redGreenSafeUpTo > 1) text = 'Red-green safe up to ' + cb.redGreenSafeUpTo + ' of ' + entry.colors.length + ' colors';
   else text = 'Not red-green safe';
   return cb.tritan < PASS_DISTANCE ? text + ' · close for tritan' : text;
@@ -2122,10 +2124,12 @@ function renderSets() {
   const grid = document.getElementById('setsGrid');
   grid.innerHTML = list.map(set => {
     const isCode = set.job === 'code';
-    const panels = isCode ? codePanel(set) : setStrip(set, 'light') + setStrip(set, 'dark');
+    // The fallback has its own values per theme, so each strip shows only its theme's.
+    const inTheme = (theme) => ({ ...set, colors: set.colors.filter(c => !c.theme || c.theme === theme) });
+    const panels = isCode ? codePanel(set) : setStrip(inTheme('light'), 'light') + setStrip(inTheme('dark'), 'dark');
     const names = set.colors.map(c => (c.role || c.name ? (c.role || c.name) + ' ' : '') + c.hex).join(' · ');
     const contrastLine = Object.entries(set.onSurfaces)
-      .map(([theme, r]) => (isCode ? r.text + ' of ' + r.of + ' at 4.5:1' : r.marks + ' of ' + r.of + ' at 3:1') + ' in ' + theme)
+      .map(([theme, r]) => (isCode || set.job === 'status' ? r.text + ' of ' + r.of + ' at 4.5:1' : r.marks + ' of ' + r.of + ' at 3:1') + ' in ' + theme)
       .join(', ');
     return \`<div class="set-card">
       <div class="set-title">\${set.name}</div>

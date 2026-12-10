@@ -4,7 +4,7 @@
  * Judarn Color Dictionary – Model Context Protocol (MCP) Server
  * Zero-dependency stdio JSON-RPC 2.0 server for Claude Desktop, Cursor, Antigravity, and AI coding assistants.
  * Colors by job: accent combinations from Sanzo Wada, and Paul Tol's sets for chart
- * series, chart ramps and code. Every result names its source.
+ * series, chart ramps and code, and Judarn's own success fallback. Every result names its source.
  */
 
 import readline from 'readline';
@@ -263,7 +263,7 @@ const TOOLS = [
   },
   {
     name: "list_sets",
-    description: "Colors for charts and code, from Paul Tol's sets: 'series' (chart series), 'sequential' and 'diverging' (chart ramps), 'code' (syntax colors, one set per theme). The first set of each job is the one to start from. Each carries its source, colorblind result and contrast on Judarn's surfaces. Color alone never carries a meaning: label chart series too.",
+    description: "Colors for charts and code, from Paul Tol's sets: 'series' (chart series), 'sequential' and 'diverging' (chart ramps), 'code' (syntax colors, one set per theme). 'status' is Judarn's success fallback, for a project with no success color of its own: the project's color always replaces it. The first set of each job is the one to start from. Each carries its source, colorblind result and contrast on Judarn's surfaces. Color alone never carries a meaning: label chart series too.",
     inputSchema: {
       type: "object",
       properties: {

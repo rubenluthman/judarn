@@ -6,6 +6,7 @@ Every color beyond the neutrals and the signal color comes from the project's ow
 | --- | --- |
 | Accents | Sanzo Wada, *Haishoku Sōkan* (348 combinations) |
 | Chart series, chart ramps, code | Paul Tol's sets (BSD-3-Clause) |
+| Success | Judarn's success fallback, where the project has no success color |
 
 Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
 
@@ -29,6 +30,20 @@ The values are Paul Tol's, except the light code colors, which are his hues rais
 The other sets are in `assets/color-dictionary/tol-sets.json`.
 
 **Red-green test**: simulated for protan and deutan vision (Machado et al. 2009), the closest two colors in use stay at least 0.05 apart in OKLab, and a ramp is judged at five steps. The sets above pass. Of Tol's other series sets, Light, Pale and Dark pass only with their first five, four and five colors. Tritan is a note, not a requirement. Where the owner's colors carry meaning, test them the same way and report a failure.
+
+## Success
+
+Each project chooses its own success color. Where it has none, and in an artifact with no color scheme set for success, use the success fallback, a teal. The check mark and a word state the success in every case.
+
+| Role | Value |
+| --- | --- |
+| Light | `oklch(0.520 0.090 185)` (`#087970`) |
+| Dark | `oklch(0.740 0.120 185)` (`#31c3b5`) |
+| Light, Increase Contrast | `oklch(0.420 0.070 185)` (`#0c5952`) |
+| Dark, Increase Contrast | `oklch(0.820 0.120 185)` (`#54ddce`) |
+| Light tint | `oklch(0.970 0.020 185)` (`#e7faf7`) |
+
+It holds 4.5:1 as text on the neutral surfaces and the tint, and passes the red-green test against `jd-signal-error`.
 
 ## Owner colors
 

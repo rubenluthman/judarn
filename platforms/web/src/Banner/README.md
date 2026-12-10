@@ -9,9 +9,10 @@ A message in the content, not floating over it: an icon, one message in the smal
 </Banner>
 ```
 
-- `variant`: `notice` (default) or `error`. The icon carries the kind: an error shows a warning triangle in the error signal color, a notice an info mark in secondary ink. The text stays in primary ink.
+- `variant`: `notice` (default), `error` or `success`. The icon carries the kind: an error shows a warning triangle in the error signal color, a success a check mark in the success color, a notice an info mark in secondary ink. The text stays in primary ink.
 - An error takes a light tint of the error signal color in light mode and the neutral surface in dark mode. A notice is neutral in both. Inside a `jd-card` a neutral banner fills with substrate.
-- An error has the role `alert`, so assistive technology reads it as it appears; a notice has the role `status`.
+- A success takes `--jd-success`, the project's own success color, or the color dictionary's success fallback without one, with a light tint in light mode (`--jd-success-tint` where the color is darker than OKLCh L 0.47). `data-success="neutral"` on the banner or an ancestor draws it like a notice with a check mark.
+- An error has the role `alert`, so assistive technology reads it as it appears; a notice or a success has the role `status`.
 - `onDismiss` shows the ✕, named "Dismiss" ("Stäng" when `lang` is `sv`). The host removes the banner.
 - A button passed as `action` is drawn 24 px tall and keeps a 44 px touch target, as the ✕ does.
 - A message that leaves by itself, such as a toast, is not a banner.
