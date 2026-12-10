@@ -197,7 +197,7 @@ struct StepperTests {
         #expect(weight.text(en) == "62.5")
         #expect(weight.text(sv) == "62,5")
         #expect(JudarnStepper("Sets", value: .constant(3), in: 0...9).model.text(sv) == "3")
-        #expect(JudarnStepper("Weight", value: .constant(5), in: 0...9, format: { "\($0) kg" }).model.text(en) == "5 kg")
+        #expect(JudarnStepper("Weight", value: .constant(5), in: 0...9, format: { "\($0)\u{00A0}kg" }).model.text(en) == "5\u{00A0}kg")
     }
 
     @Test("Default action names in both languages, and the caller's names win")
@@ -245,11 +245,22 @@ struct StepperTests {
         #expect(steps == 1)
     }
 
+    // The timing is the system's, which has no test clock; this checks both buttons ask the system to repeat.
+    @Test("Holding − or + repeats: both buttons take the system's repeat behavior, at a limit too")
+    func holdRepeats() {
+        #expect(flags(JudarnStepperButtonRepeatKey.self, JudarnStepper("Sets", value: .constant(3), in: 0...9)) == [true, true])
+        #expect(flags(JudarnStepperButtonRepeatKey.self, JudarnStepper("Sets", value: .constant(9), in: 0...9)) == [true, true])
+    }
+
     private final class EnabledBox { var values: [Bool] = [] }
 
     private func enabledButtons(_ stepper: some View) -> [Bool] {
+        flags(JudarnStepperButtonEnabledKey.self, stepper)
+    }
+
+    private func flags<Key: PreferenceKey>(_ key: Key.Type, _ stepper: some View) -> [Bool] where Key.Value == [Bool] {
         let box = EnabledBox()
-        let view = stepper.overlayPreferenceValue(JudarnStepperButtonEnabledKey.self) { values -> Color in
+        let view = stepper.overlayPreferenceValue(key) { values -> Color in
             box.values = values
             return Color.clear
         }

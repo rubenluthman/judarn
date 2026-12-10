@@ -16,7 +16,8 @@ and comprehensive examples of every slide archetype in the Judarn system:
 - Technical Architecture & Code Block (Light Paper)
 - Two-Way Trade-off Comparison (Light Paper)
 
-The theme's colors are Judarn's neutrals, so a shape, table or chart inserted into a deck takes no hue.
+The theme's colors are Judarn's neutrals, so a shape, table or chart inserted into a deck takes no hue,
+and its fonts are IBM Plex, so an inserted text box or table is set in it.
 
 Takes an optional output path (scripts/check-templates.py builds into a temporary folder).
 
@@ -104,8 +105,12 @@ THEME_COLORS = {
 }
 
 
-def set_theme_colors(prs):
-    """Rewrites the color scheme in the master's theme part (python-pptx's default is Office's)."""
+def set_theme(prs):
+    """Rewrites the color and font schemes in the master's theme part (python-pptx's default is Office's).
+
+    Headings take the serif and text boxes and tables the sans, as in the .docx theme. The per-script
+    fallback faces stay, since IBM Plex Sans and Serif have no East Asian glyphs.
+    """
     part = prs.slide_master.part.part_related_by(RT.THEME)
     theme = etree.fromstring(part.blob)
     theme.set("name", "Judarn")
@@ -118,6 +123,10 @@ def set_theme_colors(prs):
         for child in list(slot):
             slot.remove(child)
         etree.SubElement(slot, qn("a:srgbClr"), val=hex_value)
+    fonts = theme.find(f"{qn('a:themeElements')}/{qn('a:fontScheme')}")
+    fonts.set("name", "Judarn")
+    for tag, typeface in (("a:majorFont", FONT_SERIF), ("a:minorFont", FONT_SANS)):
+        fonts.find(f"{qn(tag)}/{qn('a:latin')}").set("typeface", typeface)
     part._blob = etree.tostring(theme, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
@@ -170,7 +179,7 @@ def build_presentation(output_path):
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
-    set_theme_colors(prs)
+    set_theme(prs)
     blank_layout = prs.slide_layouts[6]
 
     # =========================================================

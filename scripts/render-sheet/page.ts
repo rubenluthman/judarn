@@ -119,7 +119,7 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h('dt', null, t.word), h('dd', { className: 'num' }, '142.5 ', h('span', { className: 'jd-facts__secondary' }, t.word)))),
     box('stat', h('dl', { className: 'jd-stat' },
       h('dt', { className: 'jd-stat__label' }, t.label),
-      h('dd', { className: 'jd-stat__value' }, '142.5', h('span', { className: 'jd-stat__unit' }, 'kg')))),
+      h('dd', { className: 'jd-stat__value' }, '142.5', h('span', { className: 'jd-stat__unit' }, '\u00a0kg')))),
     box('list', h('ul', { className: 'jd-list' }, h('li', null, t.body), h('li', null, t.word))),
     box('lockup', h(ui.LogoLockup, { name: 'Example', tagline: t.label })),
     box('lockup-reversed', h(ui.LogoLockup, { name: 'Example', tagline: 'Design system', variant: 'reversed' })),

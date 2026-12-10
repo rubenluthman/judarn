@@ -73,6 +73,7 @@ else
 
   echo "10b. Render sheet (web components in Chrome)..."
   node --test scripts/render-sheet/known.test.ts > /dev/null
+  node --test scripts/render-sheet/units.test.ts > /dev/null
   node scripts/render-sheet/run.ts
 
   echo "11. Cross-Platform External Consumption Contracts..."

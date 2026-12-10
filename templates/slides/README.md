@@ -28,7 +28,7 @@ Choose a color for the deck from the Judarn Color Dictionary (`tools/color-dicti
 - `--accent` and `--accent-on-dark` in each HTML starter's `:root` block
 - `ACCENT` and `ACCENT_ON_DARK` in [`scripts/build-slides-template.py`](../../scripts/build-slides-template.py), then run the script to rebuild the `.pptx`
 
-In the `.pptx` theme, `ACCENT` is also the first accent and the other five are grays, so an inserted shape, table or chart takes the deck's accent or a neutral.
+In the `.pptx` theme, `ACCENT` is also the first accent and the other five are grays, so an inserted shape, table or chart takes the deck's accent or a neutral. The theme's heading font is IBM Plex Serif and its text font IBM Plex Sans, so inserted text boxes and tables are set in Plex.
 
 ## Ten production slide archetypes
 

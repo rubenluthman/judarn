@@ -44,7 +44,7 @@ public extension JudarnWebCSS {
                     bytes = channels.map { Int(lighter ? $0.rounded(.up) : $0.rounded(.down)) }
                 }
             }
-            return "\(name): #" + bytes.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined() + ";"
+            return "\(name): \(hex(bytes));"
         }
         let moreRatio = Color.requiredRatio(minRatio, increasedContrast: true)
         func scheme(_ mode: JudarnAppearanceMode) -> String {

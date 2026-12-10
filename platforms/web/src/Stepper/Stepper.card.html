@@ -18,7 +18,7 @@
     e("div", { className:"row" },
       e(Stepper, { label:"Sets", defaultValue:3, min:1, max:10, decreaseLabel:"Fewer sets", increaseLabel:"More sets" }),
       e(Stepper, { label:"Sets", defaultValue:1, min:1, max:10 }),
-      e(Stepper, { label:"Weight", defaultValue:62.5, step:2.5, min:0, format:(v) => `${v} kg` }),
+      e(Stepper, { label:"Weight", defaultValue:62.5, step:2.5, min:0, format:(v) => `${v}\u00a0kg` }),
       e(Stepper, { label:"Sets", defaultValue:3, disabled:true }),
     )
   );

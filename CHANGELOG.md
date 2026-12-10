@@ -18,6 +18,15 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.66] - Unreleased
 
+- A number and its unit are joined by a no-break space, so copied text and screen readers get "142.5 kg", not "142.5kg". `.jd-stat__unit` no longer adds a margin: the space is the gap.
+  - apps (npm): start the text of each `.jd-stat__unit` with a no-break space (`<span class="jd-stat__unit">&nbsp;kg</span>`), or the unit now touches the number; do the same in a `Stepper` `format`.
+  - apps (swift): part number and unit with `\u{00A0}` in a `JudarnStepper` `format`.
+- Holding − or + on `JudarnStepper` steps once, then repeats and speeds up, with the system's timing, as SwiftUI's `Stepper` does.
+  - apps (swift): check that a value saved or sent on each change can take many changes in a row.
+- On Apple, `JudarnWebCSS.neutralVariables` gives HTML an app renders the project's `JudarnNeutrals`, in light, dark and Increase Contrast.
+  - apps (swift): if you set `judarnNeutrals` and render HTML, load it after `JudarnWebCSS.variables`.
+- The slides template's theme fonts are IBM Plex Serif and IBM Plex Sans, so text boxes and tables you insert are in Plex.
+
 ## [0.8.65] - 2026-12-10
 
 ### Added

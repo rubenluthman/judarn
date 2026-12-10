@@ -6,6 +6,9 @@ import SwiftUI
 /// alone: `surfaceRecessed`, or `substrate` when `judarnOnElevatedSurface` is set. Increase Contrast adds an
 /// `ink100` outline, dashed when the control is disabled, and dashes a button's own outline at a limit.
 ///
+/// Holding − or + steps once, then repeats and speeds up, with the system's own timing (`buttonRepeatBehavior`), as
+/// SwiftUI's `Stepper` does; holding space or the keyboard shortcut on a focused button repeats too.
+///
 /// VoiceOver reads one adjustable element: `label` names it, the value is its value, and the two buttons are
 /// reachable as named actions.
 public struct JudarnStepper: View {
@@ -26,8 +29,8 @@ public struct JudarnStepper: View {
     ///   - bounds: The limits. The value never steps past them.
     ///   - decreaseLabel: Names the − action ("Fewer sets"). Defaults to "Decrease".
     ///   - increaseLabel: Names the + action ("More sets"). Defaults to "Increase".
-    ///   - format: The text shown and spoken for a value, such as one with a unit. Defaults to the number in the
-    ///     environment's locale.
+    ///   - format: The text shown and spoken for a value, such as one with a unit, parted from the number by a
+    ///     no-break space (`"\($0)\u{00A0}kg"`). Defaults to the number in the environment's locale.
     public init<Value: BinaryInteger & Sendable>(
         _ label: LocalizedStringKey,
         value: Binding<Value>,
@@ -124,6 +127,7 @@ public struct JudarnStepper: View {
             Image(systemName: symbol)
         }
         .buttonStyle(JudarnStepperButtonStyle(isControlEnabled: isEnabled, isAtLimit: !enabled))
+        .buttonRepeatBehavior(.enabled)
     }
 
     static func guarded(_ action: @escaping () -> Void, isAtLimit: Bool) -> () -> Void {
@@ -226,6 +230,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
         @State private var hovering = false
         @Environment(\.judarnAccent) private var accentColor
         @Environment(\.isEnabled) private var environmentEnabled
+        @Environment(\.buttonRepeatBehavior) private var repeatBehavior
         @Environment(\.isFocused) private var environmentFocus
         @Environment(\.colorSchemeContrast) private var colorSchemeContrast
         @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
@@ -267,6 +272,7 @@ struct JudarnStepperButtonStyle: ButtonStyle {
                 )
                 .contentShape(shape)
                 .preference(key: JudarnStepperButtonEnabledKey.self, value: [environmentEnabled])
+                .preference(key: JudarnStepperButtonRepeatKey.self, value: [repeatBehavior == .enabled])
                 // Focus ring 2pt outside the button, as around a field.
                 .overlay(
                     RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
@@ -293,6 +299,15 @@ struct JudarnStepperButtonStyle: ButtonStyle {
 
 /// Whether each stepper button is enabled, so a test can see that one at a limit stays focusable.
 struct JudarnStepperButtonEnabledKey: PreferenceKey {
+    static let defaultValue: [Bool] = []
+
+    static func reduce(value: inout [Bool], nextValue: () -> [Bool]) {
+        value += nextValue()
+    }
+}
+
+/// Whether each stepper button repeats while held, so a test can see that both do.
+struct JudarnStepperButtonRepeatKey: PreferenceKey {
     static let defaultValue: [Bool] = []
 
     static func reduce(value: inout [Bool], nextValue: () -> [Bool]) {

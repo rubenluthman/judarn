@@ -63,6 +63,65 @@ struct WebCSSTests {
         #expect(depth == 0)
     }
 
+    /// Each neutral declaration with the rules around it, such as `@media (…) | :root | --jd-ink-60`, in order.
+    private func neutralDeclarations(_ text: String) -> [String] {
+        let names = ["--jd-substrate", "--jd-surface-elevated", "--jd-surface-recessed", "--jd-ink-100", "--jd-ink-60", "--jd-ink-30"]
+        var rules: [String] = []
+        var header = ""
+        var found: [String] = []
+        for line in text.split(separator: "\n") {
+            let line = line.trimmingCharacters(in: .whitespaces)
+            if line.hasSuffix(",") {
+                header += line
+            } else if line.hasSuffix("{") {
+                rules.append(header + line.dropLast().trimmingCharacters(in: .whitespaces))
+                header = ""
+            } else if line == "}" {
+                rules.removeLast()
+            } else if let name = names.first(where: { line.hasPrefix($0 + ":") }) {
+                found.append((rules + [name]).joined(separator: " | "))
+            }
+        }
+        return found
+    }
+
+    @Test("A project's neutrals override the neutrals in every rule that sets them, in the same order")
+    func neutralRulesMirrorVariables() {
+        let mirrored = neutralDeclarations(JudarnWebCSS.neutralVariables(.judarn))
+        #expect(mirrored == neutralDeclarations(css))
+        #expect(mirrored.contains { $0.hasPrefix("@media (prefers-contrast: more)") })
+    }
+
+    @Test("A project's neutrals reach the CSS in both schemes")
+    func projectNeutralsInBothSchemes() throws {
+        func color(_ hex: Int) -> Color {
+            Color(.sRGB, red: Double(hex >> 16) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        }
+        let light = [0xFFFDF9, 0xF8F4EC, 0xF2ECE0, 0x2B241C, 0x6E6254, 0xC2B8A8]
+        let dark = [0x1A1612, 0x262019, 0x120F0C, 0xF6F1E8, 0xB0A494, 0x453D33]
+        func scheme(_ values: [Int]) -> JudarnNeutrals.Scheme {
+            .init(
+                substrate: color(values[0]), surfaceElevated: color(values[1]), surfaceRecessed: color(values[2]),
+                ink100: color(values[3]), ink60: color(values[4]), ink30: color(values[5])
+            )
+        }
+        let output = JudarnWebCSS.neutralVariables(JudarnNeutrals(light: scheme(light), dark: scheme(dark)))
+        let names = ["substrate", "surface-elevated", "surface-recessed", "ink-100", "ink-60", "ink-30"]
+        for (selector, values) in [
+            (":root {", light), (":root:not([data-theme=\"light\"]) {", dark),
+            (".palette-dark {", dark), ("[data-theme=\"light\"] {", light)
+        ] {
+            let start = try #require(output.range(of: selector))
+            let end = try #require(output.range(of: "}", range: start.upperBound..<output.endIndex))
+            let rule = output[start.upperBound..<end.lowerBound]
+            for (name, value) in zip(names, values) {
+                let digits = String(value, radix: 16)
+                let hex = "#" + String(repeating: "0", count: 6 - digits.count) + digits
+                #expect(rule.contains("--jd-\(name): \(hex);"), "\(selector) \(name)")
+            }
+        }
+    }
+
     /// `--jd-accent-fg` (or `--jd-accent-fg-more`) for light and dark, read from the generated rules.
     private func accentValues(_ accent: Color, name: String = "--jd-accent-fg") throws -> (light: String, dark: String) {
         let accentCSS = JudarnWebCSS.accentVariables(accent)
