@@ -311,10 +311,12 @@ struct ChipTests {
         #expect(colors(selected: true).foreground.relativeLuminance(in: .light) == Color.red.contrastingInk.relativeLuminance(in: .light))
     }
 
-    @Test("Hover lifts only an unselected chip; press is flat ink60")
+    @Test("Hover lifts only an unselected chip, and sinks it on a card; press is flat ink60")
     func states() {
         #expect(colors(selected: false, hovered: true).background == JudarnColors.surfaceElevated)
         #expect(colors(selected: false, hovered: true).foreground == JudarnColors.ink100)
+        // On a card the elevated surface is the card itself, so the hover sinks to stay visible.
+        #expect(colors(selected: false, hovered: true, elevated: true).background == JudarnColors.surfaceRecessed)
         #expect(colors(selected: true, hovered: true).background == Color.red)
         #expect(colors(selected: true, pressed: true).background == JudarnColors.ink60)
     }

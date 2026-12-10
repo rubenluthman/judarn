@@ -35,8 +35,8 @@ export interface SegmentedControlProps extends Omit<React.HTMLAttributes<HTMLDiv
 
 /**
  * Judarn segmented control – pick one of two to four options in one well. The selected segment fills with the
- * accent (`--accent`, `ink-100` until a project sets one) and its contrasting ink; labels are set in rem, so they
- * grow with text size, and a segment grows with its label, never under 44px tall.
+ * accent (`--accent`, `ink-100` until a project sets one) and its contrasting ink; a segment grows with its label,
+ * never under 44px tall.
  *
  * Both modes use a roving `tabindex`: Tab enters on the selected segment, the arrow keys move and select, and
  * Home and End jump to the ends (disabled segments are skipped).

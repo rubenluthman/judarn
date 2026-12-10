@@ -84,7 +84,7 @@ export function Button({
       {busy ? (
         <>
           <span className="jd-btn__spinner" aria-hidden="true" />
-          <span className="jd-btn__status">{label}</span>
+          <span className="jd-visually-hidden">{label}</span>
         </>
       ) : null}
     </button>
@@ -93,7 +93,7 @@ export function Button({
   return (
     <>
       {button}
-      <span className="jd-btn__status" role="status" lang={lang}>{busy ? label : ""}</span>
+      <span className="jd-visually-hidden" role="status" lang={lang}>{busy ? label : ""}</span>
     </>
   );
 }

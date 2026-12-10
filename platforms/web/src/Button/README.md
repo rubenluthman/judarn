@@ -6,6 +6,6 @@ The consumer provides `children` as a sentence-case label, plus `variant`, `size
 
 The `accent` text takes `--accent-ink`, a fixed ink that defaults to white. When you set `--jd-accent`, set `--jd-accent-ink` to `getContrastingInk` of the same color. Don't use uppercase labels.
 
-**Busy.** Pass `busy` (`false` when idle) with a `busyLabel` such as "Saving…". The button keeps its width, shows a spinner in place of its name, takes the disabled look and ignores clicks but keeps keyboard focus, and a hidden status line announces the label. Classes: `.jd-btn__label`, `.jd-btn__spinner`, `.jd-btn__status`.
+**Busy.** Pass `busy` (`false` when idle) with a `busyLabel` such as "Saving…". The button keeps its width, shows a spinner in place of its name, takes the disabled look and ignores clicks but keeps keyboard focus, and a hidden status line announces the label. Classes: `.jd-btn__label` and `.jd-btn__spinner`; the status line takes `.jd-visually-hidden`.
 
 **Icon only.** `IconButton` takes a spoken `label` and an `icon` and is never under 44px in either direction (`.jd-btn--icon`). It defaults to `ghost`: bare at rest, filled with ink on hover.

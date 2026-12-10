@@ -16,18 +16,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
-## [0.8.66] - Unreleased
-
-- A number and its unit are joined by a no-break space, so copied text and screen readers get "142.5 kg", not "142.5kg". `.jd-stat__unit` no longer adds a margin: the space is the gap.
-  - apps (npm): start the text of each `.jd-stat__unit` with a no-break space (`<span class="jd-stat__unit">&nbsp;kg</span>`), or the unit now touches the number; do the same in a `Stepper` `format`.
-  - apps (swift): part number and unit with `\u{00A0}` in a `JudarnStepper` `format`.
-- Holding − or + on `JudarnStepper` steps once, then repeats and speeds up, with the system's timing, as SwiftUI's `Stepper` does.
-  - apps (swift): check that a value saved or sent on each change can take many changes in a row.
-- On Apple, `JudarnWebCSS.neutralVariables` gives HTML an app renders the project's `JudarnNeutrals`, in light, dark and Increase Contrast.
-  - apps (swift): if you set `judarnNeutrals` and render HTML, load it after `JudarnWebCSS.variables`.
-- The slides template's theme fonts are IBM Plex Serif and IBM Plex Sans, so text boxes and tables you insert are in Plex.
-- Web headings get taller line heights, so Å's ring stays clear of the line above in every font the default stack can draw: `display` 96px becomes 114px, `h1` 68 to 76, `h2` 48 to 53, `h3` 36 to 38, `h4` 28 to 29, `figure` 64 to 76 and `small` 16 to 17, while `label` (16 to 15), `data` (20 to 17) and `mono` (16 to 15) get tighter. Segoe UI, Consolas and SF Pro Rounded are now measured, and `.fontDesign(.rounded)` takes SF Pro Rounded's heights.
-  - apps: check web layouts where headings, figures, labels or tables sit at a fixed height, and screens that use `.fontDesign(.rounded)`
+## [0.8.66] - 2026-12-10
 
 ### Added
 
@@ -41,6 +30,25 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): replace hand-built radio rows with a cover image and "none of these", a fieldset of wrapping checkboxes, a single confirm checkbox with helper text and a drawn task-list box with `RadioGroup`, `CheckboxGroup`, `Checkbox` or `.jd-choice`
 - Add the web `Chip` (`.jd-chip`), a selectable chip as `JudarnChip`, and `SearchField` (`.jd-search`), a search field as `JudarnSearchField`, with an optional submit button and a filter button that shows how many filters are on.
   - apps (npm): replace a hand-built selectable chip with `Chip` or `.jd-chip`, and a hand-built search field, search form with a submit button, or search bar with a filter button with `SearchField` or `.jd-search`.
+- On Apple, `JudarnWebCSS.neutralVariables` gives HTML an app renders the project's `JudarnNeutrals`, in light, dark and Increase Contrast.
+  - apps (swift): if you set `judarnNeutrals` and render HTML, load it after `JudarnWebCSS.variables`.
+
+### Changed
+
+- A number and its unit are joined by a no-break space, so copied text and screen readers get "142.5 kg", not "142.5kg". `.jd-stat__unit` no longer adds a margin: the space is the gap.
+  - apps (npm): start the text of each `.jd-stat__unit` with a no-break space (`<span class="jd-stat__unit">&nbsp;kg</span>`), or the unit now touches the number; do the same in a `Stepper` `format`.
+  - apps (swift): part number and unit with `\u{00A0}` in a `JudarnStepper` `format`.
+- Holding − or + on `JudarnStepper` steps once, then repeats and speeds up, with the system's timing, as SwiftUI's `Stepper` does.
+  - apps (swift): check that a value saved or sent on each change can take many changes in a row.
+- The slides template's theme fonts are IBM Plex Serif and IBM Plex Sans, so text boxes and tables you insert are in Plex.
+- Web headings get taller line heights, so Å's ring stays clear of the line above in every font the default stack can draw: `display` 96px becomes 114px, `h1` 68 to 76, `h2` 48 to 53, `h3` 36 to 38, `h4` 28 to 29, `figure` 64 to 76 and `small` 16 to 17, while `label` (16 to 15), `data` (20 to 17) and `mono` (16 to 15) get tighter. Segoe UI, Consolas and SF Pro Rounded are now measured, and `.fontDesign(.rounded)` takes SF Pro Rounded's heights.
+  - apps: check web layouts where headings, figures, labels or tables sit at a fixed height, and screens that use `.fontDesign(.rounded)`
+
+### Fixed
+
+- On the web under the system's high-contrast setting, the accent as text takes `--jd-accent-fg-more`, as it already did under `data-contrast="high"`.
+- Inside a card, a hovered unselected chip, segment or search filter button sinks to `surfaceRecessed`, because `surfaceElevated`, where a hover lifts on the page, is the card's own fill.
+  - apps: check that a hand-built hover inside a card differs from the card
 
 ## [0.8.65] - 2026-12-10
 
@@ -50,7 +58,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps: replace a hand-built yes or done badge, import or save confirmation, positive change capsule or verified mark with the success badge or banner, and set your green with `--jd-success` or `judarnSuccess(_:)`; check that green against `signalError` for red-green vision first, because most greens fail
 - Success fallback in the color dictionary, a teal measured for light, dark, Increase Contrast and a light tint, which the success forms take where a project has no success color. The explorer and the MCP server (`list_sets`, job `status`) show it.
   - apps: for a project without a success color of its own, drop any hand-picked green and let the success forms use the fallback
-- Segmented control on the web: `SegmentedControl` (`.jd-segmented`) picks one of two to four options in one well, the selected segment in the accent. Labels grow with text size, each segment is at least 44 tall, the selection is announced and high contrast adds an outline. `mode="tabs"` makes it a tab list that switches a panel in place, with arrow keys, Home and End. On Apple, DESIGN.md names the system's own segmented `Picker`, and the Swift package adds none.
+- Segmented control on the web: `SegmentedControl` (`.jd-segmented`) picks one of two to four options in one well, the selected segment in the accent. Each segment grows with its label and is at least 44 tall, the selection is announced and high contrast adds an outline. `mode="tabs"` makes it a tab list that switches a panel in place, with arrow keys, Home and End. On Apple, DESIGN.md names the system's own segmented `Picker`, and the Swift package adds none.
   - apps: on Apple, replace a hand-built segmented control, tinted period switch or yes/no pair with `Picker` and `.pickerStyle(.segmented)`; on the web, replace a hand-built tab bar or switch with `SegmentedControl` or `.jd-segmented`
 - Text fields: the web `TextField` renders label, hint, error, then the control, so a phone's keyboard no longer covers the hint or the error being fixed. `JudarnTextField` and `TextField` take a `requirement` that marks the rarer of optional and required on the label row. `JudarnTextField` also moves its hint above the control.
   - apps: check each form where a hint or error was read below its field, and mark only the rarer of optional and required with `requirement` instead of a hand-written "(optional)" in the label
@@ -73,6 +81,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Screen margins (DESIGN.md section 3): on Apple, a screen's edges take the system's margins, never a `space` token.
   - apps (swift): replace padding on a screen's edges with a `List` or `Form`'s insets, `scenePadding()` or the readable-content width
 - A difference from a rule that predates it, and that no profile records, is a departure too, raised the same way.
+  - apps: check work older than a rule against it, and record each difference you keep as a departure in your profile
 
 ### Changed
 
@@ -85,6 +94,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): check a card that sets `--jd-card-fill` in high contrast; the fill must hold `ink-100` text above 7:1
 - The main button in dark mode stays the accent control (white by default), as section 2 says; the rule now says so.
 - Section 7 bounds a light tint by its resulting lightness (L 0.968 or more), not by the mix percentage. The compile-time gate fails a tint mix, and any copy of the role table (the Swift `audit` matrix, the tint shares in `components.css`, `JudarnBanner` and `JudarnBadge`, the web ratio constants), that no longer matches `tokens/color-roles.json`.
+  - apps: check that each light tint you mix, such as a card fill, ends at L 0.968 or more
 - In dark mode, color is only an accent: every surface is a dark neutral.
   - apps: in dark mode, make every colored, light or mid-gray surface a dark neutral (a large color area becomes `surfaceElevated`), keep the color on text, marks, progress and controls, and show a selection by more than fill
 - The explorer's dark previews follow that rule.
@@ -95,6 +105,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): pass `name` to `LogoLockup` (it no longer defaults), pass your own `mark` for the `icon` variant, and drop `markSize`
 - The default name of the web `Navbar` and `Footer`: `brand` is required, so a site that leaves it out gets a type error instead of Judarn's name.
   - apps (npm): pass `brand` to `Navbar` and `Footer`
+- Judarn names no color in advance: the `theme.combination119` and `theme.combination264` tokens and the `.palette-pastel` CSS class are gone, and the document and slide templates are neutral, with one place in each to set an accent.
+  - apps: if you used `theme.combination119`, `theme.combination264` or `.palette-pastel`, choose your own accent from the color dictionary and define it in the app; Apple's fallback to the app's or system accent is unchanged
 
 ### Fixed
 
@@ -148,7 +160,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (swift): a selected chip now presses to the well instead of black under Increase Contrast.
 - On iOS 26 and macOS 26, a `.fontDesign` above a Judarn role gives it the line height of the face that draws, such as New York's under `.serif`, where it kept SF Pro's.
   - apps (swift): check wrapped text in views that set `.fontDesign` over a role; lines sit further apart under `.serif`.
-  - apps: section 2 no longer says Judarn cannot detect `.fontDesign`.
+  - apps: section 3 no longer says Judarn cannot detect `.fontDesign`.
 - On Apple, `JudarnTextList` number markers stay tabular and lining with a project font that has old-style figures and under `judarnEditorialNumerals()`.
   - apps (swift): check numbered lists if the app sets a project font or editorial numerals.
 - On iOS, a project font with case forms (`label`, `micro`) or old-style figures scales with Dynamic Type as the plain one does, and its tracking and line height follow the size drawn. At the default text size nothing changes.
@@ -157,11 +169,6 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - On the web, a long press on a `.jd-btn` or a banner's dismiss button selects no text.
 - On the web in high contrast, a hovered stepper button, banner dismiss button or ghost button presses to the well, so the press shows, and the dismiss button draws the `ink100` outline.
   - apps (npm): check banners in high contrast: the dismiss button now has an outline.
-
-### Removed
-
-- Judarn names no color in advance: the `theme.combination119` and `theme.combination264` tokens and the `.palette-pastel` CSS class are gone, and the document and slide templates are neutral, with one place in each to set an accent.
-  - apps: if you used `theme.combination119`, `theme.combination264` or `.palette-pastel`, choose your own accent from the color dictionary and define it in the app; Apple's fallback to the app's or system accent is unchanged
 
 ## [0.8.64] - 2026-12-07
 

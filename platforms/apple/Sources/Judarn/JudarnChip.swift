@@ -53,7 +53,8 @@ struct JudarnChipButtonStyle: ButtonStyle {
     }
 
     /// Selection stays visible when disabled: the fill goes `ink30` instead of dropping to the unselected well.
-    /// A selected chip does not change on hover; an unselected one lifts to `surfaceElevated`.
+    /// A selected chip does not change on hover; an unselected one lifts to `surfaceElevated`, or sinks to
+    /// `surfaceRecessed` on an elevated surface such as a card, where `surfaceElevated` is the card itself.
     static func colors(
         isSelected: Bool,
         accentColor: Color,
@@ -75,7 +76,7 @@ struct JudarnChipButtonStyle: ButtonStyle {
         }
         if isSelected { return (accentColor, accentColor.contrastingInk) }
         // A lift, never an inversion: with an `ink100` accent an inverted chip reads as selected.
-        if isHovered { return (neutrals.surfaceElevated, neutrals.ink100) }
+        if isHovered { return (isOnElevatedSurface ? neutrals.surfaceRecessed : neutrals.surfaceElevated, neutrals.ink100) }
         return (well, neutrals.ink100)
     }
 

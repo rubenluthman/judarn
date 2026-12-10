@@ -199,7 +199,7 @@ const contrast: Check = {
 /**
  * High contrast outlines every control in ink-100, or an invalid field in its error color (DESIGN.md, section 2).
  * A ghost button stays text while it is enabled. A stepper's well outlines the buttons inside it, except a button at
- * a limit, which dashes its own.
+ * a limit, which dashes its own, as a disabled segmented control dashes its frame.
  */
 const hcOutline: Check = {
   id: 'hc-outline',
@@ -227,7 +227,7 @@ const hcOutline: Check = {
     const ink = token('--ink-100');
     const error = token('--signal-error');
     const findings: { selector: string; detail: string }[] = [];
-    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control, .jd-chip__face, .jd-search__well, .jd-search__filter)');
+    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control, .jd-chip__face, .jd-search__well, .jd-search__filter, .jd-segmented)');
     for (const el of controls) {
       if (el.matches('.jd-btn--ghost:not(:disabled, [aria-disabled="true"])')) continue;
       const color = el.matches('[aria-invalid="true"], .is-invalid') ? error : ink;
@@ -237,6 +237,8 @@ const hcOutline: Check = {
       if (!inWell && !drawn(el, color)) {
         const style = getComputedStyle(el);
         findings.push({ selector: window.sheetName(el), detail: `no ${color} outline; border ${style.borderTopStyle} ${style.borderTopColor}` });
+      } else if (el.matches('.jd-segmented[aria-disabled="true"]') && getComputedStyle(el).borderTopStyle !== 'dashed') {
+        findings.push({ selector: window.sheetName(el), detail: `disabled frame not dashed; border ${getComputedStyle(el).borderTopStyle}` });
       }
     }
     return findings;

@@ -323,6 +323,7 @@ public enum JudarnWebCSS {
         --jd-ink-60: var(--jd-ink-100);
         --jd-ink-30: var(--jd-ink-100);
         --jd-signal-error: var(--jd-signal-error-hc);
+        --accent-fg: var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));
       }
     }
 

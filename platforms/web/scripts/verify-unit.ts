@@ -217,13 +217,13 @@ test('a busy Button keeps its name hidden in place, is aria-disabled and says wh
   assert.ok(!/<button[^>]* disabled=/.test(html), 'a disabled attribute would drop keyboard focus');
   assert.match(html, /<span class="jd-btn__label">Save<\/span>/);
   assert.match(html, /<span class="jd-btn__spinner" aria-hidden="true"><\/span>/);
-  assert.match(html, /<span class="jd-btn__status">Saving…<\/span><\/button>/);
-  assert.match(html, /<span class="jd-btn__status" role="status">Saving…<\/span>$/);
+  assert.match(html, /<span class="jd-visually-hidden">Saving…<\/span><\/button>/);
+  assert.match(html, /<span class="jd-visually-hidden" role="status">Saving…<\/span>$/);
 });
 
 test('an idle busy-capable Button has an empty status line ready, and one without busy has none', () => {
   const idle = render(h(Button, { busy: false }, 'Save'));
-  assert.match(idle, /<span class="jd-btn__status" role="status"><\/span>$/);
+  assert.match(idle, /<span class="jd-visually-hidden" role="status"><\/span>$/);
   assert.ok(!/aria-busy|aria-disabled|spinner/.test(idle), idle);
   assert.strictEqual(render(h(Button, {}, 'Save')), '<button class="jd-btn" type="button">Save</button>');
   assert.match(render(h(Button, { busy: true, lang: 'sv' }, 'Spara')), /role="status" lang="sv">Arbetar…/);
@@ -247,7 +247,7 @@ test('IconButton is named by its label, hides its glyph and takes the icon class
 test('a busy IconButton takes the busy name instead of its label', () => {
   const html = render(h(IconButton, { label: 'Sync', busy: true, busyLabel: 'Syncing…', icon: h('svg') }));
   assert.ok(!/aria-label/.test(html), html);
-  assert.match(html, /jd-btn__status">Syncing…/);
+  assert.match(html, /jd-visually-hidden">Syncing…/);
 });
 
 test('Button has no outline variant, and Badge defaults to the neutral fill', () => {

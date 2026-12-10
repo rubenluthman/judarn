@@ -85,10 +85,6 @@
 @keyframes jd-btn-spin { to { transform: rotate(1turn); } }
 @keyframes jd-btn-pulse { 50% { border-color: var(--ink-30); border-top-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .jd-btn__spinner { animation: jd-btn-pulse 1.6s ease-in-out infinite; } }
-.jd-btn__status {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-}
 /* Icon-only: a square of at least the touch floor; the glyph scales with the button's text. */
 .jd-btn.jd-btn--icon { min-width: var(--space-touch); min-height: var(--space-touch); padding: var(--space-1); }
 .jd-btn__icon { display: inline-flex; }
@@ -263,11 +259,12 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
    tints the chosen card; dark mode has no tints, so the mark alone carries it there. */
 .jd-choice--card {
   --jd-well: var(--paper);
+  --jd-well-hover: var(--jd-surface-recessed);
   background: var(--jd-card-fill, var(--white));
   border: var(--rule) solid transparent; border-radius: var(--radius-card);
   padding: var(--space-2);
 }
-.jd-card .jd-choice--card { --jd-well: var(--jd-surface-recessed); background: var(--paper); }
+.jd-card .jd-choice--card { --jd-well: var(--jd-surface-recessed); --jd-well-hover: var(--jd-surface-elevated); background: var(--paper); }
 .jd-choice.jd-choice--card:not(:has(.jd-choice__media)):has(.jd-choice__detail) { padding-block: var(--space-2); }
 /* With a trailing control the line is the card, and the row keeps the padding so all of it is the target. */
 .jd-choice-line.jd-choice--card { display: flex; flex-wrap: wrap; padding: 0; gap: 0; cursor: auto; }
@@ -299,7 +296,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- SEGMENTED CONTROL ------------------------------------------------- */
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card (--jd-well sets both). The selected
    segment takes the accent and its ink, like the accent button; the others are bare ink on the well and lift to
-   the elevated surface on hover, so a hovered one never reads as selected. Labels are set in rem, so they grow with text size and a segment grows with its label, never under
+   the elevated surface on hover, so a hovered one never reads as selected. A segment grows with its label, never under
    44px. Grid columns of equal width size the control from its widest label. The hidden medium copy of each label
    holds its width, so selecting never moves a neighbor. */
 .jd-segmented {
@@ -323,7 +320,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-segmented__panel { overflow-wrap: anywhere; }
 .jd-segmented__label { display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
 .jd-segmented__label::after { content: attr(data-label); font-weight: var(--weight-medium); height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
-@media (hover: hover) { .jd-segmented__segment:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) { background: var(--jd-surface-elevated); } }
+@media (hover: hover) { .jd-segmented__segment:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) { background: var(--jd-well-hover, var(--jd-surface-elevated)); } }
 .jd-segmented__segment[aria-checked="true"], .jd-segmented__segment[aria-selected="true"] { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); font-weight: var(--weight-medium); }
 .jd-segmented__segment:active:not(:disabled) { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
 .jd-segmented__segment:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
@@ -386,7 +383,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- CHIP -------------------------------------------------------------- */
 /* A selectable capsule, as JudarnChip: unselected a well like a field, selected the accent and its ink, in medium
    weight. The button is the 44 x 44 tap area; the capsule is the face inside it. An unselected chip lifts to the
-   elevated surface on hover, never inverting, so it never reads as selected. */
+   elevated surface on hover (inside a card, where that is the card's own fill, it sinks to the recessed one),
+   never inverting, so it never reads as selected. */
 .jd-chip {
   -webkit-appearance: none; appearance: none;
   display: inline-flex; align-items: center; justify-content: center;
@@ -405,7 +403,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* The hidden medium copy of the label holds its width, so selecting a chip never moves its neighbors. */
 .jd-chip__label { display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
 .jd-chip__label::after { content: attr(data-label); font-weight: var(--weight-medium); height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
-@media (hover: hover) { .jd-chip[aria-pressed="false"]:hover:not(:disabled, :active) .jd-chip__face { background: var(--jd-surface-elevated); } }
+@media (hover: hover) { .jd-chip[aria-pressed="false"]:hover:not(:disabled, :active) .jd-chip__face { background: var(--jd-well-hover, var(--jd-surface-elevated)); } }
 .jd-chip[aria-pressed="true"] .jd-chip__face { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); font-weight: var(--weight-medium); }
 .jd-chip:active:not(:disabled) .jd-chip__face { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
 .jd-chip:focus-visible { outline: var(--rule-bold) solid transparent; }
@@ -476,7 +474,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   transition: background-color 120ms linear, color 120ms linear;
 }
 .jd-search__count { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums lining-nums; }
-@media (hover: hover) { .jd-search__filter:hover:not(:disabled, .jd-search__filter--on) { background: var(--jd-surface-elevated); } }
+@media (hover: hover) { .jd-search__filter:hover:not(:disabled, .jd-search__filter--on) { background: var(--jd-well-hover, var(--jd-surface-elevated)); } }
 .jd-search__filter--on { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); }
 .jd-search__filter:active:not(:disabled) { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
 .jd-search__filter:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
@@ -500,6 +498,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
   --jd-well: var(--paper); /* wells inside a card (secondary buttons, neutral badges, tags) fill with substrate */
+  --jd-well-hover: var(--jd-surface-recessed); /* the elevated surface is the card itself, so a hover sinks */
   background: var(--jd-card-fill, var(--white));
   border: none;
   border-radius: var(--radius-card);
