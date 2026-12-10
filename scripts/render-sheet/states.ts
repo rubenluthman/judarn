@@ -16,6 +16,7 @@ export const STATE_TARGETS: readonly string[] = [
   '[data-sheet="stepper-column"] .jd-stepper__btn >> nth=0',
   '[data-sheet="navbar"] .jd-navbar__link >> nth=1',
   '[data-sheet="footer"] .jd-footer__link >> nth=1',
+  '[data-sheet="page-basics"] .jd-link',
 ];
 
 /** Puts `target` in `state`, runs `read`, then puts the page back at rest. */

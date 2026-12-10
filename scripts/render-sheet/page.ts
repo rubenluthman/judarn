@@ -73,6 +73,10 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
   const options = h('option', null, t.word);
 
   return [
+    box('page-basics',
+      h('a', { className: 'jd-skip-link', href: '#main' }, t.action),
+      h('p', { className: 't-body' }, t.body, ' ', h('a', { className: 'jd-link', href: '#main' }, t.action), '.'),
+      h('span', { className: 'jd-visually-hidden' }, t.word)),
     box('navbar', h(ui.Navbar, { brand: 'Example', links: ['Home', t.label2], current: 'Home', actions: button({ size: 'sm' }) })),
     box('card', h(ui.Card, {
       eyebrow: t.label, title: t.title, media: h('i'),

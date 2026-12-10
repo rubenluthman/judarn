@@ -29,6 +29,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Web headings get taller line heights, so Å's ring stays clear of the line above in every font the default stack can draw: `display` 96px becomes 114px, `h1` 68 to 76, `h2` 48 to 53, `h3` 36 to 38, `h4` 28 to 29, `figure` 64 to 76 and `small` 16 to 17, while `label` (16 to 15), `data` (20 to 17) and `mono` (16 to 15) get tighter. Segoe UI, Consolas and SF Pro Rounded are now measured, and `.fontDesign(.rounded)` takes SF Pro Rounded's heights.
   - apps: check web layouts where headings, figures, labels or tables sit at a fixed height, and screens that use `.fontDesign(.rounded)`
 
+### Added
+
+- Add the web's page basics: `.jd-visually-hidden` for text only screen readers hear, `.jd-skip-link` for a link to the main content that shows on focus, and `.jd-link` for links in running text, underlined with a thicker underline on hover. Only the class underlines, so no existing link changes. On Apple, add `judarnLink()`, which colors a link-style button, `Link` or `SettingsLink` with the accent, because macOS draws `.buttonStyle(.link)` in system blue whatever the tint.
+  - apps: replace a hand-written visually-hidden class with `.jd-visually-hidden` and add a `.jd-skip-link` to the main content; a link in running text can take `.jd-link` in place of an own underline rule; replace `.buttonStyle(.link)` plus an accent tint or label color with `.judarnLink()`, after setting `.judarnAccent` to the app's accent, and check that a disabled link used as a busy label is still easy enough to read
+
 ## [0.8.65] - 2026-12-10
 
 ### Added

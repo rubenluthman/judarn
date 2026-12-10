@@ -45,6 +45,13 @@ Text("Filter")
     .judarnControlOutline(Capsule(style: .circular))
 ```
 
+A link, or a button that reads as one, takes the accent with `judarnLink()`, on a `Button`, a `Link` or a `SettingsLink`; macOS draws `.buttonStyle(.link)` in the system link color whatever the tint:
+
+```swift
+Button("Install", action: install)
+    .judarnLink()
+```
+
 ## Hosts that render HTML
 
 A WebKit preview or exported HTML loads ``JudarnWebCSS/variables``. Its accent is the project's own, so ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` adds the accent as text, `var(--accent-fg)`, clamped as `contrastingAccent` clamps it in light and dark, with `--jd-accent-fg-more` for Increase Contrast:

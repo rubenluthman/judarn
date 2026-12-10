@@ -26,6 +26,19 @@ struct ComponentTests {
         #expect(actual.foreground == expected.foreground, "\(name) foreground")
     }
 
+    @Test("A link is the accent as text, and ink30 while disabled")
+    func linkColour() {
+        let neutrals = JudarnNeutrals.judarn
+        let accent = Color(red: 0.9, green: 0.6, blue: 0.1)
+        var light = EnvironmentValues()
+        light.colorScheme = .light
+        // The clamped accent is a dynamic color, which compares by identity, so compare what it resolves to.
+        let link = judarnLinkColor(accent: accent, isEnabled: true, neutrals: neutrals).resolve(in: light)
+        #expect(link == accent.contrastingAccent(against: neutrals.surfaceElevated).resolve(in: light))
+        #expect(link != accent.resolve(in: light), "a pale accent is darkened on a light surface")
+        #expect(judarnLinkColor(accent: accent, isEnabled: false, neutrals: neutrals) == neutrals.ink30)
+    }
+
     @Test("Button colour matrix: variant, hover, press and disabled")
     func buttonColourMatrix() {
         typealias C = JudarnColors

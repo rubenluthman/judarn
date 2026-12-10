@@ -411,6 +411,21 @@ test('card previews link files that exist and render on a page that contrasts wi
   assert.ok(!/background:\s*var\(--bg2\)/.test(card), 'the Card preview page must not match the card fill');
 });
 
+test('page basics: hidden text stays out of sight, the skip link shows on focus, only .jd-link underlines', () => {
+  const hidden = rule(components, '.jd-visually-hidden');
+  assert.match(hidden, /position: absolute/);
+  assert.match(hidden, /clip-path: inset\(50%\)/);
+  assert.ok(!/display: none|visibility: hidden/.test(hidden), 'screen readers must still hear it');
+  assert.match(rule(components, '.jd-skip-link:not(:focus)'), /clip-path: inset\(50%\)/);
+  assert.match(rule(components, '.jd-skip-link'), /min-height: var\(--jd-space-touch\)/);
+  assert.match(rule(components, '.jd-link'), /text-decoration: underline/);
+  assert.match(components, /\(hover: hover\) \{ \.jd-link:hover \{ text-decoration-thickness: calc\(var\(--rule\) \* 2\)/);
+  assert.match(rule(components, '.jd-link:focus-visible'), /outline: var\(--rule-bold\) solid var\(--accent\)/);
+  // The reset keeps every other link plain: nothing may underline a bare `a`.
+  assert.match(styles('styles.css'), /^a \{ color: inherit; text-decoration: none; \}$/m);
+  assert.ok(!/(^|[\s,}])a(:[a-z-]+)?\s*[,{][^}]*text-decoration: underline/m.test(components), 'no bare-link underline in components.css');
+});
+
 test('Tailwind JS preset exposes the substrate color', () => {
   const plugin = require('../src/tailwind.cjs') as typeof import('../src/tailwind.cjs');
   assert.ok(plugin.theme?.extend?.colors?.substrate);
