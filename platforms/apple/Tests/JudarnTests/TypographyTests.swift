@@ -111,6 +111,29 @@ struct TypographyTests {
         _ = Text("Chapter 1: 1984").judarnBody().judarnEditorialNumerals()
     }
 
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    @Test("Editorial numerals keep their features in the face a fontDesign swaps to")
+    func editorialNumeralsFollowFontDesign() throws {
+        func render(_ design: Font.Design?, editorial: Bool, config: JudarnFontConfig = .default) throws -> Data {
+            let renderer = ImageRenderer(content: Text(verbatim: "1234567890")
+                .judarnBody()
+                .judarnEditorialNumerals(editorial)
+                .fontDesign(design)
+                .judarnFontConfig(config))
+            renderer.scale = 2
+            return try #require(renderer.cgImage?.dataProvider?.data) as Data
+        }
+        // New York has old-style figures. SwiftUI would swap the face and drop them from an SF Pro feature font.
+        #expect(try render(.serif, editorial: true) != render(.serif, editorial: false))
+        // A swapped face replaces a project font too, so editorial text matches the system's New York.
+        let project = JudarnFontConfig(body: "Avenir Next")
+        #expect(try render(.serif, editorial: true, config: project) == render(.serif, editorial: true))
+        // SF Pro Rounded and SF Mono have only lining figures, so editorial text looks as plain text does.
+        for design in [Font.Design.rounded, .monospaced] {
+            #expect(try render(design, editorial: true) == render(design, editorial: false))
+        }
+    }
+
     @Test("Label keeps its rank above micro on each Apple host")
     func labelPlatformMapping() {
         let label = JudarnTypographyStyle.label.typographyModifier

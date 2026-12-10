@@ -25,6 +25,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Web text sizes and line heights are in `rem`, so a larger default text size set in the browser now reaches Judarn's text. Nothing changes at the 16px default. Large headings step down below 30rem instead of 480px, and a long card eyebrow wraps.
   - apps: check layouts with fixed px widths or heights around Judarn text at a 24px browser default text size, and remove or recheck a root `font-size` a page or HTML view sets, since Judarn's text now follows it
 
+### Fixed
+
+- On Apple, `judarnEditorialNumerals()` under `.fontDesign(.serif)` shows New York's old-style figures, from iOS 26 and macOS 26. Before, the text turned to New York but its figures stayed lining.
+- On Apple, `JudarnTextField`'s "Required" or "Optional" marker takes the label's sans face instead of the body font, and moves under the label at accessibility text sizes.
+
 ## [0.8.66] - 2026-12-10
 
 ### Added

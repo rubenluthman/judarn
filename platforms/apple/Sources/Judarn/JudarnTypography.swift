@@ -271,6 +271,8 @@ public extension EnvironmentValues {
 #if os(macOS)
 import AppKit
 
+private typealias SystemDesign = NSFontDescriptor.SystemDesign
+
 private func preferredPointSize(for style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize? = nil) -> CGFloat {
     let nsStyle: NSFont.TextStyle
     switch style {
@@ -310,6 +312,8 @@ private func platformWeight(_ weight: Font.Weight) -> NSFont.Weight {
 }
 #elseif canImport(UIKit)
 import UIKit
+
+private typealias SystemDesign = UIFontDescriptor.SystemDesign
 
 private func platformTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
     switch style {
@@ -474,26 +478,51 @@ public struct JudarnTypographyModifier: ViewModifier {
     }
 
     #if os(macOS) || canImport(UIKit)
+    /// The system face a `fontDesign` above the role swaps to, read from the font the role would draw without
+    /// features, because SwiftUI shows the design to nothing else. SwiftUI swaps the face of a feature font too,
+    /// but drops its features, so New York's old-style figures need a feature font built from New York. Nil before
+    /// iOS 26 and macOS 26, which can't resolve a font.
+    private var swappedDesign: SystemDesign? {
+        guard slot != .sans, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) else { return nil }
+        let drawn = CTFontCopyPostScriptName(plainFont.resolve(in: fontResolutionContext).ctFont) as String
+        guard drawn.hasPrefix(".") else { return nil }
+        switch JudarnLineHeight.font(named: drawn)?.key {
+        case "newYork": return .serif
+        case "sfRounded": return .rounded
+        case "sfMono": return .monospaced
+        default: return nil
+        }
+    }
+
     /// Font with OpenType features, sized from the current Dynamic Type size so scaling and style composition survive.
     private var featureFont: Font {
         let pointSize = drawnSize
+        let design = swappedDesign
+        // A swapped face replaces a project font too, as it does on text without features.
+        let name = design == nil ? customFontName : nil
         #if os(macOS)
-        let base: NSFont
-        if let name = customFontName, let custom = NSFont(name: name, size: pointSize) {
+        var base: NSFont
+        if let name, let custom = NSFont(name: name, size: pointSize) {
             base = custom
         } else if slot == .mono {
             base = NSFont.monospacedSystemFont(ofSize: pointSize, weight: platformWeight(weight))
         } else {
             base = NSFont.systemFont(ofSize: pointSize, weight: platformWeight(weight))
         }
+        if let design, let swapped = base.fontDescriptor.withDesign(design) {
+            base = NSFont(descriptor: swapped, size: pointSize) ?? base
+        }
         #else
-        let base: UIFont
-        if let name = customFontName, let custom = UIFont(name: name, size: pointSize) {
+        var base: UIFont
+        if let name, let custom = UIFont(name: name, size: pointSize) {
             base = custom
         } else if slot == .mono {
             base = UIFont.monospacedSystemFont(ofSize: pointSize, weight: platformWeight(weight))
         } else {
             base = UIFont.systemFont(ofSize: pointSize, weight: platformWeight(weight))
+        }
+        if let design, let swapped = base.fontDescriptor.withDesign(design) {
+            base = UIFont(descriptor: swapped, size: pointSize)
         }
         #endif
         var descriptor = CTFontCopyFontDescriptor(base)
@@ -529,7 +558,7 @@ public struct JudarnTypographyModifier: ViewModifier {
             )
         }
         let font = Font(CTFontCreateWithFontDescriptor(descriptor, pointSize, nil))
-        return customFontName == nil ? font : font.weight(weight)
+        return name == nil ? font : font.weight(weight)
     }
     #endif
 
@@ -537,6 +566,11 @@ public struct JudarnTypographyModifier: ViewModifier {
         #if os(macOS) || canImport(UIKit)
         if needsFeatureFont { return featureFont }
         #endif
+        return plainFont
+    }
+
+    /// The role's font without OpenType features.
+    private var plainFont: Font {
         if let fontName = customFontName {
             return Font.custom(fontName, size: customFontBaseSize, relativeTo: textStyle).weight(weight)
         }

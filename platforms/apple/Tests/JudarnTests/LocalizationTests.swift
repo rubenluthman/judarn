@@ -24,6 +24,18 @@ struct LocalizationTests {
         #expect(JudarnTextField.accessibilityHint(hint: "Behövs", isInvalid: true, locale: sv) == "Ogiltig uppgift. Behövs")
     }
 
+    @Test("Field requirement markers")
+    func requirement() {
+        #expect(JudarnFieldRequirement.optional.text(locale: en) == "Optional")
+        #expect(JudarnFieldRequirement.optional.text(locale: sv) == "Valfritt")
+        #expect(JudarnFieldRequirement.required.text(locale: en) == "Required")
+        #expect(JudarnFieldRequirement.required.text(locale: sv) == "Obligatoriskt")
+        #expect(JudarnStrings.optional(locale: en) == "Optional")
+        #expect(JudarnStrings.optional(locale: sv) == "Valfritt")
+        #expect(JudarnStrings.required(locale: en) == "Required")
+        #expect(JudarnStrings.required(locale: sv) == "Obligatoriskt")
+    }
+
     @Test("Card fallback label")
     func card() {
         #expect(JudarnStrings.card(locale: en) == "Card")

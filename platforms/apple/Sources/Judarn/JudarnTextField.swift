@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// Above the control it stacks the label, the hint and then the control, because on a phone the keyboard and the
 /// autofill bar cover what sits below a focused field. When the field is invalid the hint takes `signalError`.
-/// A `requirement` adds a marker to the label row: mark the rarer of the two, "Optional" when most fields of the
-/// form are required and "Required" when most are optional.
+/// A `requirement` adds a marker to the label row, in the label's sans face: mark the rarer of the two, "Optional"
+/// when most fields of the form are required and "Required" when most are optional. At accessibility text sizes the
+/// marker sits under the label.
 ///
 /// The field fills with `surfaceRecessed`, or `substrate` inside a `JudarnCard` or any view that sets
 /// `judarnOnElevatedSurface`. It draws no outline at rest; Increase Contrast adds an `ink100` outline.
@@ -16,6 +17,7 @@ public struct JudarnTextField: View {
     public let placeholder: String
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding public var text: String
     public let hint: String?
     public let isInvalid: Bool
@@ -50,7 +52,11 @@ public struct JudarnTextField: View {
         VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
             // Label row, then the hint, so the keyboard never covers them.
             if label != nil || requirement != nil {
-                HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
+                // Side by side, a long label and the marker would squeeze each other at accessibility text sizes.
+                let labelRow = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: JudarnSpacing.spaceHalf))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1))
+                labelRow {
                     if let label = label {
                         Text(label)
                             .judarnLabel(casing: labelCasing)
@@ -58,7 +64,7 @@ public struct JudarnTextField: View {
                     }
                     if let requirement = requirement {
                         Text(requirement.text(locale: locale))
-                            .judarnSmall()
+                            .modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
                             .foregroundColor(neutrals.ink60)
                     }
                 }
