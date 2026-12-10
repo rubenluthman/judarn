@@ -885,6 +885,8 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   --_jd-lh-title-narrow: calc((var(--_jd-ext-body-bold) + 0.03) * var(--jd-size-body-lg));
   --jd-lh-h3-narrow: var(--_jd-lh-h3-narrow, var(--jd-lh-h4));
   --jd-lh-title-narrow: var(--_jd-lh-title-narrow, var(--jd-lh-body-lg));
+  --_jd-lh-figure-narrow: calc((var(--_jd-ext-display) + 0.03) * min(var(--jd-size-figure), 18vw));
+  --jd-lh-figure-narrow: var(--_jd-lh-figure-narrow, calc(1.1875 * min(var(--jd-size-figure), 18vw)));
 }
 @media (max-width: 29.9375rem) {
   .t-display { font-size: var(--jd-size-h1); line-height: var(--jd-lh-h1); }
@@ -893,6 +895,16 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   .t-h3 { font-size: var(--jd-size-h4); line-height: var(--jd-lh-h3-narrow); font-size-adjust: none; }
   .jd-card__title { font-size: var(--jd-size-body-lg); line-height: var(--jd-lh-title-narrow); font-size-adjust: none; }
   .jd-footer { grid-template-columns: minmax(0, 1fr); }
+}
+/* Below 20rem, a 320px page at a text size over the default, the figure takes 18% of the page width, because no
+   step of the scale both fits and stays larger than the headings. */
+@media (max-width: 19.9375rem) {
+  .t-figure { font-size: min(var(--jd-size-figure), 18vw); line-height: var(--jd-lh-figure-narrow); }
+}
+/* A long word in capitals only runs past a 320px page near a 32px text size, so labels step down below 12.5rem
+   and keep their size at 24px. */
+@media (max-width: 12.4375rem) {
+  .t-label, .jd-field__label, .jd-stat__label { font-size: var(--jd-size-micro); line-height: var(--jd-lh-micro); }
 }
 
 /* ---- HIGH CONTRAST DROPS PROJECT FILLS --------------------------------- */

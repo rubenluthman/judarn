@@ -281,7 +281,7 @@ test('every component class carries the jd- prefix', () => {
   const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
   const classes = new Set([...bare.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]));
   const allowed = new Set(['is-error', 'is-invalid', 'num', 't-as-written', 'palette-dark', // states, utilities, theme scope
-    't-display', 't-h1', 't-h2', 't-h3', 't-h4', 't-body-lg', 't-body', 't-small']); // Judarn's type classes, for wrapping and narrow pages
+    't-display', 't-h1', 't-h2', 't-h3', 't-h4', 't-body-lg', 't-body', 't-small', 't-label', 't-figure']); // Judarn's type classes, for wrapping and narrow pages
   for (const cls of classes) {
     assert.ok(cls.startsWith('jd-') || allowed.has(cls), `.${cls} has no jd- prefix`);
   }

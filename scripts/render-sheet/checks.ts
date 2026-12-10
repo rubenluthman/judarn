@@ -524,42 +524,65 @@ const statesTake: Check = {
   },
 };
 
+/** Browser default text sizes: 125%, 150% and 200%. */
+const LARGE_TEXT = [20, 24, 32] as const;
+
+/**
+ * The text that takes another size on a page narrower than `below` rem, with that size in px for a default text size and a
+ * viewport width (DESIGN.md, section 5). Any other text grows with the default.
+ */
+const STEPS = {
+  label: { selector: '.t-label, .jd-field__label, .jd-stat__label', below: 12.5, px: (text: number) => 0.625 * text },
+  figure: { selector: '.t-figure', below: 20, px: (text: number, width: number) => Math.min(4 * text, 0.18 * width) },
+} as const;
+
 /**
  * Web text is in rem, so a larger default text size in the browser reaches every piece of it (DESIGN.md, section 3),
- * and at 24px nothing runs past its box or is cut off. The size is the browser's own setting, not a page's style.
+ * and up to 200% (32px) nothing runs past its box or is cut off. The size is the browser's own setting, not a page's style.
  */
 const largeText: Check = {
   id: 'large-text',
   applies: (cell) => cell.mode === 'light',
   async run(page, cell) {
-    const sizes = (on: Page): Promise<{ name: string; size: number }[]> => on.evaluate(() =>
+    const sizes = (on: Page): Promise<{ name: string; size: number; step: keyof typeof STEPS | null }[]> => on.evaluate((steps) =>
       [...document.querySelectorAll('main *')]
         .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()))
-        .map((el) => ({ name: window.sheetName(el), size: parseFloat(getComputedStyle(el).fontSize) })));
+        .map((el) => ({
+          name: window.sheetName(el), size: parseFloat(getComputedStyle(el).fontSize),
+          step: steps.find(([, selector]) => el.matches(selector))?.[0] ?? null,
+        })), Object.entries(STEPS).map(([name, { selector }]) => [name as keyof typeof STEPS, selector] as const));
     const normal = await sizes(page);
-    const context = await page.context().browser()!.newContext({ viewport: page.viewportSize(), colorScheme: cell.scheme });
-    try {
-      const large = await context.newPage();
-      const session = await context.newCDPSession(large);
-      await session.send('Page.enable');
-      await session.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 20 } });
-      await large.setContent(renderPage(cell));
-      await large.evaluate(async () => { await document.fonts.ready; });
-      const grown = await sizes(large);
-      const findings: Finding[] = grown.length === normal.length ? [] : [{ selector: 'page', detail: 'the pages differ' }];
-      grown.forEach((text, i) => {
-        if (normal[i] && Math.abs(text.size - normal[i].size * 1.5) > 0.1) {
-          findings.push({ selector: text.name, detail: `${normal[i].size}px text is ${text.size}px at a 24px default` });
-        }
-      });
-      const clipped = await large.evaluate(() => [...document.querySelectorAll('main *')]
-        .filter((el) => /hidden|clip/.test(getComputedStyle(el).overflowY) && !el.closest('.jd-visually-hidden, .jd-skip-link')
-          && el.scrollHeight - el.clientHeight > 1)
-        .map((el) => ({ selector: window.sheetName(el), detail: `${el.scrollHeight - el.clientHeight}px cut off` })));
-      return [...findings, ...clipped, ...await noOverflow.run(large, cell), ...await stepperNotStretched.run(large, cell)];
-    } finally {
-      await context.close();
+    const findings: Finding[] = [];
+    for (const text of LARGE_TEXT) {
+      const context = await page.context().browser()!.newContext({ viewport: page.viewportSize(), colorScheme: cell.scheme });
+      try {
+        const large = await context.newPage();
+        const session = await context.newCDPSession(large);
+        await session.send('Page.enable');
+        await session.send('Page.setFontSizes', { fontSizes: { standard: text, fixed: 20 } });
+        await large.setContent(renderPage(cell));
+        await large.evaluate(async () => { await document.fonts.ready; });
+        const grown = await sizes(large);
+        const found: Finding[] = grown.length === normal.length ? [] : [{ selector: 'page', detail: 'the pages differ' }];
+        grown.forEach((entry, i) => {
+          if (!normal[i]) return;
+          const stepped = entry.step && cell.width < STEPS[entry.step].below * text;
+          const want = stepped ? STEPS[entry.step!].px(text, cell.width) : normal[i].size * text / 16;
+          if (Math.abs(entry.size - want) > 0.1) {
+            found.push({ selector: entry.name, detail: `${normal[i].size}px text is ${entry.size}px, not ${want}px` });
+          }
+        });
+        const clipped = await large.evaluate(() => [...document.querySelectorAll('main *')]
+          .filter((el) => /hidden|clip/.test(getComputedStyle(el).overflowY) && !el.closest('.jd-visually-hidden, .jd-skip-link')
+            && el.scrollHeight - el.clientHeight > 1)
+          .map((el) => ({ selector: window.sheetName(el), detail: `${el.scrollHeight - el.clientHeight}px cut off` })));
+        found.push(...clipped, ...await noOverflow.run(large, cell), ...await stepperNotStretched.run(large, cell));
+        findings.push(...found.map((f) => ({ selector: f.selector, detail: `at a ${text}px default: ${f.detail}` })));
+      } finally {
+        await context.close();
+      }
     }
+    return findings;
   },
 };
 

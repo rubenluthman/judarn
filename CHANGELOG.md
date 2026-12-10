@@ -43,6 +43,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Fixed
 
+- On a page narrower than 20rem, such as a 320px page at a text size over the default, `.t-figure` takes 18% of the page width, and below 12.5rem (a 32px text size there) labels in capitals take the `micro` size, so neither runs off the page. Nothing changes at the 16px default on a 320px page or wider.
+  - apps (npm): for apps that load `@judarn/ui`, check a screen with a large figure on a narrow phone at a 24px browser text size
+
 - On Apple, `judarnEditorialNumerals()` under `.fontDesign(.serif)` shows New York's old-style figures, from iOS 26 and macOS 26. Before, the text turned to New York but its figures stayed lining.
 - On Apple, under Increase Contrast the accent in an HTML view (`JudarnWebCSS.accentVariables`) starts from a dynamic color's own high-contrast variant, such as one given to `Color.dynamic`. Before, it started from the standard color.
 - On Apple, `JudarnTextField`'s "Required" or "Optional" marker takes the label's sans face instead of the body font, and moves under the label at accessibility text sizes.

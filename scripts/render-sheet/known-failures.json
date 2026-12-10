@@ -1,3 +1,3 @@
 [
-  {"check": "large-text", "selector": "type div.t-figure", "cell": "light/320/*/system", "platform": "linux", "roadmap": "`.t-figure` keeps its 4rem size on a narrow page", "note": "142.5 at 96px runs 11px past a 320px page in the Linux runner's wider bold sans; macOS's system font fits"}
+  {"check": "large-text", "selector": "segmented-large span.jd-segmented__label #1", "cell": "light/320/long/*", "roadmap": "No component breaks a word mid-letter", "note": "the box forces twice the small size, so at a 32px default a four-segment label runs 3px past its box"}
 ]
