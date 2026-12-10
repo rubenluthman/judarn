@@ -53,7 +53,6 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
     public let eyebrowCasing: JudarnTextCasing
     public let fill: JudarnCardFill
     
-    @Environment(\.judarnAccent) private var accentColor
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.controlSize) private var controlSize
     @Environment(\.locale) private var locale
@@ -104,7 +103,7 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
             if let eyebrow = eyebrow {
                 Text(eyebrow)
                     .judarnLabel(casing: eyebrowCasing)
-                    .foregroundColor(accentColor.contrastingAccent(against: isFlat ? neutrals.substrate : surface))
+                    .foregroundStyle(neutrals.ink60)
             }
             
             // Title (H4)

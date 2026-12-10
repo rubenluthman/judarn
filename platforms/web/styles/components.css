@@ -510,7 +510,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-card--flat { border: none; padding: 0; border-radius: 0; }
 .jd-card--compact { padding: var(--space-2); }
 .jd-card--field { background: var(--jd-card-fill, var(--bg2)); border: none; }
-.jd-card__eyebrow { color: var(--accent); } /* type comes from t-label */
+.jd-card__eyebrow { color: var(--jd-ink-60); } /* type comes from t-label */
 .jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--jd-lh-body); }
 .jd-card > div:has(> .jd-btn) { flex-wrap: wrap; } /* the action row */

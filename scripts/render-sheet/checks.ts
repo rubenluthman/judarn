@@ -88,6 +88,19 @@ const stepperNotStretched: Check = {
 };
 
 /**
+ * No card holds another card (DESIGN.md, section 2). A choice card (`.jd-choice--card`) is a control, not a
+ * content card, so it carries no `.jd-card` and may sit in one.
+ */
+const noNestedCard: Check = {
+  id: 'nested-card',
+  run: (page) => page.evaluate(() => {
+    if (!document.querySelector('.jd-card')) return [{ selector: 'page', detail: 'no card on the page' }];
+    return [...document.querySelectorAll('.jd-card .jd-card')]
+      .map((el) => ({ selector: window.sheetName(el), detail: 'a card inside a card' }));
+  }),
+};
+
+/**
  * Nothing runs past its box sideways, or past the page. A box that scrolls or clips may hold more than it
  * shows, and an absolutely placed element (a touch target) may reach outside its owner.
  */
@@ -505,5 +518,5 @@ const largeText: Check = {
 
 export const CHECKS: readonly Check[] = [
   labelOneLine, stepperNotStretched, noOverflow, contrast, hcOutline, labelFace, pressStep, lineHeight, tabularFigures,
-  noSelect, statesTake, largeText,
+  noSelect, statesTake, largeText, noNestedCard,
 ];

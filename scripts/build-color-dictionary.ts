@@ -2633,8 +2633,8 @@ function drawPreviews(roles) {
   document.getElementById('slideRule').style.backgroundColor = markColor;
   document.getElementById('slideStat').style.color = markColor;
 
-  // 2. Document: eyebrow takes the text accent; light mode tints the header row
-  document.getElementById('docEyebrow').style.color = r.text ? r.text.hex : 'var(--ink-60)';
+  // 2. Document: the eyebrow stays in secondary ink; light mode tints the header row
+  document.getElementById('docEyebrow').style.color = 'var(--ink-60)';
   if (!light && r.text) document.querySelector('.doc-body a').style.color = r.text.hex;
   document.querySelectorAll('#docTable th').forEach(th => {
     th.style.backgroundColor = light ? r.highlightTint : '';

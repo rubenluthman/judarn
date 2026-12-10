@@ -30,29 +30,31 @@ interface Text {
   body: string;
   action: string;
   word: string;
+  /** The card's eyebrow: a day or a kind of item, which its title does not say. */
+  eyebrow: string;
 }
 
 const LONG_WORD = 'Pneumonoultramicroscopicsilicovolcanoconiosis';
 
 const TEXT: Record<TextVariant, Text> = {
-  short: { label: 'Status', label2: 'Load', label3: 'Date', heading: 'Rest', title: 'Rest day', body: 'Done.', action: 'Save', word: 'New' },
+  short: { label: 'Status', label2: 'Load', label3: 'Date', heading: 'Rest', title: 'Rest day', body: 'Done.', action: 'Save', word: 'New', eyebrow: 'Thursday' },
   long: {
     label: 'Estimated one-rep max', label2: 'Last session', label3: 'Personal best',
     heading: 'A heading that has to wrap',
     title: 'A longer title that has to wrap onto more than one line',
     body: 'Eight sets are left in this block. Rest for two minutes between them, then add weight if the last set felt easy.',
-    action: 'Save changes and continue', word: 'Waiting for review',
+    action: 'Save changes and continue', word: 'Waiting for review', eyebrow: 'Thursday, October 8',
   },
   unbreakable: {
     label: 'Internationalization', label2: 'Interoperability', label3: 'Characterization',
-    heading: LONG_WORD, title: LONG_WORD, body: LONG_WORD, action: LONG_WORD, word: LONG_WORD,
+    heading: LONG_WORD, title: LONG_WORD, body: LONG_WORD, action: LONG_WORD, word: LONG_WORD, eyebrow: 'Internationalization',
   },
   swedish: {
     label: 'Genomsnittspuls', label2: 'Återhämtningstid', label3: 'Träningsöversikt',
     heading: 'Träningsöversikt',
     title: 'Återhämtningsperiodens träningsöversikt',
     body: 'Åtta övningar återstår. Vila två minuter mellan seten och öka belastningen om det sista kändes lätt.',
-    action: 'Spara ändringarna', word: 'Väntar på godkännande',
+    action: 'Spara ändringarna', word: 'Väntar på godkännande', eyebrow: 'Torsdag 8 oktober',
   },
 };
 
@@ -81,7 +83,7 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h('span', { className: 'jd-visually-hidden' }, t.word)),
     box('navbar', h(ui.Navbar, { brand: 'Example', links: ['Home', t.label2], current: 'Home', actions: button({ size: 'sm' }) })),
     box('card', h(ui.Card, {
-      eyebrow: t.label, title: t.title, media: h('i'),
+      eyebrow: t.eyebrow, title: t.title, media: h('i'),
       actions: [button({ key: 'a' }), button({ key: 'b', variant: 'secondary' })],
     }, t.body)),
     box('buttons',

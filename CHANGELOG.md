@@ -20,8 +20,19 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Changed
 
+- A card's eyebrow is drawn in `ink60`, not the accent, on web (`.jd-card__eyebrow`) and Apple (`JudarnCard`).
+  - apps: set a hand-copied card eyebrow in `ink60`
+- A rule in `docs/DESIGN.md`: an eyebrow says something its title or value doesn't, and is left out when it would only restate it.
+  - apps: drop an eyebrow that repeats its title
+- A rule in `docs/DESIGN.md`: a badge shows a state that differs between items or changes over time, never one every item carries.
+  - apps: show a badge only for a state that differs or changes
+- A rule in `docs/DESIGN.md`: use no emoji in interface text.
+  - apps: remove emoji from interface text
+- A rule in `docs/DESIGN.md`: never put a card inside a card. A choice card is a control and may sit in one.
+  - apps: replace a card inside a card with a section label or spacing
+- The catalog's, component previews' and render sheet's card samples carry plain content.
 - On Apple, an app that sets no accent now draws `ink100` (white in dark mode, following the project's neutrals), as the web and DESIGN.md section 3 already do, instead of the system accent color.
-  - apps (swift): in an app that sets no accent, accent buttons and badges, selected chips, iOS checkboxes and radio buttons, a chosen card's tint, card eyebrows, field and stepper focus rings and `judarnLink()` links turn from blue (on macOS, the user's accent) to ink; set `.judarnAccent(.accentColor)` to keep the old look. A system `Toggle` and macOS's own checkbox and radio buttons keep the system accent
+  - apps (swift): in an app that sets no accent, accent buttons and badges, selected chips, iOS checkboxes and radio buttons, a chosen card's tint, field and stepper focus rings and `judarnLink()` links turn from blue (on macOS, the user's accent) to ink; set `.judarnAccent(.accentColor)` to keep the old look. A system `Toggle` and macOS's own checkbox and radio buttons keep the system accent
 - Web text sizes and line heights are in `rem`, so a larger default text size set in the browser now reaches Judarn's text. Nothing changes at the 16px default. Large headings step down below 30rem instead of 480px, and a long card eyebrow wraps.
   - apps: check layouts with fixed px widths or heights around Judarn text at a 24px browser default text size, and remove or recheck a root `font-size` a page or HTML view sets, since Judarn's text now follows it
 

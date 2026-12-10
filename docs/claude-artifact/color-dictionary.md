@@ -61,7 +61,7 @@ Choose a combination only when the work uses accent color, the owner gives no co
 
 | Tier | Combinations | Holds | Use for |
 | --- | --- | --- | --- |
-| `text` | 200 | 4.5:1 on the page surfaces in light and dark | Accent text, eyebrows, links, marks |
+| `text` | 200 | 4.5:1 on the page surfaces in light and dark | Accent text, links, marks |
 | `mark` | 90 | 3:1 in light and dark, not 4.5:1 | Icons, a highlighted chart mark, focus rings, large text at 24px or more |
 | `named` | 58 | Misses 3:1 in at least one theme | Only when the request names it |
 
