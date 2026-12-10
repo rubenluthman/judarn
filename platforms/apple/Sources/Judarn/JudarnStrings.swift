@@ -57,6 +57,18 @@ enum JudarnStrings {
         text(LocalizedStringResource("Required", bundle: bundle), locale)
     }
 
+    static func checked(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Checked", bundle: bundle), locale)
+    }
+
+    static func notChecked(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Not checked", bundle: bundle), locale)
+    }
+
+    static func mixed(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Mixed", bundle: bundle), locale)
+    }
+
     static func decrease(locale: Locale = .current) -> String {
         text(LocalizedStringResource("Decrease", bundle: bundle), locale)
     }

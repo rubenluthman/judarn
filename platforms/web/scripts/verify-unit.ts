@@ -15,7 +15,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -302,6 +302,49 @@ test('TextField marks the rarer of optional and required on the label row, in En
   assert.ok(!label({}).includes('jd-field__marker'), 'no marker unless asked');
   assert.match(render(h(TextField, { label: 'Name', requirement: 'required' })), /<input[^>]*aria-required="true"/);
   assert.ok(!/aria-required/.test(render(h(TextField, { label: 'Name', requirement: 'optional' }))), 'optional adds no required state');
+});
+
+test('Checkbox is a native checkbox named by its label, with the description linked', () => {
+  const html = render(h(Checkbox, { id: 'c', label: 'Send reminders', description: 'One a week', defaultChecked: true }));
+  assert.match(html, /<label class="jd-choice">/);
+  assert.match(html, /<input type="checkbox"[^>]*id="c"[^>]*aria-labelledby="c-label"[^>]*aria-describedby="c-detail"/);
+  assert.match(html, /<span id="c-label">Send reminders<\/span>/);
+  assert.match(html, /<span class="jd-choice__detail" id="c-detail">One a week<\/span>/);
+  assert.match(html, /checked=""/);
+});
+
+test('Checkbox marks mixed, invalid and disabled', () => {
+  const html = render(h(Checkbox, { id: 'c', label: 'All', indeterminate: true, error: 'Choose one', disabled: true }));
+  assert.match(html, /data-mixed=""/);
+  assert.match(html, /aria-invalid="true"/);
+  assert.match(html, /disabled=""/);
+  assert.match(html, /class="jd-field__hint is-error" id="([^"]+)"/);
+  assert.match(html, /aria-describedby="[^"]+-error"/);
+});
+
+test('CheckboxGroup is a fieldset with a legend, and its error marks every box', () => {
+  const html = render(h(CheckboxGroup, { id: 'g', legend: 'Who proposes?', hint: 'Pick all', error: 'Pick one', card: true },
+    h(Checkbox, { label: 'A' }), h(Checkbox, { label: 'B' })));
+  assert.match(html, /<fieldset id="g"[^>]*aria-labelledby="g-legend"[^>]*aria-describedby="g-hint g-error"/);
+  assert.match(html, /<legend id="g-legend"[^>]*>Who proposes\?<\/legend>/);
+  assert.equal(html.match(/aria-invalid="true"/g)?.length, 2);
+  assert.equal(html.match(/jd-choice--card/g)?.length, 2);
+});
+
+test('RadioGroup is a radiogroup of native radios that share a name, with the chosen one checked', () => {
+  const html = render(h(RadioGroup, { id: 'r', name: 'book', legend: 'Book', requirement: 'required', error: 'Choose one', defaultValue: 'b',
+    options: [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second', description: 'By someone', disabled: true }, { value: 'none', label: 'None of these' }] }));
+  assert.match(html, /<fieldset[^>]*role="radiogroup"[^>]*aria-invalid="true"[^>]*aria-required="true"/);
+  assert.equal(html.match(/type="radio"/g)?.length, 3);
+  assert.equal(html.match(/name="book"/g)?.length, 3);
+  assert.equal(html.match(/required=""/g)?.length, 3);
+  assert.match(html, /disabled=""[^>]*value="b"|value="b"[^>]*disabled=""/);
+  assert.equal(html.match(/checked=""/g)?.length, 1);
+});
+
+test('A card with a trailing control holds it, outside the label', () => {
+  const html = render(h(RadioGroup, { legend: 'Program', card: true, options: [{ value: 'a', label: 'A', trailing: h('button', null, 'Edit') }] }));
+  assert.match(html, /<div class="jd-choice-line jd-choice--card"><label class="jd-choice">[\s\S]*<\/label><button>Edit<\/button><\/div>/);
 });
 
 test('SegmentedControl in choice mode is a radiogroup with one tab stop on the selected segment', () => {

@@ -204,6 +204,98 @@
 textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-sans-body); }
 select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
 
+/* ---- CHECKBOX AND RADIO ------------------------------------------------ */
+/* The native input, drawn like a field: a well set apart by fill alone (surfaceRecessed on the page,
+   substrate inside a card), with the accent and its ink when checked or mixed. The row is the label, so
+   text and mark are one tap target of at least 44px. Increase Contrast adds an ink-100 outline, dashed
+   when disabled. Forced colors give back the browser's own box and mark. */
+.jd-choices { border: 0; margin: 0; padding: 0; min-width: 0; }
+.jd-choices__legend { padding: 0; margin-bottom: var(--gap-tight); }
+.jd-choices > .jd-field__hint, .jd-choices__single > .jd-field__hint { display: block; margin-bottom: var(--gap-tight); }
+.jd-choices__list { display: flex; flex-direction: column; }
+.jd-choices--inline .jd-choices__list { flex-direction: row; flex-wrap: wrap; column-gap: var(--space-3); }
+.jd-choices--card .jd-choices__list { gap: var(--space-1); }
+.jd-choices--inline.jd-choices--card .jd-choices__list { column-gap: var(--space-1); }
+.jd-choice-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.jd-choice-line > .jd-choice { flex: 1 1 12rem; }
+.jd-choice-line > :not(.jd-choice) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.jd-choice {
+  display: flex; align-items: center; gap: var(--space-1);
+  min-width: 0; min-height: var(--space-touch); padding-block: var(--space-half);
+  font-size: var(--size-body); line-height: var(--jd-lh-body); color: var(--black);
+  cursor: pointer; touch-action: manipulation;
+}
+.jd-choice__mark { position: relative; flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; }
+/* The mark stays on the first line of its label, unless a picture sets the row's height. */
+.jd-choice:not(:has(.jd-choice__media)):has(.jd-choice__detail) { align-items: flex-start; padding-block: var(--space-1); }
+.jd-choice:not(:has(.jd-choice__media)):has(.jd-choice__detail) .jd-choice__mark { height: 1lh; }
+.jd-choice__input {
+  -webkit-appearance: none; appearance: none;
+  width: 1.25rem; height: 1.25rem; margin: 0;
+  background: var(--jd-well, var(--jd-surface-recessed));
+  border: var(--rule) solid transparent; border-radius: var(--radius-subtle);
+  cursor: inherit; transition: background-color 120ms linear;
+}
+.jd-choice__input[type="radio"] { border-radius: var(--radius-badge); }
+.jd-choice__input:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { background: var(--accent); }
+.jd-choice__tick { position: absolute; width: 0.875rem; height: 0.875rem; pointer-events: none; visibility: hidden; background: var(--jd-ink-on-accent, var(--accent-ink)); }
+.jd-choice__input:checked + .jd-choice__tick,
+.jd-choice__input:is(:indeterminate[type="checkbox"], [data-mixed]) + .jd-choice__tick { visibility: visible; }
+/* Lucide's check and minus, as masks, so the glyph takes the ink on the accent. */
+.jd-choice__input[type="checkbox"] + .jd-choice__tick { -webkit-mask: var(--_jd-check) center / contain no-repeat; mask: var(--_jd-check) center / contain no-repeat; }
+.jd-choice__input:is(:indeterminate[type="checkbox"], [data-mixed]) + .jd-choice__tick { -webkit-mask-image: var(--_jd-minus); mask-image: var(--_jd-minus); }
+.jd-choice__input[type="radio"] + .jd-choice__tick { width: 0.5rem; height: 0.5rem; border-radius: var(--radius-badge); }
+.jd-choice__mark {
+  --_jd-check: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --_jd-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+.jd-choice__media { flex: none; display: flex; }
+.jd-choice__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.jd-choice__detail { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
+.jd-choice:active .jd-choice__input:not(:disabled) { background: var(--ink-60); transition-duration: 0s; }
+.jd-choice__input:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-choice__input[aria-invalid="true"], [aria-invalid="true"] .jd-choice__input { border-color: var(--signal-error); box-shadow: 0 0 0 1px var(--signal-error); }
+.jd-choice:has(:disabled) { color: var(--ink-30); cursor: not-allowed; }
+.jd-choice:has(:disabled) .jd-choice__detail { color: var(--ink-30); }
+.jd-choice__input:disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { background: var(--ink-30); }
+.jd-choice__input:disabled + .jd-choice__tick { background: var(--paper); }
+/* A card choice is the card itself: no outline, and the mark says which is chosen. Light mode also
+   tints the chosen card; dark mode has no tints, so the mark alone carries it there. */
+.jd-choice--card {
+  --jd-well: var(--paper);
+  background: var(--jd-card-fill, var(--white));
+  border: var(--rule) solid transparent; border-radius: var(--radius-card);
+  padding: var(--space-2);
+}
+.jd-card .jd-choice--card { --jd-well: var(--jd-surface-recessed); background: var(--paper); }
+.jd-choice.jd-choice--card:not(:has(.jd-choice__media)):has(.jd-choice__detail) { padding-block: var(--space-2); }
+/* With a trailing control the line is the card, and the row keeps the padding so all of it is the target. */
+.jd-choice-line.jd-choice--card { display: flex; flex-wrap: wrap; padding: 0; gap: 0; cursor: auto; }
+.jd-choice-line.jd-choice--card > .jd-choice { padding: var(--space-2); }
+.jd-choice-line.jd-choice--card > :not(.jd-choice) { margin: var(--space-1); max-width: calc(100% - 2 * var(--space-1)); }
+.jd-choice--card:has(.jd-choice__input:checked) { background: oklch(from var(--accent) 0.975 min(calc(c * 0.14), 0.04) h); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .jd-choice--card:has(.jd-choice__input:checked) { background: var(--jd-card-fill, var(--white)); }
+}
+[data-theme="dark"] .jd-choice--card:has(.jd-choice__input:checked),
+.palette-dark .jd-choice--card:has(.jd-choice__input:checked) { background: var(--jd-card-fill, var(--white)); }
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *) { border-color: var(--ink-100); border-width: var(--jd-rule-bold); }
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input:disabled { border-style: dashed; }
+  /* A disabled filled mark is ink itself there, so its dashes sit just outside it. */
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { border-color: transparent; outline: var(--jd-rule-bold) dashed var(--ink-100); outline-offset: 2px; }
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input + .jd-choice__tick { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+}
+.jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100); border-width: var(--jd-rule-bold); }
+.jd-choice__input:disabled:where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed; }
+.jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]):where([data-contrast="high"], [data-contrast="high"] *) { border-color: transparent; outline: var(--jd-rule-bold) dashed var(--ink-100); outline-offset: 2px; }
+.jd-choice__input + .jd-choice__tick:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+@media (forced-colors: active) {
+  .jd-choice__input { -webkit-appearance: auto; appearance: auto; }
+  .jd-choice__tick { display: none; }
+}
+
 /* ---- SEGMENTED CONTROL ------------------------------------------------- */
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card (--jd-well sets both). The selected
    segment takes the accent and its ink, like the accent button; the others are bare ink on the well and lift to

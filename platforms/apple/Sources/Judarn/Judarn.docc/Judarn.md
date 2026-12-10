@@ -98,6 +98,10 @@ let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAcce
 - ``JudarnBannerKind``
 - ``JudarnStepper``
 - ``JudarnChip``
+- ``JudarnCheckbox``
+- ``JudarnCheckboxGroup``
+- ``JudarnRadioGroup``
+- ``JudarnRadioOption``
 - ``JudarnFieldRequirement``
 
 ### Label–value rows

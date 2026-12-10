@@ -1,0 +1,291 @@
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// Whether a checkbox or radio is off, on or, for a checkbox over several values, mixed.
+enum JudarnCheckState: Equatable {
+    case off, on, mixed
+
+    /// On when every value is, off when none is, mixed otherwise. No values reads as off.
+    init(_ values: [Bool]) {
+        if values.allSatisfy({ $0 }) && !values.isEmpty { self = .on }
+        else if values.contains(true) { self = .mixed }
+        else { self = .off }
+    }
+
+    func text(locale: Locale) -> String {
+        switch self {
+        case .off: JudarnStrings.notChecked(locale: locale)
+        case .on: JudarnStrings.checked(locale: locale)
+        case .mixed: JudarnStrings.mixed(locale: locale)
+        }
+    }
+
+    /// What VoiceOver says for a checkbox's value on iOS, where the system has no checkbox to say it.
+    static func accessibilityValue(_ state: JudarnCheckState, isInvalid: Bool, locale: Locale) -> String {
+        let value = state.text(locale: locale)
+        return isInvalid ? JudarnStrings.valueInvalid(value, locale: locale) : value
+    }
+
+    /// The row's spoken name: the title and, since it is content and not a hint, the description.
+    static func accessibilityLabel(title: String, description: String?) -> String {
+        guard let description, !description.isEmpty else { return title }
+        return "\(title), \(description)"
+    }
+}
+
+/// Which kind of choice a mark stands for.
+enum JudarnMarkKind {
+    case checkbox, radio
+}
+
+/// The fill and glyph colors of a drawn mark.
+struct JudarnMarkStyle {
+    let fill: Color
+    let glyph: Color
+    let border: (color: Color, width: CGFloat, dash: [CGFloat])
+    /// How far outside the mark the border sits: zero draws it along the edge.
+    var borderOutset: CGFloat = 0
+
+    /// A well set apart by fill alone when off; the accent and its `contrastingInk` when on or mixed. Press shows
+    /// `ink60`, disabled shows `ink30`. Invalid takes a `signalError` ring and Increase Contrast an `ink100` one.
+    static func resolve(
+        state: JudarnCheckState,
+        accentColor: Color,
+        isEnabled: Bool,
+        isPressed: Bool,
+        isInvalid: Bool,
+        increasedContrast: Bool,
+        isOnElevatedSurface: Bool,
+        neutrals: JudarnNeutrals
+    ) -> JudarnMarkStyle {
+        let border = JudarnFieldWell.border(isInvalid: isInvalid, increasedContrast: increasedContrast, isEnabled: isEnabled, neutrals: neutrals)
+        let well = JudarnFieldWell.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
+        if !isEnabled {
+            if state == .off { return JudarnMarkStyle(fill: well, glyph: neutrals.substrate, border: border) }
+            // `ink30` is `ink100` under Increase Contrast, so a filled mark's dashes sit just outside it.
+            let outset = increasedContrast && !isInvalid ? border.width * 2 : 0
+            return JudarnMarkStyle(fill: neutrals.ink30, glyph: neutrals.substrate, border: border, borderOutset: outset)
+        }
+        if isPressed { return JudarnMarkStyle(fill: neutrals.ink60, glyph: neutrals.substrate, border: border) }
+        if state == .off { return JudarnMarkStyle(fill: well, glyph: accentColor.contrastingInk, border: border) }
+        return JudarnMarkStyle(fill: accentColor, glyph: accentColor.contrastingInk, border: border)
+    }
+}
+
+/// The mark of a choice: on macOS the system's checkbox or radio button, elsewhere a drawn square or circle,
+/// because the system has neither there. It is decoration: the row that holds it takes the taps and speaks.
+struct JudarnChoiceMark: View {
+    let kind: JudarnMarkKind
+    let state: JudarnCheckState
+    var isInvalid = false
+    var isPressed = false
+
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 22
+    @Environment(\.judarnAccent) private var accentColor
+    @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        #if os(macOS)
+        JudarnNativeMark(kind: kind, state: state, isEnabled: isEnabled)
+            .fixedSize()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        #else
+        drawn.accessibilityHidden(true)
+        #endif
+    }
+
+    var drawn: some View {
+        let style = JudarnMarkStyle.resolve(
+            state: state, accentColor: accentColor, isEnabled: isEnabled, isPressed: isPressed, isInvalid: isInvalid,
+            increasedContrast: colorSchemeContrast == .increased, isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals
+        )
+        let shape = kind == .radio
+            ? AnyInsettableShape(Circle())
+            : AnyInsettableShape(RoundedRectangle(cornerRadius: JudarnRadius.subtle, style: .continuous))
+        return ZStack {
+            shape.fill(style.fill)
+            if state != .off {
+                if kind == .radio {
+                    Circle().fill(style.glyph).frame(width: size * 0.4, height: size * 0.4)
+                } else {
+                    Image(systemName: state == .mixed ? "minus" : "checkmark")
+                        .font(.system(size: size * 0.6, weight: .bold))
+                        .foregroundStyle(style.glyph)
+                }
+            }
+            shape.inset(by: -style.borderOutset)
+                .strokeBorder(style.border.color, style: StrokeStyle(lineWidth: style.border.width, dash: style.border.dash))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// `AnyShape` is not insettable, which `strokeBorder` needs.
+struct AnyInsettableShape: InsettableShape {
+    private let make: @Sendable (CGRect) -> Path
+    private let insetBy: @Sendable (CGFloat) -> AnyInsettableShape
+
+    init<S: InsettableShape>(_ shape: S) {
+        make = { shape.path(in: $0) }
+        insetBy = { AnyInsettableShape(shape.inset(by: $0)) }
+    }
+
+    func path(in rect: CGRect) -> Path { make(rect) }
+    func inset(by amount: CGFloat) -> AnyInsettableShape { insetBy(amount) }
+}
+
+#if os(macOS)
+private struct JudarnNativeMark: NSViewRepresentable {
+    let kind: JudarnMarkKind
+    let state: JudarnCheckState
+    let isEnabled: Bool
+
+    func makeNSView(context: Context) -> NSButton {
+        let button = kind == .radio
+            ? NSButton(radioButtonWithTitle: "", target: nil, action: nil)
+            : NSButton(checkboxWithTitle: "", target: nil, action: nil)
+        button.imagePosition = .imageOnly
+        button.allowsMixedState = kind == .checkbox
+        button.refusesFirstResponder = true
+        return button
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        button.state = switch state {
+        case .off: .off
+        case .on: .on
+        case .mixed: .mixed
+        }
+        button.isEnabled = isEnabled
+    }
+}
+#endif
+
+/// The row or card of one choice, drawn by Judarn: the mark, then the title and description. The whole of it is
+/// the tap target, at least 44 pt tall on iOS.
+struct JudarnChoiceRow: View {
+    let kind: JudarnMarkKind
+    let state: JudarnCheckState
+    let title: String
+    let description: String?
+    let isInvalid: Bool
+    let isCard: Bool
+    var isPressed = false
+
+    @Environment(\.judarnAccent) private var accentColor
+    @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.self) private var environment
+
+    var body: some View {
+        let content = HStack(alignment: description == nil ? .center : .top, spacing: JudarnSpacing.space1) {
+            JudarnChoiceMark(kind: kind, state: state, isInvalid: isInvalid, isPressed: isPressed)
+                .environment(\.judarnOnElevatedSurface, isCard || isOnElevatedSurface)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title)
+                    .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
+                    .foregroundColor(isEnabled ? neutrals.ink100 : neutrals.ink30)
+                if let description {
+                    Text(verbatim: description)
+                        .judarnSmall()
+                        .foregroundColor(isEnabled ? neutrals.ink60 : neutrals.ink30)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+
+        return Group {
+            if isCard {
+                content
+                    .padding(JudarnSpacing.space2)
+                    .background(cardFill, in: RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous))
+                    // No outline on a card; Increase Contrast draws the control outline, since the card is the control.
+                    .judarnControlOutline(RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous))
+            } else {
+                content.padding(.vertical, JudarnSpacing.spaceHalf)
+            }
+        }
+        #if os(iOS)
+        .frame(maxWidth: .infinity, minHeight: JudarnSpacing.spaceTouch, alignment: .leading)
+        #else
+        .frame(maxWidth: .infinity, alignment: .leading)
+        #endif
+        .contentShape(Rectangle())
+    }
+
+    /// The card fills with the elevated surface, or with `substrate` inside one; a chosen card takes the light
+    /// accent tint, which belongs to light mode, so in dark mode the mark alone shows the choice.
+    private var cardFill: Color {
+        let rest = isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceElevated
+        return Self.cardFill(state: state, rest: rest, accentColor: accentColor, isDark: colorScheme == .dark, environment: environment)
+    }
+
+    static func cardFill(state: JudarnCheckState, rest: Color, accentColor: Color, isDark: Bool, environment: EnvironmentValues) -> Color {
+        guard state != .off, !isDark else { return rest }
+        return JudarnCardFill.tint(accentColor, in: environment)
+    }
+}
+
+/// A plain button that hands the press to the row it draws.
+struct JudarnChoiceButtonStyle: ButtonStyle {
+    let row: JudarnChoiceRow
+
+    func makeBody(configuration: Configuration) -> some View {
+        var row = row
+        row.isPressed = configuration.isPressed
+        return row
+    }
+}
+
+/// The label row, hint and choices of a group, in the order a field stacks them.
+struct JudarnChoiceSet<Content: View>: View {
+    let label: String
+    let hint: String?
+    let isInvalid: Bool
+    let labelCasing: JudarnTextCasing
+    let requirement: JudarnFieldRequirement?
+    @ViewBuilder let content: Content
+
+    @Environment(\.locale) private var locale
+    @Environment(\.judarnNeutrals) private var neutrals
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
+            HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
+                Text(label)
+                    .judarnLabel(casing: labelCasing)
+                    .foregroundColor(neutrals.ink100)
+                if let requirement {
+                    Text(requirement.text(locale: locale))
+                        .judarnSmall()
+                        .foregroundColor(neutrals.ink60)
+                }
+            }
+            .accessibilityHidden(true)
+            if let hint {
+                Text(hint)
+                    .judarnSmall()
+                    .foregroundColor(isInvalid ? JudarnColors.signalError : neutrals.ink60)
+            }
+            content
+                .environment(\.judarnChoiceInvalid, isInvalid)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: JudarnTextField.accessibilityLabel(label: label, placeholder: "", requirement: requirement, locale: locale)))
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by a group whose error covers every choice in it.
+    @Entry var judarnChoiceInvalid = false
+}

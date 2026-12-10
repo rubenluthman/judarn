@@ -124,6 +124,19 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
     box('fields-marked',
       h(ui.TextField, { label: t.label, hint: t.body, requirement: 'optional' }),
       h(ui.TextField, { label: t.label2, hint: t.body, error: t.body, requirement: 'required' })),
+    box('choices',
+      h(ui.CheckboxGroup, { legend: t.label, hint: t.body },
+        h(ui.Checkbox, { label: t.action, defaultChecked: true }), h(ui.Checkbox, { label: t.word, indeterminate: true }),
+        h(ui.Checkbox, { label: t.title, description: t.body }), h(ui.Checkbox, { label: t.label2, disabled: true, defaultChecked: true }),
+        h(ui.Checkbox, { label: t.label3, disabled: true })),
+      h(ui.Checkbox, { label: t.action, error: t.body }),
+      h(ui.RadioGroup, { legend: t.label2, requirement: 'required', error: t.body, options: [{ value: 'a', label: t.word }, { value: 'b', label: t.action }] }),
+      h(ui.RadioGroup, { legend: t.label3, inline: true, defaultValue: 'a', options: [{ value: 'a', label: t.word }, { value: 'b', label: t.word }] })),
+    box('choice-cards',
+      h(ui.RadioGroup, { legend: t.label, card: true, defaultValue: 'a', options: [
+        { value: 'a', label: t.title, description: t.body, media: h('i', { className: 'sheet-cover' }) },
+        { value: 'b', label: t.action, trailing: button({ size: 'sm', variant: 'secondary' }, t.word) },
+        { value: 'c', label: t.word, disabled: true }] })),
     box('stepper-column', h('div', { className: 'sheet-column' }, stepper())),
     box('stepper-row', h('div', { className: 'sheet-row' }, h('div', { className: 'sheet-tall' }, 'Sets'), stepper())),
     box('stepper-grid', h('div', { className: 'sheet-grid' }, h('div', { className: 'sheet-tall' }, 'Sets'), stepper())),
@@ -164,6 +177,8 @@ section[data-sheet] > .jd-stat, section[data-sheet] > .jd-stepper, section[data-
 .sheet-row { display: flex; gap: var(--jd-space-2); }
 .sheet-grid { display: grid; grid-template-columns: auto auto; justify-content: start; gap: var(--jd-space-2); }
 .sheet-tall { min-height: var(--jd-space-12); }
+.sheet-cover { display: block; width: 40px; height: 60px; background: var(--jd-ink-30); }
+section[data-sheet] > fieldset { align-self: stretch; }
 *, *::before, *::after { transition: none !important; animation: none !important; }
 `;
 

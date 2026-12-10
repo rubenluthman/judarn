@@ -1,0 +1,32 @@
+<!-- @dsCard group="Components" viewport="700x720" name="Checkbox" subtitle="A choice, or several under one legend" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../styles/styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="../../dist/_ds_bundle.js"></script>
+<style> body { margin:0; padding:24px; background:var(--paper); --accent:oklch(0.55 0.13 250); --accent-ink:#ffffff; } .col{ display:flex; flex-direction:column; gap:24px; max-width:420px; } </style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  const { Checkbox, CheckboxGroup } = window.JudarnDesignSystem;
+  const e = React.createElement;
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    e("div", { className:"col" },
+      e(CheckboxGroup, { legend:"Reminders", hint:"Pick any." },
+        e(Checkbox, { label:"Weekly summary", defaultChecked:true }),
+        e(Checkbox, { label:"All sessions", indeterminate:true }),
+        e(Checkbox, { label:"Rest days", description:"One note the evening before." }),
+        e(Checkbox, { label:"Deloads", disabled:true })),
+      e(Checkbox, { label:"I have read the terms", error:"Accept the terms to continue." }),
+      e(CheckboxGroup, { legend:"Equipment", card:true },
+        e(Checkbox, { label:"Barbell", defaultChecked:true }),
+        e(Checkbox, { label:"Dumbbells" })),
+    )
+  );
+</script>
+</body>
+</html>

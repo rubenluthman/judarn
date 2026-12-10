@@ -117,6 +117,23 @@
         }
       }
     },
+    "Checked": {
+      "comment": "VoiceOver value of a checked JudarnCheckbox on iOS.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerad"
+          }
+        }
+      }
+    },
     "Clear search": {
       "comment": "VoiceOver name of the clear button in a JudarnSearchField.",
       "localizations": {
@@ -300,6 +317,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ogiltig uppgift. %@"
+          }
+        }
+      }
+    },
+    "Mixed": {
+      "comment": "VoiceOver value of a mixed JudarnCheckbox on iOS.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mixed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delvis markerad"
+          }
+        }
+      }
+    },
+    "Not checked": {
+      "comment": "VoiceOver value of an unchecked JudarnCheckbox on iOS.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte markerad"
           }
         }
       }
