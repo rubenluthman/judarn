@@ -7,8 +7,8 @@ export interface NavLink {
 }
 
 export interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
-  /** Brand wordmark text. @default "JUDARN" */
-  brand?: string;
+  /** Brand wordmark text: the site's own name. */
+  brand: string;
   /** Link labels or {label, href} objects. */
   links?: Array<string | NavLink>;
   /** Label of the active link (gets accent underline). */
@@ -21,7 +21,7 @@ export interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
 /**
  * Navbar – top bar with brand + nav links set as written (links are controls).
  */
-export function Navbar({ brand = "JUDARN", links = [], current, actions, className, ...rest }: NavbarProps): React.JSX.Element {
+export function Navbar({ brand, links = [], current, actions, className, ...rest }: NavbarProps): React.JSX.Element {
   return (
     <nav {...rest} className={cx("jd-navbar", className)}>
       <div className="jd-navbar__brand">{brand}</div>

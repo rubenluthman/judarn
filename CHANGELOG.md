@@ -16,7 +16,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
-## [0.8.65] - Unreleased
+## [0.8.65] - 2026-12-10
 
 ### Added
 
@@ -67,6 +67,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - The web `LogoLockup`'s placeholder mark, its default name and its `markSize` prop: Judarn has no logo, so a lockup without a `mark` is the name alone.
   - apps (npm): pass `name` to `LogoLockup` (it no longer defaults), pass your own `mark` for the `icon` variant, and drop `markSize`
+- The default name of the web `Navbar` and `Footer`: `brand` is required, so a site that leaves it out gets a type error instead of Judarn's name.
+  - apps (npm): pass `brand` to `Navbar` and `Footer`
 
 ### Fixed
 

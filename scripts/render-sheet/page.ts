@@ -73,7 +73,7 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
   const options = h('option', null, t.word);
 
   return [
-    box('navbar', h(ui.Navbar, { brand: 'Judarn', links: ['Home', t.label2], current: 'Home', actions: button({ size: 'sm' }) })),
+    box('navbar', h(ui.Navbar, { brand: 'Example', links: ['Home', t.label2], current: 'Home', actions: button({ size: 'sm' }) })),
     box('card', h(ui.Card, {
       eyebrow: t.label, title: t.title, media: h('i'),
       actions: [button({ key: 'a' }), button({ key: 'b', variant: 'secondary' })],
@@ -130,7 +130,7 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h('div', { className: 't-data' }, '142.5'), h('div', { className: 't-mono' }, 'let sets = 8'),
       h('div', { className: 't-figure' }, '142.5')),
     box('footer', h(ui.Footer, {
-      brand: 'Judarn', tagline: t.body,
+      brand: 'Example', tagline: t.body,
       columns: [{ head: t.label, links: ['Home', t.word] }, { head: t.label2, links: [t.action] }],
     })),
   ];

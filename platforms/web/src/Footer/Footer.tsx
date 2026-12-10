@@ -7,8 +7,8 @@ export interface FooterColumn {
 }
 
 export interface FooterProps extends React.HTMLAttributes<HTMLElement> {
-  /** Brand wordmark. @default "JUDARN" */
-  brand?: string;
+  /** Brand wordmark: the site's own name. */
+  brand: string;
   /** Short line under the brand. */
   tagline?: string;
   /** Link columns. */
@@ -22,7 +22,7 @@ export interface FooterProps extends React.HTMLAttributes<HTMLElement> {
  * Footer – three-column footer with hairline top rule. Column heads are `h2` headings set as `t-label`;
  * `headCasing="asWritten"` keeps them as written.
  */
-export function Footer({ brand = "JUDARN", tagline, columns = [], headCasing = "uppercase", className, ...rest }: FooterProps): React.JSX.Element {
+export function Footer({ brand, tagline, columns = [], headCasing = "uppercase", className, ...rest }: FooterProps): React.JSX.Element {
   const headClass = headCasing === "asWritten" ? "jd-footer__head t-label t-as-written" : "jd-footer__head t-label";
   return (
     <footer {...rest} className={cx("jd-footer", className)}>
