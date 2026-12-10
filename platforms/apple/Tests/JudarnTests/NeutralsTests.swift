@@ -39,6 +39,35 @@ struct NeutralsTests {
         #expect(set.ink30 == JudarnColors.ink30)
     }
 
+    @Test("Without an accent, judarnAccent is the ink100 of the set, and a set accent stays")
+    func accentFollowsNeutrals() {
+        var environment = EnvironmentValues()
+        environment.judarnNeutrals = .warm
+        #expect(environment.judarnAccent == JudarnNeutrals.warm.ink100)
+        environment.judarnAccent = .red
+        #expect(environment.judarnAccent == .red)
+        environment.judarnAccent = JudarnColors.ink100
+        #expect(environment.judarnAccent == JudarnColors.ink100)
+
+        // A view that sets no accent draws the ink of its set.
+        final class Seen { var color: Color? }
+        struct Probe: View {
+            @Environment(\.judarnAccent) private var accent
+            let seen: Seen
+            var body: some View {
+                seen.color = accent
+                return Color.clear.frame(width: 1, height: 1)
+            }
+        }
+        func read(_ view: (Probe) -> some View) -> Color? {
+            let seen = Seen()
+            _ = ImageRenderer(content: view(Probe(seen: seen))).cgImage
+            return seen.color
+        }
+        #expect(read { $0 } == JudarnColors.ink100)
+        #expect(read { $0.judarnNeutrals(.warm) } == JudarnNeutrals.warm.ink100)
+    }
+
     @Test("Without a secondary accent, judarnAccent2 is the ink60 of the set")
     func secondaryAccentFollowsTheSet() {
         var environment = EnvironmentValues()

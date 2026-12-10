@@ -26,9 +26,10 @@ struct WebCSSTests {
         for name in names {
             #expect(root.contains("--jd-\(name): "), "missing --jd-\(name)")
         }
-        // The measured line height needs a project's extent hook; unset, the role keeps its px value.
-        #expect(root.contains("--jd-lh-body: var(--_jd-lh-body, 20px);"))
-        #expect(root.contains("--jd-size-body: 16px;"))
+        // The measured line height needs a project's extent hook; unset, the role keeps its own value. Both are rem, so
+        // text follows the browser's text size.
+        #expect(root.contains("--jd-lh-body: var(--_jd-lh-body, 1.25rem);"))
+        #expect(root.contains("--jd-size-body: 1rem;"))
     }
 
     @Test("Neutral colors exist in both schemes")

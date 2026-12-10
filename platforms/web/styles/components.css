@@ -870,7 +870,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 :where(.t-body-lg, .t-body, .t-small) { max-width: 100%; overflow-wrap: break-word; }
 .jd-field__hint, .jd-list > li { overflow-wrap: break-word; }
 .jd-facts > dt, .jd-footer__col { min-width: 0; overflow-wrap: anywhere; }
-.jd-card__title, .jd-card__body { overflow-wrap: anywhere; }
+.jd-card__eyebrow, .jd-card__title, .jd-card__body { overflow-wrap: anywhere; }
 :where(.t-display, .t-h1, .t-h2, .t-h3, .t-h4) { max-width: 100%; overflow-wrap: break-word; }
 .jd-badge, .jd-tag { max-width: 100%; flex-shrink: 0; overflow-wrap: anywhere; }
 /* A table scrolls sideways instead, so a cell never squeezes a badge or tag into pieces. */
@@ -878,7 +878,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .t-display, .t-h1, .t-h2, .t-h3, .t-h4, .jd-card__title { -webkit-hyphens: auto; hyphens: auto; } /* needs lang */
 
 /* ---- NARROW PAGES ------------------------------------------------------ */
-/* Below 480px a heading takes the next smaller step of the scale. h3 and the card title keep their own face's extent,
+/* Below 480px at the default text size (30rem, so a larger one steps down sooner) a heading takes the next smaller step of the scale. h3 and the card title keep their own face's extent,
    which the step below them does not use. */
 :root {
   --_jd-lh-h3-narrow: calc((var(--_jd-ext-display) + 0.03) * var(--jd-size-h4));
@@ -886,7 +886,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   --jd-lh-h3-narrow: var(--_jd-lh-h3-narrow, var(--jd-lh-h4));
   --jd-lh-title-narrow: var(--_jd-lh-title-narrow, var(--jd-lh-body-lg));
 }
-@media (max-width: 479px) {
+@media (max-width: 29.9375rem) {
   .t-display { font-size: var(--jd-size-h1); line-height: var(--jd-lh-h1); }
   .t-h1 { font-size: var(--jd-size-h2); line-height: var(--jd-lh-h2); font-size-adjust: none; }
   .t-h2 { font-size: var(--jd-size-h3); line-height: var(--jd-lh-h3); font-size-adjust: none; }

@@ -380,9 +380,13 @@ public extension Color {
     static let judarn = JudarnColorScope()
 }
 
-// System Accent Color Inheritance: Honor the user's system accent color when no app-specific brand accent is configured.
+/// Storage for `judarnAccent`. Read the environment value, not this key: only the value follows the project's neutrals.
 public struct JudarnAccentKey: EnvironmentKey {
-    public static let defaultValue: Color = Color.accentColor
+    public static let defaultValue: Color = JudarnColors.ink100
+}
+
+private struct JudarnAccentIsSetKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 /// Storage for `judarnAccent2`. Read the environment value, not this key: only the value follows the project's neutrals.
@@ -395,10 +399,13 @@ private struct JudarnAccent2IsSetKey: EnvironmentKey {
 }
 
 public extension EnvironmentValues {
-    /// Primary project accent color
+    /// Primary project accent color. Until one is set it is the `ink100` of `judarnNeutrals`, as on the web.
     var judarnAccent: Color {
-        get { self[JudarnAccentKey.self] }
-        set { self[JudarnAccentKey.self] = newValue }
+        get { self[JudarnAccentIsSetKey.self] ? self[JudarnAccentKey.self] : judarnNeutrals.ink100 }
+        set {
+            self[JudarnAccentKey.self] = newValue
+            self[JudarnAccentIsSetKey.self] = true
+        }
     }
     
     /// Optional secondary project accent color. Until one is set it is the `ink60` of `judarnNeutrals`.
@@ -419,6 +426,7 @@ public extension EnvironmentValues {
 
 public extension View {
     /// Set the project-specific accent colors for this view hierarchy.
+    /// Without this, `judarnAccent` is the `ink100` of `judarnNeutrals`.
     /// Without a secondary accent, `judarnAccent2` is the `ink60` of `judarnNeutrals`.
     func judarnAccent(_ accent: Color, secondaryAccent: Color? = nil) -> some View {
         self

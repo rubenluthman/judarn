@@ -56,8 +56,8 @@ test('every role keeps web line-height and Apple leading from its token', () => 
     const block = css.match(new RegExp(`\\.t-${kebab(key)} \\{([^}]*)\\}`));
     assert.ok(block, `.t-${kebab(key)} exists`);
     assert.match(block[1], new RegExp(`line-height: var\\(--jd-lh-${kebab(key)}\\);`), `.t-${kebab(key)} reads its line-height variable`);
-    // Today's px value stays as the fallback of the measured line height (see the line height tests below).
-    const lh = Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: var\\(--_jd-lh-${kebab(key)}, ([\\d.]+)px\\);`))![1]);
+    // The token's value, in rem, stays as the fallback of the measured line height (see the line height tests below).
+    const lh = 16 * Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: var\\(--_jd-lh-${kebab(key)}, ([\\d.]+)rem\\);`))![1]);
     assert.strictEqual(lh, parseFloat(spec.lineHeight), `${key} --jd-lh ${lh}px equals token ${spec.lineHeight}`);
     assert.ok(Math.abs(lh / parseFloat(spec.fontSize) - spec.lineHeightRatio) < 1e-9, `${key} ratio unchanged`);
     assert.ok(['tight', 'standard'].includes(spec.appleLeading), `${key} appleLeading`);
@@ -120,6 +120,7 @@ test('.flow spaces children from the space tokens and a heading belongs to what 
 const root = path.resolve(import.meta.dirname, '../..');
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 const px = (value: string) => Number(value.replace('px', ''));
+const rem = (value: string) => `${px(value) / 16}rem`;
 /** The extent of a font at a size and role weight, from the band whose `from` is the last at or below the size. */
 const extentAt = (font: { bands: Json[] }, weight: number, size: number) => {
   const band = [...font.bands].reverse().find((b) => b.from <= size) || font.bands[0];
@@ -163,17 +164,17 @@ test('the SF column of the type table is the extent plus the gap at each role\'s
   }
 });
 
-test('web line heights are calc() of the slot extent plus the gap, and default to the token px value', () => {
+test('web line heights are calc() of the slot extent plus the gap, and default to the token value in rem', () => {
   const flat = loadFlatOrThrow();
   const css = read('platforms/web/styles/colors_and_type.css');
   const rule = (name: string) => css.match(new RegExp(`^\\s*${name}: (.*);$`, 'm'))?.[1];
   for (const [name, spec] of entries(flat.typography)) {
     const k = name === 'bodyLg' ? 'body-lg' : name;
-    // Unset hooks leave the private property invalid, so the fallback, today's px value, applies.
-    assert.strictEqual(rule(`--jd-lh-${k}`), `var(--_jd-lh-${k}, ${spec.lineHeight})`, name);
+    // Unset hooks leave the private property invalid, so the fallback, the token's value, applies.
+    assert.strictEqual(rule(`--jd-lh-${k}`), `var(--_jd-lh-${k}, ${rem(spec.lineHeight)})`, name);
     // On the web the uppercase labels take the sans face, and h4, a bold heading in the body face, its own extent.
     const slot = spec.isUppercase ? 'sans' : name === 'h4' ? 'body-bold' : spec.slot;
-    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${slot}) + ${flat.lineExtent.gap}) * ${spec.fontSize})`, name);
+    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${slot}) + ${flat.lineExtent.gap}) * ${rem(spec.fontSize)})`, name);
   }
   assert.strictEqual(rule('--lh-tight'), `var(--_jd-lhr-display, ${flat.typography.display.lineHeightRatio})`);
   assert.strictEqual(rule('--lh-head'), `var(--_jd-lhr-display, ${flat.typography.h1.lineHeightRatio})`);

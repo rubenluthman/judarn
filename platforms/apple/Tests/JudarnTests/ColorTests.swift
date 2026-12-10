@@ -302,6 +302,20 @@ struct ColorTests {
         #expect(EnvironmentValues().judarnAccent2 == JudarnColors.ink60)
     }
 
+    @Test("Without an accent, judarnAccent is ink100 and the ink on it contrasts", arguments: [
+        JudarnAppearanceMode.light, .dark, .lightHighContrast, .darkHighContrast,
+    ])
+    func accentDefault(mode: JudarnAppearanceMode) throws {
+        let accent = EnvironmentValues().judarnAccent
+        #expect(JudarnAccentKey.defaultValue == JudarnColors.ink100)
+        #expect(Color.judarn.accent == JudarnColors.ink100)
+        #expect(accent == JudarnColors.ink100)
+        let ink = try #require(accent.relativeLuminance(in: mode))
+        let label = try #require(accent.contrastingInk.relativeLuminance(in: mode))
+        #expect(label == (mode == .light || mode == .lightHighContrast ? 1.0 : 0.0))
+        #expect(JudarnContrastVerifier.contrastRatio(luminance1: ink, luminance2: label) >= 15)
+    }
+
     @Test("Mode-polar surface luminance ordering and sRGB hex calibration")
     func modePolarSurfaceLuminanceOrdering() throws {
         let subLight = try #require(JudarnColors.substrate.relativeLuminance(in: .light))

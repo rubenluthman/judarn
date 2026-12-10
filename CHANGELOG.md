@@ -18,6 +18,13 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.67] - Unreleased
 
+### Changed
+
+- On Apple, an app that sets no accent now draws `ink100` (white in dark mode, following the project's neutrals), as the web and DESIGN.md section 3 already do, instead of the system accent color.
+  - apps (swift): in an app that sets no accent, accent buttons and badges, selected chips, iOS checkboxes and radio buttons, a chosen card's tint, card eyebrows, field and stepper focus rings and `judarnLink()` links turn from blue (on macOS, the user's accent) to ink; set `.judarnAccent(.accentColor)` to keep the old look. A system `Toggle` and macOS's own checkbox and radio buttons keep the system accent
+- Web text sizes and line heights are in `rem`, so a larger default text size set in the browser now reaches Judarn's text. Nothing changes at the 16px default. Large headings step down below 30rem instead of 480px, and a long card eyebrow wraps.
+  - apps: check layouts with fixed px widths or heights around Judarn text at a 24px browser default text size, and remove or recheck a root `font-size` a page or HTML view sets, since Judarn's text now follows it
+
 ## [0.8.66] - 2026-12-10
 
 ### Added

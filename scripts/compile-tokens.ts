@@ -72,6 +72,11 @@ function parsePx(str: string) {
   return parseFloat(m[1]);
 }
 
+/** A px text size as rem, so web text follows the browser's text-size setting: 16px, the browser's default, is 1rem. */
+function remFromPx(str: string) {
+  return `${parsePx(str) / 16}rem`;
+}
+
 function parseDp(str: string) {
   const m = str.match(/^([\d.]+)(?:dp|px)$/);
   if (!m) throw new Error(`Expected dp/px dimension: ${str}`);
@@ -946,9 +951,13 @@ public extension Color {
     static let judarn = JudarnColorScope()
 }
 
-// System Accent Color Inheritance: Honor the user's system accent color when no app-specific brand accent is configured.
+/// Storage for \`judarnAccent\`. Read the environment value, not this key: only the value follows the project's neutrals.
 public struct JudarnAccentKey: EnvironmentKey {
-    public static let defaultValue: Color = Color.accentColor
+    public static let defaultValue: Color = JudarnColors.ink100
+}
+
+private struct JudarnAccentIsSetKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 /// Storage for \`judarnAccent2\`. Read the environment value, not this key: only the value follows the project's neutrals.
@@ -961,10 +970,13 @@ private struct JudarnAccent2IsSetKey: EnvironmentKey {
 }
 
 public extension EnvironmentValues {
-    /// Primary project accent color
+    /// Primary project accent color. Until one is set it is the \`ink100\` of \`judarnNeutrals\`, as on the web.
     var judarnAccent: Color {
-        get { self[JudarnAccentKey.self] }
-        set { self[JudarnAccentKey.self] = newValue }
+        get { self[JudarnAccentIsSetKey.self] ? self[JudarnAccentKey.self] : judarnNeutrals.ink100 }
+        set {
+            self[JudarnAccentKey.self] = newValue
+            self[JudarnAccentIsSetKey.self] = true
+        }
     }
     
     /// Optional secondary project accent color. Until one is set it is the \`ink60\` of \`judarnNeutrals\`.
@@ -985,6 +997,7 @@ public extension EnvironmentValues {
 
 public extension View {
     /// Set the project-specific accent colors for this view hierarchy.
+    /// Without this, \`judarnAccent\` is the \`ink100\` of \`judarnNeutrals\`.
     /// Without a secondary accent, \`judarnAccent2\` is the \`ink60\` of \`judarnNeutrals\`.
     func judarnAccent(_ accent: Color, secondaryAccent: Color? = nil) -> some View {
         self
@@ -2259,19 +2272,19 @@ ${declare(aliases.shortRoles)}
   --track-micro: var(--jd-track-micro);
 
   /* Type scale */
-  --jd-size-display: ${t.display.fontSize};
-  --jd-size-h1: ${t.h1.fontSize};
-  --jd-size-h2: ${t.h2.fontSize};
-  --jd-size-h3: ${t.h3.fontSize};
-  --jd-size-h4: ${t.h4.fontSize};
-  --jd-size-body-lg: ${t.bodyLg.fontSize};
-  --jd-size-body: ${t.body.fontSize};
-  --jd-size-small: ${t.small.fontSize};
-  --jd-size-label: ${t.label.fontSize};
-  --jd-size-micro: ${t.micro.fontSize};
-  --jd-size-data: ${t.data.fontSize};
-  --jd-size-mono: ${t.mono.fontSize};
-  --jd-size-figure: ${t.figure.fontSize};
+  --jd-size-display: ${remFromPx(t.display.fontSize)};
+  --jd-size-h1: ${remFromPx(t.h1.fontSize)};
+  --jd-size-h2: ${remFromPx(t.h2.fontSize)};
+  --jd-size-h3: ${remFromPx(t.h3.fontSize)};
+  --jd-size-h4: ${remFromPx(t.h4.fontSize)};
+  --jd-size-body-lg: ${remFromPx(t.bodyLg.fontSize)};
+  --jd-size-body: ${remFromPx(t.body.fontSize)};
+  --jd-size-small: ${remFromPx(t.small.fontSize)};
+  --jd-size-label: ${remFromPx(t.label.fontSize)};
+  --jd-size-micro: ${remFromPx(t.micro.fontSize)};
+  --jd-size-data: ${remFromPx(t.data.fontSize)};
+  --jd-size-mono: ${remFromPx(t.mono.fontSize)};
+  --jd-size-figure: ${remFromPx(t.figure.fontSize)};
 
   --size-display: var(--jd-size-display);
   --size-h1: var(--jd-size-h1);
@@ -2288,7 +2301,7 @@ ${declare(aliases.shortRoles)}
   --size-figure: var(--jd-size-figure);
 
   /* Line height per text style. A project that sets a font's extent (--jd-font-<slot>-extent, platforms/web/README.md) gets
-     each line height from the font's glyphs: (extent + ${tokens.lineExtent.gap}) x size. Without it a role keeps the px value after the comma: the same sum
+     each line height from the font's glyphs: (extent + ${tokens.lineExtent.gap}) x size. Without it a role keeps the value after the comma: the same sum
      for the loosest measured font in the default stack. The
      extent hooks are read here, so a project sets them on :root. */
   --_jd-ext-sans: var(--jd-font-sans-extent);
@@ -2297,10 +2310,10 @@ ${declare(aliases.shortRoles)}
   --_jd-ext-body-bold: var(--jd-font-body-bold-extent, var(--_jd-ext-body));
   --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
   --_jd-ext-mono: var(--jd-font-mono-extent);
-${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webExtent(key)}) + ${tokens.lineExtent.gap}) * ${t[key].fontSize});`).join('\n')}
-${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${t[key].lineHeight});`).join('\n')}
-${faceLineHeights.map((l) => `  --_jd-lh-${l.name}: calc((var(--_jd-ext-${l.face}) + ${tokens.lineExtent.gap}) * ${l.spec.fontSize});`).join('\n')}
-${faceLineHeights.map((l) => `  --jd-lh-${l.name}: var(--_jd-lh-${l.name}, ${l.spec.lineHeight});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webExtent(key)}) + ${tokens.lineExtent.gap}) * ${remFromPx(t[key].fontSize)});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${remFromPx(t[key].lineHeight)});`).join('\n')}
+${faceLineHeights.map((l) => `  --_jd-lh-${l.name}: calc((var(--_jd-ext-${l.face}) + ${tokens.lineExtent.gap}) * ${remFromPx(l.spec.fontSize)});`).join('\n')}
+${faceLineHeights.map((l) => `  --jd-lh-${l.name}: var(--_jd-lh-${l.name}, ${remFromPx(l.spec.lineHeight)});`).join('\n')}
 
   --_jd-lhr-display: calc(var(--_jd-ext-display) + ${tokens.lineExtent.gap});
   --_jd-lhr-body: calc(var(--_jd-ext-body) + ${tokens.lineExtent.gap});
@@ -2748,6 +2761,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores the two head hooks, and a card keeps its fill, as on Apple, because the tint holds \`ink100\` above 7:1. The header row of \`.jd-matrix\` takes the same two head hooks. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
 - **Type**:
   - Use the type roles in section 5, and the system font stack in the tokens.
+  - Web text is sized in \`rem\`, the px sizes of section 5 divided by 16, and the root \`font-size\` stays unset, so text and line heights follow the text size set in the browser, not only zoom. Tap minimums and the space between things stay in px, so a target never shrinks.
   - Figures are proportional and lining by default. Old-style figures (\`onum\`) are opt-in, for editorial prose only.
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
@@ -2816,7 +2830,7 @@ ${typeRows}
 
 Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The third column, the default web stack, is the same sum rounded up to a whole px, for the loosest of the measured fonts that can render the role, since a page cannot say which one will: ${webFontLabels('sans')} for text, and ${webFontLabels('mono')} for the \`mono\` role. The stacks' last-resort names (Helvetica, Arial, Monaco, Liberation Mono, Courier New) and the font a Linux browser draws are not measured. A project that sets \`--jd-font-<slot>-extent\` for its own font replaces the default (\`platforms/web/README.md\`).
 
-On web, a page narrower than 480px steps its large headings down so a long word fits the line: \`.t-display\`, \`.t-h1\`, \`.t-h2\` and \`.t-h3\` each take the next smaller size, and a card title takes \`bodyLg\`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (\`lang\`). A bare heading element hyphenates too, and keeps its own size.
+On web, a page narrower than 30rem (480px at the default text size) steps its large headings down so a long word fits the line: \`.t-display\`, \`.t-h1\`, \`.t-h2\` and \`.t-h3\` each take the next smaller size, and a card title takes \`bodyLg\`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (\`lang\`). A bare heading element hyphenates too, and keeps its own size.
 
 \`figure\` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures. On web it is \`.t-figure\`, and on Apple \`judarnFigure()\`.
 

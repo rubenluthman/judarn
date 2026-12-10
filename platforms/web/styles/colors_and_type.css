@@ -180,19 +180,19 @@
   --track-micro: var(--jd-track-micro);
 
   /* Type scale */
-  --jd-size-display: 96px;
-  --jd-size-h1: 64px;
-  --jd-size-h2: 44px;
-  --jd-size-h3: 32px;
-  --jd-size-h4: 24px;
-  --jd-size-body-lg: 20px;
-  --jd-size-body: 16px;
-  --jd-size-small: 14px;
-  --jd-size-label: 12px;
-  --jd-size-micro: 10px;
-  --jd-size-data: 14px;
-  --jd-size-mono: 12px;
-  --jd-size-figure: 64px;
+  --jd-size-display: 6rem;
+  --jd-size-h1: 4rem;
+  --jd-size-h2: 2.75rem;
+  --jd-size-h3: 2rem;
+  --jd-size-h4: 1.5rem;
+  --jd-size-body-lg: 1.25rem;
+  --jd-size-body: 1rem;
+  --jd-size-small: 0.875rem;
+  --jd-size-label: 0.75rem;
+  --jd-size-micro: 0.625rem;
+  --jd-size-data: 0.875rem;
+  --jd-size-mono: 0.75rem;
+  --jd-size-figure: 4rem;
 
   --size-display: var(--jd-size-display);
   --size-h1: var(--jd-size-h1);
@@ -209,7 +209,7 @@
   --size-figure: var(--jd-size-figure);
 
   /* Line height per text style. A project that sets a font's extent (--jd-font-<slot>-extent, platforms/web/README.md) gets
-     each line height from the font's glyphs: (extent + 0.03) x size. Without it a role keeps the px value after the comma: the same sum
+     each line height from the font's glyphs: (extent + 0.03) x size. Without it a role keeps the value after the comma: the same sum
      for the loosest measured font in the default stack. The
      extent hooks are read here, so a project sets them on :root. */
   --_jd-ext-sans: var(--jd-font-sans-extent);
@@ -218,40 +218,40 @@
   --_jd-ext-body-bold: var(--jd-font-body-bold-extent, var(--_jd-ext-body));
   --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
   --_jd-ext-mono: var(--jd-font-mono-extent);
-  --_jd-lh-display: calc((var(--_jd-ext-display) + 0.03) * 96px);
-  --_jd-lh-h1: calc((var(--_jd-ext-display) + 0.03) * 64px);
-  --_jd-lh-h2: calc((var(--_jd-ext-display) + 0.03) * 44px);
-  --_jd-lh-h3: calc((var(--_jd-ext-display) + 0.03) * 32px);
-  --_jd-lh-h4: calc((var(--_jd-ext-body-bold) + 0.03) * 24px);
-  --_jd-lh-body-lg: calc((var(--_jd-ext-body) + 0.03) * 20px);
-  --_jd-lh-body: calc((var(--_jd-ext-body) + 0.03) * 16px);
-  --_jd-lh-small: calc((var(--_jd-ext-body) + 0.03) * 14px);
-  --_jd-lh-label: calc((var(--_jd-ext-sans) + 0.03) * 12px);
-  --_jd-lh-micro: calc((var(--_jd-ext-sans) + 0.03) * 10px);
-  --_jd-lh-data: calc((var(--_jd-ext-data) + 0.03) * 14px);
-  --_jd-lh-mono: calc((var(--_jd-ext-mono) + 0.03) * 12px);
-  --_jd-lh-figure: calc((var(--_jd-ext-display) + 0.03) * 64px);
-  --jd-lh-display: var(--_jd-lh-display, 114px);
-  --jd-lh-h1: var(--_jd-lh-h1, 76px);
-  --jd-lh-h2: var(--_jd-lh-h2, 53px);
-  --jd-lh-h3: var(--_jd-lh-h3, 38px);
-  --jd-lh-h4: var(--_jd-lh-h4, 29px);
-  --jd-lh-body-lg: var(--_jd-lh-body-lg, 24px);
-  --jd-lh-body: var(--_jd-lh-body, 20px);
-  --jd-lh-small: var(--_jd-lh-small, 17px);
-  --jd-lh-label: var(--_jd-lh-label, 15px);
-  --jd-lh-micro: var(--_jd-lh-micro, 12px);
-  --jd-lh-data: var(--_jd-lh-data, 17px);
-  --jd-lh-mono: var(--_jd-lh-mono, 15px);
-  --jd-lh-figure: var(--_jd-lh-figure, 76px);
-  --_jd-lh-sans-body-lg: calc((var(--_jd-ext-sans) + 0.03) * 20px);
-  --_jd-lh-sans-body: calc((var(--_jd-ext-sans) + 0.03) * 16px);
-  --_jd-lh-sans-small: calc((var(--_jd-ext-sans) + 0.03) * 14px);
-  --_jd-lh-display-h4: calc((var(--_jd-ext-display) + 0.03) * 24px);
-  --jd-lh-sans-body-lg: var(--_jd-lh-sans-body-lg, 24px);
-  --jd-lh-sans-body: var(--_jd-lh-sans-body, 20px);
-  --jd-lh-sans-small: var(--_jd-lh-sans-small, 17px);
-  --jd-lh-display-h4: var(--_jd-lh-display-h4, 29px);
+  --_jd-lh-display: calc((var(--_jd-ext-display) + 0.03) * 6rem);
+  --_jd-lh-h1: calc((var(--_jd-ext-display) + 0.03) * 4rem);
+  --_jd-lh-h2: calc((var(--_jd-ext-display) + 0.03) * 2.75rem);
+  --_jd-lh-h3: calc((var(--_jd-ext-display) + 0.03) * 2rem);
+  --_jd-lh-h4: calc((var(--_jd-ext-body-bold) + 0.03) * 1.5rem);
+  --_jd-lh-body-lg: calc((var(--_jd-ext-body) + 0.03) * 1.25rem);
+  --_jd-lh-body: calc((var(--_jd-ext-body) + 0.03) * 1rem);
+  --_jd-lh-small: calc((var(--_jd-ext-body) + 0.03) * 0.875rem);
+  --_jd-lh-label: calc((var(--_jd-ext-sans) + 0.03) * 0.75rem);
+  --_jd-lh-micro: calc((var(--_jd-ext-sans) + 0.03) * 0.625rem);
+  --_jd-lh-data: calc((var(--_jd-ext-data) + 0.03) * 0.875rem);
+  --_jd-lh-mono: calc((var(--_jd-ext-mono) + 0.03) * 0.75rem);
+  --_jd-lh-figure: calc((var(--_jd-ext-display) + 0.03) * 4rem);
+  --jd-lh-display: var(--_jd-lh-display, 7.125rem);
+  --jd-lh-h1: var(--_jd-lh-h1, 4.75rem);
+  --jd-lh-h2: var(--_jd-lh-h2, 3.3125rem);
+  --jd-lh-h3: var(--_jd-lh-h3, 2.375rem);
+  --jd-lh-h4: var(--_jd-lh-h4, 1.8125rem);
+  --jd-lh-body-lg: var(--_jd-lh-body-lg, 1.5rem);
+  --jd-lh-body: var(--_jd-lh-body, 1.25rem);
+  --jd-lh-small: var(--_jd-lh-small, 1.0625rem);
+  --jd-lh-label: var(--_jd-lh-label, 0.9375rem);
+  --jd-lh-micro: var(--_jd-lh-micro, 0.75rem);
+  --jd-lh-data: var(--_jd-lh-data, 1.0625rem);
+  --jd-lh-mono: var(--_jd-lh-mono, 0.9375rem);
+  --jd-lh-figure: var(--_jd-lh-figure, 4.75rem);
+  --_jd-lh-sans-body-lg: calc((var(--_jd-ext-sans) + 0.03) * 1.25rem);
+  --_jd-lh-sans-body: calc((var(--_jd-ext-sans) + 0.03) * 1rem);
+  --_jd-lh-sans-small: calc((var(--_jd-ext-sans) + 0.03) * 0.875rem);
+  --_jd-lh-display-h4: calc((var(--_jd-ext-display) + 0.03) * 1.5rem);
+  --jd-lh-sans-body-lg: var(--_jd-lh-sans-body-lg, 1.5rem);
+  --jd-lh-sans-body: var(--_jd-lh-sans-body, 1.25rem);
+  --jd-lh-sans-small: var(--_jd-lh-sans-small, 1.0625rem);
+  --jd-lh-display-h4: var(--_jd-lh-display-h4, 1.8125rem);
 
   --_jd-lhr-display: calc(var(--_jd-ext-display) + 0.03);
   --_jd-lhr-body: calc(var(--_jd-ext-body) + 0.03);

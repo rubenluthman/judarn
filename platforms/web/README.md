@@ -35,6 +35,10 @@ Three classes are page basics. `jd-visually-hidden` holds text only screen reade
 
 On a narrow page, rows wrap, long words break, the footer takes one column and large headings step down a size (`docs/DESIGN.md`, section 5). Two things are yours to do: set `lang` on the page, or headings cannot hyphenate, and put a wide `jd-table` or `jd-matrix` in a wrapper with `overflow-x: auto`, because uppercase column heads stay on one line and the table scrolls sideways.
 
+## Text size
+
+Text sizes and line heights are in `rem`, so they follow the text size set in the browser. Leave the root `font-size` unset: a page that sets its own, such as `html { font-size: 62.5% }`, resizes all of Judarn's text with it. The type values in the tokens are the px sizes at the 16px default. Spacing and tap minimums stay in px.
+
 ## Accent colors
 
 A project that sets its own `--jd-accent` also sets `--jd-accent-ink` to `#000000` or `#ffffff`, whichever stays readable on that fill. Accent buttons and badges read the resolved `--accent-ink`. The `--jd-accent*` hooks have no default, so a value set on `:root` carries into nested scopes.
