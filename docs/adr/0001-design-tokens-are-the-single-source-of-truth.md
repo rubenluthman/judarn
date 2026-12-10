@@ -15,7 +15,7 @@ The token files (`tokens/judarn-tokens.json`, `tokens/modes/`, `tokens/judarn.re
 
 ## Why
 
-Apple and web use different syntax, colour models, and units, so hand-edited values drift apart and break contrast parity. One source with a compiler keeps the hosts identical and lets a script prove it. A custom compiler stays because Style Dictionary's 2025.10 support was incomplete when checked on 2026-11-06, and it would still have left the contrast checks, gamut mapping, and Swift emitters custom. Android was parked because no Kotlin in the repository was ever compiled, its publishing target is retired, and its generator had already drifted. Its code lives in the private pre-release history ([ADR-0014](0014-public-repository-starts-from-a-fresh-history.md)). Undoing this would break something people rely on: hosts that agree on every color and contrast ratio, and agents that read one set of rules.
+Apple and web use different syntax, colour models, and units, so hand-edited values drift apart and break contrast parity. One source with a compiler keeps the hosts identical and lets a script prove it. Judarn owns its compiler: the token pipeline is part of the design system, not a dependency. Outside token tools are read for ideas, not adopted. Checked on 2026-11-06 (Style Dictionary) and 2026-12-10 (Terrazzo, Style Dictionary): neither has the per-surface role table, constant-lightness gamut mapping, or Swift spacing and typography emitters, so adopting one would still leave those custom. Android was parked because no Kotlin in the repository was ever compiled, its publishing target is retired, and its generator had already drifted. Its code lives in the private pre-release history ([ADR-0014](0014-public-repository-starts-from-a-fresh-history.md)). Undoing this would break something people rely on: hosts that agree on every color and contrast ratio, and agents that read one set of rules.
 
 ## What we gave up
 
@@ -27,4 +27,4 @@ Apple and web use different syntax, colour models, and units, so hand-edited val
 
 ## Revisit if
 
-A standard token tool supports the 2025.10 colour and resolver modules fully, or an Android app needs Judarn.
+An Android app needs Judarn. A standard token tool's fuller 2025.10 support is no longer a trigger on its own: its ideas are taken one at a time, as roadmap items cite them.
