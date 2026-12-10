@@ -179,6 +179,24 @@ struct WebCSSTests {
         }
     }
 
+    @Test("Under Increase Contrast the accent's own high-contrast variant is used")
+    func moreValuesTakeTheHighContrastVariant() throws {
+        func color(_ hex: Int) -> Color {
+            Color(.sRGB, red: Double(hex >> 16) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        }
+        // The variants pass 7:1 as they are, so they come back unchanged.
+        let accent = Color.dynamic(
+            light: color(0x0066CC), dark: color(0x3388F2),
+            lightHighContrast: color(0x800000), darkHighContrast: color(0xFFB0B0)
+        )
+        let css = try accentValues(accent)
+        let more = try accentValues(accent, name: "--jd-accent-fg-more")
+        #expect(css.light == "#0066cc")
+        #expect(css.dark == "#3388f2")
+        #expect(more.light == "#800000")
+        #expect(more.dark == "#ffb0b0")
+    }
+
     // 114.6/255 gray is just over 4.5:1 on the light surface (surfaceRecessed), so `contrastingAccent` returns it unchanged,
     // but nearest-byte rounding would give 115/255, which is under 4.5:1.
     @Test("An accent that passes between whole bytes keeps its ratio in the emitted hex")

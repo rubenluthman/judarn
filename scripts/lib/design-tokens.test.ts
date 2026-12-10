@@ -173,7 +173,7 @@ test('web line heights are calc() of the slot extent plus the gap, and default t
     // Unset hooks leave the private property invalid, so the fallback, the token's value, applies.
     assert.strictEqual(rule(`--jd-lh-${k}`), `var(--_jd-lh-${k}, ${rem(spec.lineHeight)})`, name);
     // On the web the uppercase labels take the sans face, and h4, a bold heading in the body face, its own extent.
-    const slot = spec.isUppercase ? 'sans' : name === 'h4' ? 'body-bold' : spec.slot;
+    const slot = name === 'h4' ? 'body-bold' : spec.slot;
     assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${slot}) + ${flat.lineExtent.gap}) * ${rem(spec.fontSize)})`, name);
   }
   assert.strictEqual(rule('--lh-tight'), `var(--_jd-lhr-display, ${flat.typography.display.lineHeightRatio})`);

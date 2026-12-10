@@ -446,7 +446,7 @@
     "label": {
       "$type": "typography",
       "$value": {
-        "fontFamily": "{font.body}",
+        "fontFamily": "{font.sans}",
         "fontSize": { "value": 12, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": 0.72, "unit": "px" },
@@ -460,7 +460,7 @@
           "isUppercase": true,
           "caseFeature": 1,
           "tabularNums": false,
-          "slot": "body",
+          "slot": "sans",
           "appleTextStyle": "footnote",
           "appleTextStyleMacOS": "subheadline"
         }
@@ -469,7 +469,7 @@
     "micro": {
       "$type": "typography",
       "$value": {
-        "fontFamily": "{font.body}",
+        "fontFamily": "{font.sans}",
         "fontSize": { "value": 10, "unit": "px" },
         "fontWeight": 500,
         "letterSpacing": { "value": 0.8, "unit": "px" },
@@ -483,7 +483,7 @@
           "isUppercase": true,
           "caseFeature": 1,
           "tabularNums": false,
-          "slot": "body",
+          "slot": "sans",
           "appleTextStyle": "caption2"
         }
       }

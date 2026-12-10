@@ -3,9 +3,17 @@ name: Judarn Monorepo CI
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**.md"
+    # Skips docs, except the ones .commit-checks.json keeps under docs_only.except: a build reads or a package ships them.
+    # A later pattern wins, so keep the exceptions after the exclusions.
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+      - "platforms/**"
+      - "docs/DESIGN.md"
+      - "docs/claude-artifact/**"
+      - "docs/profiles/**"
+      - "templates/**"
   workflow_dispatch:
 
 concurrency:
@@ -49,6 +57,9 @@ jobs:
           scripts/consumers.test.ts
           scripts/bump-version.test.ts
           scripts/artifact-copy.test.ts
+
+      - name: Claude Artifact Copy Matches DESIGN.md
+        run: node scripts/artifact-copy.ts --check
 
       - name: Known Failures' Roadmap Items
         run: |

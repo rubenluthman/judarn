@@ -15,7 +15,7 @@ public extension JudarnWebCSS {
     /// Under Increase Contrast `--accent-fg` reads `--jd-accent-fg-more`, so the page needs no rules of its own.
     /// Each value is an opaque sRGB hex color: an accent's opacity is dropped, and a color outside sRGB is clipped to it. The hex keeps the ratio the accent passed at: a channel between two bytes rounds away from the surface when the nearest byte would fall under the ratio.
     /// - Parameters:
-    ///   - accent: The project's accent. A dynamic color resolves once per scheme.
+    ///   - accent: The project's accent. A dynamic color resolves once per scheme, with and without Increase Contrast, so its own high-contrast variant sets `--jd-accent-fg-more`.
     ///   - surface: The surface the accent sits on, in both schemes. Leave it out for Judarn's own: `surfaceRecessed` in light, where a button hover draws, and `surfaceElevated` in dark, which also cover the `substrate` and `surfaceElevated` in light. Under a project's ``JudarnNeutrals`` pass the surface of that set: this function cannot read the view tree.
     ///   - minRatio: Target WCAG contrast ratio, as in `contrastingAccent`.
     static func accentVariables(
@@ -24,7 +24,8 @@ public extension JudarnWebCSS {
         minRatio: Double = 4.5
     ) -> String {
         func declaration(_ mode: JudarnAppearanceMode, name: String, ratio target: Double) -> String {
-            let surface = surface ?? (mode == .light ? JudarnColors.surfaceRecessed : JudarnColors.surfaceElevated)
+            let isLight = mode == .light || mode == .lightHighContrast
+            let surface = surface ?? (isLight ? JudarnColors.surfaceRecessed : JudarnColors.surfaceElevated)
             let clamped = accent.contrastingAccent(against: surface, minRatio: target)
             // `contrastingAccent` falls back to `ink100` for a color without sRGB components, so this resolves.
             guard let rgb = JudarnContrastVerifier.sRGBComponents(of: clamped, in: mode) else { return "" }
@@ -47,12 +48,12 @@ public extension JudarnWebCSS {
             return "\(name): \(hex(bytes));"
         }
         let moreRatio = Color.requiredRatio(minRatio, increasedContrast: true)
-        func scheme(_ mode: JudarnAppearanceMode) -> String {
+        func scheme(_ mode: JudarnAppearanceMode, highContrast: JudarnAppearanceMode) -> String {
             declaration(mode, name: "--jd-accent-fg", ratio: minRatio) + "\n    "
-                + declaration(mode, name: "--jd-accent-fg-more", ratio: moreRatio)
+                + declaration(highContrast, name: "--jd-accent-fg-more", ratio: moreRatio)
         }
-        let light = scheme(.light)
-        let dark = scheme(.dark)
+        let light = scheme(.light, highContrast: .lightHighContrast)
+        let dark = scheme(.dark, highContrast: .darkHighContrast)
         return """
         :root {
           \(light)

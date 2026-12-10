@@ -326,6 +326,12 @@ function runCompilerProofGate() {
       );
       process.exit(1);
     }
+    // The uppercase label roles are set in the UI face, as field labels and table heads are, so a serif body face
+    // never lands in capitals.
+    if (spec.isUppercase && spec.slot !== 'sans') {
+      console.error(`✗ typography.${styleKey}: an uppercase role takes the sans slot (got ${spec.slot})`);
+      process.exit(1);
+    }
     const trackEm = parseEm(spec.tracking);
     if (spec.isUppercase) {
       if (!(trackEm >= 0.06 && spec.caseFeature === 1)) {
@@ -1243,7 +1249,7 @@ function generateSwiftTypography() {
     const weight = swiftWeightMap[spec.fontWeight] || '.regular';
     const monoArg = spec.tabularNums ? ', isMonospacedDigit: true' : '';
     const startArg = spec.appleStartsAtFontSize ? `startingSize: ${sizePx}, ` : '';
-    const modifier = (textStyle: string) => `return JudarnTypographyModifier(${startArg}textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.isUppercase ? 'sans' : spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
+    const modifier = (textStyle: string) => `return JudarnTypographyModifier(${startArg}textStyle: .${textStyle}, weight: ${weight}, trackingEm: ${trackEm}, leading: .${spec.appleLeading}, isUppercase: ${spec.isUppercase}, slot: .${spec.slot}${monoArg}, usesCaseForms: ${spec.caseFeature === 1})`;
     if (spec.appleTextStyleMacOS) {
       return `        case .${key}:\n            #if os(macOS)\n            ${modifier(spec.appleTextStyleMacOS)}\n            #else\n            ${modifier(spec.appleTextStyle)}\n            #endif`;
     }
@@ -1990,11 +1996,8 @@ function generateWebCss() {
     mono: 'var(--jd-font-mono-adjust, none)'
   };
   const isHeadingRole = (key: string) => /^(display|h\d|figure)$/.test(key);
-  // On the web the uppercase label roles are set in the UI face, as field labels and table heads are, so a serif
-  // body face never lands in capitals; their line heights follow that face's extent.
-  const webSlot = (key: TypographyName) => (t[key].isUppercase ? 'sans' : t[key].slot);
   // A bold heading in the body face reaches higher than that face's running text, so it takes its own extent.
-  const webExtent = (key: TypographyName) => (isHeadingRole(key) && webSlot(key) === 'body' ? 'body-bold' : webSlot(key));
+  const webExtent = (key: TypographyName) => (isHeadingRole(key) && t[key].slot === 'body' ? 'body-bold' : t[key].slot);
   // Components that draw a role's size in another face than the role's own take that face's line height: controls are set
   // in the sans face, and the navbar brand in the display face.
   const faceLineHeights = ([['sans', 'bodyLg'], ['sans', 'body'], ['sans', 'small'], ['display', 'h4']] as const)
@@ -2101,7 +2104,7 @@ function generateWebCss() {
 
   const typeClasses = entries(t).map(([key, spec]) => {
     const k = cssKey(key);
-    const slot = webSlot(key as TypographyName);
+    const slot = spec.slot;
     const lines = [
       `.t-${k} {`,
       `  font-family: ${cssFontVar[slot] || 'var(--jd-font-body)'};`,

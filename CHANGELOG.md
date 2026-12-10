@@ -28,6 +28,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 ### Fixed
 
 - On Apple, `judarnEditorialNumerals()` under `.fontDesign(.serif)` shows New York's old-style figures, from iOS 26 and macOS 26. Before, the text turned to New York but its figures stayed lining.
+- On Apple, under Increase Contrast the accent in an HTML view (`JudarnWebCSS.accentVariables`) starts from a dynamic color's own high-contrast variant, such as one given to `Color.dynamic`. Before, it started from the standard color.
 - On Apple, `JudarnTextField`'s "Required" or "Optional" marker takes the label's sans face instead of the body font, and moves under the label at accessibility text sizes.
 
 ## [0.8.66] - 2026-12-10
