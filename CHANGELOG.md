@@ -39,6 +39,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Checkbox and radio group on web and Apple. The label sits beside the mark and the whole row is at least 44 tall, a set takes a group label (a `<fieldset>` legend on the web), checked, mixed, error and disabled are announced, high contrast adds an outline, and a card form makes a whole card one choice. Web: `Checkbox`, `CheckboxGroup`, `RadioGroup` and `.jd-choice`. Apple: `JudarnCheckbox`, `JudarnCheckboxGroup` and `JudarnRadioGroup`, with the system's own checkbox and radio buttons on macOS and Judarn's marks on iOS.
   - apps (swift): replace a hand-built checkbox (a rounded square or a circle with a check in a reorder list or settings row), an opt-in row with a title and caption, and single-choice cards in onboarding or a program picker, including one with an edit button, with `JudarnCheckbox` or `JudarnRadioGroup`
   - apps (npm): replace hand-built radio rows with a cover image and "none of these", a fieldset of wrapping checkboxes, a single confirm checkbox with helper text and a drawn task-list box with `RadioGroup`, `CheckboxGroup`, `Checkbox` or `.jd-choice`
+- Add the web `Chip` (`.jd-chip`), a selectable chip as `JudarnChip`, and `SearchField` (`.jd-search`), a search field as `JudarnSearchField`, with an optional submit button and a filter button that shows how many filters are on.
+  - apps (npm): replace a hand-built selectable chip with `Chip` or `.jd-chip`, and a hand-built search field, search form with a submit button, or search bar with a filter button with `SearchField` or `.jd-search`.
 
 ## [0.8.65] - 2026-12-10
 

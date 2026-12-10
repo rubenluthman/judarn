@@ -383,6 +383,120 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 :is(.jd-stepper, .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 :is(.jd-stepper:not(:has(> .jd-stepper__btn:not(:disabled))), .jd-stepper__btn[aria-disabled="true"], .jd-stepper:has(> .jd-stepper__btn:not(:disabled)) > .jd-stepper__btn:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
 
+/* ---- CHIP -------------------------------------------------------------- */
+/* A selectable capsule, as JudarnChip: unselected a well like a field, selected the accent and its ink, in medium
+   weight. The button is the 44 x 44 tap area; the capsule is the face inside it. An unselected chip lifts to the
+   elevated surface on hover, never inverting, so it never reads as selected. */
+.jd-chip {
+  -webkit-appearance: none; appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--space-touch); min-height: var(--space-touch); max-width: 100%; flex-shrink: 0;
+  padding: 0; border: 0; background: transparent; color: var(--black);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-small); line-height: var(--jd-lh-sans-small);
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.jd-chip__face {
+  min-width: 0; text-align: center;
+  padding: calc(var(--space-half) + var(--rule-bold) - var(--rule)) calc(var(--space-1) + var(--space-half) - var(--rule));
+  border: var(--rule) solid transparent; border-radius: var(--radius-badge);
+  background: var(--jd-well, var(--jd-surface-recessed));
+  transition: background-color 120ms linear, color 120ms linear;
+}
+/* The hidden medium copy of the label holds its width, so selecting a chip never moves its neighbors. */
+.jd-chip__label { display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
+.jd-chip__label::after { content: attr(data-label); font-weight: var(--weight-medium); height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
+@media (hover: hover) { .jd-chip[aria-pressed="false"]:hover:not(:disabled, :active) .jd-chip__face { background: var(--jd-surface-elevated); } }
+.jd-chip[aria-pressed="true"] .jd-chip__face { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); font-weight: var(--weight-medium); }
+.jd-chip:active:not(:disabled) .jd-chip__face { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
+.jd-chip:focus-visible { outline: var(--rule-bold) solid transparent; }
+.jd-chip:focus-visible .jd-chip__face { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-chip:disabled { color: var(--ink-30); cursor: not-allowed; }
+.jd-chip:disabled[aria-pressed="true"] .jd-chip__face { background: var(--ink-30); color: var(--paper); }
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-chip__face { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-chip:disabled .jd-chip__face { border-style: dashed !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-chip[aria-pressed="true"] { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+  :where(:root:not([data-contrast="normal"])) .jd-chip[aria-pressed="true"]:active:not(:disabled) .jd-chip__face { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+}
+.jd-chip:where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { border-color: var(--ink-100) !important; }
+.jd-chip:disabled:where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { border-style: dashed !important; }
+.jd-chip[aria-pressed="true"]:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+.jd-chip[aria-pressed="true"]:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+/* Forced colors drop every fill, so the selected chip takes the system's highlight. */
+@media (forced-colors: active) {
+  .jd-chip[aria-pressed="true"] .jd-chip__face { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
+
+/* ---- SEARCH FIELD ------------------------------------------------------ */
+/* A text-field well holding a magnifying glass, the input and a clear button, as JudarnSearchField. The well shows
+   the focus ring for its input. Beside it: an optional filter button, which takes the accent while filters are on,
+   and an optional submit button, which wraps under the field on a narrow page. A list of results goes under the row. */
+.jd-search { display: flex; flex-direction: column; gap: var(--gap-tight); min-width: 0; }
+.jd-search > form { margin: 0; }
+.jd-search__row { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.jd-search__well {
+  flex: 1 1 10rem; min-width: 0; min-height: var(--space-touch);
+  display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2);
+  background: var(--jd-well, var(--jd-surface-recessed));
+  border: var(--rule) solid transparent; border-radius: var(--radius-control);
+}
+.jd-search__well:has(.jd-search__input:focus) { border-color: transparent; outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-search__well > .jd-search__icon, .jd-search__clear > svg, .jd-search__filter > svg { flex: none; display: block; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.jd-search__icon { color: var(--ink-60); }
+.jd-search__input {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; min-width: 0; width: 100%; align-self: stretch; padding: var(--space-1) 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--black); text-overflow: ellipsis;
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-body); line-height: var(--jd-lh-sans-body);
+}
+/* The well draws the focus ring; transparent keeps one in forced colors. */
+.jd-search__input:focus, .jd-search__input:focus-visible { outline: var(--rule-bold) solid transparent; }
+.jd-search__input::placeholder { color: var(--ink-60); }
+.jd-search__input::-webkit-search-cancel-button, .jd-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.jd-search__input:disabled { color: var(--ink-30); cursor: not-allowed; }
+.jd-search__clear {
+  -webkit-appearance: none; appearance: none; position: relative; flex: none;
+  display: inline-flex; padding: 0; border: 0; border-radius: var(--radius-badge); background: transparent;
+  color: var(--ink-60); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.jd-search__clear::after { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: var(--space-touch); height: var(--space-touch); }
+@media (hover: hover) { .jd-search__clear:hover:not(:disabled) { color: var(--black); } }
+.jd-search__clear:active:not(:disabled) { color: var(--ink-30); }
+.jd-search__clear:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-search__clear:disabled { color: var(--ink-30); cursor: not-allowed; }
+.jd-search__filter {
+  -webkit-appearance: none; appearance: none; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-half);
+  min-width: var(--space-touch); min-height: var(--space-touch); padding: 0 var(--space-1);
+  border: var(--rule) solid transparent; border-radius: var(--radius-control);
+  background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-small); line-height: var(--jd-lh-sans-small);
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+.jd-search__count { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums lining-nums; }
+@media (hover: hover) { .jd-search__filter:hover:not(:disabled, .jd-search__filter--on) { background: var(--jd-surface-elevated); } }
+.jd-search__filter--on { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); }
+.jd-search__filter:active:not(:disabled) { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
+.jd-search__filter:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-search__filter:disabled { color: var(--ink-30); cursor: not-allowed; }
+.jd-search__filter:disabled.jd-search__filter--on { background: var(--ink-30); color: var(--paper); }
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) :is(.jd-search__filter, .jd-search__well:not(:has(.jd-search__input:focus))) { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) :is(.jd-search__filter:disabled, .jd-search__well:has(.jd-search__input:disabled)) { border-style: dashed !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-search__filter--on { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+  :where(:root:not([data-contrast="normal"])) .jd-search__filter--on:active:not(:disabled) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+  /* ink-30 is ink-100 here, so a pressed clear button fills. */
+  :where(:root:not([data-contrast="normal"])) .jd-search__clear:active:not(:disabled) { border-radius: 50%; background: var(--ink-100); color: var(--paper); }
+}
+:is(.jd-search__filter, .jd-search__well:not(:has(.jd-search__input:focus))):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+:is(.jd-search__filter:disabled, .jd-search__well:has(.jd-search__input:disabled)):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
+.jd-search__filter--on:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
+.jd-search__filter--on:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
+.jd-search__clear:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-radius: 50%; background: var(--ink-100); color: var(--paper); }
+
+
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
   --jd-well: var(--paper); /* wells inside a card (secondary buttons, neutral badges, tags) fill with substrate */

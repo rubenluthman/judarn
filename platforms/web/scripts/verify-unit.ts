@@ -15,7 +15,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -513,6 +513,64 @@ test('Stepper disables only the button at a limit, with aria-disabled so it keep
   }
   // Without a value or a defaultValue it starts at min.
   assert.match(render(h(Stepper, { label: 'Sets', min: 4 })), />4<\/output>/);
+});
+
+test('Chip is a button announced as pressed, with its width held for the selected weight', () => {
+  const on = render(h(Chip, { selected: true }, 'Legs'));
+  assert.match(on, /^<button type="button" class="jd-chip" aria-pressed="true">/);
+  assert.match(on, /class="jd-chip__face"><span class="jd-chip__label" data-label="Legs">Legs</);
+  assert.match(render(h(Chip, { selected: false, className: 'mine' }, 'Back')), /class="jd-chip mine" aria-pressed="false"/);
+  assert.match(render(h(Chip, { selected: true, disabled: true }, 'Legs')), /disabled=""/);
+});
+
+const search = (props: Record<string, unknown> = {}): string => render(h(SearchField, props));
+
+test('SearchField is named by its magnifying glass and placeholder, in English or Swedish', () => {
+  const en = search();
+  assert.match(en, /<input[^>]* type="search"[^>]* placeholder="Search" aria-label="Search"/);
+  assert.match(en, /class="jd-search__icon"[^>]*aria-hidden="true"/);
+  assert.match(en, /enterKeyHint="search"|enterkeyhint="search"/i);
+  assert.ok(!en.includes('<form') && !en.includes('jd-search__clear'), en);
+  assert.match(search({ lang: 'sv' }), /^<div class="jd-search" lang="sv">[^]*aria-label="Sök"/);
+  assert.match(search({ label: 'Find exercises', name: 'q' }), /name="q"[^>]*aria-label="Find exercises"/);
+});
+
+test('SearchField draws a label that names the input, in place of the spoken one', () => {
+  const html = search({ showLabel: true, labelCasing: 'asWritten', label: 'Search by title', id: 'q' });
+  assert.match(html, /<label class="jd-field__label t-as-written" for="q">Search by title<\/label>/);
+  assert.ok(!/<input[^>]*(aria-label|placeholder)/.test(html), html);
+});
+
+test('SearchField shows a named clear button only while there is text', () => {
+  assert.match(search({ defaultValue: ' ' }), /class="jd-search__clear" aria-label="Clear search"/);
+  assert.match(search({ lang: 'sv', value: 'a', onChange: () => {} }), /aria-label="Rensa sökning"/);
+  assert.ok(!search({ value: '', onChange: () => {} }).includes('jd-search__clear'));
+  assert.ok(!search({ defaultValue: 'a', readOnly: true }).includes('jd-search__clear'));
+  assert.match(search({ defaultValue: 'a', disabled: true }), /class="jd-search__clear"[^>]*disabled=""/);
+});
+
+test('SearchField is a search form only with onSubmit, and its button is off while the query is blank', () => {
+  const blank = search({ onSubmit: () => {}, submitLabel: 'Search', defaultValue: '  ' });
+  assert.match(blank, /<form role="search">/);
+  assert.match(blank, /<button[^>]*type="submit"[^>]*disabled=""[^>]*>Search</);
+  const typed = search({ onSubmit: () => {}, submitLabel: 'Search', defaultValue: 'tove' });
+  assert.ok(!/type="submit"[^>]*disabled/.test(typed), typed);
+});
+
+test('SearchField puts a filter button beside the field, filled and counted while filters are on', () => {
+  const off = search({ onFilter: () => {} });
+  assert.match(off, /class="jd-search__filter" aria-label="Filters"/);
+  assert.ok(!off.includes('jd-search__count'), off);
+  const on = search({ onFilter: () => {}, filterCount: 2, filterLabel: 'Filter exercises', filterProps: { 'aria-expanded': false } });
+  assert.match(on, /<button aria-expanded="false" type="button" class="jd-search__filter jd-search__filter--on" aria-label="Filter exercises, 2 active"/);
+  assert.match(on, /<span class="jd-search__count" aria-hidden="true">2<\/span>/);
+  assert.match(search({ onFilter: () => {}, filterCount: 1, lang: 'sv' }), /aria-label="Filter, 1 aktivt"/);
+  assert.match(search({ onFilter: () => {}, filterCount: 3, lang: 'sv' }), /aria-label="Filter, 3 aktiva"/);
+});
+
+test('SearchField keeps a place under the field for a result list', () => {
+  const html = render(h(SearchField, { onSubmit: () => {} }, h('ul', { id: 'results' })));
+  assert.match(html, /<\/form><ul id="results"><\/ul><\/div>$/);
 });
 
 test('every component folder has a guideline README that names each variant', () => {

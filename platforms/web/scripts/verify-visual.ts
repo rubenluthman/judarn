@@ -73,6 +73,7 @@ test('every class the components emit has a rule in components.css', () => {
     h(ui.Button, { variant: 'accent', size: 'lg', block: true }, 'x'), h(ui.Button, { variant: 'secondary' }, 'x'), h(ui.Badge, { variant: 'accent-tint' }, 'x'),
     h(ui.Card, { eyebrow: 'e', media: h('i'), flat: true, compact: true }, 'x'), h(ui.LogoLockup, { name: 'Acme', variant: 'reversed', tagline: 't', mark: h('svg') }),
     h(ui.Footer, { brand: 'Acme', columns: [{ head: 'h', links: ['a'] }] }),
+    h(ui.Chip, { selected: true, children: 'x' }), h(ui.SearchField, { defaultValue: 'a', showLabel: true, onSubmit: () => {}, submitLabel: 's', onFilter: () => {}, filterCount: 1 }),
     h(ui.Banner, { variant: 'error', action: h(ui.Button, null, 'x'), onDismiss: () => {} }, 'x'), h(ui.Banner, null, 'x'),
   ));
   const used = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(' ')));

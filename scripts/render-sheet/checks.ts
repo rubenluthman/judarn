@@ -227,7 +227,7 @@ const hcOutline: Check = {
     const ink = token('--ink-100');
     const error = token('--signal-error');
     const findings: { selector: string; detail: string }[] = [];
-    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control)');
+    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control, .jd-chip__face, .jd-search__well, .jd-search__filter)');
     for (const el of controls) {
       if (el.matches('.jd-btn--ghost:not(:disabled, [aria-disabled="true"])')) continue;
       const color = el.matches('[aria-invalid="true"], .is-invalid') ? error : ink;
@@ -302,7 +302,8 @@ const pressStep: Check = {
       if (buttons.length === 0) findings.push({ selector: 'page', detail: `${input}: no button on the page` });
       for (const button of buttons) {
         const look = (state: State): Promise<string> => inState(on, button, state, () => button.evaluate((el) => {
-          const style = getComputedStyle(el);
+          // A chip's button is its tap area; the capsule inside is what is drawn.
+          const style = getComputedStyle(el.querySelector(':scope > .jd-chip__face') ?? el);
           const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
           // As sRGB, so one color written two ways (white in oklch and in hex) reads as one.
           const rgb = (color: string): string => {
