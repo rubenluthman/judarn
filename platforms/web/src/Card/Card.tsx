@@ -2,7 +2,7 @@ import type * as React from "react";
 import { cx } from "../internal/cx.js";
 
 export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
-  /** Small label in secondary ink, set as a `t-label` (uppercase unless `eyebrowCasing` is "asWritten"). */
+  /** Small label in secondary ink, or the `--jd-label-ink` a project sets, set as a `t-label` (uppercase unless `eyebrowCasing` is "asWritten"). */
   eyebrow?: string;
   /** "asWritten" when this eyebrow, or any other in its group, is a sentence, question, or instruction, wraps at the narrowest width shown, or holds a unit, mixed-case term, or lowercase code. @default "uppercase" */
   eyebrowCasing?: "uppercase" | "asWritten";

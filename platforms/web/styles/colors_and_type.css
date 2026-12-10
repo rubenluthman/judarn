@@ -108,6 +108,9 @@
      scope so a nested scope resolves its own default; a hook set on :root survives nesting.
      --accent defaults to ink-100 and --accent-fg to --accent. --accent-ink is static ink on an
      accent fill; a project that sets --jd-accent sets --jd-accent-ink too. */
+  /* --jd-label-ink, unset by default, colors the small labels (.t-label, card eyebrows, stat labels), which
+     otherwise take ink-60. It holds 4.5:1 on every surface in both schemes, which light-dark() or a scheme
+     rule can arrange; high contrast draws the labels in ink-100 whatever it is set to. */
   --accent:       var(--jd-accent, var(--jd-ink-100));
   --accent-fg:    var(--jd-accent-fg, var(--accent));
   --accent-ink:   var(--jd-accent-ink, #ffffff);
@@ -352,7 +355,7 @@
   letter-spacing: var(--jd-track-label);
   text-transform: uppercase;
   font-feature-settings: "case" 1;
-  color: var(--jd-ink-60);
+  color: var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60)));
 }
 .t-micro {
   font-family: var(--jd-font-sans);
@@ -563,6 +566,7 @@
     --jd-rule: var(--jd-rule-bold);
     --rule: var(--jd-rule-bold);
     --jd-ink-60: var(--jd-ink-100);
+    --_jd-label-ink-hc: var(--jd-ink-100);
     --jd-ink-30: var(--jd-ink-100);
     --jd-signal-error: var(--jd-signal-error-hc);
     --accent-fg: var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));
@@ -578,6 +582,7 @@
   --jd-rule: var(--jd-rule-bold);
   --rule: var(--jd-rule-bold);
   --jd-ink-60: var(--jd-ink-100);
+  --_jd-label-ink-hc: var(--jd-ink-100);
   --jd-ink-30: var(--jd-ink-100);
   --jd-signal-error: var(--jd-signal-error-hc);
   /* An alias resolves where it is declared, so on an element below the root the ones that follow these

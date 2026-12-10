@@ -288,6 +288,36 @@ public enum JudarnContrastVerifier {
         }
         return found
     }
+
+    /// The surfaces on which a project's label ink (`.judarnLabelInk(_:)`) misses 4.5:1 in light or dark, empty when
+    /// it holds. Increase Contrast draws the labels in `ink100`, which `shortfalls(in:)` checks.
+    ///
+    /// ```swift
+    /// #expect(JudarnContrastVerifier.shortfalls(labelInk: .brandInk, in: .warm).isEmpty)
+    /// ```
+    public static func shortfalls(labelInk: Color, in neutrals: JudarnNeutrals = .judarn) -> [JudarnContrastShortfall] {
+        let surfaces: [(name: String, color: Color)] = [
+            ("substrate", neutrals.substrate),
+            ("surfaceElevated", neutrals.surfaceElevated),
+            ("surfaceRecessed", neutrals.surfaceRecessed)
+        ]
+        var found: [JudarnContrastShortfall] = []
+        for appearance in [JudarnAppearanceMode.light, .dark] {
+            for surface in surfaces {
+                let ratio = contrastRatio(foreground: labelInk, background: surface.color, in: appearance) ?? 0
+                if ratio < 4.5 {
+                    found.append(JudarnContrastShortfall(
+                        foregroundName: "labelInk",
+                        backgroundName: surface.name,
+                        appearance: appearance,
+                        contrastRatio: ratio,
+                        requiredRatio: 4.5
+                    ))
+                }
+            }
+        }
+        return found
+    }
 }
 
 /// A pairing that misses Judarn's contrast floor.

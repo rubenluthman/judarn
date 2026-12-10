@@ -263,6 +263,53 @@ const hcOutline: Check = {
  * a figure's unit is small text and keeps that face's size adjustment. Each slot gets a marker of its own while the
  * page is read, which tells the slots apart in a profile that sets them all alike.
  */
+/**
+ * The small labels take a project's `--jd-label-ink` and otherwise `ink-60`, and high contrast draws them in `ink-100`
+ * whatever the project set. The high-contrast attribute and the media query are tried apart, so neither covers for
+ * the other.
+ */
+const labelInk: Check = {
+  id: 'label-ink',
+  async run(page, cell) {
+    const read = () => page.evaluate(() => {
+      const labels = document.querySelectorAll<HTMLElement>(
+        '.jd-card__eyebrow, .jd-stat__label, [data-sheet="label-ink"] .t-label, [data-sheet="type"] .t-label');
+      return [...labels].map((el) => {
+        const token = (name: string): string => {
+          const probe = document.createElement('i');
+          probe.style.color = `var(${name})`;
+          el.parentElement!.append(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        return {
+          selector: window.sheetName(el), color: getComputedStyle(el).color, set: !!el.closest('[data-sheet="label-ink"]'),
+          own: token('--jd-label-ink'), secondary: token('--ink-60'), primary: token('--ink-100'),
+        };
+      });
+    });
+    const findings: Finding[] = [];
+    const expect = async (state: string, high: boolean): Promise<void> => {
+      const labels = await read();
+      if (!labels.some((l) => l.set) || !labels.some((l) => !l.set)) findings.push({ selector: 'page', detail: 'no labels to read' });
+      for (const label of labels) {
+        const want = high ? label.primary : label.set ? label.own : label.secondary;
+        if (label.color !== want) findings.push({ selector: label.selector, detail: `${state}: ${label.color}, not ${want}` });
+      }
+    };
+    await expect(cell.highContrast ? 'high contrast' : 'normal', cell.highContrast);
+    if (!cell.highContrast) return findings;
+    await page.emulateMedia({ contrast: 'no-preference' });
+    await expect('data-contrast alone', true);
+    await page.emulateMedia({ contrast: 'more' });
+    await page.evaluate(() => document.documentElement.removeAttribute('data-contrast'));
+    await expect('prefers-contrast alone', true);
+    await page.evaluate(() => document.documentElement.setAttribute('data-contrast', 'high'));
+    return findings;
+  },
+};
+
 const labelFace: Check = {
   id: 'label-face',
   run: (page) => page.evaluate(() => {
@@ -517,6 +564,6 @@ const largeText: Check = {
 };
 
 export const CHECKS: readonly Check[] = [
-  labelOneLine, stepperNotStretched, noOverflow, contrast, hcOutline, labelFace, pressStep, lineHeight, tabularFigures,
+  labelOneLine, stepperNotStretched, noOverflow, contrast, hcOutline, labelInk, labelFace, pressStep, lineHeight, tabularFigures,
   noSelect, statesTake, largeText, noNestedCard,
 ];

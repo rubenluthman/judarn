@@ -29,7 +29,7 @@ test('a stat reads figure, no-break space, unit, and sets the unit one small spa
   const page = await browser.newPage();
   await page.setContent(renderPage(CELLS.find((c) => c.id === 'light/1024/short/system')!));
   assert.match(await spoken(page), /142\.5 kg/);
-  const gap = await page.locator('.jd-stat__value').evaluate((value) => {
+  const gap = await page.locator('[data-sheet="stat"] .jd-stat__value').evaluate((value) => {
     const range = document.createRange();
     const box = (node: Node, from: number, to: number): DOMRect => {
       range.setStart(node, from);

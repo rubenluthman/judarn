@@ -18,6 +18,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.67] - Unreleased
 
+### Added
+
+- A project can color its small labels (card eyebrows, section labels and stacked value labels) while secondary text stays gray: `--jd-label-ink` on web and `.judarnLabelInk(_:)` on Apple, both unset by default, so nothing changes without one. High contrast draws the labels in `ink100`, and `JudarnContrastVerifier.shortfalls(labelInk:in:)` checks a color against the three surfaces.
+- The web README gives the rules that replace the six neutrals, as `JudarnNeutrals` does on Apple.
+
 ### Changed
 
 - A card's eyebrow is drawn in `ink60`, not the accent, on web (`.jd-card__eyebrow`) and Apple (`JudarnCard`).

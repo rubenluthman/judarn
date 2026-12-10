@@ -321,6 +321,7 @@ public enum JudarnWebCSS {
         --jd-rule: var(--jd-rule-bold);
         --rule: var(--jd-rule-bold);
         --jd-ink-60: var(--jd-ink-100);
+        --_jd-label-ink-hc: var(--jd-ink-100);
         --jd-ink-30: var(--jd-ink-100);
         --jd-signal-error: var(--jd-signal-error-hc);
         --accent-fg: var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));
@@ -336,6 +337,7 @@ public enum JudarnWebCSS {
       --jd-rule: var(--jd-rule-bold);
       --rule: var(--jd-rule-bold);
       --jd-ink-60: var(--jd-ink-100);
+      --_jd-label-ink-hc: var(--jd-ink-100);
       --jd-ink-30: var(--jd-ink-100);
       --jd-signal-error: var(--jd-signal-error-hc);
       --jd-ink60: var(--jd-ink-60);

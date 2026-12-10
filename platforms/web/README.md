@@ -43,6 +43,56 @@ Text sizes and line heights are in `rem`, so they follow the text size set in th
 
 A project that sets its own `--jd-accent` also sets `--jd-accent-ink` to `#000000` or `#ffffff`, whichever stays readable on that fill. Accent buttons and badges read the resolved `--accent-ink`. The `--jd-accent*` hooks have no default, so a value set on `:root` carries into nested scopes.
 
+## Label ink
+
+Small labels (`.t-label`, a card's eyebrow, a stat's label) take `ink-60`, as secondary text does. A project that gives them a color of its own, such as its accent, sets `--jd-label-ink`. Secondary text, list markers, hints, placeholders and units stay `ink-60`.
+
+```css
+:root {
+  --jd-label-ink: light-dark(oklch(0.45 0.15 25), oklch(0.78 0.1 25));
+}
+```
+
+The color holds 4.5:1 on `--jd-substrate`, `--jd-surface-elevated` and `--jd-surface-recessed` in light and dark, which `light-dark()` or a dark rule of your own arranges. Judarn does not measure a value you set, so check it. High contrast draws the labels in `ink-100` whatever you set.
+
+## Your own neutrals
+
+A project whose profile replaces the neutrals redefines all six variables, `--jd-substrate`, `--jd-surface-elevated`, `--jd-surface-recessed`, `--jd-ink-100`, `--jd-ink-60` and `--jd-ink-30`, after Judarn's stylesheet. Its rules are as specific as Judarn's high-contrast rules and load later, so they come again at the end:
+
+```css
+:root { /* the six light values */ }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { /* the six dark values */ }
+}
+
+[data-theme="dark"],
+.palette-dark { /* the six dark values */ }
+
+[data-theme="light"] { /* the six light values */ }
+
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]),
+  [data-theme]:not([data-contrast="normal"]),
+  .palette-dark:not([data-contrast="normal"]) {
+    --jd-ink-60: var(--jd-ink-100);
+    --jd-ink-30: var(--jd-ink-100);
+  }
+}
+
+:root[data-contrast="high"],
+[data-contrast="high"],
+[data-contrast="high"] [data-theme],
+[data-contrast="high"] .palette-dark,
+[data-theme][data-contrast="high"],
+.palette-dark[data-contrast="high"] {
+  --jd-ink-60: var(--jd-ink-100);
+  --jd-ink-30: var(--jd-ink-100);
+}
+```
+
+`ink-100` holds 7:1 and `ink-60` 4.5:1 on all three surfaces in light and dark. Apple hosts that render HTML get these rules from `JudarnWebCSS.neutralVariables`.
+
 ## Success color
 
 The success badge and banner take `--jd-success`, a project's own success color, and a project without one gets the color dictionary's success fallback, a teal. Set `--jd-success` for both color schemes. Light mode tints with the color too; set `--jd-success-tint` where it is darker than OKLCh L 0.47, so the tint stays light. `data-success="neutral"` on an element turns the color off inside it: the check mark and the words still say success. Check a color of your own against the error signal for red-green vision before using it: most greens fail.

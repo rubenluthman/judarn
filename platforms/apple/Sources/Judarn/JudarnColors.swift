@@ -398,6 +398,10 @@ private struct JudarnAccent2IsSetKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct JudarnLabelInkKey: EnvironmentKey {
+    static let defaultValue: Color? = nil
+}
+
 public extension EnvironmentValues {
     /// Primary project accent color. Until one is set it is the `ink100` of `judarnNeutrals`, as on the web.
     var judarnAccent: Color {
@@ -412,6 +416,17 @@ public extension EnvironmentValues {
     var judarnAccent2: Color {
         get { judarnAccent2Override ?? judarnNeutrals.ink60 }
         set { judarnAccent2Override = newValue }
+    }
+
+    /// A project's own color for the small labels: a card's eyebrow and the label over a stacked figure. Nil, the
+    /// default, leaves them in the `ink60` of `judarnNeutrals`. Under Increase Contrast a set color reads as `ink100`.
+    var judarnLabelInk: Color? {
+        get {
+            guard let ink = self[JudarnLabelInkKey.self] else { return nil }
+            let high = judarnNeutrals.ink100
+            return .dynamic(light: ink, dark: ink, lightHighContrast: high, darkHighContrast: high)
+        }
+        set { self[JudarnLabelInkKey.self] = newValue }
     }
 
     /// The secondary accent a view set, or nil to follow the neutrals.
@@ -432,6 +447,13 @@ public extension View {
         self
             .environment(\.judarnAccent, accent)
             .environment(\.judarnAccent2Override, secondaryAccent)
+    }
+
+    /// Color the small labels in this view hierarchy, such as in the project's accent, while secondary text stays
+    /// `ink60`. The color holds 4.5:1 on every surface in light and dark, which
+    /// `JudarnContrastVerifier.shortfalls(labelInk:in:)` checks.
+    func judarnLabelInk(_ ink: Color?) -> some View {
+        environment(\.judarnLabelInk, ink)
     }
 }
 

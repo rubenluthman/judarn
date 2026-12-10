@@ -37,6 +37,7 @@ public struct JudarnCardFill: Sendable, Equatable {
 /// Judarn Card component. Content block with Apple continuous squircle curvature and optional glass hybrid background.
 ///
 /// It fills with the elevated surface, or with a light tint of an accent: `fill: .lightTint(of: color)`.
+/// The eyebrow takes `ink60`, or the `judarnLabelInk` a project sets for its small labels.
 /// A flat card has no surface, so it ignores the fill, and the glass background covers it unless Reduce
 /// Transparency is on.
 public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
@@ -57,6 +58,7 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
     @Environment(\.controlSize) private var controlSize
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnLabelInk) private var labelInk
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.self) private var environment
     
@@ -103,7 +105,7 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
             if let eyebrow = eyebrow {
                 Text(eyebrow)
                     .judarnLabel(casing: eyebrowCasing)
-                    .foregroundStyle(neutrals.ink60)
+                    .foregroundStyle(labelInk ?? neutrals.ink60)
             }
             
             // Title (H4)

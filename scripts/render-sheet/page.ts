@@ -34,6 +34,9 @@ interface Text {
   eyebrow: string;
 }
 
+/** A sample project label ink that holds 4.5:1 in both schemes. */
+const LABEL_INK = 'light-dark(oklch(0.45 0.15 25), oklch(0.78 0.1 25))';
+
 const LONG_WORD = 'Pneumonoultramicroscopicsilicovolcanoconiosis';
 
 const TEXT: Record<TextVariant, Text> = {
@@ -86,6 +89,13 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       eyebrow: t.eyebrow, title: t.title, media: h('i'),
       actions: [button({ key: 'a' }), button({ key: 'b', variant: 'secondary' })],
     }, t.body)),
+    // A project's own label ink, on every small label that takes it; the label-ink check reads these.
+    box('label-ink', h('div', { className: 'sheet-column', style: { '--jd-label-ink': LABEL_INK } },
+      h(ui.Card, { eyebrow: t.eyebrow, title: t.title }, t.body),
+      h('dl', { className: 'jd-stat' },
+        h('dt', { className: 'jd-stat__label' }, t.label),
+        h('dd', { className: 'jd-stat__value' }, '142.5')),
+      h('div', { className: 't-label' }, t.label2))),
     box('buttons',
       button({}), button({ variant: 'secondary' }), button({ variant: 'ghost' }), button({ variant: 'accent' }),
       button({ size: 'sm' }), button({ size: 'lg' }), button({ block: true }),

@@ -31,6 +31,16 @@ What follows the set, and what stays Judarn's:
 - `contrastingAccent(against:minRatio:)` and ``JudarnWebCSS/accentVariables(_:against:minRatio:)`` measure against Judarn's `surfaceElevated` (`contrastingAccent`) or `surfaceRecessed` in light and `surfaceElevated` in dark (`accentVariables`) unless you pass a surface, such as `neutrals.surfaceElevated`.
 - ``JudarnWebCSS/variables`` holds Judarn's neutrals.
 
+## Label ink
+
+Small labels (a card's eyebrow and the label over a stacked figure) take `ink60`, as secondary text does. A project that gives them a color of its own, such as its accent, sets `judarnLabelInk(_:)`, and secondary text stays `ink60`. Your own section labels read `@Environment(\.judarnLabelInk)` and fall back to `neutrals.ink60`. Increase Contrast draws them in `ink100`, and a test holds the color to 4.5:1:
+
+```swift
+ContentView().judarnLabelInk(.brandInk)
+
+#expect(JudarnContrastVerifier.shortfalls(labelInk: .brandInk).isEmpty)
+```
+
 ## Your own controls
 
 A control of your own that is set apart by fill takes the same Increase Contrast outline as Judarn's, dashed while disabled, with `judarnControlOutline(_:)`:

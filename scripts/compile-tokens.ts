@@ -975,6 +975,10 @@ private struct JudarnAccent2IsSetKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct JudarnLabelInkKey: EnvironmentKey {
+    static let defaultValue: Color? = nil
+}
+
 public extension EnvironmentValues {
     /// Primary project accent color. Until one is set it is the \`ink100\` of \`judarnNeutrals\`, as on the web.
     var judarnAccent: Color {
@@ -989,6 +993,17 @@ public extension EnvironmentValues {
     var judarnAccent2: Color {
         get { judarnAccent2Override ?? judarnNeutrals.ink60 }
         set { judarnAccent2Override = newValue }
+    }
+
+    /// A project's own color for the small labels: a card's eyebrow and the label over a stacked figure. Nil, the
+    /// default, leaves them in the \`ink60\` of \`judarnNeutrals\`. Under Increase Contrast a set color reads as \`ink100\`.
+    var judarnLabelInk: Color? {
+        get {
+            guard let ink = self[JudarnLabelInkKey.self] else { return nil }
+            let high = judarnNeutrals.ink100
+            return .dynamic(light: ink, dark: ink, lightHighContrast: high, darkHighContrast: high)
+        }
+        set { self[JudarnLabelInkKey.self] = newValue }
     }
 
     /// The secondary accent a view set, or nil to follow the neutrals.
@@ -1009,6 +1024,13 @@ public extension View {
         self
             .environment(\\.judarnAccent, accent)
             .environment(\\.judarnAccent2Override, secondaryAccent)
+    }
+
+    /// Color the small labels in this view hierarchy, such as in the project's accent, while secondary text stays
+    /// \`ink60\`. The color holds 4.5:1 on every surface in light and dark, which
+    /// \`JudarnContrastVerifier.shortfalls(labelInk:in:)\` checks.
+    func judarnLabelInk(_ ink: Color?) -> some View {
+        environment(\\.judarnLabelInk, ink)
     }
 }
 
@@ -2102,6 +2124,8 @@ function generateWebCss() {
     return `${lines}\n  --accent-fg:    var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));`;
   };
 
+  // The label style takes a project's label ink; high contrast's private value outranks it (see the rules below).
+  const labelInk = 'var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60)))';
   const typeClasses = entries(t).map(([key, spec]) => {
     const k = cssKey(key);
     const slot = spec.slot;
@@ -2122,7 +2146,7 @@ function generateWebCss() {
       lines.push(`  font-feature-settings: "tnum" 1, "lnum" 1;`);
     }
     if (key === 'mono') lines.push(`  font-variant-ligatures: none;`);
-    lines.push(`  color: ${spec.cssColor};`);
+    lines.push(`  color: ${key === 'label' ? labelInk : spec.cssColor};`);
     lines.push(`}`);
     return lines.join('\n');
   }).join('\n') + '\n' + [
@@ -2245,6 +2269,9 @@ ${declare(aliases.plain, 16)}
      scope so a nested scope resolves its own default; a hook set on :root survives nesting.
      --accent defaults to ink-100 and --accent-fg to --accent. --accent-ink is static ink on an
      accent fill; a project that sets --jd-accent sets --jd-accent-ink too. */
+  /* --jd-label-ink, unset by default, colors the small labels (.t-label, card eyebrows, stat labels), which
+     otherwise take ink-60. It holds 4.5:1 on every surface in both schemes, which light-dark() or a scheme
+     rule can arrange; high contrast draws the labels in ink-100 whatever it is set to. */
 ${declare(aliases.accent, 16)}
 ${accentInkLine(accentInkLight)}
 ${declare(aliases.accent2, 16)}
@@ -2438,6 +2465,7 @@ ${scopedAliases(accentInkLight)}
     --jd-rule: var(--jd-rule-bold);
     --rule: var(--jd-rule-bold);
     --jd-ink-60: var(--jd-ink-100);
+    --_jd-label-ink-hc: var(--jd-ink-100);
     --jd-ink-30: var(--jd-ink-100);
     --jd-signal-error: var(--jd-signal-error-hc);
     --accent-fg: var(--jd-accent-fg-more, var(--jd-accent-fg, var(--accent)));
@@ -2453,6 +2481,7 @@ ${scopedAliases(accentInkLight)}
   --jd-rule: var(--jd-rule-bold);
   --rule: var(--jd-rule-bold);
   --jd-ink-60: var(--jd-ink-100);
+  --_jd-label-ink-hc: var(--jd-ink-100);
   --jd-ink-30: var(--jd-ink-100);
   --jd-signal-error: var(--jd-signal-error-hc);
   /* An alias resolves where it is declared, so on an element below the root the ones that follow these
@@ -2720,7 +2749,7 @@ These hold on every host.
    - Write every string as it reads in a sentence. Capitalize acronyms and codes as they are written (RPE, 1RM, e1RM) and keep unit symbols in their standard case (kg, km, min, kcal). Uppercase is a style, never typed into the text, because a blanket transform garbles terms such as e1RM and the kg column header.
    - Where a space separates a number from its unit, make it a no-break space (U+00A0), as in 120 kg, so a line never breaks between them. A component that draws the unit as its own element keeps the two on one line itself.
    - A heading is the most prominent text in its block. An eyebrow sits on a larger title or value, and a section label names a group of rows or fields when nothing larger does. Eyebrows and section labels are small labels; section labels keep the host's heading semantics.
-   - An eyebrow says something its title or value doesn't, such as a category, a date or a kind of item. Leave it out when it would only restate the title. A card's eyebrow takes \`ink60\`, never an accent: it is structure, as a list marker is, and an accent would read as a link or a status.
+   - An eyebrow says something its title or value doesn't, such as a category, a date or a kind of item. Leave it out when it would only restate the title. A card's eyebrow takes \`ink60\`, not an accent: it is structure, as a list marker is, and an accent would read as a link or a status. Section labels and the labels over stacked figures take \`ink60\` too. A project's profile may give those three a color of their own, the accent included, with the label ink (\`--jd-label-ink\` on web, \`.judarnLabelInk(_:)\` on Apple). Secondary text, markers, hints and units stay \`ink60\`. The color holds 4.5:1 on \`substrate\`, \`surfaceElevated\` and \`surfaceRecessed\` in light and dark (\`JudarnContrastVerifier.shortfalls(labelInk:in:)\` checks it on Apple), and high contrast draws the labels in \`ink100\`.
    - Set a small label in uppercase only when it is an eyebrow, section label, column header, value label, or field label, and passes two tests: it names something (a noun phrase, never a sentence, question, or instruction), and it stays on one line at the narrowest width it is shown. Why: capitals cost most in running text, and a wrapped block of capitals is loud and wide.
    - A unit, a mixed-case term such as e1RM, and a lowercase code such as en or sv never take uppercase. A control's own name (what it does or which option it picks), statuses, counts, values, units, and messages in a small style are set as written.
    - Labels in one group, such as the fields of a form or a header row, share one style: when any of them cannot take uppercase, set the whole group as written, so the two styles never mix.
@@ -2806,6 +2835,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Figures are proportional and lining by default. Old-style figures (\`onum\`) are opt-in, for editorial prose only.
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
+  - A project whose profile replaces the neutrals gives all six, light and dark: \`.judarnNeutrals(_:)\` on Apple, and on web the variables \`--jd-substrate\`, \`--jd-surface-elevated\`, \`--jd-surface-recessed\`, \`--jd-ink-100\`, \`--jd-ink-60\` and \`--jd-ink-30\`, restating the high-contrast inks after its own dark rule (\`platforms/web/README.md\` gives the rules). It holds them to Judarn's contrast floors: \`ink100\` 7:1 and \`ink60\` 4.5:1 on all three surfaces, and both 7:1 in high contrast.
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.neutralVariables(neutrals)\` for a project's own \`JudarnNeutrals\`, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\` and \`--jd-accent-fg-more\`, \`contrastingAccent\` in light and dark, and under Increase Contrast), and never copy a value or a formula.
   - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Pro Rounded under \`.rounded\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.

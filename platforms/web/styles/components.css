@@ -510,7 +510,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-card--flat { border: none; padding: 0; border-radius: 0; }
 .jd-card--compact { padding: var(--space-2); }
 .jd-card--field { background: var(--jd-card-fill, var(--bg2)); border: none; }
-.jd-card__eyebrow { color: var(--jd-ink-60); } /* type comes from t-label */
+.jd-card__eyebrow { color: var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60))); } /* type comes from t-label */
 .jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--jd-lh-body); }
 .jd-card > div:has(> .jd-btn) { flex-wrap: wrap; } /* the action row */
@@ -780,7 +780,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--jd-weight-bold);
   font-size: var(--jd-size-label); line-height: var(--jd-lh-label); letter-spacing: var(--jd-track-label);
   text-transform: uppercase; font-feature-settings: "case" 1;
-  color: var(--jd-ink-60);
+  color: var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60)));
 }
 .jd-stat__label.t-as-written { text-transform: none; letter-spacing: var(--jd-track-body); font-feature-settings: normal; }
 .jd-stat__value {

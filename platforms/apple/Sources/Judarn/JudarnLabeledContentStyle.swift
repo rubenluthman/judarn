@@ -80,7 +80,7 @@ private struct JudarnBesideRow: View {
 
 /// A label over one large figure, for `LabeledContent` outside `List` and `Form`.
 ///
-/// The label takes the `label` role in `ink60` and the value the `h4` size at weight 800 in tabular figures.
+/// The label takes the `label` role in `ink60`, or the `judarnLabelInk` a project sets, and the value the `h4` size at weight 800 in tabular figures.
 /// A unit takes `small` in `ink60`:
 ///
 /// ```swift
@@ -117,12 +117,13 @@ private struct JudarnStackedFigure: View {
     let configuration: LabeledContentStyle.Configuration
     let casing: JudarnTextCasing
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnLabelInk) private var labelInk
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             configuration.label
                 .judarnLabel(casing: casing)
-                .foregroundStyle(neutrals.ink60)
+                .foregroundStyle(labelInk ?? neutrals.ink60)
             configuration.content
                 .modifier(JudarnTypographyStyle.h4.typographyModifier.tabular())
                 .foregroundStyle(neutrals.ink100)
