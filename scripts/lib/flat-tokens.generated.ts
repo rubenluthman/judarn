@@ -72,7 +72,7 @@ export interface TypographyToken {
   appleStartsAtFontSize?: boolean;
 }
 
-export type MeasuredFontKey = 'sfPro' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif' | 'roboto' | 'droidSansMono';
+export type MeasuredFontKey = 'sfPro' | 'sfRounded' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif' | 'roboto' | 'droidSansMono' | 'segoeUI' | 'consolas';
 
 export interface LineExtentBand {
   '400': number;
@@ -116,5 +116,5 @@ export interface FlatTokens {
   typography: Record<TypographyName, TypographyToken>;
   color: Record<ColorName, ColorModes>;
   /** Measured line extents per font (typography group), read by the line height emitters. */
-  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
+  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
 }

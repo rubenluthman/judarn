@@ -106,10 +106,10 @@
           "gap": 0.03,
           "matchNote": "A font name a project sets (JudarnFontConfig, a PostScript or family name) belongs to the font whose longest `match` prefix starts it, after lowercasing and dropping everything but letters and digits. A font whose `exclude` list holds a prefix of the name is left out: a sibling family with that name start has other shapes.",
           "apple": { "sans": "sfPro", "mono": "sfMono" },
+          "web": { "sans": ["sfPro", "segoeUI", "roboto"], "mono": ["sfMono", "menlo", "consolas", "droidSansMono"] },
           "fonts": {
             "sfPro": {
               "match": ["applesystemuifont", "sfpro", "sfns", "sfui"],
-              "exclude": ["sfprorounded"],
               "label": "SF Pro",
               "note": "The system font on Apple hosts, drawn by the sans, display and data slots when a project sets no font.",
               "xHeight": 0.5264,
@@ -118,6 +118,15 @@
                 { "from": 20, "400": 1.1299, "500": 1.1348, "800": 1.1514, "900": 1.1578 },
                 { "from": 24, "400": 1.107, "500": 1.1143, "800": 1.1382, "900": 1.1475 },
                 { "from": 28, "400": 1.0997, "500": 1.108, "800": 1.1343, "900": 1.1441 }
+              ]
+            },
+            "sfRounded": {
+              "match": ["applesystemuifontrounded", "sfprorounded", "sfuirounded", "sfnsrounded"],
+              "label": "SF Pro Rounded",
+              "note": "The system rounded design, drawn by the display, body and data slots under `.fontDesign(.rounded)`.",
+              "xHeight": 0.5079,
+              "bands": [
+                { "from": 6, "400": 1.1187, "500": 1.125, "800": 1.1451, "900": 1.1529 }
               ]
             },
             "sfMono": {
@@ -227,6 +236,25 @@
               "bands": [
                 { "from": 6, "400": 1.1714, "500": 1.1714, "800": 1.1714, "900": 1.1714 }
               ]
+            },
+            "segoeUI": {
+              "match": ["segoeui"],
+              "exclude": ["segoeuiemoji", "segoeuihistoric", "segoeuisymbol", "segoeuivariable"],
+              "label": "Segoe UI",
+              "note": "Windows 11's own files (version 5.71), 400, 600, 700 and 900: 500 draws the 400 face, 800 and 900 the Black face.",
+              "xHeight": 0.5,
+              "bands": [
+                { "from": 6, "400": 1.1597, "500": 1.1597, "800": 1.1568, "900": 1.1568 }
+              ]
+            },
+            "consolas": {
+              "match": ["consolas"],
+              "label": "Consolas",
+              "note": "Windows 11's own files (version 7.01), 400 and 700: 500 draws the 400 face, 800 and 900 the 700 face.",
+              "xHeight": 0.4903,
+              "bands": [
+                { "from": 6, "400": 1.0547, "500": 1.0547, "800": 1.0552, "900": 1.0552 }
+              ]
             }
           }
         }
@@ -239,7 +267,7 @@
         "fontSize": { "value": 96, "unit": "px" },
         "fontWeight": 900,
         "letterSpacing": { "value": -1.92, "unit": "px" },
-        "lineHeight": 1
+        "lineHeight": 1.1875
       },
       "$extensions": {
         "design.judarn": {
@@ -262,7 +290,7 @@
         "fontSize": { "value": 64, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.64, "unit": "px" },
-        "lineHeight": 1.0625
+        "lineHeight": 1.1875
       },
       "$extensions": {
         "design.judarn": {
@@ -285,7 +313,7 @@
         "fontSize": { "value": 44, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.44, "unit": "px" },
-        "lineHeight": 1.0909090909090908
+        "lineHeight": 1.2045454545454546
       },
       "$extensions": {
         "design.judarn": {
@@ -308,7 +336,7 @@
         "fontSize": { "value": 32, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.32, "unit": "px" },
-        "lineHeight": 1.125
+        "lineHeight": 1.1875
       },
       "$extensions": {
         "design.judarn": {
@@ -331,7 +359,7 @@
         "fontSize": { "value": 24, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.24, "unit": "px" },
-        "lineHeight": 1.1666666666666667
+        "lineHeight": 1.2083333333333333
       },
       "$extensions": {
         "design.judarn": {
@@ -400,7 +428,7 @@
         "fontSize": { "value": 14, "unit": "px" },
         "fontWeight": 400,
         "letterSpacing": { "value": 0, "unit": "px" },
-        "lineHeight": 1.1428571428571428
+        "lineHeight": 1.2142857142857142
       },
       "$extensions": {
         "design.judarn": {
@@ -422,7 +450,7 @@
         "fontSize": { "value": 12, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": 0.72, "unit": "px" },
-        "lineHeight": 1.3333333333333333
+        "lineHeight": 1.25
       },
       "$extensions": {
         "design.judarn": {
@@ -467,7 +495,7 @@
         "fontSize": { "value": 14, "unit": "px" },
         "fontWeight": 400,
         "letterSpacing": { "value": 0, "unit": "px" },
-        "lineHeight": 1.4285714285714286
+        "lineHeight": 1.2142857142857142
       },
       "$extensions": {
         "design.judarn": {
@@ -489,7 +517,7 @@
         "fontSize": { "value": 12, "unit": "px" },
         "fontWeight": 400,
         "letterSpacing": { "value": 0, "unit": "px" },
-        "lineHeight": 1.3333333333333333
+        "lineHeight": 1.25
       },
       "$extensions": {
         "design.judarn": {
@@ -511,7 +539,7 @@
         "fontSize": { "value": 64, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.64, "unit": "px" },
-        "lineHeight": 1
+        "lineHeight": 1.1875
       },
       "$extensions": {
         "design.judarn": {

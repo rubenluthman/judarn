@@ -6,10 +6,11 @@
 //   swift scripts/MeasureLineExtents.swift sf            the system font
 //   swift scripts/MeasureLineExtents.swift sfmono        the monospaced system font
 //   swift scripts/MeasureLineExtents.swift newyork       the system serif design
+//   swift scripts/MeasureLineExtents.swift sfrounded     the system rounded design
 //   swift scripts/MeasureLineExtents.swift name Menlo    an installed family
 //   swift scripts/MeasureLineExtents.swift file a.ttf …  font files (ttf, otf, ttc, woff2)
 //
-// On a booted simulator (sf, sfmono and newyork):
+// On a booted simulator (sf, sfmono, newyork and sfrounded):
 //
 //   xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios26.0-simulator \
 //       scripts/MeasureLineExtents.swift -o /tmp/measure-extents
@@ -26,9 +27,11 @@ import CoreText
 #if canImport(AppKit)
 import AppKit
 typealias SystemFont = NSFont
+typealias SystemFontDescriptor = NSFontDescriptor
 #else
 import UIKit
 typealias SystemFont = UIFont
+typealias SystemFontDescriptor = UIFontDescriptor
 #endif
 
 let sizes = Array(6...200).map { CGFloat($0) }
@@ -114,6 +117,23 @@ func matching(_ wanted: Int, in available: [Int]) -> Int {
     return all.first(where: { $0 >= wanted }) ?? all.last!
 }
 
+/// The system font in another of its designs, at each role weight.
+func designFaces(_ design: SystemFontDescriptor.SystemDesign) -> [Face] {
+    roleWeights.map { weight in
+        Face(label: "\(weight.css)", weight: weight.css) { size in
+            guard let descriptor = SystemFont.systemFont(ofSize: size, weight: weight.system).fontDescriptor.withDesign(design) else {
+                fail("no \(design.rawValue) design")
+            }
+            #if canImport(AppKit)
+            guard let font = NSFont(descriptor: descriptor, size: size) else { fail("no \(design.rawValue) design") }
+            #else
+            let font = UIFont(descriptor: descriptor, size: size)
+            #endif
+            return font as CTFont
+        }
+    }
+}
+
 /// Band starts for a font whose design changes with size; equal neighbouring bands merge.
 let bandStarts = [6, 20, 24, 28, 48, 96]
 
@@ -127,7 +147,7 @@ func rounded(_ value: CGFloat) -> CGFloat {
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-guard let mode = arguments.first else { fail("name a mode: sf, sfmono, newyork, name <family>, file <path>…") }
+guard let mode = arguments.first else { fail("name a mode: sf, sfmono, newyork, sfrounded, name <family>, file <path>…") }
 
 var measured: [Face] = []
 var title = mode
@@ -144,19 +164,10 @@ case "sfmono":
     }
 case "newyork":
     title = "New York"
-    measured = roleWeights.map { weight in
-        Face(label: "\(weight.css)", weight: weight.css) { size in
-            guard let serif = SystemFont.systemFont(ofSize: size, weight: weight.system).fontDescriptor.withDesign(.serif) else {
-                fail("no serif design")
-            }
-            #if canImport(AppKit)
-            guard let font = NSFont(descriptor: serif, size: size) else { fail("no serif design") }
-            #else
-            let font = UIFont(descriptor: serif, size: size)
-            #endif
-            return font as CTFont
-        }
-    }
+    measured = designFaces(.serif)
+case "sfrounded":
+    title = "SF Pro Rounded"
+    measured = designFaces(.rounded)
 case "name":
     guard arguments.count > 1 else { fail("name needs a family") }
     title = arguments[1]

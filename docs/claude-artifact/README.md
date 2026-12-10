@@ -120,7 +120,7 @@ The high-contrast themes promote `jd-ink-60` and `jd-ink-30` to `jd-ink-100`, mo
 Judarn ships no icon set. Use the host's own first: SF Symbols on Apple, Material Symbols on Android. On web, prefer plain text labels, and where an icon is needed use [Lucide](https://lucide.dev) (24 × 24 grid, 2-unit lines, `currentColor`; ISC and MIT, so keep its license with copied drawings). Use no emoji in place of icons.
 
 - Icons in one piece of work share one grid and one line weight.
-- An icon beside text is a square as tall as the style's line height: 16px with `t-small` and `t-label`, 20px with `t-body`, 24px with `t-body-lg`. An icon alone in a control takes the size of the control's text.
+- An icon beside text is a square as tall as the style's line height: 15px with `t-label`, 17px with `t-small`, 20px with `t-body`, 24px with `t-body-lg`. An icon alone in a control takes the size of the control's text.
 - Draw it in one color, that of its text (`currentColor`). It may step back to `jd-ink-60` beside `jd-ink-100` text, or take `jd-signal-error` to mark an error.
 - It reaches 3:1 against what it sits on. `jd-ink-30` icons belong to disabled controls.
 
@@ -134,4 +134,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:9acdfc0af4c822e0047038b37660a232370125168bc4ce47439123656b5c070c -->
+<!-- checked against docs/DESIGN.md: sha256:fc4f204b2e61f2aa04fe233e53b835c6d102d2ece4902a412a812792662a0a2c -->

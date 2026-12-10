@@ -119,7 +119,7 @@ These hold on every host.
    - Use the host's own symbol set first: SF Symbols on Apple, Material Symbols on Android. Why: people already know the host's symbols, and they follow its text size and weight settings.
    - The web has no set of its own, so use [Lucide](https://lucide.dev): a 24 × 24 grid with 2-unit lines, 1.33px at a 16px icon. Draw a symbol it lacks the same way. Lucide is under ISC, and the icons it takes from Feather under MIT, so copies of its drawings carry its license file. Judarn's packages ship none of them.
    - Icons in one piece of work share one grid and one line weight, so draw a symbol the set lacks on the same grid and at the same weight. Where the host's symbols take their weight from the text, as SF Symbols do, leave that to the host.
-   - Size an icon by its text role. On Apple set the symbol in the role's font, so it scales with Dynamic Type. Elsewhere it is a square as tall as the role's line height: 16px with `small` and `label`, 20px with `body` and 24px with `bodyLg` in the default web stack (section 5). An icon alone in a control takes the size of the control's text.
+   - Size an icon by its text role. On Apple set the symbol in the role's font, so it scales with Dynamic Type. Elsewhere it is a square as tall as the role's line height: 15px with `label`, 17px with `small`, 20px with `body` and 24px with `bodyLg` in the default web stack (section 5). An icon alone in a control takes the size of the control's text.
    - Draw an icon in one color, that of its text (`currentColor` on the web). It may step back to `ink60` beside `ink100` text, or take the signal color or the success color (section 7) to mark its kind, as in a notice banner.
    - An icon reaches the 3:1 mark tier against what it sits on. `ink30` icons belong to disabled controls.
 
@@ -166,7 +166,7 @@ Apple and web take their values from `tokens/judarn-tokens.json`, with zero drif
   - Set `font-optical-sizing: auto` so variable fonts pick their optical size, and `font-variant-ligatures: none` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (`"case" 1`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load `JudarnWebCSS.variables`, the web custom properties including `--jd-lh-*` line heights, add `JudarnWebCSS.neutralVariables(neutrals)` for a project's own `JudarnNeutrals`, add `JudarnWebCSS.accentVariables(accent)` for the accent as text (`--jd-accent-fg` and `--jd-accent-fg-more`, `contrastingAccent` in light and dark, and under Increase Contrast), and never copy a value or a formula.
-  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with `lineHeight(.multiple(factor:))`, from the measured extent of the font that draws the role (section 5), never `lineSpacing`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the `mono` slot) or the `JudarnFontConfig` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's `appleLeading` through `Font.leading`: `tight` removes 2pt per line break, and `standard` removes nothing. AppKit and UIKit text views take `JudarnTypographyStyle.lineHeight(for:)`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A `.fontDesign` above a display, body or data role swaps the face, and the height follows it: New York under `.serif`, SF Mono under `.monospaced`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through `JudarnFontConfig`.
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with `lineHeight(.multiple(factor:))`, from the measured extent of the font that draws the role (section 5), never `lineSpacing`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the `mono` slot) or the `JudarnFontConfig` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's `appleLeading` through `Font.leading`: `tight` removes 2pt per line break, and `standard` removes nothing. AppKit and UIKit text views take `JudarnTypographyStyle.lineHeight(for:)`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A `.fontDesign` above a display, body or data role swaps the face, and the height follows it: New York under `.serif`, SF Pro Rounded under `.rounded`, SF Mono under `.monospaced`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through `JudarnFontConfig`.
   - Apple roles never set a fixed point size. The one exception is `figure`, which no Apple text style reaches: it starts at 64pt and scales as `.largeTitle` does under Dynamic Type (macOS has none, so it stays there). A role names `appleTextStyleMacOS` only where its own style would render at the same size on macOS as a smaller role (`.footnote`, `.caption`, and `.caption2` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with `.flow`, a class on the container that spaces its direct children: `space2` (16px) between items, `space4` (32px) above a heading, and `space1` (8px) below a heading, which wins when a heading follows a heading. Headings are `h1` to `h6` and the `.t-display` and `.t-h1` to `.t-h4` classes. Top-level sections sit `space6` (48px) apart. Never combine `.flow` with `gap` on the same container, because the two add up.
   - Restrict uppercase transformations to `label` and `micro`, with tracking of `+0.06em` on label and `+0.08em` on micro. Both styles take an as-written casing (`judarnLabel(casing: .asWritten)`, `.t-as-written`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
@@ -226,21 +226,21 @@ A local variant keeps its own values, because the tool needs choices made up fro
 
 | Style | Size | Line Height (default web stack) | Line Height (SF, iOS 26 and macOS 26) | Apple Leading (earlier systems) | Weight | Tracking | Apple TextStyle |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `display` | `96px` | `96px` | `112.71px` | `tight` | `900` | `-0.02em` | `.largeTitle` |
-| `h1` | `64px` | `68px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle` |
-| `h2` | `44px` | `48px` | `51.23px` | `tight` | `800` | `-0.01em` | `.title` |
-| `h3` | `32px` | `36px` | `37.26px` | `tight` | `800` | `-0.01em` | `.title2` |
-| `h4` | `24px` | `28px` | `28.04px` | `tight` | `800` | `-0.01em` | `.title3` |
+| `display` | `96px` | `114px` | `112.71px` | `tight` | `900` | `-0.02em` | `.largeTitle` |
+| `h1` | `64px` | `76px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle` |
+| `h2` | `44px` | `53px` | `51.23px` | `tight` | `800` | `-0.01em` | `.title` |
+| `h3` | `32px` | `38px` | `37.26px` | `tight` | `800` | `-0.01em` | `.title2` |
+| `h4` | `24px` | `29px` | `28.04px` | `tight` | `800` | `-0.01em` | `.title3` |
 | `bodyLg` | `20px` | `24px` | `23.2px` | `tight` | `400` | `0em` | `.title3` |
 | `body` | `16px` | `20px` | `18.71px` | `tight` | `400` | `0em` | `.body` |
-| `small` | `14px` | `16px` | `16.37px` | `tight` | `400` | `0em` | `.callout` |
-| `label` | `12px` | `16px` | `14.26px` | `standard` | `800` | `0.06em` | `.footnote` (macOS `.subheadline`) |
+| `small` | `14px` | `17px` | `16.37px` | `tight` | `400` | `0em` | `.callout` |
+| `label` | `12px` | `15px` | `14.26px` | `standard` | `800` | `0.06em` | `.footnote` (macOS `.subheadline`) |
 | `micro` | `10px` | `12px` | `11.74px` | `standard` | `500` | `0.08em` | `.caption2` |
-| `data` | `14px` | `20px` | `16.37px` | `standard` | `400` | `0em` | `.callout` |
-| `mono` | `12px` | `16px` | `14.14px` | `standard` | `400` | `0em` | `.caption` |
-| `figure` | `64px` | `64px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle`, from 64pt |
+| `data` | `14px` | `17px` | `16.37px` | `standard` | `400` | `0em` | `.callout` |
+| `mono` | `12px` | `15px` | `14.14px` | `standard` | `400` | `0em` | `.caption` |
+| `figure` | `64px` | `76px` | `74.52px` | `tight` | `800` | `-0.01em` | `.largeTitle`, from 64pt |
 
-Line height follows section 2: the extent of the font that renders the role, plus 0.03 of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI and Consolas), so web roles keep the px value in the third column until a project sets `--jd-font-<slot>-extent` for its own font (`platforms/web/README.md`).
+Line height follows section 2: the extent of the font that renders the role, plus 0.03 of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The third column, the default web stack, is the same sum rounded up to a whole px, for the loosest of the measured fonts that can render the role, since a page cannot say which one will: SF Pro, Segoe UI and Roboto for text, and SF Mono, Menlo, Consolas and Droid Sans Mono for the `mono` role. The stacks' last-resort names (Helvetica, Arial, Monaco, Liberation Mono, Courier New) and the font a Linux browser draws are not measured. A project that sets `--jd-font-<slot>-extent` for its own font replaces the default (`platforms/web/README.md`).
 
 On web, a page narrower than 480px steps its large headings down so a long word fits the line: `.t-display`, `.t-h1`, `.t-h2` and `.t-h3` each take the next smaller size, and a card title takes `bodyLg`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (`lang`). A bare heading element hyphenates too, and keeps its own size.
 
@@ -256,6 +256,7 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 |  | 20 | 1.1299 | 1.1348 | 1.1514 | 1.1578 |  |
 |  | 24 | 1.107 | 1.1143 | 1.1382 | 1.1475 |  |
 |  | 28 | 1.0997 | 1.108 | 1.1343 | 1.1441 |  |
+| SF Pro Rounded | 6 | 1.1187 | 1.125 | 1.1451 | 1.1529 | 0.5079 · The system rounded design, drawn by the display, body and data slots under `.fontDesign(.rounded)`. |
 | SF Mono | 6 | 1.148 | 1.149 | 1.1543 | 1.1543 | 0.5289 · The monospaced system font on Apple hosts, drawn by the mono slot. |
 | New York | 6 | 1.1924 | 1.1939 | 1.1963 | 1.1973 | 0.4708 · The system serif design. |
 |  | 20 | 1.188 | 1.1885 | 1.1924 | 1.1939 |  |
@@ -272,6 +273,8 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 | Noto Serif | 6 | 1.1714 | 1.1714 | 1.1714 | 1.1714 | 0.5362 · Android's own files, 400 and 700: 500 draws the 400 face, 800 and 900 the 700 face, which Android's own text also thickens at 900. The Google Fonts build may differ slightly. |
 | Roboto | 6 | 1.1602 | 1.1592 | 1.1573 | 1.1568 | 0.5284 · Android's own variable file (ital, wdth, wght), measured upright at width 100. The Google Fonts build may differ slightly. |
 | Droid Sans Mono | 6 | 1.1714 | 1.1714 | 1.1714 | 1.1714 | 0.5362 · Android's monospace file, 400 only; 500 draws the 400 face, and Android thickens it for 800 and 900. The Google Fonts build may differ slightly. |
+| Segoe UI | 6 | 1.1597 | 1.1597 | 1.1568 | 1.1568 | 0.5 · Windows 11's own files (version 5.71), 400, 600, 700 and 900: 500 draws the 400 face, 800 and 900 the Black face. |
+| Consolas | 6 | 1.0547 | 1.0547 | 1.0552 | 1.0552 | 0.4903 · Windows 11's own files (version 7.01), 400 and 700: 500 draws the 400 face, 800 and 900 the 700 face. |
 
 A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use; the bold headings in the body face have a hook of their own (`--jd-font-body-bold-extent`), so running text keeps its line height. A face that `font-size-adjust` scales by `adjust / xHeight` draws glyphs that much larger, so the project sets the extent to the table value times `adjust / xHeight`, and the line height follows.
 

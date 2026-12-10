@@ -316,13 +316,27 @@ struct TypographyTests {
 
     @Test("A sibling family with its own shapes is not taken for the font its name starts with")
     func siblingFamiliesAreUnmeasured() {
-        for name in ["Roboto Mono", "RobotoSlab-Regular", "Noto Serif CJK JP", "NotoSerifDisplay-Bold", "Avenir Next Condensed", "SF Pro Rounded"] {
+        for name in ["Roboto Mono", "RobotoSlab-Regular", "Noto Serif CJK JP", "NotoSerifDisplay-Bold", "Avenir Next Condensed", "Segoe UI Variable Display", "Segoe UI Emoji", "Segoe UI Symbol", "Segoe Print"] {
             #expect(JudarnLineHeight.font(named: name) == nil, "\(name)")
         }
         #expect(JudarnLineHeight.font(named: "Roboto-Regular")?.key == "roboto")
         #expect(JudarnLineHeight.font(named: "RobotoCondensed-Bold")?.key == "roboto")
         #expect(JudarnLineHeight.font(named: "NotoSerif-Bold")?.key == "notoSerif")
         #expect(JudarnLineHeight.font(named: "NotoSerif-SemiCondensedThin")?.key == "notoSerif")
+        for name in ["Segoe UI", "SegoeUI-Semibold", "SegoeUIBlack"] {
+            #expect(JudarnLineHeight.font(named: name)?.key == "segoeUI", "\(name)")
+        }
+        #expect(JudarnLineHeight.font(named: "Consolas-Bold")?.key == "consolas")
+    }
+
+    @Test("The rounded system design has its own extents, not SF Pro's")
+    func roundedDesignHasItsOwnExtents() throws {
+        for name in [".AppleSystemUIFontRounded-Regular", ".SFUIRounded-Black", ".SFNSRounded-Medium", "SF Pro Rounded"] {
+            #expect(JudarnLineHeight.font(named: name)?.key == "sfRounded", "\(name)")
+        }
+        let gap = JudarnLineHeight.gap
+        #expect(try #require(JudarnLineHeight.ratio(fontName: "SF Pro Rounded", weight: 400, pointSize: 24)) == 1.1187 + gap)
+        #expect(try #require(JudarnLineHeight.ratio(fontName: "SF Pro Rounded", weight: 800, pointSize: 64)) == 1.1451 + gap)
     }
 
     @Test("A font that is not in the table keeps its default line height and never crashes")
@@ -342,6 +356,7 @@ struct TypographyTests {
         }
         #expect(name(nil, ".NewYork-Regular") == ".NewYork-Regular")
         #expect(name("Jost", ".NewYork-Regular") == ".NewYork-Regular")
+        #expect(name("Jost", ".AppleSystemUIFontRounded-Heavy") == ".AppleSystemUIFontRounded-Heavy")
         // A project font that draws wins, whatever its resolved PostScript name is.
         #expect(name("Avenir Next", "AvenirNext-Regular") == "Avenir Next")
         // A face Judarn does not know, and the stand-in for a font that is not installed, change nothing.
@@ -378,6 +393,12 @@ struct TypographyTests {
             fontName: "NewYork", weight: h1.lineHeightWeight, pointSize: h1.resolvedSize(at: .large)))
         let drawn = pitch(h1, design: .serif)
         #expect(abs(drawn - expected) <= 1, "h1: pitch \(drawn) against \(expected)")
+
+        // At 100pt the rounded design is about 1.9pt taller than SF Pro.
+        let rounded = try #require(JudarnLineHeight.points(fontName: "SF Pro Rounded", weight: 400, pointSize: 100))
+        #expect(rounded - sans > 1.5)
+        let roundedPitch = pitch(large, design: .rounded)
+        #expect(abs(roundedPitch - rounded) <= 0.5, "rounded: pitch \(roundedPitch) against \(rounded)")
     }
 
     @Test("A project font keeps its own line height unless a fontDesign replaces it",

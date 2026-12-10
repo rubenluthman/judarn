@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex } from './design-tokens.ts';
+import { validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex, webLineHeight } from './design-tokens.ts';
 import type { SpaceName, TypographyName } from './flat-tokens.generated.ts';
 import { entries, type Json } from './json.ts';
 
@@ -64,6 +64,33 @@ test('every role keeps web line-height and Apple leading from its token', () => 
   }
   for (const [k, v] of entries({ tight: 'display', head: 'h1', body: 'body' })) {
     assert.match(css, new RegExp(`--lh-${k}: var\\(--_jd-lhr-\\w+, ${flat.typography[v as TypographyName].lineHeightRatio}\\);`));
+  }
+});
+
+test('a web line height defaults to the loosest measured font of its stack, rounded up', () => {
+  const extent = {
+    gap: 0.03,
+    web: { sans: ['a', 'b'], mono: ['c'] },
+    fonts: {
+      a: { bands: [{ from: 6, 400: 1.1, 800: 1.2 }] },
+      b: { bands: [{ from: 6, 400: 1.15, 800: 1.1 }, { from: 20, 400: 1, 800: 1 }] },
+      c: { bands: [{ from: 6, 400: 1.2 }] }
+    }
+  };
+  assert.strictEqual(webLineHeight(extent, 'body', 400, 16), 19); // b: 1.18 x 16 = 18.88
+  assert.strictEqual(webLineHeight(extent, 'display', 800, 40), 50); // a: 1.23 x 40 = 49.2
+  assert.strictEqual(webLineHeight(extent, 'mono', 400, 12), 15); // c: 1.23 x 12 = 14.76
+  assert.strictEqual(webLineHeight({ fonts: {} }, 'body', 400, 16), undefined);
+});
+
+test('every measured font a web stack names is in the stack\'s measured list', () => {
+  const flat = loadFlatOrThrow();
+  const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const stack of ['sans', 'mono'] as const) {
+    for (const family of flat.font[stack].$value.split(',').map(plain)) {
+      const key = Object.entries(flat.lineExtent.fonts).find(([, f]) => f.match.includes(family))?.[0];
+      if (key) assert.ok((flat.lineExtent.web[stack] as string[]).includes(key), `${family} (${key}) in lineExtent.web.${stack}`);
+    }
   }
 });
 

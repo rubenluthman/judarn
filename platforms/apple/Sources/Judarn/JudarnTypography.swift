@@ -93,11 +93,14 @@ public enum JudarnLineHeight {
     }
 
     static let fonts: [Font] = [
-        Font(key: "sfPro", label: "SF Pro", match: ["applesystemuifont", "sfpro", "sfns", "sfui"], exclude: ["sfprorounded"], bands: [
+        Font(key: "sfPro", label: "SF Pro", match: ["applesystemuifont", "sfpro", "sfns", "sfui"], exclude: [], bands: [
             Band(from: 6, extents: [1.1392, 1.1436, 1.1583, 1.1636]),
             Band(from: 20, extents: [1.1299, 1.1348, 1.1514, 1.1578]),
             Band(from: 24, extents: [1.107, 1.1143, 1.1382, 1.1475]),
             Band(from: 28, extents: [1.0997, 1.108, 1.1343, 1.1441])
+        ]),
+        Font(key: "sfRounded", label: "SF Pro Rounded", match: ["applesystemuifontrounded", "sfprorounded", "sfuirounded", "sfnsrounded"], exclude: [], bands: [
+            Band(from: 6, extents: [1.1187, 1.125, 1.1451, 1.1529])
         ]),
         Font(key: "sfMono", label: "SF Mono", match: ["applesystemuifontmonospaced", "sfmono", "sfnsmono", "sfuimono"], exclude: [], bands: [
             Band(from: 6, extents: [1.148, 1.149, 1.1543, 1.1543])
@@ -136,6 +139,12 @@ public enum JudarnLineHeight {
         ]),
         Font(key: "droidSansMono", label: "Droid Sans Mono", match: ["droidsansmono"], exclude: [], bands: [
             Band(from: 6, extents: [1.1714, 1.1714, 1.1714, 1.1714])
+        ]),
+        Font(key: "segoeUI", label: "Segoe UI", match: ["segoeui"], exclude: ["segoeuiemoji", "segoeuihistoric", "segoeuisymbol", "segoeuivariable"], bands: [
+            Band(from: 6, extents: [1.1597, 1.1597, 1.1568, 1.1568])
+        ]),
+        Font(key: "consolas", label: "Consolas", match: ["consolas"], exclude: [], bands: [
+            Band(from: 6, extents: [1.0547, 1.0547, 1.0552, 1.0552])
         ])
     ]
 

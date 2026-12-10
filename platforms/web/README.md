@@ -52,7 +52,7 @@ Judarn's sizes fit `system-ui`, whose x-height is about 0.51 of the font size on
 
 ### Line height for your face
 
-A line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap of 0.03 (`docs/DESIGN.md`, sections 2 and 5). The default stack names fonts that are not measured, so each role keeps its fixed px value until you set the extent of your own face. Take it from the table of measured fonts in `docs/DESIGN.md`, section 5: the loosest value in the face's row for the weights and sizes the slot's roles use (400 and 500 for body and data, 800 for bold body, 800 and 900 for display, all of them for sans, which unset slots follow).
+A line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap of 0.03 (`docs/DESIGN.md`, sections 2 and 5). Without a hook, a role takes that sum for the loosest of the measured fonts in the default stack, rounded up to a whole px, so no face that can render it is cut short. Set the extent of your own face and the role follows it. Take it from the table of measured fonts in `docs/DESIGN.md`, section 5: the loosest value in the face's row for the weights and sizes the slot's roles use (400 and 500 for body and data, 800 for bold body, 800 and 900 for display, all of them for sans, which unset slots follow).
 
 ```css
 :root {

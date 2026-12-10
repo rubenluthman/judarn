@@ -26,6 +26,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - On Apple, `JudarnWebCSS.neutralVariables` gives HTML an app renders the project's `JudarnNeutrals`, in light, dark and Increase Contrast.
   - apps (swift): if you set `judarnNeutrals` and render HTML, load it after `JudarnWebCSS.variables`.
 - The slides template's theme fonts are IBM Plex Serif and IBM Plex Sans, so text boxes and tables you insert are in Plex.
+- Web headings get taller line heights, so Å's ring stays clear of the line above in every font the default stack can draw: `display` 96px becomes 114px, `h1` 68 to 76, `h2` 48 to 53, `h3` 36 to 38, `h4` 28 to 29, `figure` 64 to 76 and `small` 16 to 17, while `label` (16 to 15), `data` (20 to 17) and `mono` (16 to 15) get tighter. Segoe UI, Consolas and SF Pro Rounded are now measured, and `.fontDesign(.rounded)` takes SF Pro Rounded's heights.
+  - apps: check web layouts where headings, figures, labels or tables sit at a fixed height, and screens that use `.fontDesign(.rounded)`
 
 ## [0.8.65] - 2026-12-10
 

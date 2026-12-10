@@ -415,6 +415,26 @@ function validateDocument(doc: Json, file: string, problems: string[]) {
 const EXTENT_WEIGHTS = ['400', '500', '800', '900'];
 
 /** The line extent data on the typography group, or undefined when it is missing. */
+/** The column of a line extent band that a CSS weight reads; weights between columns take the heavier one. */
+export const extentColumn = (weight: number) => (weight <= 400 ? '400' : weight <= 500 ? '500' : weight <= 800 ? '800' : '900');
+
+/**
+ * A role's default line height on web, in whole px: the largest extent plus the gap among the measured fonts of its stack
+ * (`mono` for the mono slot, `sans` for every other), so no font that can draw the role is cut short. Undefined where the
+ * tokens name no web stack fonts.
+ */
+export function webLineHeight(extent: Json, slot: string, weight: number, size: number): number | undefined {
+  const names: string[] | undefined = extent?.web?.[slot === 'mono' ? 'mono' : 'sans'];
+  if (!names?.length) return undefined;
+  const loosest = Math.max(...names.map((name) => {
+    const bands: Json[] = extent.fonts?.[name]?.bands ?? [];
+    const band = [...bands].reverse().find((b) => b.from <= size) ?? bands[0];
+    return Number(band?.[extentColumn(weight)] ?? NaN);
+  }));
+  if (Number.isNaN(loosest)) return undefined;
+  return Math.ceil((loosest + extent.gap) * size - 1e-9);
+}
+
 const lineExtentOf = (tree: Json) => ext({ $extensions: tree.typography?.$extensions }).lineExtent;
 
 function validateLineExtent(tree: Json, where: string, problems: string[]) {
@@ -425,6 +445,8 @@ function validateLineExtent(tree: Json, where: string, problems: string[]) {
   if (!Object.keys(fonts).length) problems.push(`${where}: lineExtent.fonts must list the measured fonts`);
   for (const role of ['sans', 'mono']) {
     if (!isPlainObject(data.apple) || !(data.apple[role] in fonts)) problems.push(`${where}: lineExtent.apple.${role} must name a font in lineExtent.fonts`);
+    const web = isPlainObject(data.web) ? data.web[role] : undefined;
+    if (!Array.isArray(web) || !web.length || web.some((name: Json) => !(name in fonts))) problems.push(`${where}: lineExtent.web.${role} must list fonts in lineExtent.fonts`);
   }
   for (const [key, font] of entries(fonts)) {
     const at = `${where}: lineExtent.fonts.${key}`;
@@ -470,6 +492,10 @@ function validateResolvedMode(mode: string, tree: Json, problems: string[]) {
       if (x.appleLeading !== 'tight' && x.appleLeading !== 'standard') problems.push(`${where}: typography.${name} extension "appleLeading" must be "tight" or "standard" (got ${JSON.stringify(x.appleLeading)})`);
       const px = tok.$value.lineHeight * size;
       if (Math.abs(px - Math.round(px)) > 1e-6) problems.push(`${where}: typography.${name} lineHeight x fontSize must be whole pixels (got ${px})`);
+      const wanted = webLineHeight(lineExtentOf(tree), x.slot, tok.$value.fontWeight, size);
+      if (wanted !== undefined && Math.abs(px - wanted) > 1e-6) {
+        problems.push(`${where}: typography.${name} lineHeight x fontSize must be ${wanted}px, the loosest measured extent plus the gap among the web stack's fonts (got ${px})`);
+      }
     }
   }
   void fontSlot;
@@ -562,6 +588,7 @@ function buildFlat(trees: Json) {
   flat.lineExtent = {
     gap: extent.gap,
     apple: { sans: extent.apple.sans, mono: extent.apple.mono },
+    web: { sans: [...extent.web.sans], mono: [...extent.web.mono] },
     fonts: Object.fromEntries(entries(extent.fonts).map(([key, font]) => [key, {
       label: font.label,
       match: font.match,

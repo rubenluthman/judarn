@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import {
-  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads,
+  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads, extentColumn,
   type DerivedSurface
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
@@ -336,13 +336,6 @@ function runCompilerProofGate() {
       process.exit(1);
     }
 
-    const lhPx = parsePx(spec.lineHeight);
-    if (lhPx % 4 !== 0) {
-      console.error(
-        `✗ 4pt baseline grid divisibility failed for typography.${styleKey}: lineHeight=${lhPx}px`
-      );
-      process.exit(1);
-    }
     if (spec.appleLeading !== 'tight' && spec.appleLeading !== 'standard') {
       console.error(`✗ appleLeading must be "tight" or "standard" for typography.${styleKey} (got ${spec.appleLeading})`);
       process.exit(1);
@@ -1101,8 +1094,7 @@ public extension Color {
 function measuredExtent(fontKey: keyof typeof tokens.lineExtent.fonts, weight: number, size: number) {
   const bands = tokens.lineExtent.fonts[fontKey].bands;
   const band = [...bands].reverse().find((b) => b.from <= size) || bands[0];
-  const w = weight <= 400 ? '400' : weight <= 500 ? '500' : weight <= 800 ? '800' : '900';
-  return band[w];
+  return band[extentColumn(weight)];
 }
 
 /** A role's line height in px on Apple hosts at its token size: SF Pro, or SF Mono for the mono slot. */
@@ -2296,7 +2288,8 @@ ${declare(aliases.shortRoles)}
   --size-figure: var(--jd-size-figure);
 
   /* Line height per text style. A project that sets a font's extent (--jd-font-<slot>-extent, platforms/web/README.md) gets
-     each line height from the font's glyphs: (extent + ${tokens.lineExtent.gap}) x size. Without it a role keeps the px value after the comma. The
+     each line height from the font's glyphs: (extent + ${tokens.lineExtent.gap}) x size. Without it a role keeps the px value after the comma: the same sum
+     for the loosest measured font in the default stack. The
      extent hooks are read here, so a project sets them on :root. */
   --_jd-ext-sans: var(--jd-font-sans-extent);
   --_jd-ext-display: var(--jd-font-display-extent, var(--_jd-ext-sans));
@@ -2577,6 +2570,11 @@ function generateDesignMarkdown() {
     return `| \`${key}\` | \`${spec.fontSize}\` | \`${spec.lineHeight}\` | \`${appleRoleLineHeight(key as TypographyName)}px\` | \`${spec.appleLeading}\` | \`${spec.fontWeight}\` | \`${spec.tracking}\` | ${appleStyle} |`;
   }).join('\n');
 
+  const webFontLabels = (stack: 'sans' | 'mono') => {
+    const labels = tokens.lineExtent.web[stack].map((key) => tokens.lineExtent.fonts[key].label);
+    return `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
+  };
+
   const extentRows = (Object.keys(tokens.lineExtent.fonts) as (keyof typeof tokens.lineExtent.fonts)[]).flatMap((key) => {
     const f = tokens.lineExtent.fonts[key];
     return f.bands.map((band, i) => `| ${i === 0 ? f.label : ''} | ${band.from} | ${band['400']} | ${band['500']} | ${band['800']} | ${band['900']} | ${i === 0 ? `${f.xHeight} · ${f.note}` : ''} |`);
@@ -2703,7 +2701,7 @@ These hold on every host.
    - Use the host's own symbol set first: SF Symbols on Apple, Material Symbols on Android. Why: people already know the host's symbols, and they follow its text size and weight settings.
    - The web has no set of its own, so use [Lucide](https://lucide.dev): a 24 × 24 grid with 2-unit lines, 1.33px at a 16px icon. Draw a symbol it lacks the same way. Lucide is under ISC, and the icons it takes from Feather under MIT, so copies of its drawings carry its license file. Judarn's packages ship none of them.
    - Icons in one piece of work share one grid and one line weight, so draw a symbol the set lacks on the same grid and at the same weight. Where the host's symbols take their weight from the text, as SF Symbols do, leave that to the host.
-   - Size an icon by its text role. On Apple set the symbol in the role's font, so it scales with Dynamic Type. Elsewhere it is a square as tall as the role's line height: 16px with \`small\` and \`label\`, 20px with \`body\` and 24px with \`bodyLg\` in the default web stack (section 5). An icon alone in a control takes the size of the control's text.
+   - Size an icon by its text role. On Apple set the symbol in the role's font, so it scales with Dynamic Type. Elsewhere it is a square as tall as the role's line height: 15px with \`label\`, 17px with \`small\`, 20px with \`body\` and 24px with \`bodyLg\` in the default web stack (section 5). An icon alone in a control takes the size of the control's text.
    - Draw an icon in one color, that of its text (\`currentColor\` on the web). It may step back to \`ink60\` beside \`ink100\` text, or take the signal color or the success color (section 7) to mark its kind, as in a notice banner.
    - An icon reaches the 3:1 mark tier against what it sits on. \`ink30\` icons belong to disabled controls.
 
@@ -2750,7 +2748,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.neutralVariables(neutrals)\` for a project's own \`JudarnNeutrals\`, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\` and \`--jd-accent-fg-more\`, \`contrastingAccent\` in light and dark, and under Increase Contrast), and never copy a value or a formula.
-  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Pro Rounded under \`.rounded\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
   - Restrict uppercase transformations to \`label\` and \`micro\`, with tracking of \`+0.06em\` on label and \`+0.08em\` on micro. Both styles take an as-written casing (\`judarnLabel(casing: .asWritten)\`, \`.t-as-written\`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
@@ -2812,7 +2810,7 @@ A local variant keeps its own values, because the tool needs choices made up fro
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${typeRows}
 
-Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The default web stack names fonts that are not measured (Segoe UI and Consolas), so web roles keep the px value in the third column until a project sets \`--jd-font-<slot>-extent\` for its own font (\`platforms/web/README.md\`).
+Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The third column, the default web stack, is the same sum rounded up to a whole px, for the loosest of the measured fonts that can render the role, since a page cannot say which one will: ${webFontLabels('sans')} for text, and ${webFontLabels('mono')} for the \`mono\` role. The stacks' last-resort names (Helvetica, Arial, Monaco, Liberation Mono, Courier New) and the font a Linux browser draws are not measured. A project that sets \`--jd-font-<slot>-extent\` for its own font replaces the default (\`platforms/web/README.md\`).
 
 On web, a page narrower than 480px steps its large headings down so a long word fits the line: \`.t-display\`, \`.t-h1\`, \`.t-h2\` and \`.t-h3\` each take the next smaller size, and a card title takes \`bodyLg\`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (\`lang\`). A bare heading element hyphenates too, and keeps its own size.
 
@@ -2979,7 +2977,7 @@ ${field('tracking', 'TrackingToken', 'TrackingName')}
 ${field('typography', 'TypographyToken', 'TypographyName')}
 ${field('color', 'ColorModes', 'ColorName')}
   /** Measured line extents per font (typography group), read by the line height emitters. */
-  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; fonts: Record<MeasuredFontKey, LineExtentFont> };
+  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
 }
 `);
   return `/**
