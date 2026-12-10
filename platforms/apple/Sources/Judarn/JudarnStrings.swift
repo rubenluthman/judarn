@@ -21,6 +21,10 @@ enum JudarnStrings {
         text(LocalizedStringResource("Clear search", bundle: bundle), locale)
     }
 
+    static func working(locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Working…", bundle: bundle), locale)
+    }
+
     static func dismiss(locale: Locale = .current) -> String {
         text(LocalizedStringResource("Dismiss", bundle: bundle), locale)
     }

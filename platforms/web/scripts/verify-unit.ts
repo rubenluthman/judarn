@@ -15,7 +15,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -208,6 +208,46 @@ test('consumer className extends the base classes', () => {
   assert.match(render(h(Tag, { className: 'extra' }, 'x')), /class="jd-tag extra"/);
   assert.match(render(h(DataMatrix, { className: 'extra', columns: ['a'], rows: [] })), /class="jd-matrix extra"/);
   assert.match(render(h(DataTable, { className: 'extra', columns: ['a'], rows: [] })), /class="jd-table extra"/);
+});
+
+test('a busy Button keeps its name hidden in place, is aria-disabled and says what is happening', () => {
+  const html = render(h(Button, { busy: true, busyLabel: 'Saving…' }, 'Save'));
+  assert.match(html, /<button[^>]*aria-busy="true"/);
+  assert.match(html, /<button[^>]*aria-disabled="true"/);
+  assert.ok(!/<button[^>]* disabled=/.test(html), 'a disabled attribute would drop keyboard focus');
+  assert.match(html, /<span class="jd-btn__label">Save<\/span>/);
+  assert.match(html, /<span class="jd-btn__spinner" aria-hidden="true"><\/span>/);
+  assert.match(html, /<span class="jd-btn__status">Saving…<\/span><\/button>/);
+  assert.match(html, /<span class="jd-btn__status" role="status">Saving…<\/span>$/);
+});
+
+test('an idle busy-capable Button has an empty status line ready, and one without busy has none', () => {
+  const idle = render(h(Button, { busy: false }, 'Save'));
+  assert.match(idle, /<span class="jd-btn__status" role="status"><\/span>$/);
+  assert.ok(!/aria-busy|aria-disabled|spinner/.test(idle), idle);
+  assert.strictEqual(render(h(Button, {}, 'Save')), '<button class="jd-btn" type="button">Save</button>');
+  assert.match(render(h(Button, { busy: true, lang: 'sv' }, 'Spara')), /role="status" lang="sv">Arbetar…/);
+});
+
+test('a busy Button ignores a click and stops a form submit', () => {
+  const clicks: string[] = [];
+  const element = (ui.Button as unknown as (props: object) => ReactTypes.ReactElement<{ children: ReactTypes.ReactElement<{ onClick(e: object): void }>[] }>)(
+    { busy: true, type: 'submit', onClick: () => clicks.push('click') });
+  element.props.children[0].props.onClick({ preventDefault: () => clicks.push('prevented') });
+  assert.deepStrictEqual(clicks, ['prevented']);
+});
+
+test('IconButton is named by its label, hides its glyph and takes the icon class', () => {
+  const html = render(h(IconButton, { label: 'Close', icon: h('svg') }));
+  assert.match(html, /^<button[^>]*class="jd-btn jd-btn--ghost jd-btn--icon"[^>]*><span class="jd-btn__icon" aria-hidden="true"><svg><\/svg><\/span><\/button>$/);
+  assert.match(html, /aria-label="Close"/);
+  assert.match(html, /title="Close"/);
+});
+
+test('a busy IconButton takes the busy name instead of its label', () => {
+  const html = render(h(IconButton, { label: 'Sync', busy: true, busyLabel: 'Syncing…', icon: h('svg') }));
+  assert.ok(!/aria-label/.test(html), html);
+  assert.match(html, /jd-btn__status">Syncing…/);
 });
 
 test('Button has no outline variant, and Badge defaults to the neutral fill', () => {

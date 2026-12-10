@@ -33,6 +33,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - Add the web's page basics: `.jd-visually-hidden` for text only screen readers hear, `.jd-skip-link` for a link to the main content that shows on focus, and `.jd-link` for links in running text, underlined with a thicker underline on hover. Only the class underlines, so no existing link changes. On Apple, add `judarnLink()`, which colors a link-style button, `Link` or `SettingsLink` with the accent, because macOS draws `.buttonStyle(.link)` in system blue whatever the tint.
   - apps: replace a hand-written visually-hidden class with `.jd-visually-hidden` and add a `.jd-skip-link` to the main content; a link in running text can take `.jd-link` in place of an own underline rule; replace `.buttonStyle(.link)` plus an accent tint or label color with `.judarnLink()`, after setting `.judarnAccent` to the app's accent, and check that a disabled link used as a busy label is still easy enough to read
+- Three more button forms. Busy keeps the button's width, shows a spinner in place of its name, ignores presses and announces what it is doing, such as "Saving…". An icon-only button has a spoken name and a tap area of at least 44pt whatever the glyph's size. Full width fills the button's container and wraps its name at large text. Web: `busy` and `busyLabel` on `Button`, and `IconButton`. Apple: `judarnBusy(_:_:)`, `JudarnIconButton` and `fullWidth:` on `JudarnButton` and `JudarnButtonStyle`.
+  - apps (swift): replace a hand-built full-width button style or `.frame(maxWidth: .infinity)` button with `fullWidth: true`, a spinner or "Syncing…" name swapped into a button with `judarnBusy`, and a hand-built icon button or minimum tap area (close, add, info) with `JudarnIconButton`
+  - apps (npm): replace a name swapped for "Syncing…" on a disabled button with `busy` and `busyLabel`, and a hand-built icon-only button with `IconButton`
 
 ## [0.8.65] - 2026-12-10
 

@@ -456,6 +456,23 @@
           }
         }
       }
+    },
+    "Working…": {
+      "comment": "What a busy JudarnButton says to VoiceOver when its caller names no action.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetar…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

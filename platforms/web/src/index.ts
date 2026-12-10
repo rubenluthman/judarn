@@ -4,6 +4,8 @@ export { default as Badge, Tag, getContrastingInk, getContrastingAccent } from '
 export type { BadgeProps, TagProps } from './Badge/Badge.js';
 export { default as Button } from './Button/Button.js';
 export type { ButtonProps } from './Button/Button.js';
+export { default as IconButton } from './Button/IconButton.js';
+export type { IconButtonProps } from './Button/IconButton.js';
 export { default as Card } from './Card/Card.js';
 export type { CardProps } from './Card/Card.js';
 export { default as DataMatrix } from './DataMatrix/DataMatrix.js';

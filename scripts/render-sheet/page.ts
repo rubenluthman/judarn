@@ -60,6 +60,8 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
   const box = (name: string, ...children: Element[]): Element =>
     h('section', { key: name, 'data-sheet': name }, ...children);
   const button = (props: Record<string, unknown>, text = t.action): Element => h(ui.Button, props, text);
+  const closeGlyph = (): Element => h('svg', { viewBox: '0 0 16 16' },
+    h('path', { stroke: 'currentColor', strokeWidth: '1.75', d: 'M3.5 3.5l9 9M12.5 3.5l-9 9' }));
   const stepper = (props: Record<string, unknown> = {}): Element =>
     h(ui.Stepper, { label: t.label, defaultValue: 8, min: 0, max: 20, ...props });
 
@@ -86,6 +88,16 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       button({}), button({ variant: 'secondary' }), button({ variant: 'ghost' }), button({ variant: 'accent' }),
       button({ size: 'sm' }), button({ size: 'lg' }), button({ block: true }),
       button({ disabled: true }), button({ variant: 'ghost', disabled: true })),
+    // The button's busy and icon-only forms: idle and busy side by side, every variant, and the sizes.
+    box('buttons-busy',
+      button({ busy: false }), button({ busy: true }), button({ busy: true, variant: 'secondary' }),
+      button({ busy: true, variant: 'ghost' }), button({ busy: true, variant: 'accent' }), button({ busy: true, block: true })),
+    box('buttons-icon',
+      ...(['ghost', 'primary', 'secondary', 'accent'] as const).map((variant) =>
+        h(ui.IconButton, { key: variant, variant, label: t.action, icon: closeGlyph() })),
+      h(ui.IconButton, { label: t.action, size: 'sm', icon: closeGlyph() }), h(ui.IconButton, { label: t.action, size: 'lg', icon: closeGlyph() }),
+      h(ui.IconButton, { label: t.action, disabled: true, icon: closeGlyph() }),
+      h(ui.IconButton, { label: t.action, busy: true, icon: closeGlyph() })),
     box('badges',
       h(ui.Badge, null, t.word), h(ui.Badge, { variant: 'solid' }, t.word), h(ui.Badge, { variant: 'accent' }, t.word),
       h(ui.Badge, { variant: 'accent-tint' }, t.word), h(ui.Tag, null, t.word)),
