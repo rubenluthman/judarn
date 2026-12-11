@@ -17,7 +17,6 @@ public struct JudarnTextField: View {
     public let placeholder: String
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding public var text: String
     public let hint: String?
     public let isInvalid: Bool
@@ -52,23 +51,7 @@ public struct JudarnTextField: View {
         VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
             // Label row, then the hint, so the keyboard never covers them.
             if label != nil || requirement != nil {
-                // Side by side, a long label and the marker would squeeze each other at accessibility text sizes.
-                let labelRow = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: JudarnSpacing.spaceHalf))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1))
-                labelRow {
-                    if let label = label {
-                        Text(label)
-                            .judarnLabel(casing: labelCasing)
-                            .foregroundColor(neutrals.ink100)
-                    }
-                    if let requirement = requirement {
-                        Text(requirement.text(locale: locale))
-                            .modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
-                            .foregroundColor(neutrals.ink60)
-                    }
-                }
-                .accessibilityHidden(true)
+                JudarnFieldLabelRow(label: label, requirement: requirement, labelCasing: labelCasing)
             }
 
             if let hint = hint {
@@ -177,4 +160,36 @@ public extension EnvironmentValues {
     /// Whether the views below sit inside a `JudarnCard`, flat or not, so a `JudarnTextList` takes the compact
     /// measure like web's `.jd-card .jd-list`. `JudarnCard` sets it.
     @Entry var judarnInCard: Bool = false
+}
+
+/// The label and requirement marker above a field or a group of choices, hidden from VoiceOver because the
+/// control's own name carries both.
+struct JudarnFieldLabelRow: View {
+    let label: String?
+    let requirement: JudarnFieldRequirement?
+    let labelCasing: JudarnTextCasing
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
+    @Environment(\.judarnNeutrals) private var neutrals
+
+    var body: some View {
+        // Side by side, a long label and the marker would squeeze each other at accessibility text sizes.
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: JudarnSpacing.spaceHalf))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1))
+        row {
+            if let label {
+                Text(label)
+                    .judarnLabel(casing: labelCasing)
+                    .foregroundColor(neutrals.ink100)
+            }
+            if let requirement {
+                Text(requirement.text(locale: locale))
+                    .modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
+                    .foregroundColor(neutrals.ink60)
+            }
+        }
+        .accessibilityHidden(true)
+    }
 }

@@ -16,6 +16,8 @@ public struct JudarnCardFill: Sendable, Equatable {
     }
 
     static let tintLightness = 0.975
+    /// The deeper highlight tint, for the one item that is chosen.
+    static let highlightLightness = 0.93
     static let tintChromaShare = 0.14
     static let tintChromaLimit = 0.04
 
@@ -25,12 +27,12 @@ public struct JudarnCardFill: Sendable, Equatable {
         return Self.tint(tintOf, in: environment)
     }
 
-    static func tint(_ color: Color, in environment: EnvironmentValues) -> Color {
+    static func tint(_ color: Color, lightness: Double = tintLightness, in environment: EnvironmentValues) -> Color {
         let resolved = color.resolve(in: environment)
         let lab = OKLab(linearRed: Double(resolved.linearRed), green: Double(resolved.linearGreen), blue: Double(resolved.linearBlue))
         let chroma = (lab.a * lab.a + lab.b * lab.b).squareRoot()
         let hue = atan2(lab.b, lab.a) * 180 / .pi
-        return Color(oklchL: tintLightness, c: min(chroma * tintChromaShare, tintChromaLimit), h: hue)
+        return Color(oklchL: lightness, c: min(chroma * tintChromaShare, tintChromaLimit), h: hue)
     }
 }
 

@@ -18,6 +18,19 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.68] - Unreleased
 
+### Changed
+
+- On Apple, `.judarnAccent(_:)` also tints the system's own controls (`Toggle`, `Slider`, `ProgressView`, `Gauge`, pickers and the macOS checkbox and radio buttons), as well as plain buttons, links on iOS and other things that follow `.tint`. A macOS `Link` keeps the system link color.
+  - apps (swift): in an app that calls `.judarnAccent`, check that screens where system controls and plain buttons turn from blue (or an iOS switch from green) to the accent still read right
+
+### Fixed
+
+- An unchosen radio button or checkbox in a choice card inside a card drew in the card's own fill on iOS, so it could not be seen. It now takes the recessed well, as on the web.
+  - apps (swift): check choice cards placed inside a card
+- A chosen choice card stands apart from the surface under it in light mode, also inside a card: it takes the accent's highlight tint (OKLCh lightness 0.93, not 0.975) and its description is in `ink100`. In dark mode a chosen card on web keeps the fill of an unchosen one, as on Apple.
+  - apps: check screens with choice cards, and replace a hand-set chosen-card fill that copied the light tint
+- On Apple, the "Required" or "Optional" marker of `JudarnCheckboxGroup` and `JudarnRadioGroup` takes the label's sans face, and moves under the label at accessibility text sizes.
+
 ## [0.8.67] - 2026-12-10
 
 ### Added

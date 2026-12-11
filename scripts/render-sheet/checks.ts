@@ -586,7 +586,112 @@ const largeText: Check = {
   },
 };
 
+/**
+ * A selected state stands out from the surface under it by at least the OKLCh lightness step its unselected
+ * sibling takes (DESIGN.md, section 2), so no selection reads backwards. The sheet's choices, chips and segmented
+ * control are copied onto the page, into a card and onto a recessed surface, with the default accent and a red
+ * one, and Chrome says each fill's lightness.
+ */
+const selectedStep: Check = {
+  id: 'selected-step',
+  applies: (cell) => cell.width === 1024 && cell.text === 'short' && cell.font === 'system',
+  run: (page) => page.evaluate(() => {
+    const findings = new Map<string, string[]>();
+    const compared = new Set<string>();
+    const lightness = (color: string): number => {
+      const probe = document.createElement('i');
+      probe.style.color = `oklch(from ${color} l c h)`;
+      document.body.append(probe);
+      const read = /^oklch\(([\d.e-]+)/.exec(getComputedStyle(probe).color);
+      probe.remove();
+      if (!read) throw new Error(`no lightness for ${color}`);
+      return Number(read[1]);
+    };
+    /** The fill drawn at `el`: its own, or the nearest ancestor's that has one. */
+    const fill = (el: Element): string => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const color = getComputedStyle(node).backgroundColor;
+        if (color !== 'rgba(0, 0, 0, 0)') return color;
+      }
+      return getComputedStyle(document.documentElement).getPropertyValue('--jd-substrate');
+    };
+    const pieces = ['[data-sheet="choice-cards"] fieldset', '[data-sheet="choices"] fieldset', '[data-sheet="chips"]',
+      '[data-sheet="segmented"] .jd-segmented'];
+    const surfaces: [name: string, className: string, style: string][] = [
+      ['page', '', ''], ['card', 'jd-card', ''], ['recessed', '', 'background: var(--jd-surface-recessed)'],
+    ];
+    for (const [accent, accentStyle] of [['ink', ''], ['red', '--accent: #c00;']] as const) {
+      for (const [surface, className, style] of surfaces) {
+        const box = document.createElement('div');
+        box.className = className;
+        box.style.cssText = accentStyle + style;
+        for (const [i, selector] of pieces.entries()) {
+          for (const original of document.querySelectorAll(selector)) {
+            const copy = original.cloneNode(true) as Element;
+            // A radio shares its group by name, so a copy under the same name would uncheck the original.
+            for (const input of copy.querySelectorAll('input[name]')) input.setAttribute('name', `${input.getAttribute('name')}-${accent}-${surface}-${i}`);
+            const holder = document.createElement('div');
+            holder.append(copy);
+            box.append(holder);
+          }
+        }
+        document.querySelector('main')!.append(box);
+        const under = fill(box);
+        const step = (el: Element, on: string): number => Math.abs(lightness(fill(el)) - lightness(on));
+        /** Every `selected` against every `unselected` of one piece. */
+        const compare = (what: string, selected: string, unselected: string, on: (el: Element) => string): void => {
+          const chosen = [...box.querySelectorAll(selected)];
+          const rest = [...box.querySelectorAll(unselected)];
+          const key = `${what} on ${surface}`;
+          if (chosen.length === 0 || rest.length === 0) {
+            findings.set(key, [`${accent}: nothing to compare`]);
+            return;
+          }
+          compared.add(key);
+          for (const a of chosen) {
+            for (const b of rest) {
+              const [x, y] = [step(a, on(a)), step(b, on(b))];
+              if (x >= y - 0.001) continue;
+              findings.set(key, [...(findings.get(key) ?? []), `${accent}: selected steps ${x.toFixed(3)}, unselected ${y.toFixed(3)}`]);
+              return;
+            }
+          }
+        };
+        const card = '.jd-choice--card:has(.jd-choice__input';
+        compare('choice card', `${card}:checked:not(:disabled))`, `${card}:not(:checked):not(:disabled))`, () => under);
+        const inCard = '.jd-choice--card .jd-choice__input';
+        compare('mark in a card', `${inCard}:checked:not(:disabled)`, `${inCard}:not(:checked):not(:disabled)`,
+          (el) => fill(el.closest('.jd-choice--card')!));
+        // A card with a trailing control wears `--card` on the line, not on the row inside it.
+        const bareRow = '.jd-choice:not(.jd-choice--card) .jd-choice__input:not(.jd-choice--card .jd-choice__input)';
+        const row = `${bareRow}:not([aria-invalid="true"]):not(:disabled)`;
+        // A radio group with no answer reads as `:indeterminate` too, so only a checkbox counts there.
+        const on = ':is(:checked, [type="checkbox"]:indeterminate, [data-mixed])';
+        compare('mark in a row', `${row}${on}`, `${row}:not(${on})`, () => under);
+        /** An unchosen mark draws no outline at rest: its fill alone shows it, by at least the smallest step between
+         *  two surfaces, card from page in light mode (0.020). No Judarn container is recessed, so no bare row is. */
+        const visible = (what: string, marks: string, on: (el: Element) => string): void => {
+          for (const mark of box.querySelectorAll(marks)) {
+            compared.add(`${what} on ${surface}`);
+            const shown = step(mark, on(mark));
+            if (shown >= 0.019) continue;
+            findings.set(`${what} on ${surface}`, [`${accent}: steps ${shown.toFixed(3)}`]);
+            return;
+          }
+        };
+        const off = ':not(:checked, [data-mixed], [type="checkbox"]:indeterminate, [aria-invalid="true"])';
+        visible('unchosen mark in a card', `${inCard}${off}`, (el) => fill(el.closest('.jd-choice--card')!));
+        if (surface !== 'recessed') visible('unchosen mark in a row', `${bareRow}${off}`, () => under);
+        compare('chip', '.jd-chip[aria-pressed="true"]:not(:disabled) .jd-chip__face', '.jd-chip[aria-pressed="false"]:not(:disabled) .jd-chip__face', () => under);
+        compare('segment', '.jd-segmented__segment[aria-checked="true"]:not(:disabled)', '.jd-segmented__segment[aria-checked="false"]:not(:disabled)', () => under);
+        box.remove();
+      }
+    }
+    return [...findings].map(([selector, details]) => ({ selector, detail: [...new Set(details)].join('; ') }));
+  }),
+};
+
 export const CHECKS: readonly Check[] = [
   labelOneLine, stepperNotStretched, noOverflow, contrast, hcOutline, labelInk, labelFace, pressStep, lineHeight, tabularFigures,
-  noSelect, statesTake, largeText, noNestedCard,
+  noSelect, statesTake, largeText, noNestedCard, selectedStep,
 ];

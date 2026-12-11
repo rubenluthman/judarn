@@ -99,10 +99,10 @@ struct ChoiceTests {
         let rest = JudarnColors.surfaceElevated
         let light = JudarnChoiceRow.cardFill(state: .on, rest: rest, accentColor: .red, isDark: false, environment: environment)
         #expect(light != rest)
-        #expect(light == JudarnCardFill.tint(.red, in: environment))
+        #expect(light == JudarnCardFill.tint(.red, lightness: JudarnCardFill.highlightLightness, in: environment))
         #expect(JudarnChoiceRow.cardFill(state: .on, rest: rest, accentColor: .red, isDark: true, environment: environment) == rest)
         #expect(JudarnChoiceRow.cardFill(state: .off, rest: rest, accentColor: .red, isDark: false, environment: environment) == rest)
-        let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: JudarnColors.ink60, background: light, in: .light))
+        let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: JudarnColors.ink100, background: light, in: .light))
         #expect(ratio >= 4.5, "\(ratio)")
     }
 
@@ -124,6 +124,23 @@ struct ChoiceTests {
         #expect(height(two) >= 88)
     }
     #endif
+
+    @Test("A group's requirement marker sits beside its label, and under it at accessibility text sizes")
+    func groupMarkerStacksAtAccessibilitySizes() throws {
+        func height(_ requirement: JudarnFieldRequirement?, size: DynamicTypeSize) throws -> Int {
+            let group = JudarnCheckboxGroup("Days", requirement: requirement) {
+                JudarnCheckbox("Mon", isOn: .constant(false))
+            }
+            let renderer = ImageRenderer(content: group
+                .frame(width: 390)
+                .environment(\.dynamicTypeSize, size)
+                .environment(\.locale, Locale(identifier: "en")))
+            renderer.scale = 1
+            return try #require(renderer.cgImage).height
+        }
+        #expect(try height(.required, size: .large) - height(nil, size: .large) < 10)
+        #expect(try height(.required, size: .accessibility4) - height(nil, size: .accessibility4) > 12)
+    }
 
     #if os(iOS)
     /// What assistive technology is offered, from the hosted view's own accessibility tree.

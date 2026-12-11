@@ -43,7 +43,7 @@ Judarn has no default color. Build every surface and all running text from the n
 - Set primary text in `jd-ink-100` and secondary text in `jd-ink-60`. Use `jd-ink-30` only for table hairlines and disabled controls.
 - Use `jd-signal-error` for errors and validation only.
 - Leave `jd-accent` neutral on a page that uses no accent color. When the page does use one and the owner gives none, it comes from a dictionary combination chosen for that page.
-- Use flat fills only: no gradients or shadows. On the light substrate a box or card may take a light tint of an accent color instead of `jd-surface-elevated`, with no separate request. A deeper highlight tint of the same color may mark a highlighted item or a header row. The dictionary section gives both ranges.
+- Use flat fills only: no gradients or shadows. On the light substrate a box or card may take a light tint of an accent color instead of `jd-surface-elevated`, with no separate request. A deeper highlight tint of the same color may mark a highlighted item or a header row. The dictionary section gives both ranges. A selected state never stands out less from the surface under it than its unselected sibling, so a chosen card takes the highlight tint, not the light one.
 - Replace the substrate with a full harmony theme, or with a project's own page color, only when the owner asks for one.
 
 ## Content
@@ -141,4 +141,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:65b51548651b8eefde14cc2457ad10ac611a5a9db80887c00749e483e01a96a8 -->
+<!-- checked against docs/DESIGN.md: sha256:fbe40caa761c8f77fb7f9793f3e4a48c90aa15791753d47c0d5977dfcf119e0d -->

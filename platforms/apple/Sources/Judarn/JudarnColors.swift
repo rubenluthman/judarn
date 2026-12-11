@@ -441,12 +441,14 @@ public extension EnvironmentValues {
 
 public extension View {
     /// Set the project-specific accent colors for this view hierarchy.
-    /// Without this, `judarnAccent` is the `ink100` of `judarnNeutrals`.
+    /// Without this, `judarnAccent` is the `ink100` of `judarnNeutrals`, and the system's own controls keep the
+    /// system color. With it, they take `accent` through `.tint`, apart from a macOS `Link`.
     /// Without a secondary accent, `judarnAccent2` is the `ink60` of `judarnNeutrals`.
     func judarnAccent(_ accent: Color, secondaryAccent: Color? = nil) -> some View {
         self
             .environment(\.judarnAccent, accent)
             .environment(\.judarnAccent2Override, secondaryAccent)
+            .tint(accent)
     }
 
     /// Color the small labels in this view hierarchy, such as in the project's accent, while secondary text stays

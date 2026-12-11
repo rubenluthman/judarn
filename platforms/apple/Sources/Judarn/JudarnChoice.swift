@@ -189,7 +189,7 @@ struct JudarnChoiceRow: View {
     var body: some View {
         let content = HStack(alignment: description == nil ? .center : .top, spacing: JudarnSpacing.space1) {
             JudarnChoiceMark(kind: kind, state: state, isInvalid: isInvalid, isPressed: isPressed)
-                .environment(\.judarnOnElevatedSurface, isCard || isOnElevatedSurface)
+                .environment(\.judarnOnElevatedSurface, Self.markIsOnElevatedSurface(isCard: isCard, isOnElevatedSurface: isOnElevatedSurface))
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title)
                     .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
@@ -197,7 +197,8 @@ struct JudarnChoiceRow: View {
                 if let description {
                     Text(verbatim: description)
                         .judarnSmall()
-                        .foregroundColor(isEnabled ? neutrals.ink60 : neutrals.ink30)
+                        // Text on a highlight tint is `ink100`.
+                        .foregroundColor(isEnabled ? (isCard && state != .off && colorScheme != .dark ? neutrals.ink100 : neutrals.ink60) : neutrals.ink30)
                 }
             }
             .multilineTextAlignment(.leading)
@@ -223,16 +224,23 @@ struct JudarnChoiceRow: View {
         .contentShape(Rectangle())
     }
 
-    /// The card fills with the elevated surface, or with `substrate` inside one; a chosen card takes the light
-    /// accent tint, which belongs to light mode, so in dark mode the mark alone shows the choice.
+    /// The card fills with the elevated surface, or with `substrate` inside one; a chosen card takes the
+    /// highlight tint of the accent, which stands apart from every surface a card sits on. Tints belong to
+    /// light mode, so in dark mode the mark alone shows the choice.
     private var cardFill: Color {
         let rest = isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceElevated
         return Self.cardFill(state: state, rest: rest, accentColor: accentColor, isDark: colorScheme == .dark, environment: environment)
     }
 
+    /// A card takes the other surface from the one under it, so its mark's well follows the card: inside a card
+    /// the choice card is `substrate`, and the well must then be the recessed one.
+    static func markIsOnElevatedSurface(isCard: Bool, isOnElevatedSurface: Bool) -> Bool {
+        isCard ? !isOnElevatedSurface : isOnElevatedSurface
+    }
+
     static func cardFill(state: JudarnCheckState, rest: Color, accentColor: Color, isDark: Bool, environment: EnvironmentValues) -> Color {
         guard state != .off, !isDark else { return rest }
-        return JudarnCardFill.tint(accentColor, in: environment)
+        return JudarnCardFill.tint(accentColor, lightness: JudarnCardFill.highlightLightness, in: environment)
     }
 }
 
@@ -261,17 +269,7 @@ struct JudarnChoiceSet<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
-            HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
-                Text(label)
-                    .judarnLabel(casing: labelCasing)
-                    .foregroundColor(neutrals.ink100)
-                if let requirement {
-                    Text(requirement.text(locale: locale))
-                        .judarnSmall()
-                        .foregroundColor(neutrals.ink60)
-                }
-            }
-            .accessibilityHidden(true)
+            JudarnFieldLabelRow(label: label, requirement: requirement, labelCasing: labelCasing)
             if let hint {
                 Text(hint)
                     .judarnSmall()

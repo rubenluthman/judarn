@@ -247,7 +247,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 }
 .jd-choice__media { flex: none; display: flex; }
 .jd-choice__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.jd-choice__detail { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
+.jd-choice__detail { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--_jd-choice-detail, var(--ink-60)); }
 .jd-choice:active .jd-choice__input:not(:disabled) { background: var(--ink-60); transition-duration: 0s; }
 .jd-choice__input:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
 .jd-choice__input[aria-invalid="true"], [aria-invalid="true"] .jd-choice__input { border-color: var(--signal-error); box-shadow: 0 0 0 1px var(--signal-error); }
@@ -256,26 +256,28 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-choice__input:disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { background: var(--ink-30); }
 .jd-choice__input:disabled + .jd-choice__tick { background: var(--paper); }
 /* A card choice is the card itself: no outline, and the mark says which is chosen. Light mode also
-   tints the chosen card; dark mode has no tints, so the mark alone carries it there. */
+   gives the chosen card the highlight tint, with its description in ink-100; dark mode has no tints, so the
+   mark alone carries it there. */
 .jd-choice--card {
   --jd-well: var(--paper);
   --jd-well-hover: var(--jd-surface-recessed);
-  background: var(--jd-card-fill, var(--white));
+  --_jd-choice-fill: var(--jd-card-fill, var(--white));
+  background: var(--_jd-choice-fill);
   border: var(--rule) solid transparent; border-radius: var(--radius-card);
   padding: var(--space-2);
 }
-.jd-card .jd-choice--card { --jd-well: var(--jd-surface-recessed); --jd-well-hover: var(--jd-surface-elevated); background: var(--paper); }
+.jd-card .jd-choice--card { --jd-well: var(--jd-surface-recessed); --jd-well-hover: var(--jd-surface-elevated); --_jd-choice-fill: var(--paper); }
 .jd-choice.jd-choice--card:not(:has(.jd-choice__media)):has(.jd-choice__detail) { padding-block: var(--space-2); }
 /* With a trailing control the line is the card, and the row keeps the padding so all of it is the target. */
 .jd-choice-line.jd-choice--card { display: flex; flex-wrap: wrap; padding: 0; gap: 0; cursor: auto; }
 .jd-choice-line.jd-choice--card > .jd-choice { padding: var(--space-2); }
 .jd-choice-line.jd-choice--card > :not(.jd-choice) { margin: var(--space-1); max-width: calc(100% - 2 * var(--space-1)); }
-.jd-choice--card:has(.jd-choice__input:checked) { background: oklch(from var(--accent) 0.975 min(calc(c * 0.14), 0.04) h); }
+.jd-choice--card:has(.jd-choice__input:checked) { background: oklch(from var(--accent) 0.93 min(calc(c * 0.14), 0.04) h); --_jd-choice-detail: var(--ink-100); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .jd-choice--card:has(.jd-choice__input:checked) { background: var(--jd-card-fill, var(--white)); }
+  :root:not([data-theme="light"]) .jd-choice--card:has(.jd-choice__input:checked) { background: var(--_jd-choice-fill); --_jd-choice-detail: var(--ink-60); }
 }
 [data-theme="dark"] .jd-choice--card:has(.jd-choice__input:checked),
-.palette-dark .jd-choice--card:has(.jd-choice__input:checked) { background: var(--jd-card-fill, var(--white)); }
+.palette-dark .jd-choice--card:has(.jd-choice__input:checked) { background: var(--_jd-choice-fill); --_jd-choice-detail: var(--ink-60); }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *) { border-color: var(--ink-100); border-width: var(--jd-rule-bold); }
   :where(:root:not([data-contrast="normal"])) .jd-choice__input:disabled { border-style: dashed; }
