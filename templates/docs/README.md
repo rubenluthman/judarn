@@ -40,12 +40,12 @@ Vertical-page template for specifications and project documentation.
   4. With the cursor in Title, select **Format** $\rightarrow$ **Paragraph styles** $\rightarrow$ **Title** $\rightarrow$ **Update 'Title' to match**.
   5. Select **Format** $\rightarrow$ **Paragraph styles** $\rightarrow$ **Options** $\rightarrow$ **Save as my default styles**.
 
-### Option 2: Print / Save to PDF
+### Option 2: Print / save to PDF
 1. Open [`starter-google-doc.html`](starter-google-doc.html) in Chrome or Safari.
 2. Open Print (`Cmd+P`), set destination to **Save as PDF**, paper size to **Letter**, and disable headers and footers.
 3. Save your finished document.
 
-### Option 3: Reformat via LLM Prompt
+### Option 3: Reformat via LLM prompt
 To reformat existing unformatted or draft prose directly into a Judarn document via an LLM chatbot, use the copy-paste prompt in [`prompt-implement-judarn.md`](prompt-implement-judarn.md) (also synchronized with the Google Drive document `Prompt to implement Judarn`).
 
 ## Setting an accent
