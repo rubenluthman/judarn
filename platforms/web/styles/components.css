@@ -121,7 +121,7 @@
 /* The requirement marker sits in the label row, as written in ink-60, so the uppercase label keeps its casing. */
 .jd-field__marker {
   margin-inline-start: var(--space-half);
-  font-weight: var(--weight-regular); font-size: var(--size-small); line-height: var(--jd-lh-small);
+  font-weight: var(--weight-regular); font-size: var(--size-small); line-height: var(--jd-lh-sans-small);
   letter-spacing: var(--track-body); text-transform: none; color: var(--ink-60);
 }
 /* A field is a well set apart by fill alone (DESIGN.md, Surface Hierarchy): surfaceRecessed on the
@@ -195,7 +195,8 @@
 .jd-field__input:disabled { color: var(--ink-30); cursor: not-allowed; }
 .jd-field__input[aria-invalid="true"], .jd-field__input.is-invalid { border-color: var(--signal-error); box-shadow: 0 0 0 1px var(--signal-error); }
 .jd-field__input[aria-invalid="true"]:focus, .jd-field__input.is-invalid:focus { border-color: transparent; box-shadow: none; outline-color: var(--signal-error); }
-.jd-field__hint { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
+/* Hints and banner messages are running text, as on Apple: the body face. */
+.jd-field__hint { font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
 .jd-field__hint.is-error, .jd-field__hint--error { color: var(--signal-error); font-weight: var(--weight-medium); }
 textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-sans-body); }
 select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
@@ -246,7 +247,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   --_jd-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
 }
 .jd-choice__media { flex: none; display: flex; }
-.jd-choice__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.jd-choice__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
 .jd-choice__detail { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--_jd-choice-detail, var(--ink-60)); }
 .jd-choice:active .jd-choice__input:not(:disabled) { background: var(--ink-60); transition-duration: 0s; }
 .jd-choice__input:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
@@ -299,18 +300,20 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card (--jd-well sets both). The selected
    segment takes the accent and its ink, like the accent button; the others are bare ink on the well and lift to
    the elevated surface on hover, so a hovered one never reads as selected. A segment grows with its label, never under
-   44px. Grid columns of equal width size the control from its widest label. The hidden medium copy of each label
-   holds its width, so selecting never moves a neighbor. */
+   44px. `SegmentedControl` gives each segment a hidden medium copy of every label, so all are as wide as the widest,
+   selecting never moves a neighbor, and segments that no longer fit on one row stack instead of splitting a word.
+   Markup without those copies takes grid columns of equal width. */
 .jd-segmented {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr);
   width: fit-content; max-width: 100%; gap: var(--space-half); padding: var(--space-half);
   background: var(--jd-well, var(--jd-surface-recessed));
   border: var(--rule) solid transparent;
   border-radius: var(--radius-control);
 }
+.jd-segmented:has(.jd-segmented__sizer) { display: flex; flex-wrap: wrap; }
 .jd-segmented__segment {
   -webkit-appearance: none; appearance: none;
-  min-width: 0; min-height: var(--space-touch);
+  flex: 1 1 0; max-width: 100%; min-height: var(--space-touch);
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
   padding: var(--space-half) var(--space-1);
   border: var(--rule) solid transparent; border-radius: var(--radius-subtle);
@@ -319,9 +322,11 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
   cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transition: background-color 120ms linear, color 120ms linear;
 }
-.jd-segmented__panel { overflow-wrap: anywhere; }
-.jd-segmented__label { display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
-.jd-segmented__label::after { content: attr(data-label); font-weight: var(--weight-medium); height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
+.jd-segmented__panel { overflow-wrap: break-word; }
+.jd-segmented__label { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
+.jd-segmented__label::after, .jd-segmented__sizer::after { content: attr(data-label); font-weight: var(--weight-medium); height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
+.jd-segmented__label > *, .jd-segmented__label::after { max-width: 100%; }
+.jd-segmented__sizer::after { display: block; }
 @media (hover: hover) { .jd-segmented__segment:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) { background: var(--jd-well-hover, var(--jd-surface-elevated)); } }
 .jd-segmented__segment[aria-checked="true"], .jd-segmented__segment[aria-selected="true"] { background: var(--accent); color: var(--jd-ink-on-accent, var(--accent-ink)); font-weight: var(--weight-medium); }
 .jd-segmented__segment:active:not(:disabled) { background: var(--ink-60); color: var(--paper); transition-duration: 0s; }
@@ -588,10 +593,11 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 
 .jd-tag {
   display: inline-flex; align-items: center;
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none);
   font-size: var(--size-small); font-weight: var(--weight-medium);
   padding: 4px var(--space-1); border: var(--rule) solid transparent;
   background: var(--jd-well, var(--jd-surface-recessed)); color: var(--black);
-  border-radius: var(--radius-badge); line-height: var(--jd-lh-small);
+  border-radius: var(--radius-badge); line-height: var(--jd-lh-sans-small);
 }
 
 /* ---- NAVBAR ------------------------------------------------------------ */
@@ -605,7 +611,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-navbar__brand { font-family: var(--font-display); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-display-h4); letter-spacing: var(--track-head); }
 .jd-navbar__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); list-style: none; margin: 0; padding: 0; }
 .jd-navbar__link {
-  font-size: var(--size-small); line-height: var(--jd-lh-small); font-weight: var(--weight-medium);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none);
+  font-size: var(--size-small); line-height: var(--jd-lh-sans-small); font-weight: var(--weight-medium);
   border-bottom: var(--rule-bold) solid transparent;
   padding-bottom: 2px;
   transition: border-color 120ms linear;
@@ -623,6 +630,8 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-footer__col { display: flex; flex-direction: column; gap: var(--gap-tight); }
 .jd-footer__head { margin: 0 0 var(--space-1); color: var(--black); } /* type comes from t-label */
 .jd-footer__link { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--fg2); }
+/* A link is a control, in the sans; the tagline, a paragraph with the same class, stays in the body face. */
+a.jd-footer__link { font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); line-height: var(--jd-lh-sans-small); }
 @media (hover: hover) { .jd-footer__link:hover { color: var(--black); text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Figures name tnum and lnum in font-feature-settings too: an inherited .t-editorial-nums sets "onum" and "pnum"
@@ -640,7 +649,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 @media (hover: hover) { .jd-table tbody tr:hover { background: var(--jd-surface-recessed); --jd-table-fill: var(--jd-surface-recessed); } }
 .jd-table .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
 /* Figure cells are set in the data face. A column head keeps the label face, so these name td. */
-.jd-table td.num, .jd-matrix td.num { font-family: var(--jd-font-data); font-size-adjust: var(--jd-font-data-adjust, var(--jd-font-sans-adjust, none)); }
+.jd-table td.num, .jd-matrix td.num { font-family: var(--jd-font-data); font-size-adjust: var(--jd-font-data-adjust, var(--jd-font-sans-adjust, none)); line-height: var(--jd-lh-data); }
 /* Figures never wrap: "2026-10-08" must not split at a hyphen. */
 .jd-table .num, .jd-table time { white-space: nowrap; }
 /* In a sideways-scrolling wrapper the first column stays put. Its fill follows the row fill
@@ -663,7 +672,7 @@ select.jd-field__input { cursor: pointer; } /* native appearance keeps the platf
 .jd-lockup--vertical { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .jd-lockup--reversed { background: var(--black); color: var(--paper); padding: var(--space-3); }
 .jd-lockup__mark { display: block; flex: none; }
-.jd-lockup__words { display: flex; flex-direction: column; }
+.jd-lockup__words { display: flex; flex-direction: column; min-width: 0; }
 .jd-lockup__name { font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); margin-block: calc((var(--jd-size-h4) - var(--jd-lh-h4)) / 2); letter-spacing: var(--track-head); }
 .jd-lockup__tag { color: var(--fg2); margin-top: 4px; } /* type comes from t-label */
 .jd-lockup--reversed .jd-lockup__tag { color: var(--paper); } /* ink-30 becomes ink-100 in high contrast, black on this black */
@@ -737,7 +746,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   position: absolute; inset-block-start: var(--jd-space-1); inset-inline-start: var(--jd-space-1); z-index: 1000;
   display: inline-flex; align-items: center; min-height: var(--jd-space-touch); padding: var(--jd-space-1) var(--jd-space-2);
   border-radius: var(--jd-radius-control); background: var(--jd-ink-100); color: var(--paper);
-  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-medium);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-medium); line-height: var(--jd-lh-sans-body);
   text-decoration: none;
 }
 .jd-skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -843,6 +852,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-banner--success .jd-banner__icon { color: var(--jd-success-fg); }
 .jd-banner__message {
   min-width: 0; padding-block: var(--jd-space-half); overflow-wrap: anywhere;
+  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
 }
 /* A button in a banner is drawn as tall as one line with its space, and keeps the touch target. */
@@ -867,11 +877,13 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 
 /* ---- LONG WORDS -------------------------------------------------------- */
 /* A word wider than its box, such as a URL or an email address, breaks instead of running out of it. break-word
-   leaves a row's own sizing alone, so a short word is never split to give a neighbor room; a grid column needs
-   anywhere, which also lets the column shrink. The type classes are Judarn's own, so they are named here too. */
-:where(.t-body-lg, .t-body, .t-small) { max-width: 100%; overflow-wrap: break-word; }
-.jd-field__hint, .jd-list > li { overflow-wrap: break-word; }
-.jd-facts > dt, .jd-footer__col { min-width: 0; overflow-wrap: anywhere; }
+   leaves a row's own sizing alone, so a short word is never split to give a neighbor room. anywhere also lets the
+   box shrink around such a word, so it stays only where break-word would let one run past the page. The type
+   classes are Judarn's own, so they are named here too. */
+:where(.t-body-lg, .t-body, .t-small, .t-label) { max-width: 100%; overflow-wrap: break-word; }
+.jd-field__label, .jd-field__hint, .jd-list > li { overflow-wrap: break-word; }
+.jd-stat, .jd-lockup, .jd-choices__legend { max-width: 100%; overflow-wrap: break-word; }
+.jd-facts > dt, .jd-footer__col { min-width: 0; overflow-wrap: break-word; }
 .jd-card__eyebrow, .jd-card__title, .jd-card__body { overflow-wrap: anywhere; }
 :where(.t-display, .t-h1, .t-h2, .t-h3, .t-h4) { max-width: 100%; overflow-wrap: break-word; }
 .jd-badge, .jd-tag { max-width: 100%; flex-shrink: 0; overflow-wrap: anywhere; }
@@ -899,9 +911,13 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   .jd-footer { grid-template-columns: minmax(0, 1fr); }
 }
 /* Below 20rem, a 320px page at a text size over the default, the figure takes 18% of the page width, because no
-   step of the scale both fits and stays larger than the headings. */
+   step of the scale both fits and stays larger than the headings. Labels and values beside each other stack, as on
+   Apple at accessibility text sizes, because half the page no longer holds a long word. */
 @media (max-width: 19.9375rem) {
   .t-figure { font-size: min(var(--jd-size-figure), 18vw); line-height: var(--jd-lh-figure-narrow); }
+  .jd-facts { grid-template-columns: minmax(0, 1fr); row-gap: var(--jd-space-half); }
+  .jd-facts > dd ~ dt { margin-top: var(--jd-space-half); }
+  .jd-facts > dd.num { text-align: start; }
 }
 /* A long word in capitals only runs past a 320px page near a 32px text size, so labels step down below 12.5rem
    and keep their size at 24px. */

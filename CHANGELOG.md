@@ -30,6 +30,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - A chosen choice card stands apart from the surface under it in light mode, also inside a card: it takes the accent's highlight tint (OKLCh lightness 0.93, not 0.975) and its description is in `ink100`. In dark mode a chosen card on web keeps the fill of an unchosen one, as on Apple.
   - apps: check screens with choice cards, and replace a hand-set chosen-card fill that copied the light tint
 - On Apple, the "Required" or "Optional" marker of `JudarnCheckboxGroup` and `JudarnRadioGroup` takes the label's sans face, and moves under the label at accessibility text sizes.
+- On the web, a word with room for a line of its own is no longer split mid-letter. Segments of a segmented control that no longer fit one row wrap to more rows, and labels beside values stack on a page under 20rem wide.
+  - apps (npm): check segmented controls and `.jd-facts` lists on a narrow screen at a large text size, and remove CSS of your own that stopped a split word or stacked either; segmented markup you write yourself stacks only with the `.jd-segmented__sizer` spans `SegmentedControl` renders
+- On the web, tags, navbar links, footer links and field markers draw the sans face, as buttons and fields do. Hints and banner messages name the body face.
+  - apps (npm): where the body face differs from the sans, check tags, navbar, footer and field markers, and remove a face you set on them yourself
 
 ## [0.8.67] - 2026-12-10
 

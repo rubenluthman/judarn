@@ -35,8 +35,8 @@ export interface SegmentedControlProps extends Omit<React.HTMLAttributes<HTMLDiv
 
 /**
  * Judarn segmented control – pick one of two to four options in one well. The selected segment fills with the
- * accent (`--accent`, `ink-100` until a project sets one) and its contrasting ink; a segment grows with its label,
- * never under 44px tall.
+ * accent (`--accent`, `ink-100` until a project sets one) and its contrasting ink. All segments are as wide as the
+ * widest, wrap to more rows rather than split a word, and are never under 44px tall.
  *
  * Both modes use a roving `tabindex`: Tab enters on the selected segment, the arrow keys move and select, and
  * Home and End jump to the ends (disabled segments are skipped).
@@ -115,8 +115,12 @@ export function SegmentedControl({
             disabled={off}
             onClick={() => select(option.value)}
           >
-            {/* The hidden medium copy holds the width, so selecting a segment never moves its neighbors. */}
-            <span className="jd-segmented__label" data-label={option.label}>{option.label}</span>
+            {/* Hidden medium copies of every label hold one width for all, so selecting never moves a neighbor
+                and a segment is never narrower than the longest word. */}
+            <span className="jd-segmented__label" data-label={option.label}>
+              {option.label}
+              {options.filter((o) => o !== option).map((o) => <span key={o.value} className="jd-segmented__sizer" data-label={o.label} />)}
+            </span>
           </button>
         );
       })}

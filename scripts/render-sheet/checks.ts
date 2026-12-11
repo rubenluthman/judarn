@@ -325,16 +325,53 @@ const labelFace: Check = {
       const style = getComputedStyle(el);
       const outermost = style.textTransform === 'uppercase' && getComputedStyle(el.parentElement!).textTransform !== 'uppercase';
       const label = outermost || el.matches('.t-label, .t-micro, .jd-stat__label, .jd-field__label, th');
+      // Tags and links are controls, which take the sans slot too. The footer's tagline borrows the link class.
+      const control = el.matches('.jd-tag, .jd-navbar__link, a.jd-footer__link');
       const unit = el.matches('.jd-stat__unit');
-      if (!label && !unit) continue;
+      if (!label && !control && !unit) continue;
       const wrong: string[] = [];
-      if (label && style.fontFamily.replaceAll('"', '') !== 'jd-sheet-sans') wrong.push(`face ${style.fontFamily}, not the sans slot`);
+      if ((label || control) && style.fontFamily.replaceAll('"', '') !== 'jd-sheet-sans') wrong.push(`face ${style.fontFamily}, not the sans slot`);
       if (style.getPropertyValue('font-size-adjust') !== '0.5') {
         wrong.push(`font-size-adjust ${style.getPropertyValue('font-size-adjust')}, not the face's 0.5`);
       }
       if (wrong.length) findings.push({ selector: window.sheetName(el), detail: wrong.join('; ') });
     }
     for (const name of Object.keys(markers)) root.removeProperty(name);
+    return findings;
+  }),
+};
+
+/**
+ * Text takes the face of the line height it reads: each `--jd-lh-*` is one font slot's own, so a component that sets
+ * a line height and leaves its face to the page draws a serif body face in a sans control, or the sans in running
+ * text. Gives every slot its own family and extent, then names text whose line height is one slot's and whose family
+ * is another's. A line height no slot gives, such as one inherited by smaller text, is not judged.
+ */
+const faceLineHeight: Check = {
+  id: 'face-line-height',
+  run: (page) => page.evaluate(() => {
+    const root = document.documentElement.style;
+    // Far enough apart that no two slots give one line height. The bold body face falls back to the body's.
+    const extents: Record<string, number> = { sans: 2, display: 3, body: 4, data: 5, mono: 6 };
+    const names = Object.entries(extents).flatMap(([slot, extent]) => {
+      root.setProperty(`--jd-font-${slot}`, `jd-sheet-${slot}`);
+      root.setProperty(`--jd-font-${slot}-extent`, String(extent));
+      return [`--jd-font-${slot}`, `--jd-font-${slot}-extent`];
+    });
+    const findings: { selector: string; detail: string }[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('main *')) {
+      const text = el.matches('input:not([type=checkbox], [type=radio]), textarea, select')
+        || [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+      if (!text) continue;
+      const style = getComputedStyle(el);
+      const extent = parseFloat(style.lineHeight) / parseFloat(style.fontSize) - 0.03;
+      const slot = Object.keys(extents).find((name) => Math.abs(extents[name] - extent) < 0.01);
+      const face = style.fontFamily.replaceAll('"', '');
+      if (slot && face !== `jd-sheet-${slot}`) {
+        findings.push({ selector: window.sheetName(el), detail: `line height of the ${slot} slot, face ${face}` });
+      }
+    }
+    for (const name of names) root.removeProperty(name);
     return findings;
   }),
 };
@@ -536,6 +573,78 @@ const STEPS = {
   figure: { selector: '.t-figure', below: 20, px: (text: number, width: number) => Math.min(4 * text, 0.18 * width) },
 } as const;
 
+/** No word in the languages the sheet draws is this long, so a string that is has no spaces to break at. */
+const UNBROKEN = 30;
+
+/**
+ * No line ends inside a word: a label wraps at its spaces, or its control stacks. A break after a hyphen or a
+ * dash is the word's own, and a heading that hyphenates (`hyphens: auto`) says so on the line. A word may also
+ * break where it cannot have a line of its own: when it is wider than the page leaves inside the padding and the
+ * marks around it, or when it is `UNBROKEN` letters long, such as a URL or a file name.
+ */
+const midWordBreak: Check = {
+  id: 'mid-word-break',
+  run: (page) => page.evaluate((unbroken) => {
+    const findings: { selector: string; detail: string }[] = [];
+    const main = document.querySelector('main')!;
+    const px = (value: string): number => parseFloat(value) || 0;
+    const inset = (el: Element): number => {
+      const s = getComputedStyle(el);
+      return px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth);
+    };
+    /** The widest line `el` could be given: the page less the insets around it and the marks beside it. */
+    const roomFor = (el: Element): number => {
+      let room = main.clientWidth - inset(main);
+      for (let node = el; node !== main; node = node.parentElement!) {
+        room -= inset(node);
+        const parent = node.parentElement!;
+        const row = getComputedStyle(parent);
+        if (!row.display.endsWith('flex') || row.flexDirection !== 'row') continue;
+        for (const sibling of parent.children) {
+          // A sibling with words can wrap to its own line; a mark, a picture or an icon cannot.
+          if (sibling === node || sibling.textContent!.trim() || getComputedStyle(sibling).position === 'absolute') continue;
+          room -= sibling.getBoundingClientRect().width + px(row.columnGap);
+        }
+      }
+      return room;
+    };
+    const lineCount = (rects: DOMRectList): number => {
+      let lines = 0;
+      let bottom = -Infinity;
+      for (const r of [...rects].sort((a, b) => a.top - b.top)) {
+        if (r.width === 0) continue;
+        // A rect whose middle falls below the line so far starts the next one.
+        if ((r.top + r.bottom) / 2 >= bottom) lines++;
+        bottom = Math.max(bottom, r.bottom);
+      }
+      return lines;
+    };
+    for (const el of main.querySelectorAll<HTMLElement>('*')) {
+      if (el.closest('.jd-visually-hidden, .jd-skip-link') || getComputedStyle(el).hyphens === 'auto') continue;
+      const split: string[] = [];
+      for (const node of el.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        for (const match of node.textContent!.matchAll(/[^\s\u002d\u2010\u2013\u2014]+/g)) {
+          if (match[0].length >= unbroken) continue;
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          if (lineCount(range.getClientRects()) < 2) continue;
+          const probe = document.createElement('span');
+          probe.style.cssText = 'position:absolute;white-space:nowrap;visibility:hidden';
+          probe.textContent = match[0];
+          el.append(probe);
+          const width = probe.getBoundingClientRect().width;
+          probe.remove();
+          if (width <= roomFor(el)) split.push(match[0]);
+        }
+      }
+      if (split.length) findings.push({ selector: window.sheetName(el), detail: `breaks inside ${split.join(', ')}` });
+    }
+    return findings;
+  }, UNBROKEN),
+};
+
 /**
  * Web text is in rem, so a larger default text size in the browser reaches every piece of it (DESIGN.md, section 3),
  * and up to 200% (32px) nothing runs past its box or is cut off. The size is the browser's own setting, not a page's style.
@@ -576,7 +685,8 @@ const largeText: Check = {
           .filter((el) => /hidden|clip/.test(getComputedStyle(el).overflowY) && !el.closest('.jd-visually-hidden, .jd-skip-link')
             && el.scrollHeight - el.clientHeight > 1)
           .map((el) => ({ selector: window.sheetName(el), detail: `${el.scrollHeight - el.clientHeight}px cut off` })));
-        found.push(...clipped, ...await noOverflow.run(large, cell), ...await stepperNotStretched.run(large, cell));
+        found.push(...clipped, ...await noOverflow.run(large, cell), ...await stepperNotStretched.run(large, cell),
+          ...await midWordBreak.run(large, cell));
         findings.push(...found.map((f) => ({ selector: f.selector, detail: `at a ${text}px default: ${f.detail}` })));
       } finally {
         await context.close();
@@ -692,6 +802,6 @@ const selectedStep: Check = {
 };
 
 export const CHECKS: readonly Check[] = [
-  labelOneLine, stepperNotStretched, noOverflow, contrast, hcOutline, labelInk, labelFace, pressStep, lineHeight, tabularFigures,
+  labelOneLine, stepperNotStretched, noOverflow, midWordBreak, contrast, hcOutline, labelInk, labelFace, faceLineHeight, pressStep, lineHeight, tabularFigures,
   noSelect, statesTake, largeText, noNestedCard, selectedStep,
 ];
