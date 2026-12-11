@@ -8,8 +8,12 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# Longest silence measured after the tests end was 179 s (100 s with -collect-test-diagnostics never); the limit leaves headroom.
-STALL_SECONDS="${JUDARN_IOS_TEST_STALL:-300}"
+# Seconds without output before sim-run stops the run as hung. xcodebuild prints as it compiles and tests (gaps of 15 s at
+# most on a first build at a load average near 90); its long silences are elsewhere, so a build-for-testing step of its own
+# would not fill them. Longest measured: 75 s fetching and loading packages in that build, 100 s after the tests end (179 s
+# without -collect-test-diagnostics never), 228.7 s in one run and 5 minutes before the first test at a load average near
+# 99. The limit is twice the longest.
+STALL_SECONDS="${JUDARN_IOS_TEST_STALL:-600}"
 XCODEBUILD_FLAGS=(-scheme Judarn -skipPackagePluginValidation -collect-test-diagnostics never)
 
 LOG="$(mktemp)"

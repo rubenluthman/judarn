@@ -1,5 +1,5 @@
 /**
- * Checks that every entry in both known-failures lists names words of exactly one ROADMAP.md Active item.
+ * Checks that every entry in both known-failures lists names words of exactly one item in ROADMAP.md's two Active lists.
  * Renders and lints nothing, so it also runs on docs-only changes, where a ROADMAP.md edit can break a list.
  * `node scripts/check-roadmap-items.ts`.
  */

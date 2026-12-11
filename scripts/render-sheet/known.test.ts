@@ -49,7 +49,7 @@ test('an entry for another platform is not judged and covers nothing', () => {
 
 test('the list names real checks, real cells and ROADMAP items that exist', () => {
   const ids = CELLS.map((c) => c.id);
-  const problems = (e: Partial<Known>): number => listProblems([{ ...entry, ...e }], ['overflow'], ids, '## Active\n\n- the item\n').length;
+  const problems = (e: Partial<Known>): number => listProblems([{ ...entry, ...e }], ['overflow'], ids, '## Active for consumers\n\n- the item\n').length;
   assert.equal(problems({}), 0);
   assert.equal(problems({ roadmap: ['the item', 'the'] }), 0);
   assert.equal(problems({ roadmap: 'a deleted item' }), 1);

@@ -1,7 +1,7 @@
 /** How a known-failures list names the ROADMAP.md item that will fix an entry. */
 export function activeItems(roadmap: string): string[] {
-  const section = /^## Active$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(roadmap)?.[1] ?? '';
-  return section.split(/^- /m).slice(1);
+  const sections = roadmap.matchAll(/^## Active (?:for consumers|in the package)$([\s\S]*?)(?=^## |(?![\s\S]))/gm);
+  return [...sections].flatMap((section) => section[1].split(/^- /m).slice(1));
 }
 
 /**

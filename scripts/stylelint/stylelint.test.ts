@@ -69,7 +69,7 @@ test('the list is strict both ways, one entry for one declaration', () => {
 });
 
 test('every entry names a rule and words of an Active item', () => {
-  const roadmap = '# R\n\n## Active\n\n- fix the face\n\n## Icebox\n\n- someday\n';
+  const roadmap = '# R\n\n## Active for consumers\n\n- fix the face\n\n## Icebox\n\n- someday\n';
   assert.deepEqual(listProblems([entry('.a')], RULES, roadmap), []);
   assert.equal(listProblems([{ ...entry('.a'), roadmap: 'someday' }], RULES, roadmap).length, 1);
   assert.equal(listProblems([{ ...entry('.a'), roadmap: null as unknown as string }], RULES, roadmap).length, 1);
