@@ -26,6 +26,14 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - A status line for the result of an action under a form (saved, sent, failed): `.jd-status` (and `StatusLine`) with `role="status"` on the web, `JudarnStatusLine` on Apple, which posts an accessibility announcement when its text changes. A failure takes the error ink and a warning icon; saved and sent stay in `ink60` with a check mark.
   - apps: replace a hand-written result line under a form with `.jd-status`, and keep the element in the page so its text is announced
   - apps (swift): replace a hand-built saved or error line (including one that draws a failure in a system red) with `JudarnStatusLine`
+- An icon-and-text item on Apple: `JudarnIconItem` sets an icon beside a title and a detail line, and moves the icon above the text at accessibility sizes so the text never shrinks to a strip. The title is `body` semibold in `ink100`, the detail `small` in `ink60`, the icon takes `ink100` or a color you pass, scales with the text and is hidden from VoiceOver, and an optional accessory (a button or a chevron) sits at the end, or below the text when stacked.
+  - apps (swift): replace a hand-built row of an icon, a title and a detail that restacks at large text with `JudarnIconItem`
+- A brand-mark view on Apple to match the web `LogoLockup`: `JudarnBrandMark` draws an image you supply as a template, sized by its height, tinted with `ink100`, `ink60` or a color (`JudarnBrandInk`), with a spoken name. A mark with no name is hidden from VoiceOver. Judarn draws no logo.
+  - apps (swift): replace a hand-built template image with a fixed height, a tint and an accessibility label with `JudarnBrandMark`
+- A stacked table: each row becomes a block of label–value pairs when the columns don't fit, with each label taken from its column header. On the web it is the option `stacked` of `DataTable` and `DataMatrix`, or the classes `jd-table--stacked` and `jd-matrix--stacked` with a `data-label` on each cell, which work with no React; it applies on a page under 35rem wide, so a larger text size stacks sooner, and the header row stays in the page for assistive technology. A column marked `unlabeled` is the row's title and shows its value alone. On Apple, `JudarnDataMatrix` takes `layout:` (`.columns`, `.stacked` or `.automatic`, which stacks when the columns would not fit at the current text size) and `JudarnMatrixColumn` takes `unlabeledWhenStacked`.
+  - apps: replace a hand-written media query that turns a table into label–value blocks with `.jd-table--stacked` or `.jd-matrix--stacked`, and add `data-label` to each cell
+  - apps (swift): replace a view that switches a matrix between a column table and a stacked table with `JudarnDataMatrix(layout: .automatic)`
+  - apps (npm): replace a hand-written stacked table with the `stacked` option of `DataTable` or `DataMatrix`
 
 ## [0.8.68] - 2026-12-11
 

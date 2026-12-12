@@ -105,6 +105,8 @@ const UPPERCASE_LABELS: ReadonlyMap<string, string> = new Map([
   ['.jd-field__label', 'field label'],
   ['.jd-table th', 'column header'],
   ['.jd-matrix th', 'column header'],
+  ['.jd-table--stacked tbody td[data-label]::before', 'column header, repeated in each stacked row'],
+  ['.jd-matrix--stacked tbody td[data-label]::before', 'column header, repeated in each stacked row'],
   ['.jd-stat__label', 'value label'],
 ]);
 

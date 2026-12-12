@@ -10,6 +10,8 @@ export interface MatrixColumn {
   width?: number | string;
   /** "asWritten", on every column, when any header holds a unit symbol or mixed-case term, such as kg or e1RM. @default "uppercase" */
   casing?: "uppercase" | "asWritten";
+  /** In a stacked matrix, show this column's cell without its label, as the row's title. @default false */
+  unlabeled?: boolean;
 }
 
 /** The built-in strings of DataMatrix, by language. Keys of `lang`. */
@@ -35,6 +37,8 @@ export interface DataMatrixProps extends React.TableHTMLAttributes<HTMLTableElem
   label?: string;
   /** Language of the strings the matrix speaks on its own: the default label, the row names and "Empty". Set it to the page's language. @default "en" */
   lang?: "en" | "sv";
+  /** Turn each row into a block of label–value pairs where the columns do not fit (below 35rem, so large text stacks sooner). The labels come from the column headers. @default false */
+  stacked?: boolean;
 }
 
 
@@ -42,7 +46,7 @@ export interface DataMatrixProps extends React.TableHTMLAttributes<HTMLTableElem
  * DataMatrix – 1px hairline grid matrix layout (internal rules only, no perimeter border) with tabular numeric cells,
  * zero-width space baseline preservation, and accessible tabular landmarks.
  */
-export function DataMatrix({ columns = [], rows = [], label, lang: langProp, className, ...rest }: DataMatrixProps): React.JSX.Element {
+export function DataMatrix({ columns = [], rows = [], label, lang: langProp, stacked = false, className, ...rest }: DataMatrixProps): React.JSX.Element {
   const t = STRINGS[langProp ?? "en"] ?? STRINGS.en;
   const cols: MatrixColumn[] = columns.map((c) => (typeof c === "string" ? { key: c, label: c } : c));
   const totalColumns = cols.length;
@@ -52,7 +56,7 @@ export function DataMatrix({ columns = [], rows = [], label, lang: langProp, cla
     <table
       {...rest}
       lang={langProp}
-      className={cx("jd-matrix", className)}
+      className={cx("jd-matrix", stacked && "jd-matrix--stacked", className)}
       role="table"
       aria-label={label ?? t.table}
       aria-colcount={totalColumns}
@@ -109,7 +113,8 @@ export function DataMatrix({ columns = [], rows = [], label, lang: langProp, cla
                     role="cell"
                     aria-colindex={colIndex + 1}
                     aria-label={isEmpty ? `${c.label}: ${t.empty}` : undefined}
-                    className={c.numeric ? "num" : undefined}
+                    data-label={stacked && !c.unlabeled ? c.label : undefined}
+                    className={[c.numeric && "num", stacked && c.casing === "asWritten" && "t-as-written"].filter(Boolean).join(" ") || undefined}
                     style={widthStyle}
                   >
                     {displayVal}

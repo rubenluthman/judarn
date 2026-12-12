@@ -8,8 +8,11 @@ public struct JudarnMatrixColumn: Identifiable, Sendable {
     public let width: CGFloat?
     /// When any header holds a unit symbol or mixed-case term, such as kg or e1RM, pass .asWritten for every column.
     public let casing: JudarnTextCasing
+    /// In the stacked layout, show this column's value without its label, as the row's title.
+    public let unlabeledWhenStacked: Bool
 
-    public init(id: String, title: String, isNumeric: Bool = false, width: CGFloat? = nil, casing: JudarnTextCasing = .uppercase) {
+    public init(id: String, title: String, isNumeric: Bool = false, width: CGFloat? = nil, casing: JudarnTextCasing = .uppercase, unlabeledWhenStacked: Bool = false) {
+        self.unlabeledWhenStacked = unlabeledWhenStacked
         self.id = id
         self.title = title
         self.isNumeric = isNumeric
@@ -29,12 +32,24 @@ public struct JudarnMatrixRow: Identifiable, Sendable {
     }
 }
 
+/// How a ``JudarnDataMatrix`` lays out its rows.
+public enum JudarnDataMatrixLayout: Sendable {
+    /// Columns side by side, with a header row. The default.
+    case columns
+    /// Each row a block of label–value pairs, with the labels taken from the column titles.
+    case stacked
+    /// Columns where they fit the width, and stacked where they do not. The room each column needs grows with the text size.
+    case automatic
+}
+
 /// Data Matrix component with continuous 1px hairline grid rules and tabular numeric figures.
 public struct JudarnDataMatrix: View {
     public let columns: [JudarnMatrixColumn]
     public let rows: [JudarnMatrixRow]
     /// The name VoiceOver speaks for the matrix. When `nil` or empty, it speaks "Table" in the app's language.
     public let label: String?
+    /// How the rows are laid out. @default `.columns`
+    public let layout: JudarnDataMatrixLayout
     
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.locale) private var locale
@@ -48,10 +63,19 @@ public struct JudarnDataMatrix: View {
         colorSchemeContrast == .increased ? JudarnSpacing.ruleBold : JudarnSpacing.rule
     }
     
-    public init(columns: [JudarnMatrixColumn], rows: [JudarnMatrixRow], label: String? = nil) {
+    public init(columns: [JudarnMatrixColumn], rows: [JudarnMatrixRow], label: String? = nil, layout: JudarnDataMatrixLayout = .columns) {
         self.columns = columns
         self.rows = rows
         self.label = label
+        self.layout = layout
+    }
+
+    /// The least width the side-by-side layout needs: a column's own width, or this much for one without. It scales with the text size.
+    @ScaledMetric(relativeTo: .body) private var columnMinimum: CGFloat = 80
+
+    /// The width below which `.automatic` stacks.
+    var minimumColumnsWidth: CGFloat {
+        columns.reduce(0) { $0 + ($1.width ?? columnMinimum) + 2 * cellHorizontalPadding + dividerRule }
     }
     
     /// Preserves font baseline and line height for empty cells using a zero-width space glyph.
@@ -123,6 +147,98 @@ public struct JudarnDataMatrix: View {
     }
     
     public var body: some View {
+        Group {
+            switch layout {
+            case .columns:
+                columnsBody
+            case .stacked:
+                stackedBody
+            case .automatic:
+                ViewThatFits(in: .horizontal) {
+                    columnsBody.frame(minWidth: minimumColumnsWidth)
+                    stackedBody
+                }
+            }
+        }
+        .id(rootID)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Self.tableAccessibilityLabel(name: label, columnsCount: columns.count, rowsCount: rows.count, locale: locale))
+        .accessibilityRotor(.tables) {
+            AccessibilityRotorEntry(Self.tableName(label, locale: locale), id: rootID)
+        }
+        .accessibilityRotor(.landmarks) {
+            AccessibilityRotorEntry(Self.tableName(label, locale: locale), id: rootID)
+        }
+        .accessibilityRotor(JudarnStrings.columns(locale: locale)) {
+            ForEach(columns) { col in
+                AccessibilityRotorEntry(col.title, id: "\(instanceID)_header_\(col.id)")
+            }
+        }
+        .accessibilityRotor(JudarnStrings.rows(locale: locale)) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                AccessibilityRotorEntry(JudarnStrings.rowEntry(index + 1, locale: locale), id: "\(instanceID)_row_\(row.id)")
+            }
+        }
+    }
+
+    /// Each row as a block of label–value pairs. A pair is one element that speaks the column title and the value.
+    private var stackedBody: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { rowIndex, row in
+                VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+                    ForEach(Array(columns.enumerated()), id: \.element.id) { colIndex, col in
+                        let rawValue = row.cells[col.id]
+                        pair(col: col, rawValue: rawValue)
+                            // The first row carries the column rotor's targets, as the header row does in the columns layout.
+                            .id(rowIndex == 0 ? "\(instanceID)_header_\(col.id)" : "\(instanceID)_cell_\(row.id)_\(col.id)")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Self.cellAccessibilityLabel(column: col))
+                            .accessibilityValue(Self.cellAccessibilityValue(rawValue, locale: locale))
+                            .accessibilityHint(Self.cellAccessibilityHint(rowIndex: rowIndex, totalRows: rows.count, columnIndex: colIndex, totalColumns: columns.count, locale: locale))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, cellHorizontalPadding)
+                .padding(.vertical, JudarnSpacing.space1)
+                .background(neutrals.surfaceElevated)
+                .id("\(instanceID)_row_\(row.id)")
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Self.rowAccessibilityLabel(rowIndex: rowIndex, totalRows: rows.count, locale: locale))
+
+                if rowIndex < rows.count - 1 {
+                    Rectangle()
+                        .fill(neutrals.ink30)
+                        .frame(height: dividerRule)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    /// The label at the leading edge and the value at the trailing edge; the value goes under the label when they do not fit one line.
+    @ViewBuilder
+    private func pair(col: JudarnMatrixColumn, rawValue: String?) -> some View {
+        let value = Text(resolvedText(rawValue)).judarnData().foregroundColor(neutrals.ink100)
+        if col.unlabeledWhenStacked {
+            value.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            let label = Text(resolvedText(col.title)).judarnLabel(casing: col.casing).foregroundColor(neutrals.ink60)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space1) {
+                    label.fixedSize()
+                    Spacer(minLength: JudarnSpacing.space1)
+                    value.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+                    label
+                    value
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var columnsBody: some View {
         VStack(spacing: 0) {
             // Header Row
             HStack(spacing: 0) {
@@ -201,25 +317,6 @@ public struct JudarnDataMatrix: View {
                         .frame(height: dividerRule)
                         .accessibilityHidden(true)
                 }
-            }
-        }
-        .id(rootID)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Self.tableAccessibilityLabel(name: label, columnsCount: columns.count, rowsCount: rows.count, locale: locale))
-        .accessibilityRotor(.tables) {
-            AccessibilityRotorEntry(Self.tableName(label, locale: locale), id: rootID)
-        }
-        .accessibilityRotor(.landmarks) {
-            AccessibilityRotorEntry(Self.tableName(label, locale: locale), id: rootID)
-        }
-        .accessibilityRotor(JudarnStrings.columns(locale: locale)) {
-            ForEach(columns) { col in
-                AccessibilityRotorEntry(col.title, id: "\(instanceID)_header_\(col.id)")
-            }
-        }
-        .accessibilityRotor(JudarnStrings.rows(locale: locale)) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                AccessibilityRotorEntry(JudarnStrings.rowEntry(index + 1, locale: locale), id: "\(instanceID)_row_\(row.id)")
             }
         }
     }

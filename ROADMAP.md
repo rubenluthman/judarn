@@ -3,9 +3,6 @@
 ## Active for consumers
 
 - Add form feedback: on the web, an error summary at the top of a failed form that lists each error and links to its field; and a character count as a text-field option, announced as the limit nears. The status line under a form shipped in 0.8.69 (`.jd-status`, `JudarnStatusLine`). Prior work: GOV.UK Frontend (MIT) `components/error-summary/error-summary.mjs` lines 7–85 (takes focus on load, links each error to its field, scrolls the label into view) and `components/character-count/character-count.mjs` lines 187, 339–370, 458–470 (count shown above a threshold, polite live region); USWDS (CC0) `packages/usa-character-count/src/index.js` lines 96–141 defers `aria-live` so iOS VoiceOver stays quiet on page load, and goes assertive near the limit. Copies today (count of 2026-12-11): character count, 1 in one app; error summary, none.
-- On Apple, add the icon-and-text item: an icon beside a title and detail that moves above the text at accessibility sizes, so the text never shrinks to a strip. Prior work: searched 2026-12-10, none found. Copies today (count of 2026-12-11): 12 in two apps.
-- On Apple, add a brand-mark view to match the web `LogoLockup`: a template image sized by height, tinted with an ink role, with a spoken name. Two apps do the same thing apart. Prior work: searched 2026-12-10, none found. Copies today (count of 2026-12-11): 2 in two apps.
-- Let a table turn each row into a block of label–value pairs when its columns don't fit the width, with the labels taken from the column headers. Start from the apps' own `data-label` table and matrix view. Prior work: USWDS (CC0) `packages/usa-table/src/styles/_usa-table.scss` lines 19–28 (`usa-table--stacked` and `--stacked-header` variants); Tablesaw (MIT) is archived (last push 2022-10-20), so learn from it only. Copies today (count of 2026-12-11): 2 in two apps.
 
 ## Active in the package
 

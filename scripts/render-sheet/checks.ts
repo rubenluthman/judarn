@@ -115,6 +115,9 @@ const noOverflow: Check = {
       const style = getComputedStyle(el);
       if (style.display === 'contents' || style.display === 'none' || style.position === 'absolute') continue;
       if (el.tagName === 'OPTION') continue;
+      // A stacked table's header row is hidden from sight and stays in the page for assistive technology.
+      const head = el.closest('thead');
+      if (head && getComputedStyle(head).position === 'absolute') continue;
       const box = el.getBoundingClientRect();
       let worst = 0;
       const parent = el.parentElement!;
@@ -623,6 +626,8 @@ const midWordBreak: Check = {
     };
     for (const el of main.querySelectorAll<HTMLElement>('*')) {
       if (el.closest('.jd-visually-hidden, .jd-skip-link') || getComputedStyle(el).hyphens === 'auto') continue;
+      const hiddenHead = el.closest('thead');
+      if (hiddenHead && getComputedStyle(hiddenHead).position === 'absolute') continue;
       const split: string[] = [];
       for (const node of el.childNodes) {
         if (node.nodeType !== Node.TEXT_NODE) continue;
@@ -685,6 +690,7 @@ const largeText: Check = {
         });
         const clipped = await large.evaluate(() => [...document.querySelectorAll('main *')]
           .filter((el) => /hidden|clip/.test(getComputedStyle(el).overflowY) && !el.closest('.jd-visually-hidden, .jd-skip-link')
+            && !(el.closest('thead') && getComputedStyle(el.closest('thead')!).position === 'absolute')
             && el.scrollHeight - el.clientHeight > 1)
           .map((el) => ({ selector: window.sheetName(el), detail: `${el.scrollHeight - el.clientHeight}px cut off` })));
         found.push(...clipped, ...await noOverflow.run(large, cell), ...await stepperNotStretched.run(large, cell),

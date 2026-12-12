@@ -715,6 +715,39 @@ a.jd-footer__link { font-family: var(--font-sans); font-size-adjust: var(--jd-fo
 @media (hover: hover) { .jd-matrix tbody tr:hover td { background: var(--jd-surface-recessed); } }
 .jd-matrix .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
 
+/* ---- STACKED TABLE ------------------------------------------------------- */
+/* A table or matrix with --stacked turns each row into a block of label–value pairs where its columns do not fit: below
+   35rem, which grows with the reader's text size, so large text stacks sooner. The label of each pair is the cell's
+   data-label, copied from its column header (DataTable and DataMatrix do this with `stacked`). A cell without data-label
+   is the row's title and takes the full width. The header row stays in the page, hidden from sight and not from
+   assistive technology. A stacked table needs the explicit table roles (role="table", "rowgroup", "row", "columnheader",
+   "cell"), because browsers drop the table role from a table whose display is block; DataTable and DataMatrix add them. */
+@media (max-width: 35rem) {
+  :is(.jd-table--stacked, .jd-matrix--stacked) thead {
+    display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  :is(.jd-table--stacked, .jd-matrix--stacked), :is(.jd-table--stacked, .jd-matrix--stacked) tbody { display: block; }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tr {
+    display: block; padding: var(--space-1) var(--space-2); border-bottom: var(--rule) solid var(--ink-30);
+  }
+  .jd-matrix--stacked tbody tr:last-child { border-bottom: none; }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td:is(:first-child, :nth-child(n)) {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2);
+    min-width: 0; padding: var(--space-half) 0; border: 0; position: static; background: transparent;
+    text-align: right; overflow-wrap: anywhere; white-space: normal;
+    width: auto !important; max-width: none !important; /* a matrix column's fixed width is for the grid, not the block */
+  }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td:not([data-label]) { display: block; text-align: left; }
+  .jd-table--stacked tbody td[data-label]::before, .jd-matrix--stacked tbody td[data-label]::before {
+    content: attr(data-label); flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere;
+    font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold);
+    font-size: var(--size-label); line-height: var(--jd-lh-label); letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--jd-ink-60);
+  }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td.t-as-written::before { text-transform: none; letter-spacing: var(--track-body); }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td.num { white-space: nowrap; }
+}
+
 /* ---- LIST -------------------------------------------------------------- */
 /* Items of text get markers (DESIGN.md, Lists): bullets on ul, numbers on ol, in secondary ink,
    hanging so wrapped lines align with the text. Items are spaced with margins, not gap,

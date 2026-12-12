@@ -106,9 +106,13 @@ let css = JudarnWebCSS.variables + "\n" + JudarnWebCSS.accentVariables(brandAcce
 - ``JudarnTextListStyle``
 - ``JudarnBanner``
 - ``JudarnBannerKind``
+- ``JudarnIconItem``
+- ``JudarnBrandMark``
+- ``JudarnBrandInk``
 - ``JudarnEmptyState``
 - ``JudarnStatusLine``
 - ``JudarnStatusKind``
+- ``JudarnDataMatrixLayout``
 - ``JudarnStepper``
 - ``JudarnChip``
 - ``JudarnCheckbox``

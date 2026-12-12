@@ -490,6 +490,26 @@ test('DataMatrix keeps empty cells on the baseline', () => {
   assert.ok(render(h(DataMatrix, { columns: ['a'], rows: [{ a: null }] })).includes('​'));
 });
 
+test('a stacked DataTable labels each cell from its column header and keeps the table roles', () => {
+  const cols = [{ key: 'a', label: 'Date', unlabeled: true }, { key: 'b', label: 'Kg', numeric: true, casing: 'asWritten' }];
+  const html = render(h(DataTable, { stacked: true, columns: cols, rows: [{ a: 'Mon', b: 5 }] }));
+  assert.match(html, /<table role="table" class="jd-table jd-table--stacked">/);
+  assert.match(html, /<thead role="rowgroup"><tr role="row"><th role="columnheader">Date<\/th><th role="columnheader" class="num t-as-written">Kg<\/th>/);
+  assert.match(html, /<td role="cell">Mon<\/td>/, 'an unlabeled column has no label');
+  assert.match(html, /<td role="cell" data-label="Kg" class="num t-as-written">5<\/td>/);
+  const plain = render(h(DataTable, { columns: cols, rows: [{ a: 'Mon', b: 5 }] }));
+  assert.doesNotMatch(plain, /role=|data-label|stacked/, 'without stacked the table is unchanged');
+});
+
+test('a stacked DataMatrix labels its cells and keeps its own roles and row names', () => {
+  const html = render(h(DataMatrix, { stacked: true, columns: [{ key: 'a', label: 'Load', unlabeled: true }, { key: 'b', label: 'Reps' }], rows: [{ a: '20', b: '' }] }));
+  assert.match(html, /class="jd-matrix jd-matrix--stacked"/);
+  assert.match(html, /<td role="cell" aria-colindex="1">20<\/td>/);
+  assert.match(html, /<td role="cell" aria-colindex="2" aria-label="Reps: Empty" data-label="Reps">/);
+  assert.match(html, /aria-label="Row 1 of 1"/);
+  assert.doesNotMatch(render(h(DataMatrix, { columns: ['a'], rows: [{ a: 1 }] })), /data-label|stacked/);
+});
+
 test('DataMatrix speaks its built-in strings in the chosen language', () => {
   const matrix = (props: object) => render(h(DataMatrix, { columns: [{ key: 'a', label: 'Kg' }], rows: [{ a: 1 }, { a: null }], ...props }));
   const en = matrix({});
