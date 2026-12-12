@@ -179,8 +179,8 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
     box('table', scroll(h(ui.DataTable, { columns, rows }))),
     box('matrix', scroll(h(ui.DataMatrix, { columns, rows }))),
     // The stacked forms: below 35rem each row is a block of label–value pairs, so the 320px cells show them and the 1024px cells show the columns.
-    box('table-stacked', h(ui.DataTable, { stacked: true, columns: stackedColumns, rows })),
-    box('matrix-stacked', h(ui.DataMatrix, { stacked: true, columns: stackedColumns, rows })),
+    box('table-stacked', scroll(h(ui.DataTable, { stacked: true, columns: stackedColumns, rows }))),
+    box('matrix-stacked', scroll(h(ui.DataMatrix, { stacked: true, columns: stackedColumns, rows }))),
     box('table-stacked-large', h('div', { style: { '--size-small': '2rem', '--jd-size-small': '2rem', '--jd-lh-small': '2.6rem', '--size-label': '1.5rem', '--jd-lh-label': '2rem' }, className: 'sheet-large' },
       scroll(h(ui.DataTable, { stacked: true, columns: stackedColumns, rows })))),
     box('facts', h('dl', { className: 'jd-facts' },
