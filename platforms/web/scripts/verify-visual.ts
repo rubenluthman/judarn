@@ -335,7 +335,7 @@ test('every rule that names a face names its size adjustment, off by default and
     'var(--font-display)': 'none',
     'var(--jd-font-display)': 'none',
   };
-  const headings = /^(\.t-h\d|h1, h2, h3(, h4, h5, h6)?|h4, h5, h6|\.jd-(card__title|navbar__brand|lockup__name|stat__value))$/;
+  const headings = /^(\.t-h\d|h1, h2, h3(, h4, h5, h6)?|h4, h5, h6|\.jd-(card__title|empty__title|navbar__brand|lockup__name|stat__value))$/;
   const all = [colors, components, styles('styles.css')].join('\n');
   const seen: string[] = [];
   for (const m of all.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

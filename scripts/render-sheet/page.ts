@@ -124,7 +124,18 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
       h(ui.SearchField, { label: t.label2, onFilter: () => {} }),
       h(ui.SearchField, { label: t.label3, defaultValue: t.word, onFilter: () => {}, filterCount: 2 }),
       h(ui.SearchField, { label: t.label, defaultValue: t.word, disabled: true, onFilter: () => {}, filterCount: 2 })),
+    // The same pieces at an accessibility text size: the icon stays above the text and nothing leaves the box.
+    box('empty-status-large', h('div', { style: { '--jd-size-small': '2rem', '--jd-lh-small': '2.6rem', '--size-h4': '2.25rem' }, className: 'sheet-large' },
+      h(ui.EmptyState, { icon: closeGlyph(), title: t.title, action: button({ variant: 'secondary' }) }, t.body),
+      h(ui.StatusLine, { kind: 'error' }, t.body), h(ui.StatusLine, { kind: 'success' }, t.body))),
     box('banner', h(ui.Banner, { action: button({}), onDismiss: () => {} }, t.body)),
+    // The empty state: text alone, compact, and with icon, title and action; the status line in each kind.
+    box('empty',
+      h(ui.EmptyState, null, t.body), h(ui.EmptyState, { compact: true }, t.word),
+      h(ui.EmptyState, { icon: closeGlyph(), title: t.title, action: button({ variant: 'secondary' }) }, t.body)),
+    box('status',
+      h(ui.StatusLine, null, t.body), h(ui.StatusLine, { kind: 'success' }, t.body), h(ui.StatusLine, { kind: 'error' }, t.body),
+      h(ui.StatusLine, { kind: 'error', 'data-success': 'neutral' }, t.word)),
     box('banner-error', h(ui.Banner, { variant: 'error', onDismiss: () => {} }, t.body)),
     // The success forms with the fallback color, and with color turned off.
     box('success', h(ui.Badge, { variant: 'success' }, t.word), h(ui.Banner, { variant: 'success', onDismiss: () => {} }, t.body)),

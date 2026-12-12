@@ -15,7 +15,7 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField, EmptyState, StatusLine } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 
@@ -437,6 +437,31 @@ test('Banner announces an error at once and a notice politely', () => {
   assert.match(notice, /class="jd-banner"/);
   assert.match(notice, /role="status"/);
   assert.match(notice, /aria-hidden="true"/);
+});
+
+test('StatusLine stays a polite live region, empty or not, and a failure carries an icon as well as the error ink', () => {
+  const empty = render(h(StatusLine, null));
+  assert.match(empty, /^<p role="status" class="jd-status"><\/p>$/, 'an empty line keeps its role so a later text is read');
+  const failed = render(h(StatusLine, { kind: 'error' }, 'Could not save.'));
+  assert.match(failed, /role="status" class="jd-status jd-status--error"/);
+  assert.match(failed, /<svg class="jd-status__icon" viewBox="0 0 16 16" role="img" aria-label="Error">/);
+  assert.match(render(h(StatusLine, { kind: 'error', lang: 'sv' }, 'Det gick inte.')), /aria-label="Fel"/);
+  assert.doesNotMatch(failed, /role="alert"|tabindex/, 'it never interrupts or takes focus');
+  const saved = render(h(StatusLine, { kind: 'success' }, 'Saved.'));
+  assert.match(saved, /class="jd-status jd-status--success"/);
+  assert.match(saved, /aria-hidden="true"/);
+  assert.doesNotMatch(render(h(StatusLine, null, 'Synced.')), /<svg/);
+  assert.doesNotMatch(render(h(StatusLine, { kind: 'error' })), /<svg/, 'no icon without a message');
+});
+
+test('EmptyState draws the text, and an icon, title and action only when given', () => {
+  assert.strictEqual(render(h(EmptyState, null, 'No sessions yet.')), '<div class="jd-empty"><p class="jd-empty__text">No sessions yet.</p></div>');
+  const full = render(h(EmptyState, { icon: h('svg'), title: 'None', action: h('button', null, 'Add'), compact: true, className: 'mine' }, 'Nothing here.'));
+  assert.match(full, /class="jd-empty jd-empty--compact mine"/);
+  assert.match(full, /<span class="jd-empty__icon" aria-hidden="true"><svg><\/svg><\/span>/);
+  assert.match(full, /<p class="jd-empty__title">None<\/p><p class="jd-empty__text">Nothing here\.<\/p>/);
+  assert.match(full, /<div class="jd-empty__action"><button>Add<\/button><\/div>/);
+  assert.doesNotMatch(full, /role=/, 'static text, not a live region');
 });
 
 test('a success Badge and Banner draw a hidden check and leave color to the stylesheet', () => {

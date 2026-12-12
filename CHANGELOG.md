@@ -18,6 +18,15 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.69] - Unreleased
 
+### Added
+
+- An empty state for a list, card or chart with nothing in it yet: a line of text in `ink60`, an optional title, icon and action, centered and sized to sit inside a card. On the web it is `.jd-empty` (and `EmptyState`), on Apple `JudarnEmptyState`; a whole empty pane stays `ContentUnavailableView`.
+  - apps: replace a hand-written empty-list line, an empty chart caption or a recessed "nothing here" box with `.jd-empty` on the web
+  - apps (swift): replace a hand-written empty-list or empty-chart view with `JudarnEmptyState`
+- A status line for the result of an action under a form (saved, sent, failed): `.jd-status` (and `StatusLine`) with `role="status"` on the web, `JudarnStatusLine` on Apple, which posts an accessibility announcement when its text changes. A failure takes the error ink and a warning icon; saved and sent stay in `ink60` with a check mark.
+  - apps: replace a hand-written result line under a form with `.jd-status`, and keep the element in the page so its text is announced
+  - apps (swift): replace a hand-built saved or error line (including one that draws a failure in a system red) with `JudarnStatusLine`
+
 ## [0.8.68] - 2026-12-11
 
 ### Changed

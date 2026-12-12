@@ -461,8 +461,9 @@ const ROLES: readonly (readonly [selector: string, role: string, narrow?: string
   ['.jd-btn--sm, .jd-banner__action .jd-btn', 'small'],
   ['.jd-btn--lg', 'body-lg'],
   ['.jd-field__label, .jd-badge, .jd-table th, .jd-matrix th, .jd-stat__label', 'label'],
-  ['.jd-field__hint, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message', 'small'],
+  ['.jd-field__hint, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message, .jd-empty__text, .jd-status', 'small'],
   ['textarea.jd-field__input, .jd-stepper__value, .jd-card__body, .jd-facts > dd:not(.num), .jd-list > li', 'body'],
+  ['.jd-empty__title', 'h4'],
   ['.jd-card__title', 'h4', 'var(--jd-lh-title-narrow)'],
   ['.jd-navbar__brand, .jd-stat__value, .jd-lockup__name', 'h4'],
   ['.jd-facts > dd.num', 'data'],
@@ -472,10 +473,11 @@ const ROLES: readonly (readonly [selector: string, role: string, narrow?: string
 const lineHeight: Check = {
   id: 'line-height',
   run: (page) => page.evaluate(({ roles, query }) => {
-    const wanted = (value: string): number => {
+    // Read where the text sits, so a box that sets its own sizes (the large-text boxes) is measured by its own values.
+    const wanted = (value: string, host: Element = document.body): number => {
       const probe = document.createElement('i');
       probe.style.lineHeight = value;
-      document.body.append(probe);
+      host.append(probe);
       const px = parseFloat(getComputedStyle(probe).lineHeight);
       probe.remove();
       return px;
@@ -485,10 +487,10 @@ const lineHeight: Check = {
     const isNarrow = matchMedia(query).matches;
     for (const [selector, role, narrow] of roles) {
       const value = (isNarrow && narrow) || `var(--jd-lh-${role})`;
-      const px = wanted(value);
       for (const el of document.querySelectorAll(`main :is(${selector})`)) {
         if (seen.has(el)) continue;
         seen.add(el);
+        const px = wanted(value, el.parentElement ?? document.body);
         const real = getComputedStyle(el).lineHeight;
         if (!(Math.abs(parseFloat(real) - px) <= 0.1)) {
           findings.push({ selector: window.sheetName(el), detail: `${real}, ${value} is ${+px.toFixed(2)}px` });
