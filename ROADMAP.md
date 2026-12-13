@@ -3,7 +3,6 @@
 ## Active for consumers
 
 - Add form feedback: on the web, an error summary at the top of a failed form that lists each error and links to its field; and a character count as a text-field option, announced as the limit nears. The status line under a form shipped in 0.8.69 (`.jd-status`, `JudarnStatusLine`). Prior work: GOV.UK Frontend (MIT) `components/error-summary/error-summary.mjs` lines 7–85 (takes focus on load, links each error to its field, scrolls the label into view) and `components/character-count/character-count.mjs` lines 187, 339–370, 458–470 (count shown above a threshold, polite live region); USWDS (CC0) `packages/usa-character-count/src/index.js` lines 96–141 defers `aria-live` so iOS VoiceOver stays quiet on page load, and goes assertive near the limit. Copies today (count of 2026-12-11): character count, 1 in one app; error summary, none.
-- Let `JudarnBrandMark` size by width as well as by height. One app's hand-built wordmark is sized by width, so that copy can't be replaced yet. Prior work: searched 2026-12-12, none found.
 
 ## Active in the package
 

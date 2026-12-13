@@ -5,7 +5,7 @@ import AppKit
 @testable import Judarn
 
 /// Writes before/after renders to the folder named by `JUDARN_SHOTS_DIR`. It does nothing when the variable is unset.
-@Suite("Icon item renders")
+@Suite("Icon item and brand mark renders")
 @MainActor
 struct IconItemWidthShots {
     private let detail = "Snapshots keep your workouts, programs and settings safe if you lose this phone."
@@ -109,6 +109,16 @@ struct IconItemWidthShots {
         var cardDark: [(String, String)] = []
         cell(&cardDark, "before", "card-before-dark.png", ReadyCard(width: 560, mark: mark, sentence: sentence), width: 560, dark: true)
         rows.append(("Ready card, mac 560, dark", cardDark))
+        let wordmark = shape(400, 100)
+        for column in [CGFloat(120), 200, 343] {
+            var g: [(String, String)] = []
+            cell(&g, "width form, maxWidth 200", "mark-width-\(Int(column)).png", JudarnBrandMark(wordmark, name: "Acme", maxWidth: 200).frame(width: column, alignment: .leading), width: column)
+            cell(&g, "height form, 30", "mark-height-\(Int(column)).png", JudarnBrandMark(wordmark, name: "Acme", height: 30).frame(width: column, alignment: .leading), width: column)
+            rows.append(("Brand mark in a \(Int(column)) pt column (4:1 image)", g))
+        }
+        var markDark: [(String, String)] = []
+        cell(&markDark, "width form, maxWidth 200", "mark-width-dark.png", JudarnBrandMark(wordmark, name: "Acme", maxWidth: 200).frame(width: 343, alignment: .leading), width: 343, dark: true)
+        rows.append(("Brand mark, 343 pt, dark", markDark))
         var html = "<!doctype html><meta charset=utf-8><title>judarn-w1</title><body style='font:14px system-ui;margin:24px'><h1>judarn-w1 renders (macOS ImageRenderer)</h1>"
         for (title, cells) in rows {
             html += "<h3>\(title)</h3><div style='display:flex;gap:16px;flex-wrap:wrap'>"

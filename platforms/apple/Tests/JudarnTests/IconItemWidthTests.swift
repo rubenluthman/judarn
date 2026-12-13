@@ -210,3 +210,38 @@ struct IconItemWidthTests {
         #expect(chevron.height - plain.height < 8, "a chevron at 320 and xxxLarge: \(chevron) \(plain)")
     }
 }
+
+@Suite("Judarn brand mark by width")
+@MainActor
+struct BrandMarkWidthTests {
+    private func wide() -> Image {
+        #if os(macOS)
+        let image = NSImage(size: NSSize(width: 100, height: 25), flipped: false) { rect in
+            NSColor.black.setFill(); rect.fill(); return true
+        }
+        return Image(nsImage: image)
+        #else
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 25)).image { context in
+            UIColor.black.setFill(); context.fill(CGRect(x: 0, y: 0, width: 100, height: 25))
+        }
+        return Image(uiImage: image)
+        #endif
+    }
+
+    @Test("It takes the width offered, up to maxWidth, and the height follows the 4:1 image, at every text size", arguments: [DynamicTypeSize.large, .accessibility5])
+    func widthSizing(typeSize: DynamicTypeSize) {
+        for column: CGFloat in [120, 200, 343] {
+            let mark = JudarnBrandMark(wide(), name: "Acme", maxWidth: 200)
+            let s = fit(mark.frame(width: column, alignment: .leading), width: column, typeSize: typeSize)
+            let expected = min(column, 200)
+            #expect(s.width <= column + 0.5, "never wider than the column \(column): \(s)")
+            #expect(abs(s.height - expected / 4) < 0.5, "column \(column): \(s)")
+        }
+    }
+
+    @Test("The height form is unchanged by the width form")
+    func heightUnchanged() {
+        let s = fit(JudarnBrandMark(wide(), height: 30).fixedSize(), width: 400)
+        #expect(abs(s.height - 30) < 0.5)
+    }
+}

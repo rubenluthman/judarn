@@ -16,12 +16,14 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
-## [0.8.70] - Unreleased
+## [0.8.70] - 2026-12-13
 
 ### Added
 
 - `JudarnIconItem` moves its accessory under the text, with the icon staying beside it, when the accessory would leave the text a column narrower than a minimum that scales with the text size (205 pt at the default size, measured on phone rows: a toggle stays beside, a labeled button moves below); the caller passes no number. An accessory no wider than the 44 pt touch floor, such as a chevron, never moves. At accessibility sizes it still stacks. An item with no accessory is laid out as before. It also takes a view of the caller's own as the icon (`icon:`, which keeps its own accessibility) and a `content:` slot for more lines under the detail.
   - apps (swift): replace a hand-built icon-and-text row whose trailing part moves under the text in a narrow column (a ready card that switches at 600 pt) with JudarnIconItem; check the kept detail and the mark's alignment in the app
+- `JudarnBrandMark(_:name:maxWidth:ink:isHeader:)` takes the width its parent offers, up to `maxWidth`, with the height following the image's proportions. The `height:` form is unchanged.
+  - apps (swift): replace a hand-built wordmark sized by width up to a cap with JudarnBrandMark(maxWidth:); replace a hand-built template image at a fixed height with JudarnBrandMark(height:)
 
 ## [0.8.69] - 2026-12-12
 
