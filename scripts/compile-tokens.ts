@@ -37,7 +37,7 @@ const hx = (name: ColorName, mode: keyof ColorModes) => tokens.color[name][mode]
 
 const isCheck = process.argv.includes('--check');
 
-// Luminance where black and white ink reach equal WCAG ratios (ADR-0005). Emitted into the
+// Luminance where black and white ink reach equal WCAG ratios (D-005). Emitted into the
 // Swift target so the compile-time checks verify the value that ships.
 const WCAG_LUMINANCE_CROSSOVER = Math.sqrt(1.05 * 0.05) - 0.05;
 
@@ -144,7 +144,7 @@ function runCompilerProofGate() {
   const modes = MODES;
   const table = loadColorRoles(c);
 
-  // 1. Strict Surface Lightness Ordering (ADR-0005):
+  // 1. Strict Surface Lightness Ordering (D-005):
   //    Light modes: L(surfaceRecessed_m) < L(surfaceElevated_m) < L(substrate_m)
   //    Dark modes:  L(surfaceRecessed_m) < L(substrate_m) < L(surfaceElevated_m)
   for (const mode of modes) {
@@ -231,7 +231,7 @@ function runCompilerProofGate() {
     process.exit(1);
   }
 
-  // 2c. Copies of the table (ADR-0005): the tint shares in the stylesheet and the Swift components, and the
+  // 2c. Copies of the table (D-005): the tint shares in the stylesheet and the Swift components, and the
   //     foregrounds, surfaces and ratios of the Swift verifier, equal the table.
   const copyProblems: string[] = [];
   const read = (file: string) => fs.readFileSync(path.join(rootDir, file), 'utf8');
@@ -380,7 +380,7 @@ function runCompilerProofGate() {
     process.exit(1);
   }
 
-  // The web keeps a copy of the WCAG crossover for getContrastingAccent (ADR-0005); fail if it drifts.
+  // The web keeps a copy of the WCAG crossover for getContrastingAccent (D-005); fail if it drifts.
   const webWcag = badgeSource.match(/WCAG_CROSSOVER = Math\.sqrt\(([\d.]+) \* ([\d.]+)\) - ([\d.]+);/);
   if (!webWcag || Math.abs(Math.sqrt(Number(webWcag[1]) * Number(webWcag[2])) - Number(webWcag[3]) - WCAG_LUMINANCE_CROSSOVER) > 1e-12) {
     console.error(`✗ Web WCAG_CROSSOVER must equal Math.sqrt(1.05 * 0.05) - 0.05 (${WCAG_LUMINANCE_CROSSOVER})`);
@@ -707,7 +707,7 @@ public extension Color {
     /// Surfaces at or below it receive pureWhite, a deliberate preference over WCAG ratios: lighter surfaces receive pureBlack.
     private static let perceptualLuminanceCrossover: Double = ${PERCEPTUAL_LUMINANCE_CROSSOVER.toFixed(2)}
 
-    /// WCAG luminance crossover Y* = sqrt(1.05 * 0.05) - 0.05, where black and white reach equal ratios (ADR-0005).
+    /// WCAG luminance crossover Y* = sqrt(1.05 * 0.05) - 0.05, where black and white reach equal ratios (D-005).
     /// Non-Negotiable Invariant: \`contrastingAccent\` clamps by this crossover, never the perceptual one.
     /// Only the direction with the higher reachable ratio can meet \`minRatio\` on mid-tone surfaces.
     private static let wcagLuminanceCrossover: Double = ${WCAG_LUMINANCE_CROSSOVER}
@@ -1895,7 +1895,7 @@ public extension JudarnTypographyStyle {
     /// macOS 26. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
     /// not in the table: the text view then keeps its default line height.
     /// Set it as a paragraph style's minimum and maximum line height, never as \`lineSpacing\`, which moves the caret off the glyphs.
-    /// An editing surface takes the amount its project records instead (ADR-0019).
+    /// An editing surface takes the amount its project records instead (D-019).
     @MainActor
     func lineHeight(fontName: String? = nil, pointSize: CGFloat) -> CGFloat? {
         let modifier = typographyModifier
@@ -2664,7 +2664,7 @@ function generateDesignMarkdown() {
 
   return `# DESIGN.md – Judarn Design System Specifications
 
-> Canonical design rules, for people and for any AI agent. Generated automatically by \`scripts/compile-tokens.ts\` from \`tokens/judarn-tokens.json\` – do not edit directly. Architecture choices and boundary invariants are codified in [\`docs/adr/\`](adr/README.md).
+> Canonical design rules, for people and for any AI agent. Generated automatically by \`scripts/compile-tokens.ts\` from \`tokens/judarn-tokens.json\` – do not edit directly. Architecture choices and boundary invariants are codified in [\`docs/decisions/\`](decisions/README.md).
 
 ---
 
@@ -2687,7 +2687,7 @@ Every rule here is the owner's default: how they want things when they ask for n
 4. **Pushback**: when the owner asks for something that departs from a Judarn default, argue for the default before doing the work: name the rule, what the request uses instead, and why Judarn holds the default (the rule's "Why", or a measured cost such as a contrast ratio below its tier). When the difference is visible, show both rendered. Weigh the request on its merits too, because Judarn is often wrong or silent: when the request is better, say so and propose changing Judarn. Then do the work as the owner asked.
 5. **Open until settled**: a departure stays open, and is raised again at the end of every reply in that work, until it settles in one of three ways: Judarn changes (an item in Judarn's \`ROADMAP.md\`), the project records it, or the owner drops it. Each discussion leaves Judarn or the work better than before. A difference that predates the rule, and that no profile records, is a departure too: work that finds one raises it the same way.
 6. **Record and review**: a project records a departure in its profile with the date and the owner's reason, and ordinary work does not raise it again. Review recorded departures when a plan starts in that project, and when Judarn changes the rule a departure leaves: check whether the reason still holds, then ask the owner to keep or drop each one, one question per departure, and record the review date.
-7. **Work without a profile**, such as a one-off artifact or deck, gets the same discussion. When the owner keeps a departure there, ask whether it should become Judarn's rule, since a preference that comes back belongs in Judarn. No departure needs an ADR.
+7. **Work without a profile**, such as a one-off artifact or deck, gets the same discussion. When the owner keeps a departure there, ask whether it should become Judarn's rule, since a preference that comes back belongs in Judarn. No departure needs a decision record.
 8. **Agents**: every "never", "only", and "must" binds an agent's own initiative. Depart from a default only at the owner's word.
 9. **This repository**: here the rules define the defaults, so Judarn's tokens, compiled code, components, and generated docs follow them without exception.
 
@@ -2806,7 +2806,7 @@ These bind only the host they name. A host gets rules when something is made the
 
 ### Compiled Hosts
 
-Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero drift ([ADR-0001](adr/0001-design-tokens-are-the-single-source-of-truth.md)).
+Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero drift ([D-001](decisions/001-design-tokens-are-the-single-source-of-truth.md)).
 
 - **Shape**: host physics, hardware curves, and native interaction states are never overridden.
   - Never clip cards with sharp rectangles (\`Rectangle()\`).
@@ -2860,7 +2860,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
 - **Success badge** (\`.jd-badge--success\`, \`JudarnBadge\` \`.success\`): a check icon in the success color before a word that states the success, on a light tint of that color in light mode and on the neutral well in dark mode.
 - **Ink**:
   - \`contrastingInk\` is \`getContrastingInk\` on web.
-  - \`contrastingAccent\` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([ADR-0005](adr/0005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. A yellow (hue about 70 – 110) turns toward 70 as it darkens, and the turn fades out by 125, because a dark yellow at its own hue reads as olive: amber \`#FFBF00\` clamped to 3:1 on white is dark amber \`#D08400\`. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is \`getContrastingAccent(accent, surface, minRatio)\` on web, which has no color scheme to read, so call it once per scheme with the surface the text draws on and never hand-mix an accent with ink. In light that is \`surfaceRecessed\`, the lowest-contrast surface an accent text meets (a button hover draws there, a card or the substrate is lighter), and in dark \`surfaceElevated\`. Under Increase Contrast a 4.5:1 target rises to 7:1 (\`getContrastingAccent(…, "more")\` on web, \`--jd-accent-fg-more\`, and Apple's \`contrastingAccent\` under the high-contrast appearance).
+  - \`contrastingAccent\` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([D-005](decisions/005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. A yellow (hue about 70 – 110) turns toward 70 as it darkens, and the turn fades out by 125, because a dark yellow at its own hue reads as olive: amber \`#FFBF00\` clamped to 3:1 on white is dark amber \`#D08400\`. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is \`getContrastingAccent(accent, surface, minRatio)\` on web, which has no color scheme to read, so call it once per scheme with the surface the text draws on and never hand-mix an accent with ink. In light that is \`surfaceRecessed\`, the lowest-contrast surface an accent text meets (a button hover draws there, a card or the substrate is lighter), and in dark \`surfaceElevated\`. Under Increase Contrast a 4.5:1 target rises to 7:1 (\`getContrastingAccent(…, "more")\` on web, \`--jd-accent-fg-more\`, and Apple's \`contrastingAccent\` under the high-contrast appearance).
 - **Touch**: Keep touch targets at or above \`spaceTouch\`.
 - **Rendered AI artifacts**: An artifact follows the rules of the host it depicts or ships to, not the container it is delivered in. A page, deck, or dashboard rendered in a browser follows the web rules, a mockup of an app screen follows that app's host, and a poster or invitation follows print. For any visual or HTML artifact created solely for the owner (pages, dashboards, decks, widgets, and local documents) with no other named typeface, put \`"Offentlig Sans"\` ahead of the system sans-serif stack so a locally installed copy resolves and sandboxed browsers fall back cleanly. Judarn's own public pages (such as the Judarn Color Dictionary) serve Offentlig Sans from their own files, pinned to an Offentlig release with its OFL licence beside it, with \`local("Offentlig Sans")\` tried first. Loading it from outside servers or Google Fonts stays banned. Native OS screen mockups keep the depicted host's own typeface, and tools that cannot load local fonts (such as Google Docs) keep their own font choices.
 
@@ -2941,7 +2941,7 @@ A font with no 800 or 900 face takes the heaviest face it has. On the web, a pro
 
 ## 7. Judarn Color Dictionary
 
-The Judarn Color Dictionary holds colors by job: accent combinations from Sanzo Wada, Paul Tol's sets for charts and code, and Judarn's success fallback. It is an add-on, not part of Judarn's core identity: its colors are not tokens, and core contrast guarantees cover only Judarn's own surfaces. See [ADR-0020](adr/0020-color-dictionary-by-job.md).
+The Judarn Color Dictionary holds colors by job: accent combinations from Sanzo Wada, Paul Tol's sets for charts and code, and Judarn's success fallback. It is an add-on, not part of Judarn's core identity: its colors are not tokens, and core contrast guarantees cover only Judarn's own surfaces. See [D-020](decisions/020-color-dictionary-by-job.md).
 
 - **Accents**: when work uses accent color and the owner gives none, take it from a Wada combination chosen for that work. Work that needs no accent stays neutral. Colors the owner gives take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. No single combination is ever a default. Each combination carries its red-green result, but an accent need not pass.
 - **Chart series**: Tol's qualitative sets, starting with Bright, taking the colors in the set's order. Label the series as well, because some of the colors fall below 3:1 on white.
@@ -2952,7 +2952,7 @@ The Judarn Color Dictionary holds colors by job: accent combinations from Sanzo 
 - A project whose own colors share one weight, one OKLCh lightness and chroma, may redraw a combination's hues at that lightness and chroma, keeping each hue and lowering chroma only where sRGB cannot hold it. Measure the redrawn colors like any accent and name the combination they come from. Colors of one lightness look alike in grayscale, so where two must be told apart, words or shape carry the difference.
 - Light tints of accent colors, the owner's or the dictionary's (\`L ≈ 0.968 – 0.980\` at the color's hue, reached for example by mixing \`10% – 18%\` of a light color with white in OKLCh; the lightness is the rule, never the percentage, so a mix counts as a light tint only when its result is \`L ≥ 0.968\`, and a darker color takes a smaller share), are welcome in general work as box and card fills on the white light-mode substrate. The deeper highlight tint in section 2 (\`L ≈ 0.90 – 0.95\`) follows the same rule, with at most two tint steps per color.
 - **Color relay** is one slide design among several, used when asked for: the deck changes color slowly by handing each slide's accent on to the next. Build a cycle of at most 15 colors, where each pair of neighbors, the last and the first included, appears together in one combination and sits within 75° of hue. Slide n fills its panel with color n and uses color n + 1 as its accent, and after the last color the deck starts over at the first. Every color holds 3:1 on the page, and a panel whose ink holds less than 4.5:1 carries only text of 24px or more. Pages, running text and other chart series stay in the neutrals. Slides are light, and dark only when the owner asks for a dark deck. A dark deck fills no panel: color n colors the slide's title and color n + 1 stays its accent, both measured on the dark page.
-- Use a full harmony theme (replacing the substrate) only when a project or its owner asks for one, and only in light mode, because in dark mode its colors are accents (section 2) ([ADR-0020](adr/0020-color-dictionary-by-job.md)).
+- Use a full harmony theme (replacing the substrate) only when a project or its owner asks for one, and only in light mode, because in dark mode its colors are accents (section 2) ([D-020](decisions/020-color-dictionary-by-job.md)).
 - Core inks are not guaranteed on a harmony's surfaces. Resolve foregrounds with \`contrastingInk\` (\`getContrastingInk\` on web) or \`contrastingAccent\` (Apple), then verify the resulting ratio per use, because the compile-time checks do not cover harmony contrast.
 - That check does not relax the filled surface ink invariant in section 2. A low ratio from \`contrastingInk\` is a finding to report to the project's owner, not a reason to replace the ink.
 - Name the source of dictionary colors when handing over work: Sanzo Wada's *Haishoku Sōkan* (1930s) or Paul Tol's sets (BSD-3-Clause). The explorer and the \`tools/color-dictionary/\` MCP server serve both with their sources and red-green results.

@@ -84,7 +84,7 @@ function parseLuminance(input: unknown): number | null {
   return rgb ? luminanceOf(rgb) : null;
 }
 
-// WCAG crossover, where black and white reach equal contrast: sqrt(1.05 * 0.05) - 0.05 (ADR-0005).
+// WCAG crossover, where black and white reach equal contrast: sqrt(1.05 * 0.05) - 0.05 (D-005).
 // Non-Negotiable Invariant: getContrastingAccent clamps by this crossover, never the perceptual one.
 const WCAG_CROSSOVER = Math.sqrt(1.05 * 0.05) - 0.05;
 

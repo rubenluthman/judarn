@@ -35,7 +35,7 @@ dependencies: [
 
 **Web (React and CSS).**
 
-Install `@judarn/ui` from the npm registry and pin an exact version ([ADR-0013](docs/adr/0013-apps-consume-judarn-ui-from-the-public-npm-registry.md)):
+Install `@judarn/ui` from the npm registry and pin an exact version ([D-013](docs/decisions/013-apps-consume-judarn-ui-from-the-public-npm-registry.md)):
 
 ```bash
 npm install --save-exact @judarn/ui

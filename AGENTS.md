@@ -1,9 +1,9 @@
 # Agent guide
 
-Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`, and past decisions in `docs/adr/`. Before changing anything visible, read the DESIGN.md sections the change touches. Its "never" rules bind work in this repository too, and no project profile or override relaxes them here.
+Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`, and past decisions in `docs/decisions/`. Before changing anything visible, read the DESIGN.md sections the change touches. Its "never" rules bind work in this repository too, and no project profile or override relaxes them here.
 
 ## Setup and checks
-- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [ADR-0017](docs/adr/0017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npm run typecheck` (`tsc --noEmit`) checks the types; keep syntax erasable (no enums).
+- Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [D-017](docs/decisions/017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npm run typecheck` (`tsc --noEmit`) checks the types; keep syntax erasable (no enums).
 - Run `scripts/install-hooks.sh` once after cloning. The checks need `vale` and `gitleaks` (`brew install vale gitleaks`) and the Python libraries that build the Office templates (`pip install -r scripts/requirements.txt`), and the render sheet needs Google Chrome.
 - `./scripts/verify_commit.sh` is the full gate. Its numbered steps name the commands that run one suite alone.
 - `.claude/settings.json` sets `HEAVY_RUN_HIGH=1`, so where the shared heavy-job queue (`heavy-run`) is installed, this repository's jobs go first: apps load Judarn, so a fix here unblocks them.
@@ -18,16 +18,16 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - A change to `docs/DESIGN.md` also needs `docs/claude-artifact/` re-checked against it. Edit the copy where a rule an artifact needs changed, then run `node scripts/artifact-copy.ts --stamp`; the gate (step 7b) fails until the stamp in the copy's README matches.
 - `tools/color-dictionary/index.html` and `tools/color-dictionary/data/wada-accents.json` come from `node scripts/build-color-dictionary.ts`. Edit the script, then run it.
 - The `.docx` and `.pptx` in `templates/` come from `scripts/build-*-template.py`. Run the script after editing it or the tokens; `python3 scripts/check-templates.py` (step 7d) fails until the file matches.
-- Scripts read tokens through `scripts/lib/design-tokens.ts`, never as raw JSON (ADR-0001).
+- Scripts read tokens through `scripts/lib/design-tokens.ts`, never as raw JSON (D-001).
 
 ## Releases
 - `node scripts/bump-version.ts X.Y.Z` sets the version in every manifest and adds the CHANGELOG heading.
 - The release commit is the change's own commit with `, X.Y.Z` added to the end of its subject. The whole subject stays at 72 characters or fewer, so leave room for the version.
 - Create and push the tag only after the commit succeeds, chained with `&&` on one line. Otherwise a rejected commit leaves the tag on the commit before it.
-- Every version gets a tag. A GitHub release, and so an npm version (ADR-0013), comes only when an app that loads `@judarn/ui` needs it, with the owner's yes.
+- Every version gets a tag. A GitHub release, and so an npm version (D-013), comes only when an app that loads `@judarn/ui` needs it, with the owner's yes.
 - `node scripts/consumers.ts --to vX.Y.Z` reports what a release changes for each app that loads Judarn. The pins and the private consumer list come from commit-checks (`--list FILE`, or `git config --global commit-checks.list`); see ARCHITECTURE.md.
 - Releases reach consumers through the shared commit-checks roll-out; never edit a consumer or file an item there.
-- Never rename or remove a published name (the `@judarn/ui` package and its export paths, the SwiftPM library `Judarn`, token names and the CSS variables built from them) without the owner's yes ([ADR-0018](docs/adr/0018-published-names-stay-stable.md)).
+- Never rename or remove a published name (the `@judarn/ui` package and its export paths, the SwiftPM library `Judarn`, token names and the CSS variables built from them) without the owner's yes ([D-018](docs/decisions/018-published-names-stay-stable.md)).
 
 ## New components
 - Judarn holds every component a new project on a compiled host could reasonably need, so projects look alike and get built fast. The test: would a second project use it as it is, changing only its content, accent and size? If yes, it belongs in Judarn, before any project asks for it; a design that makes sense in one project only stays there.

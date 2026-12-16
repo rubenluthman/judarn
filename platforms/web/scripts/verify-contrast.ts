@@ -47,7 +47,7 @@ function resolveTokenCoords(tokenName: ColorName, appearance: keyof ColorModes) 
 
 function getLuminance(tokenName: ColorName, appearance: keyof ColorModes): number {
   const coords = resolveTokenCoords(tokenName, appearance);
-  // The shared maths (ADR-0005): gamut-mapped linear sRGB, so luminance needs no gamma round trip.
+  // The shared maths (D-005): gamut-mapped linear sRGB, so luminance needs no gamma round trip.
   const { r, g, b } = designTokens.oklchToLinearSrgb(coords[0], coords[1], coords[2]);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

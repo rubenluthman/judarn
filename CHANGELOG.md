@@ -285,7 +285,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 ### Changed
 
 - The stepper rule in `docs/DESIGN.md` and the artifact copy now says a limit button does nothing and, on the web, takes `aria-disabled`, not `disabled`, so it keeps keyboard focus.
-- The color dictionary is now the Judarn Color Dictionary, and every name that carried Sanzo Wada's name is renamed (Sanzo Wada stays credited as the author of the combinations; see [ADR-0018](docs/adr/0018-published-names-stay-stable.md)). Tokens: `theme.wada119` and `theme.wada264` are now `theme.combination119` and `theme.combination264` (the `theme` key stays), with titles "Combination 119 (Sanzo Wada)" and "Combination 264 (Sanzo Wada)". Template variables: `--wada-dark`, `--wada-accent`, `--wada-accent-tint` and `--wada-accent-wash` are now `--combination-dark`, `--combination-accent`, `--combination-accent-tint` and `--combination-accent-wash`. MCP server output: `--color-wada-N` is now `--combination-N`, the `wada-N` keys and `"theme": "wada-N"` are now `combination-N`, and the title is "Combination N (Sanzo Wada)". Explorer: `tools/wada-explorer/` is now `tools/color-dictionary/` (the data files keep their names under `data/`), its build script is `scripts/build-color-dictionary.ts`. The artifact copy `docs/claude-artifact/wada.md` is now `docs/claude-artifact/color-dictionary.md`, and ADR-0007 is now `0007-color-dictionary-explorer-and-mcp-server.md`.
+- The color dictionary is now the Judarn Color Dictionary, and every name that carried Sanzo Wada's name is renamed (Sanzo Wada stays credited as the author of the combinations; see [ADR-0018](docs/decisions/018-published-names-stay-stable.md)). Tokens: `theme.wada119` and `theme.wada264` are now `theme.combination119` and `theme.combination264` (the `theme` key stays), with titles "Combination 119 (Sanzo Wada)" and "Combination 264 (Sanzo Wada)". Template variables: `--wada-dark`, `--wada-accent`, `--wada-accent-tint` and `--wada-accent-wash` are now `--combination-dark`, `--combination-accent`, `--combination-accent-tint` and `--combination-accent-wash`. MCP server output: `--color-wada-N` is now `--combination-N`, the `wada-N` keys and `"theme": "wada-N"` are now `combination-N`, and the title is "Combination N (Sanzo Wada)". Explorer: `tools/wada-explorer/` is now `tools/color-dictionary/` (the data files keep their names under `data/`), its build script is `scripts/build-color-dictionary.ts`. The artifact copy `docs/claude-artifact/wada.md` is now `docs/claude-artifact/color-dictionary.md`, and ADR-0007 is now `0007-color-dictionary-explorer-and-mcp-server.md`.
 - The Judarn Color Dictionary explorer's previews keep pages neutral, pick accents by contrast per theme (4.5:1 for text, 3:1 for marks), and add dark previews with a Light | Dark switch. The slide and the web hero prefer white text on a color panel. They no longer fade text or claim Display P3 and WCAG AAA/AA, and the token export drops its `substrate` and `surfaceWash` keys in favor of an `accent` per theme and `fills`.
 
 ### Fixed
@@ -797,10 +797,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Added
 
-- First public release. Judarn was developed in a private repository before this version, so earlier versions are not listed here ([ADR-0014](docs/adr/0014-public-repository-starts-from-a-fresh-history.md)).
-- `@judarn/ui` is published to the npm registry ([ADR-0013](docs/adr/0013-apps-consume-judarn-ui-from-the-public-npm-registry.md)).
+- First public release. Judarn was developed in a private repository before this version, so earlier versions are not listed here ([ADR-0014](docs/decisions/014-public-repository-starts-from-a-fresh-history.md)).
+- `@judarn/ui` is published to the npm registry ([ADR-0013](docs/decisions/013-apps-consume-judarn-ui-from-the-public-npm-registry.md)).
 
 ### Changed
 
 
-- Apple and web are the compiled hosts. Android is parked outside this repository ([ADR-0001](docs/adr/0001-design-tokens-are-the-single-source-of-truth.md)).
+- Apple and web are the compiled hosts. Android is parked outside this repository ([ADR-0001](docs/decisions/001-design-tokens-are-the-single-source-of-truth.md)).

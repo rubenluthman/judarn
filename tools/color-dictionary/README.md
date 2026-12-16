@@ -2,7 +2,7 @@
 
 Colors by job, each entry naming its source: accent combinations from Sanzo Wada (1883–1967), *A Dictionary of Color Combinations* (*Haishoku Sōkan*, 1933–1934), Paul Tol's sets for charts and code, and Judarn's success fallback. [`docs/DESIGN.md`](../../docs/DESIGN.md) section 7 says which to use when.
 
-This tool is an optional add-on, not part of Judarn's core identity ([ADR-0020](../../docs/adr/0020-color-dictionary-by-job.md)). Judarn's core contrast guarantees cover only its own surfaces.
+This tool is an optional add-on, not part of Judarn's core identity ([D-020](../../docs/decisions/020-color-dictionary-by-job.md)). Judarn's core contrast guarantees cover only its own surfaces.
 
 ## Overview
 The explorer has three views:

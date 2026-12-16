@@ -8,12 +8,12 @@ The public repository's first commit is the cleaned tree at version 0.7.1. Devel
 - No branch, tag, or object from the pre-release history is pushed to the public repository. The local checkout is a clone of the public repository, and a stray `git push --tags` from a checkout holding both histories is what this prevents.
 - The tracked tree carries no absolute or home-relative paths, no paths, line references, or commit hashes from private repositories, and no personal details about the owner or third parties. The shared commit checks scan for home paths, emails and secrets (`./scripts/verify_commit.sh` runs them, and adds a scan for tool folders and file URLs). Records describe evidence from consuming apps in general terms.
 - `previews/`, with studies of private apps, stays outside the repository.
-- Android code lives only in the private history while it is parked ([ADR-0001](0001-design-tokens-are-the-single-source-of-truth.md)).
+- Android code lives only in the private history while it is parked ([D-001](001-design-tokens-are-the-single-source-of-truth.md)).
 - The decision records are a consolidated set. The earlier originals live in the private history.
 
 ## Why
 
-Publishing `@judarn/ui` to npm ([ADR-0013](0013-apps-consume-judarn-ui-from-the-public-npm-registry.md)) needs a public repository, and the private history holds home paths, a personal email address on most commits, and details of a private app that cleanup commits cannot remove. Making the existing repository public would publish all of it. Staying private would have needed GitHub Packages, a renamed package, and a personal access token on every machine. Undoing this would break something people rely on, and cannot be taken back: once private paths and personal details are public, they stay public.
+Publishing `@judarn/ui` to npm ([D-013](013-apps-consume-judarn-ui-from-the-public-npm-registry.md)) needs a public repository, and the private history holds home paths, a personal email address on most commits, and details of a private app that cleanup commits cannot remove. Making the existing repository public would publish all of it. Staying private would have needed GitHub Packages, a renamed package, and a personal access token on every machine. Undoing this would break something people rely on, and cannot be taken back: once private paths and personal details are public, they stay public.
 
 ## What we gave up
 

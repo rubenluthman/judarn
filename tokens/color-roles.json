@@ -1,5 +1,5 @@
 {
-  "$description": "The contrast gate's table (ADR-0005): each role, the color that draws it, every surface it is drawn on, and the WCAG ratio it must reach there, normally and under Increase Contrast. A surface is a color token or one of those derived below; derived surfaces exist in the light modes only. Not a Design Tokens file: nothing here is compiled into a host.",
+  "$description": "The contrast gate's table (D-005): each role, the color that draws it, every surface it is drawn on, and the WCAG ratio it must reach there, normally and under Increase Contrast. A surface is a color token or one of those derived below; derived surfaces exist in the light modes only. Not a Design Tokens file: nothing here is compiled into a host.",
   "tintBound": {
     "$description": "A color mixed with white is a light tint, and carries ink60 text, only when the mix reaches this OKLCh lightness (section 7). The share does not bound it: 14% of ink100 gives L 0.871. Each mixed surface below declares the lightness it must reach (minLightness), and the compiler fails when the mix falls under it. A surface that carries ink60 text declares at least secondaryTextMinLightness; the error banner is 0.001 under the bound, and the gate checks its ratio directly.",
     "lightMinLightness": 0.968,

@@ -40,14 +40,14 @@ for (const [subpath, target] of entries(webPkg.exports)) {
       process.exit(1);
     }
     if (/\.[jt]sx$|(?<!\.d)\.[cm]?ts$/.test(relativeFile)) {
-      console.error(`✗ Export target for "${subpath}" is an uncompiled source: ${relativeFile} (ADR-0011)`);
+      console.error(`✗ Export target for "${subpath}" is an uncompiled source: ${relativeFile} (D-011)`);
       process.exit(1);
     }
   }
   console.log(`  ✓ Export "${subpath}" resolves cleanly.`);
 }
 
-// The published entry points are compiled JavaScript in dist/ (ADR-0011).
+// The published entry points are compiled JavaScript in dist/ (D-011).
 for (const field of ['main', 'module', 'types']) {
   if (!webPkg[field] || !webPkg[field].startsWith('dist/')) {
     console.error(`✗ @judarn/ui "${field}" must point into dist/ (got ${webPkg[field]})`);

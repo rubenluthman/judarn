@@ -40,7 +40,7 @@ const TYPOGRAPHY_PROPS: Record<string, string> = {
 const SYSTEM_DOC_KEYS = new Set(['$schema']);
 
 // ---------------------------------------------------------------------------
-// OKLCh to sRGB, with CSS Color 4 chroma-bisection gamut mapping (ADR-0005)
+// OKLCh to sRGB, with CSS Color 4 chroma-bisection gamut mapping (D-005)
 // ---------------------------------------------------------------------------
 
 /** Linear-light sRGB channels, 0 to 1 once gamut-mapped. */
@@ -642,7 +642,7 @@ function loadFlatOrThrow() {
 }
 
 // ---------------------------------------------------------------------------
-// Color roles: the contrast gate's table (ADR-0005)
+// Color roles: the contrast gate's table (D-005)
 // ---------------------------------------------------------------------------
 
 /** A surface that is not a color token: a tint checked at every hue, or a color mixed with white. */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compiles the TypeScript sources to plain JavaScript in dist/ (ADR-0011).
+ * Compiles the TypeScript sources to plain JavaScript in dist/ (D-011).
  * Emits ESM (.mjs) and CommonJS (.cjs) for the root and sdui entry points, generates the .d.ts
  * files with tsc (ES module declarations in dist/, CommonJS ones in dist/cjs/), and stages the monorepo LICENSE so the tarball carries it.
  */

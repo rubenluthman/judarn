@@ -190,7 +190,7 @@ struct ColorTests {
         #expect(dictionaryGold.contrastingInk.relativeLuminance(in: .light) == 0.0)
     }
 
-    // The middle gray levels span Y = 0.19 to 0.50, where the WCAG and perceptual crossovers disagree (ADR-0005).
+    // The middle gray levels span Y = 0.19 to 0.50, where the WCAG and perceptual crossovers disagree (D-005).
     @Test(
         "Contrasting accent reaches AA on any surface",
         arguments: [0.05, 0.2, 0.475, 128.0 / 255.0, 0.584, 0.665, 0.735, 0.95],

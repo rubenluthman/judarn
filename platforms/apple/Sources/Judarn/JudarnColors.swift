@@ -130,7 +130,7 @@ public extension Color {
     /// Surfaces at or below it receive pureWhite, a deliberate preference over WCAG ratios: lighter surfaces receive pureBlack.
     private static let perceptualLuminanceCrossover: Double = 0.50
 
-    /// WCAG luminance crossover Y* = sqrt(1.05 * 0.05) - 0.05, where black and white reach equal ratios (ADR-0005).
+    /// WCAG luminance crossover Y* = sqrt(1.05 * 0.05) - 0.05, where black and white reach equal ratios (D-005).
     /// Non-Negotiable Invariant: `contrastingAccent` clamps by this crossover, never the perceptual one.
     /// Only the direction with the higher reachable ratio can meet `minRatio` on mid-tone surfaces.
     private static let wcagLuminanceCrossover: Double = 0.17912878474779204

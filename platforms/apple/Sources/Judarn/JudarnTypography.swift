@@ -790,7 +790,7 @@ public extension JudarnTypographyStyle {
     /// macOS 26. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
     /// not in the table: the text view then keeps its default line height.
     /// Set it as a paragraph style's minimum and maximum line height, never as `lineSpacing`, which moves the caret off the glyphs.
-    /// An editing surface takes the amount its project records instead (ADR-0019).
+    /// An editing surface takes the amount its project records instead (D-019).
     @MainActor
     func lineHeight(fontName: String? = nil, pointSize: CGFloat) -> CGFloat? {
         let modifier = typographyModifier
