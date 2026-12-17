@@ -16,6 +16,16 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.8.73] - 2026-12-18
+
+### Fixed
+
+- The npm package publishes again: 0.8.71 never reached npm, so take `@judarn/ui/shots` from 0.8.73.
+
+## [0.8.72] - 2026-12-18
+
+- No release: the `v0.8.72` tag marks the same commit as 0.8.71. Skip it.
+
 ## [0.8.71] - 2026-12-17
 
 ### Added
