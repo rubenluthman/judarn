@@ -483,20 +483,21 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
 
     let level = -1;
     for (const pin of found.pins) {
+      const npmBlockers: string[] = [];
       if (pin.kind === 'npm') {
         if (!npmCache) npmCache = checkNpm(targetVersion, exec, offline);
         if (releaseCache === undefined) releaseCache = checkRelease(target, exec, offline, repo);
         row.reach = { onNpm: npmCache.onNpm, newestOnNpm: npmCache.newest, githubRelease: releaseCache };
         if (npmCache.onNpm === false) {
-          row.blockers.push(npmCache.newest ? `not on npm past ${npmCache.newest}` : 'not on npm');
-          if (releaseCache === false) row.blockers.push(`no GitHub release ${target} (publishing needs the owner's yes)`);
-          else if (releaseCache === true) row.blockers.push(`GitHub release ${target} exists but npm lacks it; check the publish workflow`);
-        } else if (npmCache.onNpm === null) row.blockers.push('npm availability unknown');
+          npmBlockers.push(npmCache.newest ? `not on npm past ${npmCache.newest}` : 'not on npm');
+          if (releaseCache === false) npmBlockers.push(`no GitHub release ${target} (publishing needs the owner's yes)`);
+          else if (releaseCache === true) npmBlockers.push(`GitHub release ${target} exists but npm lacks it; check the publish workflow`);
+        } else if (npmCache.onNpm === null) npmBlockers.push('npm availability unknown');
       } else if (!row.reach) {
         row.reach = { githubRelease: undefined };
       }
 
-      if (!pin.version) { row.blockers.push(`no resolved version found (${pin.kind})`); continue; }
+      if (!pin.version) { row.blockers.push(...npmBlockers, `no resolved version found (${pin.kind})`); continue; }
       let ch: Json = null, cls;
       const heldTag = `v${pin.version}`;
       if (cmpVersion(pin.version, targetVersion) > 0) { cls = 'none'; ch = { note: 'pin is newer than the target' }; row.blockers.push('pin is newer than the target'); }
@@ -507,6 +508,10 @@ function buildReport({ pins, repo = ROOT, to = null, offline = false, exec = def
         cls = ch.class;
         if (ch.error) row.blockers.push(ch.error);
       }
+      // A target with nothing for npm apps needs no publish: the app still holds, since its pin can't move to a
+      // version npm lacks, but the reason must not ask the owner to publish a release that changes nothing for it.
+      if (npmBlockers.length && ch?.class === 'none' && npmCache.onNpm === false) row.blockers.push(`nothing for npm apps in ${target}, so ${pin.version} stays current and nothing needs publishing`);
+      else row.blockers.push(...npmBlockers);
       // An app judged on both kinds takes the higher class; an unknown beats them all, so it holds.
       const rank = cls === 'unknown' ? 3 : RANK[cls];
       if (rank > level) { level = rank; row.change = cls; row.changeDetail = ch; }

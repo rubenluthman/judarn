@@ -324,6 +324,28 @@ test('report end to end, JSON and page, without touching the consumer', () => {
   assert.deepEqual(before, [npmApp, swiftApp, localApp].map((d) => cp.execFileSync('find', [d, '-type', 'f', '-newer', repo]).toString()));
 });
 
+test('an unpublished target with nothing for npm apps holds them without asking for a publish', () => {
+  const app = (name: string, v: string) => {
+    const dir = path.join(tmp, name);
+    write(path.join(dir, 'package.json'), JSON.stringify({ dependencies: { '@judarn/ui': v } }));
+    write(path.join(dir, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/@judarn/ui': { version: v } } }));
+    return dir;
+  };
+  const pins = readPinsFor([{ name: 'Quiet', path: app('unpub-quiet', '0.1.0') }, { name: 'Loud', path: app('unpub-loud', '0.1.2') }]);
+  const stub = (cmd: Json, args: Json, opts: Json) => (cmd === 'git' ? exec(cmd, args, opts)
+    : cmd === 'npm' ? (args[1] === '@judarn/ui' ? { status: 0, stdout: '0.1.0\n', stderr: '' } : { status: 1, stdout: '', stderr: 'E404 no match found' })
+    : { status: 1, stdout: '', stderr: 'release not found' });
+  const quiet = c.buildReport({ pins, repo, to: 'v0.1.1', exec: stub }).rows.find((r: Json) => r.name === 'Quiet');
+  assert.equal(quiet.change, 'none');
+  assert.deepEqual(quiet.blockers, ['nothing for npm apps in v0.1.1, so 0.1.0 stays current and nothing needs publishing']);
+  assert.equal(c.buildGate(c.buildReport({ pins, repo, to: 'v0.1.1', exec: stub }), repo, exec).Quiet.decision, 'hold');
+  // a target that changes what npm apps load still names the missing publish
+  const loud = c.buildReport({ pins, repo, to: 'v0.1.3', exec: stub }).rows.find((r: Json) => r.name === 'Loud');
+  assert.equal(loud.change, 'visible');
+  assert.ok(loud.blockers.some((b: Json) => /not on npm past 0\.1\.0/.test(b)), loud.blockers.join('; '));
+  assert.ok(!loud.blockers.some((b: Json) => /nothing for npm apps/.test(b)));
+});
+
 // ---- local date, gate ------------------------------------------------------
 
 test('the page prints the local date of the timestamp; JSON keeps UTC', () => {
