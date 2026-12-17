@@ -16,7 +16,7 @@ const distDir = path.join(webRoot, 'dist');
 try {
 fs.rmSync(distDir, { recursive: true, force: true });
 
-const entryPoints = { index: path.join(srcDir, 'index.ts'), 'sdui/index': path.join(srcDir, 'sdui/index.ts') };
+const entryPoints = { index: path.join(srcDir, 'index.ts'), 'sdui/index': path.join(srcDir, 'sdui/index.ts'), 'shots/index': path.join(srcDir, 'shots/index.ts') };
 const shared: esbuild.BuildOptions = {
   entryPoints,
   outdir: distDir,

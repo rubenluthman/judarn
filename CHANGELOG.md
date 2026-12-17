@@ -18,6 +18,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.8.71] - Unreleased
 
+### Added
+
+- `@judarn/ui/shots` holds the web screenshot checks: `sweep` runs every page in light and dark and across 320–440 px in Chromium and WebKit, waits for each page's ready element, and passes each frame through `shot check`; `checkTouchTargets` and `checkOverflow` run alone too.
+  - apps (npm): replace a hand-built screenshot script with its own light-and-dark sweep, width sweep, 44 px touch-target check and horizontal-scroll check with `sweep` from `@judarn/ui/shots`; keep its page list, setup and exemptions as options
+
 ## [0.8.70] - 2026-12-13
 
 ### Added

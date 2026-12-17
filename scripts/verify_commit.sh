@@ -67,6 +67,7 @@ else
   echo "9. Render sheet (web components in Chrome)..."
   node --test scripts/render-sheet/known.test.ts > /dev/null
   node --test scripts/render-sheet/units.test.ts > /dev/null
+  node --test scripts/render-sheet/shots.test.ts > /dev/null
   node scripts/render-sheet/run.ts
 
   echo "10. Cross-Platform External Consumption Contracts..."

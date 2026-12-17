@@ -80,10 +80,26 @@
         "default": "./dist/sdui/index.cjs"
       }
     },
+    "./shots": {
+      "import": {
+        "types": "./dist/shots/index.d.ts",
+        "default": "./dist/shots/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/shots/index.d.ts",
+        "default": "./dist/shots/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "peerDependencies": {
+    "playwright-core": ">=1.40.0",
     "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
   },
   "sideEffects": [
     "**/*.css"

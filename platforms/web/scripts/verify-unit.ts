@@ -621,7 +621,7 @@ test('SearchField keeps a place under the field for a result list', () => {
 test('every component folder has a guideline README that names each variant', () => {
   const src = path.resolve(import.meta.dirname, '../src');
   const folders = fs.readdirSync(src, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name !== 'internal' && d.name !== 'sdui')
+    .filter((d) => d.isDirectory() && !['internal', 'sdui', 'shots'].includes(d.name))
     .map((d) => d.name);
   assert.ok(folders.length > 0);
   for (const name of folders) {
