@@ -199,7 +199,17 @@
 .jd-field__hint { font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--ink-60); }
 .jd-field__hint.is-error, .jd-field__hint--error { color: var(--signal-error); font-weight: var(--weight-medium); }
 textarea.jd-field__input { resize: vertical; min-height: var(--space-12); line-height: var(--jd-lh-sans-body); }
-select.jd-field__input { cursor: pointer; } /* native appearance keeps the platform chevron */
+/* Native appearance keeps the platform chevron. Safari resets a native select's padding to 0 and draws it at its
+   own height, so the height is set: one line of the field's own text, its padding and its border, as a text field
+   gets them. menulist-button lets a set height apply; --rule is the border width in every contrast mode. */
+select.jd-field__input {
+  cursor: pointer;
+  -webkit-appearance: menulist-button;
+  appearance: menulist-button;
+  block-size: calc(1lh + 2 * var(--space-2) + 2 * var(--rule));
+}
+/* Chrome fades a disabled select to 70% opacity, which would also fade the ink and dashed outline high contrast sets. */
+select.jd-field__input:disabled { opacity: 1; }
 
 /* ---- CHECKBOX AND RADIO ------------------------------------------------ */
 /* The native input, drawn like a field: a well set apart by fill alone (surfaceRecessed on the page,

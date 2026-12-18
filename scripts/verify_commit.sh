@@ -73,8 +73,9 @@ else
   (cd platforms/web && npm pack --dry-run > /dev/null)
   echo "✓ Web package tests, build and tarball packaging verified."
 
-  echo "9. Render sheet (web components in Chrome)..."
+  echo "9. Render sheet (web components in Chrome, field heights in WebKit too)..."
   node --test scripts/render-sheet/known.test.ts > /dev/null
+  node --test scripts/render-sheet/field-height.test.ts > /dev/null
   node --test scripts/render-sheet/units.test.ts > /dev/null
   node --test scripts/render-sheet/shots.test.ts > /dev/null
   node scripts/render-sheet/run.ts

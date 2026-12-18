@@ -16,6 +16,13 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.8.74] - 2026-12-18
+
+### Fixed
+
+- A select field is as tall as a text field beside it in Safari, which drew it at about half the height, and a disabled select no longer fades in Chrome.
+  - apps (npm): drop any select height, `appearance` or disabled `opacity` rule written only to make up for this.
+
 ## [0.8.73] - 2026-12-18
 
 ### Fixed

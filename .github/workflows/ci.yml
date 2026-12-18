@@ -89,6 +89,7 @@ jobs:
       - name: Render Sheet
         run: |
           node --test scripts/render-sheet/known.test.ts
+          node --test scripts/render-sheet/field-height.test.ts
           node scripts/render-sheet/run.ts
 
       - name: Verify Cross-Platform Version Synchronization
