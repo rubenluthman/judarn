@@ -52,8 +52,17 @@ node scripts/check-roadmap-items.ts
 node scripts/stylelint/run.ts
 
 echo "7d. Office Template Drift Check (.docx and .pptx against their build scripts)..."
-python3 scripts/check-templates.test.py > /dev/null 2>&1
-python3 scripts/check-templates.py
+# The first python3 on PATH can lack the template libraries while a later one has them.
+PY=""
+for candidate in $(which -a python3 2>/dev/null); do
+  if "$candidate" -c "import docx, pptx, lxml" 2>/dev/null; then PY="$candidate"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "✗ No python3 on PATH has the template libraries. Run: pip install -r scripts/requirements.txt" >&2
+  exit 1
+fi
+"$PY" scripts/check-templates.test.py > /dev/null 2>&1
+"$PY" scripts/check-templates.py
 
 if [ "$DOCS_ONLY" = 1 ]; then
   echo "8 to 10. Skipped (web, render sheet and consumption steps): docs-only change."
