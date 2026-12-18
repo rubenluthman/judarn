@@ -17,7 +17,7 @@ Every rule here is the owner's default: how they want things when they ask for n
 
 General rules hold on every host: the neutrals and ink roles, a pure white light-mode substrate with boxes on the elevated surface or a light accent tint, fill contrast instead of outlines, hairlines only inside tables and dividers, the 8-unit rhythm and reading measure, the casing rules, tabular figures, and the filled surface ink.
 
-Where people already know how something works, from the host or from most work of its kind (scrolling, navigation, search, lists, pickers, gestures, the keyboard, where things sit), the artifact behaves the same way; Judarn sets only its color, space and type. A custom control needs a measured failure of the host's own and keeps everything that control does. A private site, open only to signed-in members, needs no footer of privacy, legal or contact links.
+Where people already know how something works, from the host or from most work of its kind (scrolling, navigation, search, lists, pickers, gestures, the keyboard, where things sit), the artifact behaves the same way; Judarn sets only its color, space and type. A custom control needs a measured failure of the host's own and keeps everything that control does. A design of an Apple app screen shows the system's own controls as they are, in the project's tint. A web page draws its own controls, keeps the browser's behavior and leaves a select's menu to the system, because each browser draws its controls differently and most sites style them. A private site, open only to signed-in members, needs no footer of privacy, legal or contact links.
 
 The rest follows the host the artifact depicts or ships to, not the artifact type it is delivered in.
 
@@ -141,4 +141,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:edcc04189dab68c00f49e1e9d42fcab7903af57092f9d7dd867de1791d7f74c6 -->
+<!-- checked against docs/DESIGN.md: sha256:e7760c5d03f4333060345f3f5ed684c9f3fcd6ca17815413b0b4a2cc8b6ecd98 -->

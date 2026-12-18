@@ -2795,6 +2795,7 @@ These hold on every host.
 8. **Familiar behavior**:
    - Where people already know how something works, from the host or from most work of its kind, Judarn's work behaves the same way: scrolling, navigation, search, lists, pickers, gestures, the keyboard, and where things sit. Judarn sets color, space and type on those patterns and never re-teaches them.
    - A custom control needs a measured failure of the host's own, and it keeps everything the host's control does.
+   - Where the host has its own controls, as Apple's platforms do, use them as they are: Judarn sets their tint, the space around them and the type of their labels, and draws a control only where the host has none or a measured failure shows. The web is the exception, because each browser draws its controls its own way and most sites style them: the page draws its controls, keeps the browser's behavior (keyboard, focus order, form submission) and leaves a select's menu to the system.
    - Exception: a private site, open only to signed-in members, needs no footer of privacy, legal or contact links; they may sit on the member's own page.
    - Why: people spend most of their time in other apps and sites, so a different behavior costs them more to learn than it gains (Jakob's Law).
 
