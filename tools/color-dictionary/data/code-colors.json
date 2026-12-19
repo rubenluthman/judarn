@@ -1,0 +1,33 @@
+{
+  "name": "Judarn code colors",
+  "note": "The code block sits on surfaceRecessed. Plain text, identifiers, operators and punctuation take ink100; comments take ink60. `oklch` is the color itself, in Display P3 where it leaves sRGB; `hex` is an sRGB set that meets the same rules, for formats that take hex only, such as editor themes.",
+  "rules": [
+    "Every role reads above comments (ink60): at least 5.5:1 on the block in light mode and 8.5:1 in dark mode.",
+    "Every role reads as a color: OKLCh lightness 0.42 to 0.62 in light mode and 0.68 to 0.93 in dark mode, chroma 0.10 or more, and dark chroma 0.20 or less, so nothing glows on the dark block.",
+    "The roles carry different color words: their hues sit at least 40 degrees apart, and each dark role keeps the hue of its light role within 15 degrees.",
+    "The roles stand apart from each other, from plain text, from comments and from signalError at text size: OKLab distance with the blue-yellow axis halved, because blue-yellow differences fade in small marks, at least 0.12 in light mode and 0.08 in dark mode.",
+    "They stay apart with protanopia, deuteranopia and tritanopia (Machado 2009): 0.06 OKLab or more for every pair.",
+    "Within these rules, the set holds as much chroma as it can."
+  ],
+  "themes": {
+    "light": {
+      "keyword": { "name": "purple", "oklch": [0.505, 0.27, 309], "hex": "#8f01cf" },
+      "call": { "name": "blue", "oklch": [0.47, 0.315, 266], "hex": "#181fff" },
+      "number": { "name": "wine", "oklch": [0.42, 0.195, 350], "hex": "#8b015a" },
+      "string": { "name": "green", "oklch": [0.47, 0.2, 146], "hex": "#016e20" }
+    },
+    "dark": {
+      "keyword": { "name": "purple", "oklch": [0.765, 0.16, 306], "hex": "#e3bbfe" },
+      "call": { "name": "blue", "oklch": [0.82, 0.1, 251], "hex": "#62b4ff" },
+      "number": { "name": "pink", "oklch": [0.775, 0.2, 348], "hex": "#ff85d0" },
+      "string": { "name": "green", "oklch": [0.846, 0.195, 151], "hex": "#51ef87" }
+    }
+  },
+  "scopes": {
+    "keyword": ["keyword.control", "keyword.other", "keyword.operator.logical", "storage.type", "storage.modifier", "constant.language", "constant.character.escape"],
+    "call": ["meta.function-call.generic", "entity.name.function", "support.function", "entity.name.class", "entity.name.type", "support.class", "support.type", "entity.name.function.decorator", "meta.decorator"],
+    "number": ["constant.numeric"],
+    "string": ["string", "storage.type.string"],
+    "comment": ["comment", "punctuation.definition.comment"]
+  }
+}

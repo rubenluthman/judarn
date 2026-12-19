@@ -626,33 +626,5 @@
    ],
    "badData": "#ffee99"
   }
- ],
- "code": [
-  {
-   "theme": "light",
-   "set": "dark",
-   "roles": {
-    "keyword": "purple",
-    "call": "sapphire",
-    "number": "brown",
-    "string": "teal"
-   },
-   "raised": {
-    "keyword": "#c302c4",
-    "call": "#0265f0",
-    "number": "#8f6706",
-    "string": "#03798b"
-   }
-  },
-  {
-   "theme": "dark",
-   "set": "light",
-   "roles": {
-    "keyword": "pink",
-    "call": "light blue",
-    "number": "orange",
-    "string": "pear"
-   }
-  }
  ]
 }

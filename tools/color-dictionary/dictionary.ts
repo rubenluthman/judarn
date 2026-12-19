@@ -1,8 +1,8 @@
 // The color dictionary's data, sorted by job. The MCP server and the explorer's build script read
 // every collection through here, so the two show the same entries, sources and results.
 //
-// Accents come from Sanzo Wada's combinations. Chart series, chart ramps and code colors come from
-// Paul Tol's sets. The success fallback is Judarn's own.
+// Accents come from Sanzo Wada's combinations. Chart series and chart ramps come from Paul Tol's
+// sets. The code colors and the success fallback are Judarn's own.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,7 @@ const wadaCatalog = read('wada-catalog.json');
 const wadaColors = read('wada-colors.json');
 const tol = read('tol-sets.json');
 const successFallback = read('success-fallback.json');
+const codeColors = read('code-colors.json');
 
 /** A set passes the red-green test when no two colors come closer than this in OKLab. */
 const PASS_DISTANCE = 0.05;
@@ -105,26 +106,28 @@ function tolEntry(set: Json) {
 }
 
 /**
- * One set of code colors per theme: the code block sits on surfaceRecessed, comments take ink60.
- * `raised` replaces a Tol color with the same OKLCh hue at the most chroma sRGB allows, at the
- * lightest lightness that still holds 4.5:1 on that block.
+ * One set of code colors per theme, Judarn's own (`data/code-colors.json`, which lists the rules they
+ * meet). Each color carries its OKLCh value, Display P3 where it leaves sRGB, and an sRGB hex that meets
+ * the same rules; the results here are measured on the hex, which is what hex-only formats show.
  */
-function codeEntry(spec: Json) {
-  const set = tol.sets.find((s: Json) => s.id === spec.set);
-  const picked = Object.entries(spec.roles).map(([role, name]) => ({
+function codeEntry(theme: 'light' | 'dark') {
+  const roles = codeColors.themes[theme] as Record<string, { name: string; oklch: number[]; hex: string }>;
+  const picked = Object.entries(roles).map(([role, c]) => ({
     role,
-    name: name as string,
-    hex: (spec.raised?.[role] ?? set.colors.find((c: Json) => c.name === name).hex) as string,
+    name: c.name,
+    hex: c.hex,
+    oklch: `oklch(${c.oklch[0].toFixed(3)} ${c.oklch[1].toFixed(3)} ${c.oklch[2]})`,
   }));
-  const theme = spec.theme as 'light' | 'dark';
   const hexes = picked.map((c) => c.hex);
   return {
     id: `code-${theme}`,
     job: 'code',
     name: theme === 'light' ? 'Code, light mode' : 'Code, dark mode',
-    source: `Paul Tol, ${set.name}${spec.raised ? ', raised to 4.5:1' : ''}`,
-    book: BOOKS.tol,
-    note: 'The code block sits on surfaceRecessed; comments take ink60.',
+    source: 'Judarn, code colors',
+    book: 'Judarn',
+    note: codeColors.note,
+    rules: codeColors.rules,
+    scopes: codeColors.scopes,
     theme,
     colors: picked,
     colorblind: colorblindOf(hexes),
@@ -169,7 +172,7 @@ function statusEntry() {
   };
 }
 
-/** Tol's sets by job; the first of each job is the one to start from. */
-const sets: Json[] = [...tol.sets.map(tolEntry), ...tol.code.map(codeEntry), statusEntry()];
+/** The sets by job; the first of each job is the one to start from. */
+const sets: Json[] = [...tol.sets.map(tolEntry), codeEntry('light'), codeEntry('dark'), statusEntry()];
 
 export { combinations, colors, sets, contrast, SURFACES, SET_JOBS, PASS_DISTANCE };

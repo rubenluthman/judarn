@@ -1611,7 +1611,7 @@ ${tolLicense}
     <div class="hero-eyebrow as-written">Judarn Design System</div>
     <h1 class="hero-title">Judarn Color Dictionary</h1>
     <p class="hero-subtitle">
-      Colors by job: accent combinations by Sanzo Wada, Paul Tol's sets for charts and code, and a success fallback.
+      Colors by job: accent combinations by Sanzo Wada, Paul Tol's sets for charts, and Judarn's own code colors and success fallback.
     </p>
     <div class="hero-provenance">
       <span>Archive: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank">mattdesl</a> (MIT)</span>
@@ -2054,7 +2054,7 @@ const JOB_NOTES = {
   series: 'Chart series, in Tol’s order: start with Bright. Label the series too, since some colors are faint on white and color alone carries no meaning.',
   sequential: 'Ramps from low to high: start with YlOrBr.',
   diverging: 'Ramps around a midpoint: start with BuRd.',
-  code: 'Syntax colors, one set per theme. The block sits on surfaceRecessed and comments take ink60.',
+  code: 'Syntax colors, one set per theme, shown in Display P3 where the screen has it; the hex is the sRGB set for editor themes. The block sits on surfaceRecessed, plain text takes ink100 and comments ink60.',
   status: 'A fallback for success, used only where a project has no color of its own, which always replaces it. It is a mark beside the words, never the only cue.',
 };
 
@@ -2111,7 +2111,7 @@ function setStrip(set, theme) {
 
 function codePanel(set) {
   const theme = THEMES[set.theme];
-  const hexOf = Object.fromEntries(set.colors.map(c => [c.role, c.hex]));
+  const hexOf = Object.fromEntries(set.colors.map(c => [c.role, c.oklch || c.hex]));
   hexOf.comment = theme.soft;
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const lines = CODE_SAMPLE.map(line => line.map(part =>

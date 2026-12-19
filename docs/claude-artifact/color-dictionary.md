@@ -5,29 +5,30 @@ Every color beyond the neutrals and the signal color comes from the project's ow
 | Job | Source |
 | --- | --- |
 | Accents | Sanzo Wada, *Haishoku Sōkan* (348 combinations) |
-| Chart series, chart ramps, code | Paul Tol's sets (BSD-3-Clause) |
+| Chart series, chart ramps | Paul Tol's sets (BSD-3-Clause) |
+| Code | Judarn's code colors |
 | Success | Judarn's success fallback, where the project has no success color |
 
 Colors the owner gives, through the project's profile or the request, take precedence, and colors a project already uses count as the owner's, so an existing app never gets dictionary accents added on top. Judarn itself stays neutral: the combinations are not core tokens, and no combination is a default, standard or house palette.
 
 ## Charts and code
 
-The values are Paul Tol's, except the light code colors, which are his hues raised to 4.5:1. Name the source when you hand over the artifact.
+The chart values are Paul Tol's and the code colors Judarn's own. Name the source when you hand over the artifact.
 
 - **Telling series apart**: in the neutrals only `jd-ink-100` and `jd-ink-60` reach 3:1. For more series, label each line at its end, vary line style or marker, or split the chart into small multiples before adding any hue.
 - **Chart series**: for hue, use the project's own chart colors, or else start with Bright, in this order: blue `#4477aa`, red `#ee6677`, green `#228833`, yellow `#ccbb44`, cyan `#66ccee`, purple `#aa3377`, grey `#bbbbbb`. Label the series as well: yellow, cyan and grey fall below 3:1 on white, and purple on the dark surfaces.
 - **Low to high**: YlOrBr `#ffffe5` `#fff7bc` `#fee391` `#fec44f` `#fb9a29` `#ec7014` `#cc4c02` `#993404` `#662506`, with `#888888` for missing data.
 - **Around a midpoint**: BuRd `#2166ac` `#4393c3` `#92c5de` `#d1e5f0` `#f7f7f7` `#fddbc7` `#f4a582` `#d6604d` `#b2182b`, with `#ffee99` for missing data.
-- **Code**: the block sits on `jd-surface-recessed` and comments take `jd-ink-60`. The source is "Paul Tol, Dark, raised to 4.5:1" in light mode and "Paul Tol, Light" in dark mode.
+- **Code**: the block sits on `jd-surface-recessed`; plain text, identifiers, operators and punctuation take `jd-ink-100`, and comments take `jd-ink-60`. Write each color as its `oklch()` value, which shows in Display P3 where the screen has it; where only hex works, use the hex, an sRGB set that meets the same rules. The source is "Judarn, code colors".
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Keyword | `#c302c4` | `#ffaabb` |
-| Call | `#0265f0` | `#77aadd` |
-| Number | `#8f6706` | `#ee8866` |
-| String | `#03798b` | `#bbcc33` |
+| Keyword | `oklch(0.505 0.27 309)` `#8f01cf` | `oklch(0.765 0.16 306)` `#e3bbfe` |
+| Call: functions, types, decorators | `oklch(0.47 0.315 266)` `#181fff` | `oklch(0.82 0.1 251)` `#62b4ff` |
+| Number | `oklch(0.42 0.195 350)` `#8b015a` | `oklch(0.775 0.2 348)` `#ff85d0` |
+| String | `oklch(0.47 0.2 146)` `#016e20` | `oklch(0.846 0.195 151)` `#51ef87` |
 
-The other sets are in `assets/color-dictionary/tol-sets.json`.
+The chart sets are in `assets/color-dictionary/tol-sets.json`.
 
 **Red-green test**: simulated for protan and deutan vision (Machado et al. 2009), the closest two colors in use stay at least 0.05 apart in OKLab, and a ramp is judged at five steps. The sets above pass. Of Tol's other series sets, Light, Pale and Dark pass only with their first five, four and five colors. Tritan is a note, not a requirement. Where the owner's colors carry meaning, test them the same way and report a failure.
 

@@ -14,3 +14,4 @@ A record has the line `Status: Active · Date` and the headings Decision, Why, W
 | [019](019-editing-surfaces-take-line-height-from-the-project.md) | Editing surfaces take their line height from the project | Active |
 | [020](020-color-dictionary-by-job.md) | The color dictionary is an add-on that holds colors by job | Active |
 | [021](021-apple-uses-system-controls-the-web-draws-its-own.md) | Apple uses the system's controls, the web draws its own | Active |
+| [022](022-code-colors-are-judarns-own.md) | Code colors are Judarn's own, computed by stated rules | Active |

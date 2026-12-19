@@ -9,7 +9,7 @@ import { normalizeSearchText } from '../search-text.ts';
 import { chromaShare, hueFamilyOf, moodOfColors, moodOfShare } from '../color-filter.ts';
 import { colorblindScores } from '../colorblind.ts';
 import { contrast } from '../dictionary.ts';
-import { loadFlatOrThrow } from '../../../scripts/lib/design-tokens.ts';
+import { loadFlatOrThrow, oklchToLinearSrgbRaw } from '../../../scripts/lib/design-tokens.ts';
 import type { Json } from '../../../scripts/lib/json.ts';
 
 /** Sends raw lines, closes stdin, and returns every parsed reply line. */
@@ -183,7 +183,7 @@ test('each job starts with its own set, and the code colors read on the code blo
   // Every ramp passes at the five steps it is judged at.
   for (const s of [...sequential, ...diverging]) assert.ok(s.colorblind.redGreenSafe, s.id);
   assert.deepEqual(code.map((s: Json) => s.id), ['code-light', 'code-dark']);
-  assert.deepEqual(code.map((s: Json) => s.source), ['Paul Tol, Dark, raised to 4.5:1', 'Paul Tol, Light']);
+  assert.deepEqual(code.map((s: Json) => s.source), ['Judarn, code colors', 'Judarn, code colors']);
   const tokens: Json = loadFlatOrThrow();
   for (const set of code) {
     assert.ok(set.colorblind.redGreenSafe, set.id);
@@ -191,6 +191,56 @@ test('each job starts with its own set, and the code colors read on the code blo
     const block = tokens.color.surfaceRecessed[set.theme].hex;
     for (const c of set.colors) assert.ok(contrast(c.hex, block) >= 4.5, `${set.id} ${c.role}`);
   }
+});
+
+// The rules data/code-colors.json lists, checked on both forms of each color: the OKLCh value (Display P3
+// where it leaves sRGB) and the sRGB hex that hex-only formats show.
+test('the code colors meet their own rules in both gamuts', () => {
+  const data = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/code-colors.json'), 'utf8'));
+  const tokens: Json = loadFlatOrThrow();
+  const toLab = (rgb: number[]) => {
+    const [r, g, b] = rgb;
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  };
+  const linOfHex = (hex: string) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const linOfOklch = ([L, C, H]: number[]) => { const o = oklchToLinearSrgbRaw(L, C, H); return [o.r, o.g, o.b]; };
+  const Y = (rgb: number[]) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const ratio = (a: number[], b: number[]) => (Math.max(Y(a), Y(b)) + 0.05) / (Math.min(Y(a), Y(b)) + 0.05);
+  // Text-size distance: blue-yellow (OKLab b) counts half, because it fades in small marks.
+  const apart = (p: number[], q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1], 0.5 * (p[2] - q[2]));
+  const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+  const rules = {
+    light: { minRatio: 5.5, band: [0.42, 0.62], maxChroma: 0.37, minApart: 0.12 },
+    dark: { minRatio: 8.5, band: [0.68, 0.93], maxChroma: 0.2, minApart: 0.08 },
+  };
+  for (const theme of ['light', 'dark'] as const) {
+    const roles = Object.values(data.themes[theme]) as { oklch: number[]; hex: string }[];
+    const rule = rules[theme];
+    const block = linOfHex(tokens.color.surfaceRecessed[theme].hex);
+    const others = ['ink100', 'ink60', 'signalError'].map((name) => tokens.color[name][theme].hex as string);
+    for (const [form, lins] of [['oklch', roles.map((c) => linOfOklch(c.oklch))], ['hex', roles.map((c) => linOfHex(c.hex))]] as const) {
+      const labs = lins.map(toLab);
+      const all = [...labs, ...others.map((h) => toLab(linOfHex(h)))];
+      lins.forEach((lin, i) => {
+        assert.ok(ratio(lin, block) >= rule.minRatio, `${theme} ${form} role ${i}: ${ratio(lin, block).toFixed(2)}:1`);
+        const [L, a, b] = labs[i];
+        const C = Math.hypot(a, b);
+        assert.ok(L >= rule.band[0] - 0.005 && L <= rule.band[1] + 0.005, `${theme} ${form} role ${i}: lightness ${L.toFixed(3)}`);
+        assert.ok(C >= 0.1 - 0.005 && C <= rule.maxChroma + 0.005, `${theme} ${form} role ${i}: chroma ${C.toFixed(3)}`);
+        for (let j = i + 1; j < all.length; j++) assert.ok(apart(labs[i], all[j]) >= rule.minApart, `${theme} ${form} ${i}/${j}: ${apart(labs[i], all[j]).toFixed(3)}`);
+      });
+    }
+    const scores = colorblindScores([...roles.map((c) => c.hex), ...others]);
+    for (const vision of ['protan', 'deutan', 'tritan'] as const) assert.ok(scores[vision] >= 0.06, `${theme} ${vision}: ${scores[vision]}`);
+    const hues = roles.map((c) => c.oklch[2]);
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) assert.ok(hueGap(hues[i], hues[j]) >= 40, `${theme} hues ${hues[i]}/${hues[j]}`);
+  }
+  const light = Object.values(data.themes.light) as { oklch: number[] }[];
+  const dark = Object.values(data.themes.dark) as { oklch: number[] }[];
+  light.forEach((c, i) => assert.ok(hueGap(c.oklch[2], dark[i].oklch[2]) <= 15, `role ${i} changes hue between themes`));
 });
 
 test('the success fallback holds its ratios and the red-green test', async () => {
