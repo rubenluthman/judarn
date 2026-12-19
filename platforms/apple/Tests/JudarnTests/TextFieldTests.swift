@@ -1,5 +1,8 @@
 import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import Judarn
 
 @Suite("Judarn text field")
@@ -34,4 +37,50 @@ struct TextFieldTests {
         #expect(try render(marked).height - render(plain).height < 10)
         #expect(try render(marked, size: .accessibility4).height - render(plain, size: .accessibility4).height > 12)
     }
+
+    #if os(iOS)
+    private func height(_ view: some View, width: CGFloat = 320) -> CGFloat {
+        UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2000)).height
+    }
+
+    private enum Field: Hashable { case email }
+
+    /// Hosts every way a field takes the well, so the touch floor holds whichever focus binding it carries.
+    private struct Variants: View {
+        let index: Int
+        @State var text = ""
+        @FocusState var focused: Bool
+        @FocusState var field: Field?
+        var body: some View {
+            switch index {
+            case 0: TextField("Name", text: $text).judarnFieldWell()
+            case 1: SecureField("Secret", text: $text).judarnFieldWell(isInvalid: true)
+            case 2: TextField("Name", text: $text).judarnFieldWell(focused: $focused)
+            default: TextField("Email", text: $text).judarnFieldWell(focused: $field, equals: .email)
+            }
+        }
+    }
+
+    @Test("A single-line field lays out at least spaceTouch tall on iOS, whichever focus binding it carries")
+    func touchFloor() {
+        // The system's own field is shorter than the floor, so the frame is what lifts it.
+        let system = height(TextField("Name", text: .constant("")).textFieldStyle(.roundedBorder))
+        #expect(system < JudarnSpacing.spaceTouch, "\(system)")
+        for index in 0..<4 {
+            let reported = height(Variants(index: index))
+            #expect(reported >= JudarnSpacing.spaceTouch, "variant \(index): \(reported)")
+        }
+        let field = height(JudarnTextField(placeholder: "Exercise", text: .constant("")))
+        #expect(field >= JudarnSpacing.spaceTouch, "\(field)")
+        let multiline = height(JudarnTextField(text: .constant(""), isMultiline: true))
+        #expect(multiline >= JudarnSpacing.spaceTouch, "\(multiline)")
+    }
+
+    @Test("Inside a settings Form the row is the touch area, so the well adds no height of its own")
+    func settingsFormKeepsSystemHeight() {
+        let system = height(TextField("Name", text: .constant("")).textFieldStyle(.roundedBorder))
+        let inForm = height(TextField("Name", text: .constant("")).judarnFieldWell().environment(\.judarnInSettingsForm, true))
+        #expect(inForm == system, "\(inForm) vs \(system)")
+    }
+    #endif
 }

@@ -10,7 +10,8 @@ import SwiftUI
 /// marker sits under the label.
 ///
 /// A single-line field is the system's rounded-border field, with its fill, size, focus ring and Increase Contrast
-/// look; an invalid one adds a `signalError` outline. A multiline field is a drawn well, since `TextEditor` has no
+/// look; an invalid one adds a `signalError` outline. On iOS it sits in a `spaceTouch`-tall tap area that focuses it.
+/// A multiline field is a drawn well, since `TextEditor` has no
 /// bordered style: `surfaceRecessed`, or `substrate` inside a `JudarnCard` or any view that sets
 /// `judarnOnElevatedSurface`.
 public struct JudarnTextField: View {

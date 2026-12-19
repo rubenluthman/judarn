@@ -5,7 +5,8 @@ import SwiftUI
 ///
 /// A single-line field is the system's own: `.roundedBorder`, with its fill, size, focus ring, disabled look and
 /// Increase Contrast handling. Judarn adds only what the system lacks, a 2 pt `signalError` outline on the edge while
-/// the field is invalid.
+/// the field is invalid. On iOS, outside a settings `Form`, the field sits centered in a frame at least `spaceTouch`
+/// tall whose whole area focuses it, because the system's field is shorter than the touch floor.
 ///
 /// A multiline field keeps Judarn's drawn well, because `TextEditor` has no bordered style: `surfaceRecessed`, or
 /// `substrate` when `judarnOnElevatedSurface` is set, the invalid outline, an `ink100` outline in Increase Contrast
@@ -23,8 +24,8 @@ public struct JudarnFieldWell: ViewModifier {
         case own
         /// The well follows and attaches the caller's `Bool` binding.
         case binding(FocusState<Bool>.Binding)
-        /// The caller attaches its own `.focused` and passes whether this field has focus.
-        case external(Bool)
+        /// The caller attaches its own `.focused`, passes whether this field has focus and how to give it focus.
+        case external(Bool, focus: @MainActor () -> Void)
     }
 
     @FocusState private var ownFocus: Bool
@@ -34,6 +35,7 @@ public struct JudarnFieldWell: ViewModifier {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnInSettingsForm) private var inSettingsForm
 
     /// Creates a well that keeps its own focus state.
     public init(isMultiline: Bool = false, isInvalid: Bool = false) {
@@ -50,11 +52,12 @@ public struct JudarnFieldWell: ViewModifier {
     }
 
     /// Creates a well that attaches no focus binding and takes the focus state as a value; the caller
-    /// attaches `.focused` itself. Backs the multi-field `judarnFieldWell(focused:equals:)`.
-    init(isMultiline: Bool, isInvalid: Bool, isFocused: Bool) {
+    /// attaches `.focused` itself and passes `focus`, which gives the field focus. Backs the multi-field
+    /// `judarnFieldWell(focused:equals:)`.
+    init(isMultiline: Bool, isInvalid: Bool, isFocused: Bool, focus: @escaping @MainActor () -> Void) {
         self.isMultiline = isMultiline
         self.isInvalid = isInvalid
-        self.focus = .external(isFocused)
+        self.focus = .external(isFocused, focus: focus)
     }
 
     public func body(content: Content) -> some View {
@@ -63,8 +66,20 @@ public struct JudarnFieldWell: ViewModifier {
             well(content, isFocused: ownFocus).focused($ownFocus)
         case .binding(let binding):
             well(content, isFocused: binding.wrappedValue).focused(binding)
-        case .external(let isFocused):
+        case .external(let isFocused, _):
             well(content, isFocused: isFocused)
+        }
+    }
+
+    /// Gives the field focus through whichever binding it carries, so a tap on its touch area acts as a tap on it.
+    private func takeFocus() {
+        switch focus {
+        case .own:
+            ownFocus = true
+        case .binding(let binding):
+            binding.wrappedValue = true
+        case .external(_, let focus):
+            focus()
         }
     }
 
@@ -73,17 +88,44 @@ public struct JudarnFieldWell: ViewModifier {
             if isMultiline {
                 multilineWell(content, isFocused: isFocused)
             } else {
-                content
-                    .textFieldStyle(.roundedBorder)
-                    // The system has no invalid state, so the error outline is Judarn's.
-                    .overlay {
-                        if isInvalid {
-                            RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                                .strokeBorder(JudarnColors.signalError, lineWidth: JudarnSpacing.ruleBold)
+                touchArea(
+                    content
+                        .textFieldStyle(.roundedBorder)
+                        // The system has no invalid state, so the error outline is Judarn's.
+                        .overlay {
+                            if isInvalid {
+                                RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                                    .strokeBorder(JudarnColors.signalError, lineWidth: JudarnSpacing.ruleBold)
+                            }
                         }
-                    }
+                )
             }
         }
+    }
+
+    /// On iOS the system's rounded field is about 33 pt tall, under the `spaceTouch` floor. The field keeps its own
+    /// look, centered in a frame at least `spaceTouch` tall whose whole area takes focus, so a tap just above or
+    /// below the drawn field still reaches it. Inside a settings `Form` the row is the touch area already, so
+    /// nothing is added there.
+    @ViewBuilder
+    private func touchArea(_ field: some View) -> some View {
+        #if os(iOS)
+        if inSettingsForm {
+            field
+        } else {
+            field
+                .frame(minHeight: JudarnSpacing.spaceTouch)
+                .background {
+                    // Behind the field, so a tap on the field itself stays the system's (caret placement, selection).
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: takeFocus)
+                        .accessibilityHidden(true)
+                }
+        }
+        #else
+        field
+        #endif
     }
 
     /// `TextEditor` has no bordered style, so the multiline well is drawn.
@@ -221,7 +263,12 @@ public extension View {
         focused: FocusState<Value>.Binding,
         equals value: Value
     ) -> some View {
-        modifier(JudarnFieldWell(isMultiline: isMultiline, isInvalid: isInvalid, isFocused: focused.wrappedValue == value))
-            .focused(focused, equals: value)
+        modifier(JudarnFieldWell(
+            isMultiline: isMultiline,
+            isInvalid: isInvalid,
+            isFocused: focused.wrappedValue == value,
+            focus: { focused.wrappedValue = value }
+        ))
+        .focused(focused, equals: value)
     }
 }
