@@ -20,6 +20,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Changed
 
+- The color dictionary's code colors are Judarn's own: more vivid, held to written rules by a test, with a Display P3 value and an sRGB hex for each role ([D-022](docs/decisions/022-code-colors-are-judarns-own.md)).
+  - apps: replace code colors copied from the old dictionary with the values in `tools/color-dictionary/data/code-colors.json`.
 - On Apple, `JudarnButton`, `JudarnIconButton`, `JudarnChip`, `JudarnStepper`, the iOS checkbox and radio group, single-line `JudarnFieldWell` and `JudarnTextField`, and `JudarnSearchField` are the system's own controls with Judarn's accent, space and type. Judarn's own focus rings and 0.12 s linear fades are gone from them, and the small empty state's icon takes its role's font. The web keeps its own controls.
   - apps (swift): check each screen that uses one of these controls: sizes, heights and states now follow the system. `JudarnButtonStyle` is now a `PrimitiveButtonStyle`, `isHovered:` does nothing, and `JudarnSearchField` runs a search on Return with its own `onSubmit(_:)`.
   - apps (swift): replace a hand-built system-style button, stepper, text field or search field with the Judarn one, and drop any height or touch-floor frame added to make up for the old drawn controls.
