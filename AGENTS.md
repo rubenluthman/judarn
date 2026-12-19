@@ -26,7 +26,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 - Create and push the tag only after the commit succeeds, chained with `&&` on one line. Otherwise a rejected commit leaves the tag on the commit before it.
 - Every version gets a tag. A GitHub release, and so an npm version (D-013), comes only when an app that loads `@judarn/ui` needs it, with the owner's yes.
 - `node scripts/consumers.ts --to vX.Y.Z` reports what a release changes for each app that loads Judarn. The pins and the private consumer list come from commit-checks (`--list FILE`, or `git config --global commit-checks.list`); see ARCHITECTURE.md.
-- Releases reach consumers through the shared commit-checks roll-out; never edit a consumer or file an item there.
+- Releases reach consumers through the shared commit-checks roll-out. A consumer's pin moves only through it, and its code stays with its own sessions. Work a consumer needs, such as a design question its app must settle, goes as an item in that app's `ROADMAP.md`: commit that file alone, after checking that no other session has uncommitted edits to it.
 - Never rename or remove a published name (the `@judarn/ui` package and its export paths, the SwiftPM library `Judarn`, token names and the CSS variables built from them) without the owner's yes ([D-018](docs/decisions/018-published-names-stay-stable.md)).
 
 ## New components
