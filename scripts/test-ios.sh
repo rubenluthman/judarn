@@ -28,7 +28,8 @@ fi
 STATUS=$?
 set -e
 
-grep -E 'error:|warning:|recorded an issue|Test run with|\*\* TEST|sim-run:' "$LOG" | sort -u || true
+# The ↳ lines under "recorded an issue" say why a test failed, so keep them, and keep each next to its issue.
+grep -E 'error:|warning:|recorded an issue|↳|Test run with|\*\* TEST|sim-run:' "$LOG" | awk '!seen[$0]++' || true
 # sim-run exits 75 when the simulator itself is broken; its own `sim-run:` line, printed above, says why.
 if [ "$STATUS" -eq 75 ]; then
   echo "❌ the simulator failed (not a test failure). Log: $LOG" >&2
