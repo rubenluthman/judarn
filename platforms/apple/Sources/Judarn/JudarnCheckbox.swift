@@ -2,9 +2,10 @@ import SwiftUI
 
 /// A checkbox: a yes-or-no choice with its title beside the mark.
 ///
-/// On macOS it is the system's own checkbox. iOS has none, so there Judarn draws a square: a well when off, the
-/// accent (`judarnAccent`) with a check when on or a dash when mixed. The whole row is the tap target, at least
-/// 44 pt tall. VoiceOver hears the title, the description and "Checked", "Not checked" or "Mixed".
+/// On macOS it is the system's own checkbox; on iOS the system's `Toggle`, a switch, which takes the accent through
+/// `.tint` (D-021). A switch has no mixed state, so on iOS a checkbox over several values that differ keeps
+/// Judarn's drawn square with a dash, until the next tap makes them agree. A card is always drawn: the system has no
+/// card choice. The whole row is the tap target. VoiceOver hears the title, the description and the state.
 ///
 /// ```swift
 /// JudarnCheckbox("Weekly summary", isOn: $weekly)
@@ -23,6 +24,7 @@ public struct JudarnCheckbox: View {
     @Environment(\.judarnChoiceInvalid) private var groupInvalid
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnAccent) private var accentColor
 
     public init(
         _ title: String,
@@ -91,12 +93,23 @@ public struct JudarnCheckbox: View {
             systemToggle.accessibilityHint(spokenHint)
         }
         #else
+        if !isCard && state != .mixed {
+            systemToggle.accessibilityHint(spokenHint)
+        } else {
+            drawnButton(spokenHint: spokenHint)
+        }
+        #endif
+    }
+
+    #if !os(macOS)
+    /// The drawn square: a card, or the mixed state a switch cannot show.
+    private func drawnButton(spokenHint: String) -> some View {
         button
             .accessibilityLabel(Text(verbatim: JudarnCheckState.accessibilityLabel(title: title, description: description)))
             .accessibilityValue(Text(verbatim: JudarnCheckState.accessibilityValue(state, isInvalid: invalid, locale: locale)))
             .accessibilityHint(spokenHint)
-        #endif
     }
+    #endif
 
     private var button: some View {
         Button(action: toggle) { EmptyView() }
@@ -105,15 +118,33 @@ public struct JudarnCheckbox: View {
             )))
     }
 
-    #if os(macOS)
     private var systemToggle: some View {
         Toggle(sources: sources, isOn: \.self) {
             Text(verbatim: title)
             if let description { Text(verbatim: description) }
         }
+        #if os(macOS)
         .toggleStyle(.checkbox)
+        .tint(accentColor)
+        #else
+        .tint(Self.switchTint(accent: accentColor, neutrals: neutrals))
+        // The system's switch row is 31 pt; a row in a card is as tall as a Form row (44), so two rows keep the
+        // touch floor. Inside a Form the row is 44 already, so nothing changes there.
+        .frame(minHeight: JudarnSpacing.spaceTouch)
+        #endif
     }
-    #endif
+
+    /// The iOS switch's tint: none under an `ink100` accent, because an ink track hides the knob in dark mode
+    /// (white on white), so the switch keeps the system's green; any other accent tints it.
+    static func switchTint(accent: Color, neutrals: JudarnNeutrals) -> Color? {
+        // A dynamic color compares by identity, so compare what both resolve to in each look.
+        let sameInk = [ColorScheme.light, .dark].allSatisfy { scheme in
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            return accent.resolve(in: environment) == neutrals.ink100.resolve(in: environment)
+        }
+        return sameInk ? nil : accent
+    }
 }
 
 /// Checkboxes under one label, with an optional hint and requirement marker, the way a field stacks them.

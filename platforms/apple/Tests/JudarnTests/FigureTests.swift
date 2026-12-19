@@ -38,7 +38,7 @@ struct FigureTests {
     @Test("The stepper value and the stacked value stay lining in an editorial subtree")
     func componentValues() throws {
         let stepper = try ["000", "444"].map { text in
-            try ink(JudarnStepper("Sets", value: .constant(3), in: 0...9, format: { _ in text }).environment(\.judarnEditorialNumerals, true), columns: 0.4..<0.6)
+            try ink(JudarnStepper.valueLabel(text, isEnabled: true, neutrals: .judarn).environment(\.judarnEditorialNumerals, true))
         }
         #expect(abs(stepper[0].bottom - stepper[1].bottom) <= 1)
         let stacked = try ["000", "444"].map { text in

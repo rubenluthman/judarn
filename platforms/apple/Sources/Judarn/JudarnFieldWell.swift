@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// The Judarn text-field look as a view modifier, so any SwiftUI field (`TextField`, `SecureField`,
-/// `TextEditor`) can take it. `JudarnTextField` draws its well through this modifier.
+/// `TextEditor`) can take it (D-021).
 ///
-/// The well is set apart by fill alone: `surfaceRecessed`, or `substrate` when `judarnOnElevatedSurface` is set.
-/// It draws no outline at rest. An invalid field gets a 2 pt `signalError` ring on its edge, and Increase Contrast
-/// adds an `ink100` outline (dashed when the field is disabled). On macOS the focused field gets one 2 pt ring,
-/// 2 pt outside the field: accent, or `signalError` when invalid. While the ring shows it is the field's only line,
-/// so the edge outline is dropped. Other platforms draw no ring: the host's caret and keyboard show focus.
+/// A single-line field is the system's own: `.roundedBorder`, with its fill, size, focus ring, disabled look and
+/// Increase Contrast handling. Judarn adds only what the system lacks, a 2 pt `signalError` outline on the edge while
+/// the field is invalid.
+///
+/// A multiline field keeps Judarn's drawn well, because `TextEditor` has no bordered style: `surfaceRecessed`, or
+/// `substrate` when `judarnOnElevatedSurface` is set, the invalid outline, an `ink100` outline in Increase Contrast
+/// (dashed while disabled) and, on macOS, a focus ring, since a `TextEditor` draws none.
 ///
 /// The modifier sets no font and no label; the caller keeps those.
 public struct JudarnFieldWell: ViewModifier {
@@ -32,7 +34,6 @@ public struct JudarnFieldWell: ViewModifier {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates a well that keeps its own focus state.
     public init(isMultiline: Bool = false, isInvalid: Bool = false) {
@@ -68,62 +69,53 @@ public struct JudarnFieldWell: ViewModifier {
     }
 
     private func well(_ content: Content, isFocused: Bool) -> some View {
+        Group {
+            if isMultiline {
+                multilineWell(content, isFocused: isFocused)
+            } else {
+                content
+                    .textFieldStyle(.roundedBorder)
+                    // The system has no invalid state, so the error outline is Judarn's.
+                    .overlay {
+                        if isInvalid {
+                            RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                                .strokeBorder(JudarnColors.signalError, lineWidth: JudarnSpacing.ruleBold)
+                        }
+                    }
+            }
+        }
+    }
+
+    /// `TextEditor` has no bordered style, so the multiline well is drawn.
+    private func multilineWell(_ content: Content, isFocused: Bool) -> some View {
         let radius = Self.cornerRadius
-        let ringShows = Self.showsFocusRing && isFocused
-        let border = Self.edge(
+        let ringShows = Self.drawsMultilineFocusRing && isFocused
+        let border = Self.multilineEdge(
             isFocused: isFocused,
             isInvalid: isInvalid,
             increasedContrast: colorSchemeContrast == .increased,
             isEnabled: isEnabled,
             neutrals: neutrals
         )
-        return Group {
-            if isMultiline {
-                content
-                    .scrollContentBackground(.hidden)
-                    .padding(JudarnSpacing.space1)
-            } else {
-                content
-                    .textFieldStyle(.plain)
-                    #if os(macOS)
-                    .padding(.horizontal, JudarnSpacing.space1)
-                    .padding(.vertical, JudarnSpacing.spaceHalf)
-                    // Input Field Minimum Height: macOS desktop text fields natively stand 22pt high (snapped here to 24pt space3 on 8pt grid). iOS uses the 44pt minimum touch target from Apple's HIG.
-                    .frame(minHeight: JudarnSpacing.space3)
-                    #elseif os(iOS)
-                    .padding(.horizontal, JudarnSpacing.space2)
-                    .padding(.vertical, JudarnSpacing.space1)
-                    .frame(minHeight: JudarnSpacing.spaceTouch)
-                    #else
-                    .padding(.horizontal, JudarnSpacing.space2)
-                    .padding(.vertical, JudarnSpacing.space1)
-                    .frame(minHeight: JudarnSpacing.space4)
-                    #endif
-            }
-        }
-        // Disabled text takes `ink30`, never reduced opacity.
-        .foregroundColor(Self.textColor(isEnabled: isEnabled, neutrals: neutrals))
-        // Input Corner Curvature: macOS text fields use subtle 6pt continuous rounding; iOS inputs use 10pt continuous squircles.
-        .background(
-            Self.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
-            in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(border.color, style: StrokeStyle(lineWidth: border.width, dash: border.dash))
-        )
-        // Outer Keyboard Focus Ring: macOS only, one 2pt ring 2pt outside the field, accent (clamped to 3:1) or `signalError` when invalid. While it shows it is the field's only line: the edge outline is dropped (see `edge`). Never clip the field perimeter with .clipShape(); draw the ring with negative padding. Other hosts draw their own focus cue (caret, keyboard).
-        .overlay(
-            RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
-                .strokeBorder(
-                    Self.ringIsError(isInvalid: isInvalid) ? JudarnColors.signalError : focusRingColor,
-                    lineWidth: ringShows ? JudarnSpacing.ruleBold : 0
-                )
-                .padding(-2 * JudarnSpacing.ruleBold)
-                .opacity(ringShows ? 1 : 0)
-        )
-        // Reduce Motion Accessibility Trait: Skip transitions when Reduce Motion is active.
-        .animation(reduceMotion ? nil : .linear(duration: 0.12), value: isFocused)
+        return content
+            .scrollContentBackground(.hidden)
+            .padding(JudarnSpacing.space1)
+            .foregroundColor(Self.textColor(isEnabled: isEnabled, neutrals: neutrals))
+            .background(
+                Self.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
+                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(border.color, style: StrokeStyle(lineWidth: border.width, dash: border.dash))
+            )
+            // `TextEditor` draws no focus ring on macOS; the ring is 2pt outside the well, never clipped.
+            .overlay(
+                RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
+                    .strokeBorder(isInvalid ? JudarnColors.signalError : focusRingColor, lineWidth: ringShows ? JudarnSpacing.ruleBold : 0)
+                    .padding(-2 * JudarnSpacing.ruleBold)
+                    .opacity(ringShows ? 1 : 0)
+            )
     }
 
     // MARK: - Fill, border and radius
@@ -163,25 +155,20 @@ public struct JudarnFieldWell: ViewModifier {
         return (.clear, 0, [])
     }
 
-    /// The edge outline the field draws. While the focus ring shows it is the field's only line, so the edge is
+    /// The multiline well's edge outline. While the focus ring shows it is the well's only line, so the edge is
     /// clear; otherwise the edge follows `border`.
-    static func edge(
+    static func multilineEdge(
         isFocused: Bool,
         isInvalid: Bool,
         increasedContrast: Bool,
         isEnabled: Bool = true,
-        showsRing: Bool = showsFocusRing,
+        showsRing: Bool = drawsMultilineFocusRing,
         neutrals: JudarnNeutrals
     ) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
         if showsRing && isFocused {
             return (.clear, 0, [])
         }
         return border(isInvalid: isInvalid, increasedContrast: increasedContrast, isEnabled: isEnabled, neutrals: neutrals)
-    }
-
-    /// Whether the focus ring is `signalError` (an invalid field) rather than the accent.
-    static func ringIsError(isInvalid: Bool) -> Bool {
-        isInvalid
     }
 
     /// 6 pt on macOS, 10 pt elsewhere, both continuous.
@@ -193,8 +180,8 @@ public struct JudarnFieldWell: ViewModifier {
         #endif
     }
 
-    /// Whether Judarn draws a focus ring: only on macOS, where the host draws none on a plain field.
-    static var showsFocusRing: Bool {
+    /// Whether Judarn draws the multiline well's focus ring: only on macOS, where `TextEditor` draws none.
+    static var drawsMultilineFocusRing: Bool {
         #if os(macOS)
         true
         #else
@@ -212,8 +199,8 @@ public struct JudarnFieldWell: ViewModifier {
 }
 
 public extension View {
-    /// Gives a `TextField`, `SecureField` or `TextEditor` the Judarn field look: fill, radius, padding, invalid
-    /// and Increase Contrast outline, and on macOS the focus ring. Keeps its own focus state.
+    /// Gives a `TextField` or `SecureField` the system's rounded-border field with a `signalError` outline while
+    /// invalid, and a `TextEditor` the drawn multiline well. Keeps its own focus state.
     func judarnFieldWell(isMultiline: Bool = false, isInvalid: Bool = false) -> some View {
         modifier(JudarnFieldWell(isMultiline: isMultiline, isInvalid: isInvalid))
     }

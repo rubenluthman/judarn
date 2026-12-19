@@ -262,6 +262,7 @@ struct JudarnChoiceSet<Content: View>: View {
     let isInvalid: Bool
     let labelCasing: JudarnTextCasing
     let requirement: JudarnFieldRequirement?
+    var showsLabel = true
     @ViewBuilder let content: Content
 
     @Environment(\.locale) private var locale
@@ -269,7 +270,7 @@ struct JudarnChoiceSet<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
-            JudarnFieldLabelRow(label: label, requirement: requirement, labelCasing: labelCasing)
+            if showsLabel { JudarnFieldLabelRow(label: label, requirement: requirement, labelCasing: labelCasing) }
             if let hint {
                 Text(hint)
                     .judarnSmall()

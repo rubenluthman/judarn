@@ -17,12 +17,28 @@ public struct JudarnRadioOption<Value: Hashable> {
 
 extension JudarnRadioOption: Sendable where Value: Sendable {}
 
+/// How a ``JudarnRadioGroup`` draws its choices on iOS. macOS always draws the system's radio group.
+public enum JudarnRadioStyle: Sendable {
+    /// The inline list with a check mark inside a `Form` or `List`, a menu picker elsewhere.
+    case automatic
+    /// The inline list with a check mark. Outside a `Form` or `List` the system draws this as a wheel.
+    case list
+    /// A menu picker, which shows the chosen title and opens a menu.
+    case menu
+    /// The system's segmented control, for two to four short titles.
+    case segmented
+}
+
 /// One choice of several, under one label.
 ///
-/// On macOS the rows are the system's own radio group (`Picker` with `.radioGroup`), with its arrow keys. iOS has
-/// none, so there each row is a drawn circle with its title, the whole row at least 44 pt tall, and VoiceOver
-/// hears the selected trait. `isCard` makes each choice a whole card. For two to four short choices use
-/// `Picker` with `.segmented`.
+/// On macOS the rows are the system's own radio group (`Picker` with `.radioGroup`), with its arrow keys. On iOS they
+/// are the system's `Picker` (D-021): rows with a check mark on the chosen one inside a `Form` or `List`, a menu
+/// elsewhere, because the system draws an inline picker outside a list as a wheel. Pass `style` to choose one, such as
+/// `.segmented` for two to four short titles. A menu and a segmented control show titles only. `isCard` makes each
+/// choice a whole card, which the system has no control for, so cards stay drawn.
+///
+/// In a `Form` section the section header names the group, so the group draws no label of its own and VoiceOver
+/// still reads it. iOS finds the `Form` itself; on macOS put ``SwiftUI/View/judarnSettingsForm()`` on the `Form` (`showsLabel:` overrides it for one group). Elsewhere the label shows.
 ///
 /// ```swift
 /// JudarnRadioGroup("Program", options: [
@@ -42,9 +58,16 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     private let labelCasing: JudarnTextCasing
     private let requirement: JudarnFieldRequirement?
     private let isCard: Bool
+    private let style: JudarnRadioStyle
+    private let showsLabel: Bool?
+    @Environment(\.judarnInSettingsForm) private var inSettingsForm
     private let accessory: ((Value) -> Accessory)?
 
+    #if os(iOS)
+    @State private var isInList = false
+    #endif
     @Environment(\.locale) private var locale
+    @Environment(\.judarnAccent) private var accentColor
 
     public init(
         _ label: String,
@@ -58,13 +81,14 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     ) {
         self.init(
             label: label, options: options, selection: selection, hint: hint, isInvalid: isInvalid,
-            labelCasing: labelCasing, requirement: requirement, isCard: true, accessory: accessory
+            labelCasing: labelCasing, requirement: requirement, isCard: true, style: .automatic, showsLabel: nil, accessory: accessory
         )
     }
 
     private init(
         label: String, options: [JudarnRadioOption<Value>], selection: Binding<Value?>, hint: String?, isInvalid: Bool,
-        labelCasing: JudarnTextCasing, requirement: JudarnFieldRequirement?, isCard: Bool, accessory: ((Value) -> Accessory)?
+        labelCasing: JudarnTextCasing, requirement: JudarnFieldRequirement?, isCard: Bool, style: JudarnRadioStyle, showsLabel: Bool?,
+        accessory: ((Value) -> Accessory)?
     ) {
         self.label = label
         self.options = options
@@ -74,21 +98,48 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
         self.labelCasing = labelCasing
         self.requirement = requirement
         self.isCard = isCard
+        self.style = style
+        self.showsLabel = showsLabel
         self.accessory = accessory
     }
 
     public var body: some View {
-        JudarnChoiceSet(label: label, hint: hint, isInvalid: isInvalid, labelCasing: labelCasing, requirement: requirement) {
-            #if os(macOS)
+        if !isCard && (isInForm || inSettingsForm) && showsLabel != true {
+            // A wrapper around the picker would make the Form see one row; the bare picker gives each option its own
+            // system row, and the section header names the group.
+            systemPicker
+        } else {
+            choiceSet
+        }
+    }
+
+    private var choiceSet: some View {
+        JudarnChoiceSet(
+            label: label, hint: hint, isInvalid: isInvalid, labelCasing: labelCasing, requirement: requirement,
+            showsLabel: isCard || (showsLabel ?? !(isInForm || inSettingsForm))
+        ) {
             if isCard {
+                #if os(macOS)
                 rows.accessibilityRepresentation { systemPicker }
+                #else
+                // iOS shows an inline Picker outside a Form as a wheel, so a card's rows keep their own button traits
+                // (selected, disabled) instead of a picker standing in for them.
+                rows
+                #endif
             } else {
                 systemPicker
             }
-            #else
-            rows
-            #endif
         }
+    }
+
+    /// Whether a `Form` or `List` holds the group: only iOS can tell (`JudarnListProbe`); on macOS `judarnSettingsForm()`
+    /// says so through the environment.
+    private var isInForm: Bool {
+        #if os(iOS)
+        isInList
+        #else
+        false
+        #endif
     }
 
     private var rows: some View {
@@ -117,26 +168,106 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
         }
     }
 
-    #if os(macOS)
+    /// The accent as text on the row: a menu's label and a list's check mark take it, so a dark accent such as a deep violet
+    /// is lifted to 4.5:1 on a dark row, where the raw color is nearly invisible (and clears the 3:1 a mark needs).
+    static func pickerTint(_ accent: Color) -> Color { accent.contrastingAccent(minRatio: 4.5) }
+
     private var systemPicker: some View {
-        Picker(label, selection: $selection) {
-            ForEach(options, id: \.value) { option in
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: option.title)
-                    if let description = option.description {
-                        Text(verbatim: description).foregroundStyle(.secondary)
-                    }
+        let tint = Self.pickerTint(accentColor)
+        return picker
+            .tint(tint)
+            #if os(iOS)
+            // OS Bug Workaround: the check mark in a Form's inline list ignores the Picker's `.tint`, and so does a `.tint`
+            // above the Form, however high the accent is set (measured on iOS 27: it stays system blue); only `.accentColor`
+            // reaches it, so the deprecated call stays.
+            .accentColor(tint)
+            #endif
+            .labelsHidden()
+            .accessibilityHint(JudarnTextField.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
+    }
+
+    @ViewBuilder
+    private var picker: some View {
+        #if os(macOS)
+        Picker(label, selection: $selection) { listContent }.pickerStyle(.radioGroup)
+        #else
+        switch style {
+        case .list:
+            Picker(label, selection: $selection) { listContent }.pickerStyle(.inline)
+        case .menu:
+            Picker(label, selection: $selection) { titleContent }.pickerStyle(.menu)
+        case .segmented:
+            Picker(label, selection: $selection) { titleContent }.pickerStyle(.segmented)
+        case .automatic:
+            Group {
+                if isInList || inSettingsForm {
+                    Picker(label, selection: $selection) { listContent }.pickerStyle(.inline)
+                } else {
+                    Picker(label, selection: $selection) { titleContent }.pickerStyle(.menu)
                 }
+            }
+            .background { if !isInList && !inSettingsForm { JudarnListProbe(isInList: $isInList) } }
+        }
+        #endif
+    }
+
+    private var listContent: some View {
+        ForEach(options, id: \.value) { option in
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: option.title)
+                if let description = option.description {
+                    Text(verbatim: description).foregroundStyle(.secondary)
+                }
+            }
+            .tag(Value?.some(option.value))
+            .selectionDisabled(option.isDisabled)
+        }
+    }
+
+    private var titleContent: some View {
+        ForEach(options, id: \.value) { option in
+            Text(verbatim: option.title)
                 .tag(Value?.some(option.value))
                 .selectionDisabled(option.isDisabled)
-            }
         }
-        .pickerStyle(.radioGroup)
-        .labelsHidden()
-        .accessibilityHint(JudarnTextField.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
     }
-    #endif
 }
+
+#if os(iOS)
+/// Reports whether its view sits inside a collection or table view, which is what a `Form` or `List` is on iOS, because
+/// SwiftUI has no environment value for it and an inline `Picker` draws as a list only there.
+private struct JudarnListProbe: UIViewRepresentable {
+    @Binding var isInList: Bool
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.onChange = { found in
+            if isInList != found { DispatchQueue.main.async { isInList = found } }
+        }
+        view.report()
+    }
+
+    final class ProbeView: UIView {
+        var onChange: ((Bool) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+
+        func report() {
+            guard window != nil else { return }
+            let found = sequence(first: superview, next: { $0?.superview }).contains { $0 is UICollectionView || $0 is UITableView }
+            onChange?(found)
+        }
+    }
+}
+#endif
 
 public extension JudarnRadioGroup where Accessory == EmptyView {
     init(
@@ -147,11 +278,27 @@ public extension JudarnRadioGroup where Accessory == EmptyView {
         isInvalid: Bool = false,
         labelCasing: JudarnTextCasing = .uppercase,
         requirement: JudarnFieldRequirement? = nil,
-        isCard: Bool = false
+        isCard: Bool = false,
+        style: JudarnRadioStyle = .automatic,
+        showsLabel: Bool? = nil
     ) {
         self.init(
             label: label, options: options, selection: selection, hint: hint, isInvalid: isInvalid,
-            labelCasing: labelCasing, requirement: requirement, isCard: isCard, accessory: nil
+            labelCasing: labelCasing, requirement: requirement, isCard: isCard, style: style, showsLabel: showsLabel, accessory: nil
         )
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by `judarnSettingsForm()`: a settings `Form`, where a section header names each group.
+    @Entry var judarnInSettingsForm = false
+}
+
+public extension View {
+    /// Marks a `Form` as a settings screen: the system's grouped style, and Judarn's groups inside it (such as
+    /// ``JudarnRadioGroup``) draw no label of their own, because each section's header names them. Settings live on a
+    /// screen of their own, apart from Judarn's cards (`docs/DESIGN.md`).
+    func judarnSettingsForm() -> some View {
+        formStyle(.grouped).environment(\.judarnInSettingsForm, true)
     }
 }

@@ -72,8 +72,9 @@ struct ButtonFormTests {
             #if os(iOS)
             #expect(tiny.width >= JudarnSpacing.spaceTouch && tiny.height >= JudarnSpacing.spaceTouch, "\(buttonSize): \(tiny)")
             #else
-            // macOS keeps the compact height its pointer allows: the glyph and its padding.
-            #expect(tiny == CGSize(width: 4 + 2 * JudarnSpacing.space1, height: 4 + 2 * JudarnSpacing.space1), "\(buttonSize): \(tiny)")
+            // macOS keeps the system's compact look but never a hit area under the Mac's 24 pt control height.
+            #expect(tiny.width >= 24 && tiny.height >= 24, "\(buttonSize): \(tiny)")
+            #expect(tiny.width < JudarnSpacing.spaceTouch && tiny.height < JudarnSpacing.spaceTouch, "\(buttonSize): \(tiny)")
             #endif
         }
     }
@@ -90,27 +91,13 @@ struct ButtonFormTests {
         #endif
     }
 
-    @Test("Icon buttons: a bare ghost fills on hover and takes the high-contrast outline; others keep their colors")
-    func iconColors() {
-        typealias B = JudarnButtonContent
-        let rest = B.resolveColors(variant: .ghost, accentColor: .red, isPressed: false, isEnabled: true, isHovered: false, neutrals: .judarn, isIconOnly: true)
-        let hover = B.resolveColors(variant: .ghost, accentColor: .red, isPressed: false, isEnabled: true, isHovered: true, neutrals: .judarn, isIconOnly: true)
-        #expect(rest.background == .clear && rest.foreground == JudarnColors.ink100)
-        #expect(hover.background == JudarnColors.ink100 && hover.foreground == JudarnColors.substrate)
-        // A hovered bare button presses back to the well under Increase Contrast, where ink60 is ink100.
-        let pressed = B.resolveColors(variant: .ghost, accentColor: .red, isPressed: true, isEnabled: true, isHovered: true, increasedContrast: true, neutrals: .judarn, isIconOnly: true)
-        #expect(pressed.background == JudarnColors.surfaceRecessed && pressed.foreground == JudarnColors.ink100)
-        #expect(B.isOutlined(.ghost, isIconOnly: true))
-        #expect(!B.isOutlined(.ghost))
-    }
-
     @Test("A full-width button fills the width and stays at least the touch floor")
     func fullWidthFills() {
         for variant in [JudarnButtonVariant.primary, .secondary, .ghost, .accent] {
             let drawn = size(of: JudarnButton(variant: variant, fullWidth: true) {} content: { Text(verbatim: "Save") })
             #expect(drawn.width == Self.width, "\(variant): \(drawn)")
             #if os(iOS)
-            #expect(drawn.height >= JudarnSpacing.spaceTouch)
+            #expect(drawn.height >= JudarnSpacing.spaceTouch, "\(variant): \(drawn)")
             #endif
         }
         #expect(natural(JudarnButton {} content: { Text(verbatim: "Save") }).width < Self.width / 2)

@@ -28,7 +28,7 @@ struct SearchFieldTests {
         #expect(JudarnStrings.clearSearch(locale: sv) == "Rensa sökning")
     }
 
-    @Test("The native field shows the default prompt in the app's language")
+    @Test("The system search field shows the default prompt in the app's language")
     func defaultPromptOnTheField() throws {
         for (locale, expected) in [(en, "Search"), (sv, "Sök")] {
             let field = JudarnSearchField(text: .constant("")).environment(\.locale, locale)
@@ -40,12 +40,6 @@ struct SearchFieldTests {
     func appPrompt() throws {
         let field = JudarnSearchField(prompt: "Find exercises", text: .constant(""))
         #expect(try placeholder(of: field) == "Find exercises")
-    }
-
-    @Test("The well fills with surfaceRecessed on substrate and substrate in a card")
-    func wellFill() {
-        #expect(JudarnFieldWell.fill(isOnElevatedSurface: false, neutrals: .judarn) == JudarnColors.surfaceRecessed)
-        #expect(JudarnFieldWell.fill(isOnElevatedSurface: true, neutrals: .judarn) == JudarnColors.substrate)
     }
 
     @Test("Both inits build, with and without a focus binding, and lay out inside a card")
@@ -69,18 +63,6 @@ struct SearchFieldTests {
         #endif
     }
 
-    #if os(iOS)
-    @Test("The well keeps the 44pt touch floor, empty and with the clear button")
-    func touchFloor() {
-        for text in ["", "bench press"] {
-            let host = UIHostingController(rootView: JudarnSearchField(text: .constant(text)))
-            let size = host.sizeThatFits(in: CGSize(width: 390, height: 1000))
-            #expect(size.height >= JudarnSpacing.spaceTouch, "text: '\(text)'")
-            #expect(size.height < JudarnSpacing.spaceTouch + 1, "the clear button's touch area must not grow the well")
-        }
-    }
-    #endif
-
     // MARK: - Finding the native field
 
     #if os(macOS)
@@ -91,7 +73,7 @@ struct SearchFieldTests {
         window.isReleasedWhenClosed = false
         window.contentView = host
         host.layoutSubtreeIfNeeded()
-        let field = try #require(first(NSTextField.self, in: host), "no NSTextField in the hosted view")
+        let field = try #require(first(NSSearchField.self, in: host), "no NSSearchField in the hosted view")
         return field.placeholderString ?? field.placeholderAttributedString?.string ?? ""
     }
 
@@ -106,7 +88,7 @@ struct SearchFieldTests {
         window.rootViewController = host
         window.isHidden = false
         window.layoutIfNeeded()
-        let field = try #require(first(UITextField.self, in: host.view), "no UITextField in the hosted view")
+        let field = try #require(first(UISearchTextField.self, in: host.view), "no UISearchTextField in the hosted view")
         return field.placeholder ?? field.attributedPlaceholder?.string ?? ""
     }
 

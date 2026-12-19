@@ -3,8 +3,8 @@ import SwiftUI
 /// What a list, card or chart says when it holds nothing yet: an optional icon, an optional title, one line of text
 /// and an optional action, centered and sized to sit inside a card or a list.
 ///
-/// The text comes from the app, in `small` and `ink60`; the title is `h4` in `ink100`. The icon is decoration, 44 pt
-/// square in `ink60`, and stays above the text at every text size. The action takes the secondary button style unless it
+/// The text comes from the app, in `small` and `ink60`; the title is `h4` in `ink100`. The icon is decoration, set in the `h1`
+/// font so it scales with Dynamic Type, in `ink60`, and stays above the text at every text size. The action takes the secondary button style unless it
 /// sets its own.
 ///
 /// A whole empty pane stays the system's `ContentUnavailableView`: this view is the small one for a place inside a pane.
@@ -43,7 +43,8 @@ public struct JudarnEmptyState<Action: View>: View {
         VStack(spacing: JudarnSpacing.space1) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: JudarnSpacing.spaceTouch, weight: .regular))
+                    .judarnH1()
+                    .fontWeight(.regular)
                     .foregroundStyle(neutrals.ink60)
                     .accessibilityHidden(true)
             }

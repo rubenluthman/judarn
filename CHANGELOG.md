@@ -18,6 +18,16 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.9.0] - Unreleased
 
+### Changed
+
+- On Apple, `JudarnButton`, `JudarnIconButton`, `JudarnChip`, `JudarnStepper`, the iOS checkbox and radio group, single-line `JudarnFieldWell` and `JudarnTextField`, and `JudarnSearchField` are the system's own controls with Judarn's accent, space and type. Judarn's own focus rings and 0.12 s linear fades are gone from them, and the small empty state's icon takes its role's font. The web keeps its own controls.
+  - apps (swift): check each screen that uses one of these controls: sizes, heights and states now follow the system. `JudarnButtonStyle` is now a `PrimitiveButtonStyle`, `isHovered:` does nothing, and `JudarnSearchField` runs a search on Return with its own `onSubmit(_:)`.
+  - apps (swift): replace a hand-built system-style button, stepper, text field or search field with the Judarn one, and drop any height or touch-floor frame added to make up for the old drawn controls.
+  - apps (swift): move settings to a screen of their own as a grouped Form with `.judarnSettingsForm()` on it, so Judarn's groups inside draw no second label; a screen that mixes settings into content needs a redesign.
+  - apps (swift): `JudarnRadioGroup` on iOS is the inline check-mark list inside a `Form` or `List` and a menu elsewhere (`style:` picks `.list`, `.menu` or `.segmented`); replace a hand-built segmented or menu picker for one choice, and check radio screens that relied on the wheel.
+  - apps (swift): in a `Form` or `.judarnSettingsForm()` screen, replace a hand-built option list with `JudarnRadioGroup`: each option is its own system row and the group draws no label of its own, so the section header names it; and replace a hand-boxed name or number field with `JudarnTextField`, which draws the system's plain Form row (label left, no well; hint and requirement mark are not drawn there).
+  - apps (swift): under the default ink accent a radio group's menu and check mark are ink100 (white in dark); the switch keeps the system's green. Check a plain `Toggle` under an ink accent: give it `.tint(nil)`.
+
 ## [0.8.74] - 2026-12-18
 
 ### Fixed

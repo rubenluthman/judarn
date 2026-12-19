@@ -8,22 +8,105 @@ import AppKit
 @Suite("Judarn Components")
 @MainActor
 struct ComponentTests {
-    private typealias Palette = (background: Color, foreground: Color)
-
-    private func palette(
-        _ variant: JudarnButtonVariant,
-        accent: Color = .red,
-        pressed: Bool = false,
-        enabled: Bool = true,
-        hovered: Bool = false,
-        elevated: Bool = false
-    ) -> Palette {
-        JudarnButtonContent.resolveColors(variant: variant, accentColor: accent, isPressed: pressed, isEnabled: enabled, isHovered: hovered, isOnElevatedSurface: elevated, neutrals: .judarn)
+    @Test("Buttons use the system's own styles: primary and accent prominent, secondary bordered, ghost borderless")
+    func buttonSystemStyles() {
+        typealias B = JudarnButtonContent
+        #expect(B.systemStyle(.primary) == .prominent)
+        #expect(B.systemStyle(.accent) == .prominent)
+        #expect(B.systemStyle(.secondary) == .bordered)
+        #expect(B.systemStyle(.ghost) == .borderless)
+        #expect(B.controlSize(.sm) == .small && B.controlSize(.md) == .regular && B.controlSize(.lg) == .large)
     }
 
-    private func expectPalette(_ actual: Palette, _ expected: Palette, _ name: String) {
-        #expect(actual.background == expected.background, "\(name) background")
-        #expect(actual.foreground == expected.foreground, "\(name) foreground")
+    @Test("A prominent button's label takes the accent's contrasting ink while enabled; others leave the system's ink alone")
+    func buttonLabelInk() throws {
+        typealias B = JudarnButtonContent
+        let accent = Color(red: 0.9, green: 0.6, blue: 0.1)
+        var light = EnvironmentValues()
+        light.colorScheme = .light
+        // The contrasting ink is a dynamic color, which compares by identity, so compare what it resolves to.
+        let expected = accent.contrastingInk.resolve(in: light)
+        #expect(B.labelInk(.primary, accent: accent, isEnabled: true)?.resolve(in: light) == expected)
+        #expect(B.labelInk(.accent, accent: accent, isEnabled: true)?.resolve(in: light) == expected)
+        #expect(B.labelInk(.primary, accent: accent, isEnabled: false) == nil, "a disabled button keeps the system's dimmed ink")
+        #expect(B.labelInk(.primary, accent: accent, isEnabled: true, isActive: false) == nil, "an inactive window draws the button gray, so the tint's ink would vanish")
+        var dark = light
+        dark.colorScheme = .dark
+        for env in [light, dark] {
+            #expect(B.labelInk(.secondary, accent: accent, isEnabled: true)?.resolve(in: env) == accent.contrastingAccent(against: accent.washed(over: JudarnColors.surfaceElevated), minRatio: JudarnButtonContent.borderedLabelRatio).resolve(in: env), "a bordered label takes the accent as text")
+        }
+        // The label clears 4.5:1 on the accent-washed fill the system draws, for a mid blue that misses it unclamped in dark.
+        let blue = Color(red: 0.10, green: 0.33, blue: 0.78)
+        for mode in [JudarnAppearanceMode.light, .dark] {
+            let ink = try #require(B.labelInk(.secondary, accent: blue, isEnabled: true))
+            let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: ink, background: blue.washed(over: JudarnColors.surfaceElevated), in: mode))
+            #expect(ratio >= 4.5, "\(mode): \(ratio)")
+        }
+        #expect(B.labelInk(.secondary, accent: accent, isEnabled: false) == nil)
+        for env in [light, dark] {
+            #expect(B.labelInk(.ghost, accent: accent, isEnabled: true)?.resolve(in: env) == accent.contrastingAccent(minRatio: JudarnButtonContent.borderedLabelRatio).resolve(in: env), "a borderless label is the accent as text on its surface")
+        }
+        #expect(B.labelInk(.ghost, accent: accent, isEnabled: false) == nil)
+    }
+
+    /// Twelve measured cases: the system's own bordered fill and the label on it, sampled from renders of a secondary
+    /// button on a card under three accents unlike each other (a mid blue, a pale yellow, a deep purple), in light and dark.
+    /// iOS fills are the ones the model must reproduce; the Mac draws a fainter wash, so there the label only has to clear 4.5:1 on it.
+    private struct Sample {
+        let name: String
+        let accent: (Double, Double, Double)
+        let isDark: Bool
+        let fill: (Double, Double, Double)
+        let isIOS: Bool
+        var isGhost = false
+    }
+
+    private static let samples: [Sample] = [
+        .init(name: "blue", accent: (26, 84, 199), isDark: false, fill: (208, 218, 239), isIOS: true),
+        .init(name: "blue", accent: (26, 84, 199), isDark: true, fill: (32, 47, 75), isIOS: true),
+        .init(name: "yellow", accent: (255, 239, 174), isDark: false, fill: (249, 246, 235), isIOS: true),
+        .init(name: "yellow", accent: (255, 239, 174), isDark: true, fill: (89, 85, 69), isIOS: true),
+        .init(name: "purple", accent: (89, 37, 106), isDark: false, fill: (219, 210, 222), isIOS: true),
+        .init(name: "purple", accent: (89, 37, 106), isDark: true, fill: (48, 35, 52), isIOS: true),
+        .init(name: "blue", accent: (26, 84, 199), isDark: false, fill: (238, 240, 245), isIOS: false),
+        .init(name: "blue", accent: (26, 84, 199), isDark: true, fill: (34, 36, 42), isIOS: false),
+        .init(name: "yellow", accent: (255, 239, 174), isDark: false, fill: (248, 248, 245), isIOS: false),
+        .init(name: "yellow", accent: (255, 239, 174), isDark: true, fill: (45, 44, 41), isIOS: false),
+        .init(name: "purple", accent: (89, 37, 106), isDark: false, fill: (240, 238, 241), isIOS: false),
+        .init(name: "purple", accent: (89, 37, 106), isDark: true, fill: (36, 34, 37), isIOS: false),
+        // A borderless button has no fill: its label sits on the card, which is 248 in light and 34 in dark.
+        .init(name: "blue", accent: (26, 84, 199), isDark: false, fill: (248, 248, 248), isIOS: false, isGhost: true),
+        .init(name: "blue", accent: (26, 84, 199), isDark: true, fill: (34, 34, 34), isIOS: false, isGhost: true),
+        .init(name: "yellow", accent: (255, 239, 174), isDark: false, fill: (248, 248, 248), isIOS: false, isGhost: true),
+        .init(name: "yellow", accent: (255, 239, 174), isDark: true, fill: (34, 34, 34), isIOS: false, isGhost: true),
+        .init(name: "purple", accent: (89, 37, 106), isDark: false, fill: (248, 248, 248), isIOS: false, isGhost: true),
+        .init(name: "purple", accent: (89, 37, 106), isDark: true, fill: (34, 34, 34), isIOS: false, isGhost: true),
+    ]
+
+    @Test("A bordered label clears 4.5:1 on the system's measured fill, and the model reproduces the iOS fill")
+    func borderedLabelOnMeasuredFill() throws {
+        func channels(_ color: Color, _ env: EnvironmentValues) -> (Double, Double, Double) {
+            let r = color.resolve(in: env)
+            return (Double(r.red) * 255, Double(r.green) * 255, Double(r.blue) * 255)
+        }
+        func luminance(_ c: (Double, Double, Double)) -> Double {
+            func lin(_ v: Double) -> Double { let x = (v.rounded()) / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2)
+        }
+        for sample in Self.samples {
+            var env = EnvironmentValues()
+            env.colorScheme = sample.isDark ? .dark : .light
+            let accent = Color(red: sample.accent.0 / 255, green: sample.accent.1 / 255, blue: sample.accent.2 / 255)
+            let ink = try #require(JudarnButtonContent.labelInk(sample.isGhost ? .ghost : .secondary, accent: accent, isEnabled: true))
+            let (a, b) = (luminance(channels(ink, env)), luminance(sample.fill))
+            let ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+            let label = "\(sample.isGhost ? "ghost " : "")\(sample.isIOS ? "iOS" : "Mac") \(sample.name) \(sample.isDark ? "dark" : "light")"
+            #expect(ratio >= 4.5, "\(label): \(ratio)")
+            if sample.isIOS {
+                let modeled = channels(accent.washed(over: JudarnColors.surfaceElevated), env)
+                #expect(abs(modeled.0 - sample.fill.0) <= 2 && abs(modeled.1 - sample.fill.1) <= 2 && abs(modeled.2 - sample.fill.2) <= 2, "\(label): modeled \(modeled) vs \(sample.fill)")
+            }
+        }
     }
 
     @Test("A link is the accent as text, and ink30 while disabled")
@@ -39,94 +122,7 @@ struct ComponentTests {
         #expect(judarnLinkColor(accent: accent, isEnabled: false, neutrals: neutrals) == neutrals.ink30)
     }
 
-    @Test("Button colour matrix: variant, hover, press and disabled")
-    func buttonColourMatrix() {
-        typealias C = JudarnColors
-        expectPalette(palette(.primary), (C.ink100, C.substrate), "primary")
-        expectPalette(palette(.primary, hovered: true), (C.surfaceRecessed, C.ink100), "primary hover")
-        expectPalette(palette(.secondary), (C.surfaceRecessed, C.ink100), "secondary")
-        expectPalette(palette(.secondary, elevated: true), (C.substrate, C.ink100), "secondary on an elevated surface")
-        expectPalette(palette(.secondary, hovered: true), (C.ink100, C.substrate), "secondary hover")
-        expectPalette(palette(.ghost), (.clear, C.ink100), "ghost")
-        expectPalette(palette(.ghost, hovered: true), (.clear, C.ink100), "ghost hover")
-
-        // Pressed overrides every variant; disabled overrides pressed.
-        for variant in [JudarnButtonVariant.primary, .secondary, .ghost, .accent] {
-            expectPalette(palette(variant, pressed: true), (C.ink60, C.substrate), "\(variant) pressed")
-            expectPalette(palette(variant, pressed: true, enabled: false), (C.surfaceRecessed, C.ink30), "\(variant) disabled")
-        }
-    }
-
-    /// The real button, with a square for its label: the square takes the button's ink, so its center is
-    /// the ink as drawn, and a point inside the padding is the fill as drawn.
-    private func drawn(_ variant: JudarnButtonVariant, pressed: Bool = false, enabled: Bool = true) throws -> (fill: [UInt8], ink: [UInt8]) {
-        var style = JudarnButtonStyle(variant: variant)
-        style.explicitPressed = pressed
-        let button = Button {} label: { Rectangle().frame(width: 40, height: 40) }
-            .buttonStyle(style)
-            .disabled(!enabled)
-            .environment(\.colorScheme, .light)
-        let renderer = ImageRenderer(content: button)
-        renderer.scale = 1
-        let image = try #require(renderer.cgImage)
-        return (try rgba(of: image, x: 4, y: image.height / 2), try rgba(of: image, x: image.width / 2, y: image.height / 2))
-    }
-
-    /// A color as the same renderer draws it, to compare a button's pixels against.
-    private func drawn(_ color: Color) throws -> [UInt8] {
-        let renderer = ImageRenderer(content: color.frame(width: 4, height: 4).environment(\.colorScheme, .light))
-        renderer.scale = 1
-        return try rgba(of: try #require(renderer.cgImage), x: 2, y: 2)
-    }
-
-    private func rgba(of image: CGImage, x: Int, y: Int) throws -> [UInt8] {
-        var pixel = [UInt8](repeating: 0, count: 4)
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        try pixel.withUnsafeMutableBytes { bytes in
-            let context = try #require(CGContext(
-                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(image, in: CGRect(x: -x, y: y + 1 - image.height, width: image.width, height: image.height))
-        }
-        return pixel
-    }
-
-    @Test("A button shows its state in ink and fill, never in opacity", arguments: [JudarnButtonVariant.primary, .secondary, .ghost, .accent])
-    func buttonStatesAreOpaque(variant: JudarnButtonVariant) throws {
-        let disabled = try drawn(variant, enabled: false)
-        #expect(disabled.fill == (try drawn(JudarnColors.surfaceRecessed)), "disabled keeps its fill")
-        #expect(disabled.ink == (try drawn(JudarnColors.ink30)), "disabled ink is ink30 as it stands")
-
-        let pressed = try drawn(variant, pressed: true)
-        #expect(pressed.fill == (try drawn(JudarnColors.ink60)), "pressed steps the fill")
-        #expect(pressed.ink == (try drawn(JudarnColors.substrate)), "pressed content is not faded")
-    }
-
-    @Test("In Increase Contrast, where ink60 is ink100, a press still changes the fill")
-    func pressInIncreasedContrast() {
-        typealias C = JudarnColors
-        func pressed(_ variant: JudarnButtonVariant, hovered: Bool = false) -> Palette {
-            JudarnButtonContent.resolveColors(variant: variant, accentColor: .red, isPressed: true, isEnabled: true, isHovered: hovered, increasedContrast: true, neutrals: .judarn)
-        }
-        expectPalette(pressed(.primary), (C.surfaceRecessed, C.ink100), "primary presses to the well")
-        expectPalette(pressed(.secondary, hovered: true), (C.surfaceRecessed, C.ink100), "a hovered secondary presses to the well")
-        expectPalette(pressed(.primary, hovered: true), (C.ink60, C.substrate), "a hovered primary")
-        expectPalette(pressed(.secondary), (C.ink60, C.substrate), "secondary")
-        expectPalette(pressed(.ghost), (C.ink60, C.substrate), "ghost")
-    }
-
-    @Test("In Increase Contrast an accent button presses to the well, whatever its accent", arguments: [Color.red, EnvironmentValues().judarnAccent, JudarnColors.ink100])
-    func accentPressInIncreasedContrast(accent: Color) {
-        typealias C = JudarnColors
-        func pressed(hovered: Bool) -> Palette {
-            JudarnButtonContent.resolveColors(variant: .accent, accentColor: accent, isPressed: true, isEnabled: true, isHovered: hovered, increasedContrast: true, neutrals: .judarn)
-        }
-        expectPalette(pressed(hovered: false), (C.surfaceRecessed, C.ink100), "accent presses to the well")
-        expectPalette(pressed(hovered: true), (C.ink60, C.substrate), "a hovered accent sits on the well, so it presses to ink")
-    }
-
-    @Test("Buttons, badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")
+    @Test("Badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")
     func controlsSetApartByFill() {
         #expect(judarnControlOutlineStyle(increasedContrast: false, neutrals: .judarn).width == 0)
         #expect(judarnControlOutlineStyle(increasedContrast: false, isEnabled: false, neutrals: .judarn).width == 0, "disabled draws no stroke at rest")
@@ -138,11 +134,6 @@ struct ComponentTests {
         #expect(disabled.color == JudarnColors.ink100 && disabled.width == JudarnSpacing.ruleBold)
         #expect(disabled.dash == [JudarnSpacing.spaceHalf, JudarnSpacing.spaceHalf])
         #expect(judarnControlOutlineStyle(increasedContrast: true, isEnabled: false, isDrawn: false, neutrals: .judarn).width == 0)
-        for variant in [JudarnButtonVariant.primary, .secondary, .accent] {
-            #expect(JudarnButtonContent.isOutlined(variant), "\(variant) takes the outline")
-        }
-        #expect(!JudarnButtonContent.isOutlined(.ghost), "ghost stays text")
-        #expect(JudarnButtonContent.isOutlined(.ghost, isEnabled: false), "a disabled ghost has a fill, so Increase Contrast dashes it")
     }
 
     @Test("The public control outline leaves a view's size alone, enabled and disabled")
@@ -214,19 +205,6 @@ struct ComponentTests {
         let red = JudarnBadge.tint(Color(.sRGBLinear, red: 1, green: 0, blue: 0), in: light).resolve(in: light)
         let redLab = OKLab(linearRed: Double(red.linearRed), green: Double(red.linearGreen), blue: Double(red.linearBlue))
         #expect(redLab.l > 0.9 && redLab.a > 0, "a light tint keeps the hue")
-    }
-
-    @Test("Accent button fills with the accent and clamps its hover ink against the recessed fill")
-    func accentButtonColours() {
-        let accent = Color(red: 221.0 / 255.0, green: 64.0 / 255.0, blue: 39.0 / 255.0)
-        let rest = palette(.accent, accent: accent)
-        #expect(rest.background == accent)
-        #expect(rest.foreground.relativeLuminance(in: .light) == accent.contrastingInk.relativeLuminance(in: .light))
-
-        let hover = palette(.accent, accent: accent, hovered: true)
-        #expect(hover.background == JudarnColors.surfaceRecessed)
-        let ratio = hover.foreground.contrastRatio(to: JudarnColors.surfaceRecessed, in: .light)
-        #expect((ratio ?? 0) >= 4.5)
     }
 
     @Test("Button style keeps an explicit hover override")
@@ -419,26 +397,21 @@ struct ComponentTests {
         #expect(invalid.width == JudarnSpacing.ruleBold)
     }
 
-    @Test("While the focus ring shows it is the field's only line; otherwise the edge stays")
-    func fieldWellOneLine() {
+    @Test("A multiline well shows its focus ring on the Mac and then draws no edge; elsewhere the edge stays")
+    func multilineWellOneLine() {
         func edge(focused: Bool, invalid: Bool = false, increased: Bool = false, ring: Bool) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-            JudarnFieldWell.edge(isFocused: focused, isInvalid: invalid, increasedContrast: increased, isEnabled: true, showsRing: ring, neutrals: .judarn)
+            JudarnFieldWell.multilineEdge(isFocused: focused, isInvalid: invalid, increasedContrast: increased, isEnabled: true, showsRing: ring, neutrals: .judarn)
         }
-        // Mac: a ring shows, so a focused field draws no edge.
         #expect(edge(focused: true, ring: true).width == 0, "focused valid: no edge")
         #expect(edge(focused: true, invalid: true, ring: true).width == 0, "focused invalid: no edge")
         #expect(edge(focused: true, increased: true, ring: true).width == 0, "focused under Increase Contrast: no edge")
-        #expect(JudarnFieldWell.ringIsError(isInvalid: true) && !JudarnFieldWell.ringIsError(isInvalid: false))
-        // Unfocused keeps today's edge.
         let unfocused = edge(focused: false, invalid: true, ring: true)
         #expect(unfocused.color == JudarnColors.signalError && unfocused.width == JudarnSpacing.ruleBold)
         #expect(edge(focused: false, increased: true, ring: true).color == JudarnColors.ink100)
-        // iOS draws no ring, so a focused invalid field keeps its red edge.
         let ios = edge(focused: true, invalid: true, ring: false)
         #expect(ios.color == JudarnColors.signalError && ios.width == JudarnSpacing.ruleBold)
-        // The default follows the platform.
-        let platform = JudarnFieldWell.edge(isFocused: true, isInvalid: true, increasedContrast: false, neutrals: .judarn)
-        #expect((platform.width == 0) == JudarnFieldWell.showsFocusRing)
+        let platform = JudarnFieldWell.multilineEdge(isFocused: true, isInvalid: true, increasedContrast: false, neutrals: .judarn)
+        #expect((platform.width == 0) == JudarnFieldWell.drawsMultilineFocusRing)
     }
 
     @Test("The field well and JudarnTextField give the same fill, border and radius for the same inputs")
@@ -460,10 +433,10 @@ struct ComponentTests {
         #expect(JudarnFieldWell.textColor(isEnabled: false, neutrals: .judarn) == JudarnTextField.textColor(isEnabled: false, neutrals: .judarn))
         #if os(macOS)
         #expect(JudarnFieldWell.cornerRadius == JudarnRadius.subtle)
-        #expect(JudarnFieldWell.showsFocusRing)
+        #expect(JudarnFieldWell.drawsMultilineFocusRing)
         #else
         #expect(JudarnFieldWell.cornerRadius == JudarnRadius.control)
-        #expect(!JudarnFieldWell.showsFocusRing, "the host's caret and keyboard show focus off the Mac")
+        #expect(!JudarnFieldWell.drawsMultilineFocusRing, "the host's caret and keyboard show focus off the Mac")
         #endif
     }
 

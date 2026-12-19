@@ -83,7 +83,7 @@ struct EmptyStateTests {
         let a = size(of: plain, width: width, typeSize: typeSize)
         let b = size(of: withIcon, width: width, typeSize: typeSize)
         let c = size(of: withAction, width: width, typeSize: typeSize)
-        #expect(b.height - a.height >= JudarnSpacing.spaceTouch, "an icon adds its own row, it does not sit beside the text: \(a) \(b)")
+        #expect(b.height - a.height >= 20, "an icon adds its own row, it does not sit beside the text: \(a) \(b)")
         #expect(c.height > b.height, "the action sits below: \(b) \(c)")
         #expect(a.width <= width && b.width <= width && c.width <= width, "inside the column: \(a) \(b) \(c)")
         // macOS has no Dynamic Type, so only the iOS run measures the growth.

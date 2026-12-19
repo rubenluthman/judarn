@@ -3,8 +3,8 @@ import SwiftUI
 /// A button that is a glyph alone, such as ✕, ＋ or ⓘ, with a name VoiceOver speaks (and a tooltip shows).
 ///
 /// On iOS it is at least `spaceTouch` square whatever the glyph's size; macOS keeps the compact height its
-/// pointer allows. The default `.ghost` look is bare until hovered or pressed, when it fills with ink like
-/// a banner's ✕. It takes `judarnBusy(_:_:)` as ``JudarnButton`` does.
+/// pointer allows. The default `.ghost` look is the system's borderless button, which shows hover and press
+/// itself. It takes `judarnBusy(_:_:)` as ``JudarnButton`` does.
 ///
 /// ```swift
 /// JudarnIconButton("Close", systemImage: "xmark") { dismiss() }

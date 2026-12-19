@@ -1,13 +1,10 @@
 import SwiftUI
 
-/// A stepper: one well holding −, the value and +, each button 44 × 44 pt.
+/// A stepper: the system's `Stepper` (D-021), with the value in tabular figures as its label.
 ///
-/// At a limit that button takes `ink30` and does nothing; the value never fades. The well is set apart by fill
-/// alone: `surfaceRecessed`, or `substrate` when `judarnOnElevatedSurface` is set. Increase Contrast adds an
-/// `ink100` outline, dashed when the control is disabled, and dashes a button's own outline at a limit.
-///
-/// Holding − or + steps once, then repeats and speeds up, with the system's own timing (`buttonRepeatBehavior`), as
-/// SwiftUI's `Stepper` does; holding space or the keyboard shortcut on a focused button repeats too.
+/// At a limit the system disables that button, so focus moves on and the other one stays. The system draws the
+/// control, its hover, press, focus and Increase Contrast, and repeats while a button is held with its own
+/// timing.
 ///
 /// VoiceOver reads one adjustable element: `label` names it, the value is its value, and the two buttons are
 /// reachable as named actions.
@@ -19,7 +16,6 @@ public struct JudarnStepper: View {
 
     @Environment(\.locale) private var locale
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
     @Environment(\.judarnNeutrals) private var neutrals
 
     /// A stepper over whole numbers.
@@ -80,33 +76,23 @@ public struct JudarnStepper: View {
     }
 
     public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: JudarnFieldWell.cornerRadius, style: .continuous)
         let valueText = model.text(locale)
 
-        HStack(spacing: 0) {
-            button("minus", enabled: model.canDecrease, action: model.decrease)
-            Text(verbatim: valueText)
-                .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace().tabular())
-                .lineLimit(1)
-                .foregroundColor(Self.valueColor(isEnabled: isEnabled, neutrals: neutrals))
-                .padding(.horizontal, JudarnSpacing.space1)
-                .frame(minWidth: JudarnSpacing.spaceTouch)
-            button("plus", enabled: model.canIncrease, action: model.increase)
+        // A nil closure disables that button at a limit.
+        Stepper(
+            onIncrement: model.canIncrease ? model.increase : nil,
+            onDecrement: model.canDecrease ? model.decrease : nil
+        ) {
+            Self.valueLabel(valueText, isEnabled: isEnabled, neutrals: neutrals)
         }
         .fixedSize()
-        .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: shape)
-        .judarnControlOutline(shape)
-        // One adjustable element: swipe up or down steps the value, and the named actions carry the button names.
-        .accessibilityElement(children: .ignore)
+        #if os(iOS)
+        // iOS draws the pill at touch size but reports the 32 pt of the old UIKit stepper, so two steppers one
+        // above the other touched. Reserve the size it draws.
+        .frame(minHeight: JudarnSpacing.spaceTouch)
+        #endif
         .accessibilityLabel(Text(label))
         .accessibilityValue(Text(verbatim: valueText))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: if isEnabled && model.canIncrease { model.increase() }
-            case .decrement: if isEnabled && model.canDecrease { model.decrease() }
-            @unknown default: break
-            }
-        }
         .accessibilityActions {
             if isEnabled && model.canDecrease {
                 Button(action: model.decrease) {
@@ -121,20 +107,15 @@ public struct JudarnStepper: View {
         }
     }
 
-    private func button(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        // The button at a limit stays enabled and does nothing: disabling it would drop keyboard focus.
-        Button(action: Self.guarded(action, isAtLimit: !enabled)) {
-            Image(systemName: symbol)
-        }
-        .buttonStyle(JudarnStepperButtonStyle(isControlEnabled: isEnabled, isAtLimit: !enabled))
-        .buttonRepeatBehavior(.enabled)
-    }
-
-    static func guarded(_ action: @escaping () -> Void, isAtLimit: Bool) -> () -> Void {
-        isAtLimit ? {} : action
-    }
-
     // MARK: - Names, colors and steps
+
+    /// The value as the stepper shows it: body, lining tabular figures in every subtree, ink100 (ink30 when off).
+    static func valueLabel(_ text: String, isEnabled: Bool, neutrals: JudarnNeutrals) -> some View {
+        Text(verbatim: text)
+            .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace().tabular())
+            .lineLimit(1)
+            .foregroundColor(valueColor(isEnabled: isEnabled, neutrals: neutrals))
+    }
 
     /// The caller's name for an action, or Judarn's default.
     static func actionName(_ caller: LocalizedStringKey?, default fallback: String) -> Text {
@@ -182,135 +163,4 @@ struct JudarnStepperModel {
     let decrease: () -> Void
     let increase: () -> Void
     let text: (Locale) -> String
-}
-
-/// The − and + buttons: bare ink on the well, hover inverts, press is flat `ink60`, and one at a limit or in
-/// a disabled control takes `ink30`. Under Increase Contrast `ink60` is `ink100`, so a hovered button presses back
-/// to the well, as `JudarnButton` does.
-struct JudarnStepperButtonStyle: ButtonStyle {
-    let isControlEnabled: Bool
-    var isAtLimit = false
-    var isHovered: Bool? = nil
-    var isFocused: Bool? = nil
-    var isPressed: Bool? = nil
-
-    func makeBody(configuration: Configuration) -> some View {
-        Content(configuration: configuration, style: self)
-    }
-
-    static func colors(isEnabled: Bool, isPressed: Bool, isHovered: Bool, increasedContrast: Bool = false, neutrals: JudarnNeutrals) -> (background: Color, foreground: Color) {
-        if !isEnabled { return (.clear, neutrals.ink30) }
-        if isPressed {
-            return increasedContrast && isHovered ? (.clear, neutrals.ink100) : (neutrals.ink60, neutrals.substrate)
-        }
-        if isHovered { return (neutrals.ink100, neutrals.substrate) }
-        return (.clear, neutrals.ink100)
-    }
-
-    /// Increase Contrast promotes `ink30` to `ink100`, so a button at a limit dashes its own outline to tell it
-    /// from the other one. A disabled control already dashes the well's outline.
-    static func limitOutline(increasedContrast: Bool, isControlEnabled: Bool, isEnabled: Bool, neutrals: JudarnNeutrals) -> (color: Color, width: CGFloat, dash: [CGFloat]) {
-        judarnControlOutlineStyle(increasedContrast: increasedContrast, isEnabled: false, isDrawn: isControlEnabled && !isEnabled, neutrals: neutrals)
-    }
-
-    /// The focus ring's color. The ring sits outside a button that fills the well's height, so its outer edge
-    /// lies on the surface around the control and its inner edge on the well: the accent is clamped to 3:1
-    /// against the surrounding surface, then against the well. The second clamp never undoes the first, since a
-    /// well and the surface around it are both light or both dark.
-    static func ringColor(accent: Color, isOnElevatedSurface: Bool, neutrals: JudarnNeutrals, elevatedFill: Color?) -> Color {
-        let around = JudarnTextField.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill)
-        let well = JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)
-        return accent.contrastingAccent(against: around, minRatio: 3.0).contrastingAccent(against: well, minRatio: 3.0)
-    }
-
-    private struct Content: View {
-        let configuration: Configuration
-        let style: JudarnStepperButtonStyle
-
-        @State private var hovering = false
-        @Environment(\.judarnAccent) private var accentColor
-        @Environment(\.isEnabled) private var environmentEnabled
-        @Environment(\.buttonRepeatBehavior) private var repeatBehavior
-        @Environment(\.isFocused) private var environmentFocus
-        @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-        @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
-        @Environment(\.judarnNeutrals) private var neutrals
-        @Environment(\.judarnElevatedFill) private var elevatedFill
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-        var body: some View {
-            let isPressed = style.isPressed ?? configuration.isPressed
-            let isHovered = style.isHovered ?? hovering
-            let isFocused = style.isFocused ?? environmentFocus
-            let radius = JudarnFieldWell.cornerRadius
-            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            let isAvailable = environmentEnabled && !style.isAtLimit
-            let colors = JudarnStepperButtonStyle.colors(
-                isEnabled: isAvailable,
-                isPressed: isPressed,
-                isHovered: isHovered,
-                increasedContrast: colorSchemeContrast == .increased,
-                neutrals: neutrals
-            )
-            let outline = JudarnStepperButtonStyle.limitOutline(
-                increasedContrast: colorSchemeContrast == .increased,
-                isControlEnabled: style.isControlEnabled,
-                isEnabled: isAvailable,
-                neutrals: neutrals
-            )
-
-            configuration.label
-                .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
-                .foregroundColor(colors.foreground)
-                .padding(.horizontal, JudarnSpacing.space1)
-                .frame(minWidth: JudarnSpacing.spaceTouch, minHeight: JudarnSpacing.spaceTouch)
-                .frame(maxHeight: .infinity)
-                .background(colors.background, in: shape)
-                .overlay(
-                    shape.strokeBorder(outline.color, style: StrokeStyle(lineWidth: outline.width, dash: outline.dash))
-                        .padding(JudarnSpacing.spaceHalf)
-                )
-                .contentShape(shape)
-                .preference(key: JudarnStepperButtonEnabledKey.self, value: [environmentEnabled])
-                .preference(key: JudarnStepperButtonRepeatKey.self, value: [repeatBehavior == .enabled])
-                // Focus ring 2pt outside the button, as around a field.
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
-                        .strokeBorder(
-                            JudarnStepperButtonStyle.ringColor(
-                                accent: accentColor,
-                                isOnElevatedSurface: isOnElevatedSurface,
-                                neutrals: neutrals,
-                                elevatedFill: elevatedFill
-                            ),
-                            lineWidth: JudarnSpacing.ruleBold
-                        )
-                        .padding(-2 * JudarnSpacing.ruleBold)
-                        .opacity(isFocused ? 1 : 0)
-                )
-                #if os(macOS) || os(iOS)
-                .onHover { hovering = $0 }
-                #endif
-                .animation(reduceMotion ? nil : .linear(duration: 0.12), value: isHovered)
-                .animation(reduceMotion ? nil : .linear(duration: 0.12), value: isPressed)
-        }
-    }
-}
-
-/// Whether each stepper button is enabled, so a test can see that one at a limit stays focusable.
-struct JudarnStepperButtonEnabledKey: PreferenceKey {
-    static let defaultValue: [Bool] = []
-
-    static func reduce(value: inout [Bool], nextValue: () -> [Bool]) {
-        value += nextValue()
-    }
-}
-
-/// Whether each stepper button repeats while held, so a test can see that both do.
-struct JudarnStepperButtonRepeatKey: PreferenceKey {
-    static let defaultValue: [Bool] = []
-
-    static func reduce(value: inout [Bool], nextValue: () -> [Bool]) {
-        value += nextValue()
-    }
 }

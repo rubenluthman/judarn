@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Judarn TextField component: a well set apart by fill alone, with an optional label and, on macOS, an accent focus ring.
-/// The well itself is `judarnFieldWell(isMultiline:isInvalid:)`, which any SwiftUI field can use.
+/// Judarn TextField component: the system's text field (D-021) with an optional label above it.
+/// The field itself is `judarnFieldWell(isMultiline:isInvalid:)`, which any SwiftUI field can use.
 ///
 /// Above the control it stacks the label, the hint and then the control, because on a phone the keyboard and the
 /// autofill bar cover what sits below a focused field. When the field is invalid the hint takes `signalError`.
@@ -9,14 +9,16 @@ import SwiftUI
 /// when most fields of the form are required and "Required" when most are optional. At accessibility text sizes the
 /// marker sits under the label.
 ///
-/// The field fills with `surfaceRecessed`, or `substrate` inside a `JudarnCard` or any view that sets
-/// `judarnOnElevatedSurface`. It draws no outline at rest; Increase Contrast adds an `ink100` outline.
-/// The fill's low ratio is an accepted cost (DESIGN.md, Surface Hierarchy).
+/// A single-line field is the system's rounded-border field, with its fill, size, focus ring and Increase Contrast
+/// look; an invalid one adds a `signalError` outline. A multiline field is a drawn well, since `TextEditor` has no
+/// bordered style: `surfaceRecessed`, or `substrate` inside a `JudarnCard` or any view that sets
+/// `judarnOnElevatedSurface`.
 public struct JudarnTextField: View {
     public let label: String?
     public let placeholder: String
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnInSettingsForm) private var inSettingsForm
     @Binding public var text: String
     public let hint: String?
     public let isInvalid: Bool
@@ -48,6 +50,25 @@ public struct JudarnTextField: View {
     }
     
     public var body: some View {
+        if inSettingsForm && !isMultiline {
+            settingsRow
+        } else {
+            fieldStack
+        }
+    }
+
+    /// In a settings `Form` the row is the system's own: its label on the left and plain text, with no well, because the
+    /// row is the container. Judarn adds only its type, and the error shows as the text's color.
+    private var settingsRow: some View {
+        TextField(text: $text, prompt: Text(placeholder)) { Text(label ?? placeholder) }
+            .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
+            .foregroundStyle(isInvalid ? JudarnColors.signalError : Color.primary)
+            .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, requirement: requirement, locale: locale))
+            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid, locale: locale))
+            .accessibilityHint(Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
+    }
+
+    private var fieldStack: some View {
         VStack(alignment: .leading, spacing: JudarnSpacing.gapTight) {
             // Label row, then the hint, so the keyboard never covers them.
             if label != nil || requirement != nil {

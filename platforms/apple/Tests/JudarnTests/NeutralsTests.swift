@@ -128,13 +128,6 @@ struct NeutralsTests {
         #expect(JudarnFieldWell.surroundingSurface(isOnElevatedSurface: true, neutrals: set, elevatedFill: tinted) == tinted)
         #expect(JudarnFieldWell.surroundingSurface(isOnElevatedSurface: false, neutrals: set, elevatedFill: tinted) == set.substrate)
 
-        let primary = JudarnButtonContent.resolveColors(variant: .primary, accentColor: .red, isPressed: false, isEnabled: true, isHovered: false, neutrals: set)
-        #expect(primary.background == set.ink100 && primary.foreground == set.substrate)
-        let released = JudarnButtonContent.resolveColors(variant: .primary, accentColor: .red, isPressed: true, isEnabled: true, isHovered: false, increasedContrast: true, neutrals: set)
-        #expect(released.background == set.surfaceRecessed && released.foreground == set.ink100)
-
-        let chip = JudarnChipButtonStyle.colors(isSelected: false, accentColor: .red, isEnabled: true, isPressed: false, isHovered: false, neutrals: set)
-        #expect(chip.background == set.surfaceRecessed && chip.foreground == set.ink100)
         let badge = JudarnBadge.colors(variant: .solid, accentColor: .red, isOnElevatedSurface: false, isDark: false, tint: { $0 }, neutrals: set)
         #expect(badge.background == set.ink100 && badge.foreground == set.substrate)
         #expect(JudarnBanner<EmptyView>.neutralFill(isOnElevatedSurface: false, neutrals: set) == set.surfaceElevated)

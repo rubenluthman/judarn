@@ -110,14 +110,21 @@ struct SelectionStepTests {
                                selected: (mark(state, onElevated: inCard), on: card(state)),
                                unselected: (mark(.off, onElevated: inCard), on: card(.off)), appearance)
             }
-
-            func chip(_ isSelected: Bool) -> Color {
-                JudarnChipButtonStyle.colors(
-                    isSelected: isSelected, accentColor: accent, isEnabled: true, isPressed: false, isHovered: false,
-                    isOnElevatedSurface: surface.isElevated, neutrals: neutrals
-                ).background
-            }
-            try expectStep("chip, \(label)", selected: (chip(true), on: under), unselected: (chip(false), on: under), appearance)
         }
+    }
+}
+
+/// DESIGN.md, section 8: under an `ink100` accent the iOS switch keeps the system's green, because an ink track
+/// hides the knob in dark mode.
+@Suite("Judarn switch tint")
+@MainActor
+struct SwitchTintTests {
+    @Test("No tint under the ink accent, in either look; any other accent tints the switch")
+    func switchTint() {
+        let blue = Color(red: 0.1, green: 0.33, blue: 0.78)
+        let neutrals = JudarnNeutrals.judarn
+        #expect(JudarnCheckbox.switchTint(accent: neutrals.ink100, neutrals: neutrals) == nil)
+        #expect(JudarnCheckbox.switchTint(accent: blue, neutrals: neutrals) == blue)
+        #expect(JudarnCheckbox.switchTint(accent: JudarnColors.ink100, neutrals: .judarn) == nil)
     }
 }
