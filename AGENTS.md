@@ -31,6 +31,7 @@ Judarn's rules live in `docs/DESIGN.md`, how the code works in `ARCHITECTURE.md`
 
 ## New components
 - Judarn holds every component a new project on a compiled host could reasonably need, so projects look alike and get built fast. The test: would a second project use it as it is, changing only its content, accent and size? If yes, it belongs in Judarn, before any project asks for it; a design that makes sense in one project only stays there.
+- On a host with its own control, Judarn's component is that control with Judarn's tint, space and label type. `scripts/check-apple-drift.ts` enforces it: a custom style, drawn focus ring or fixed linear animation needs a `// Measured failure:` or `// Host has none:` comment on the line above.
 - Look through the projects that load Judarn for pieces they built by hand, and move each one that passes the test into Judarn.
 - Before building a component that apps that load Judarn built for themselves, read their versions and keep what holds up in use: the states, sizes and edge cases they settled. Judarn's piece replaces them, so it does at least what they do.
 - The release that adds it gives its CHANGELOG bullet an `apps:` line naming what it replaces, such as "replace a hand-built checkbox with `.jd-checkbox`", so the roll-out holds each app until it has checked for its own copy.

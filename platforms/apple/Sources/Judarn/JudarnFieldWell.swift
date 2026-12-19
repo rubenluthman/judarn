@@ -109,9 +109,10 @@ public struct JudarnFieldWell: ViewModifier {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(border.color, style: StrokeStyle(lineWidth: border.width, dash: border.dash))
             )
-            // `TextEditor` draws no focus ring on macOS; the ring is 2pt outside the well, never clipped.
+            // The ring is 2pt outside the well, never clipped.
             .overlay(
                 RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
+                    // Measured failure: macOS TextEditor draws no focus ring (found 44, 2026-12-19)
                     .strokeBorder(isInvalid ? JudarnColors.signalError : focusRingColor, lineWidth: ringShows ? JudarnSpacing.ruleBold : 0)
                     .padding(-2 * JudarnSpacing.ruleBold)
                     .opacity(ringShows ? 1 : 0)

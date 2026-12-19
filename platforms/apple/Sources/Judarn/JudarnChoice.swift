@@ -245,6 +245,7 @@ struct JudarnChoiceRow: View {
 }
 
 /// A plain button that hands the press to the row it draws.
+// Host has none: the system has no card-form choice (DESIGN.md line 166 lists the card form as drawn).
 struct JudarnChoiceButtonStyle: ButtonStyle {
     let row: JudarnChoiceRow
 

@@ -64,6 +64,10 @@ fi
 "$PY" scripts/check-templates.test.py > /dev/null 2>&1
 "$PY" scripts/check-templates.py
 
+echo "7e. Apple Drift Check (no control drawn where the host has its own)..."
+node --test scripts/check-apple-drift.test.ts > /dev/null
+node scripts/check-apple-drift.ts
+
 if [ "$DOCS_ONLY" = 1 ]; then
   echo "8 to 10. Skipped (web, render sheet and consumption steps): docs-only change."
 else
