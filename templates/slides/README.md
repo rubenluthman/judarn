@@ -13,7 +13,7 @@
 
 ## Features & archetypes
 - **Canvas Aspect Ratio**: Strict 16:9 widescreen (16 × 9 in, 1920 × 1080 px on screen) print-calibrated via `@page { size: 16in 9in landscape; margin: 0; }`.
-- **Typography**: Built using an aligned three-family hierarchy (modeled on the Google Docs document specification):
+- **Typography**: Built using an aligned three-family hierarchy (the same as Judarn's document starter in `templates/docs/`):
   - **IBM Plex Serif**: Reserved sparsely for Cover Titles, Section Divider Titles, Pullquotes, and H2 Column Headers for editorial authority.
   - **IBM Plex Sans**: Primary slide titles (H1), upright subtitles (`#55585B` / `#8AA3BA`), structural body, card titles, and status pills.
   - **IBM Plex Mono**: Tabular figures (`tabular-nums`), KPI metrics, code blocks, and data grids.
