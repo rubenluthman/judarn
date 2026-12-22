@@ -253,6 +253,21 @@ test('a project border shorthand cannot undo the high-contrast outline', () => {
   }
 });
 
+test('a project border or outline cannot undo a choice, chip, filter or segment outline in high contrast', () => {
+  const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
+  const pieces = ['.jd-choice__input', '.jd-choice--card', '.jd-chip', '.jd-search__filter', '.jd-segmented__segment'];
+  const rules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map((m) => ({ sel: m[1].trim(), body: m[2].trim() }))
+    .filter((r) => /prefers-contrast|data-contrast/.test(r.sel) && /(^|[ ;])(border-(color|style|width)|outline):/.test(r.body));
+  for (const piece of pieces) {
+    const own = rules.filter((r) => r.sel.includes(piece));
+    assert.ok(own.length >= 4, `${piece}: an outline and dashes, each under the media query and data-contrast="high"`);
+    for (const r of own) {
+      for (const [decl] of r.body.matchAll(/(?<![\w-])(?:border-(?:color|style|width)|outline):[^;]*/g)) assert.match(decl, / !important$/, `${r.sel}: ${decl}`);
+    }
+  }
+});
+
 // A hand-written stepper may mark a limit with `disabled` on one button. Only a stepper whose buttons are all
 // `disabled` reads as disabled: it fades the value and dashes the well. A `disabled` button beside an enabled one
 // draws as a limit, dashed like an aria-disabled one, with the value at full ink and the well undashed.

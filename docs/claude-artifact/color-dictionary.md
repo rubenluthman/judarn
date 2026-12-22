@@ -23,10 +23,10 @@ The chart values are Paul Tol's and the code colors Judarn's own. Name the sourc
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Keyword | `oklch(0.505 0.27 309)` `#8f01cf` | `oklch(0.765 0.16 306)` `#e3bbfe` |
-| Call: functions, types, decorators | `oklch(0.47 0.315 266)` `#181fff` | `oklch(0.82 0.1 251)` `#62b4ff` |
-| Number | `oklch(0.42 0.195 350)` `#8b015a` | `oklch(0.775 0.2 348)` `#ff85d0` |
-| String | `oklch(0.47 0.2 146)` `#016e20` | `oklch(0.846 0.195 151)` `#51ef87` |
+| Keyword | `oklch(0.505 0.27 309)` `#8f01cf` | `oklch(0.765 0.16 306)` `#dcbaff` |
+| Call: functions, types, decorators | `oklch(0.47 0.315 266)` `#181fff` | `oklch(0.82 0.1 251)` `#6db1ff` |
+| Number | `oklch(0.42 0.195 350)` `#8b015a` | `oklch(0.775 0.2 348)` `#ff84c9` |
+| String | `oklch(0.47 0.2 146)` `#016e20` | `oklch(0.846 0.195 151)` `#47ec81` |
 
 The chart sets are in `assets/color-dictionary/tol-sets.json`.
 

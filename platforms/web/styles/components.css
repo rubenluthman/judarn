@@ -48,7 +48,9 @@
 @media (hover: hover) { .jd-btn--secondary:hover { background: var(--black); color: var(--paper); } }
 .jd-btn--secondary:active { background: var(--ink-60); color: var(--paper); }
 
-.jd-btn--ghost { background: transparent; color: var(--black); padding-left: 0; padding-right: 0; }
+.jd-btn--ghost { position: relative; background: transparent; color: var(--black); padding-left: 0; padding-right: 0; }
+/* It has no padding at its sides, so a short name is narrower than a finger: the tap area is widened, not the button. */
+.jd-btn--ghost::after { content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max(100%, var(--space-touch)); height: 100%; }
 @media (hover: hover) { .jd-btn--ghost:hover { background: transparent; color: var(--black); border-bottom-color: var(--black); } }
 .jd-btn--ghost:active { background: transparent; color: var(--ink-60); border-bottom-color: var(--ink-60); }
 
@@ -262,13 +264,15 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-choice:active .jd-choice__input:not(:disabled) { background: var(--ink-60); transition-duration: 0s; }
 .jd-choice__input:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
 .jd-choice__input[aria-invalid="true"], [aria-invalid="true"] .jd-choice__input { border-color: var(--signal-error); box-shadow: 0 0 0 1px var(--signal-error); }
+/* One line, one color, as on a text field: the focus ring replaces the edge, in signal-error. */
+:is(.jd-choice__input[aria-invalid="true"], [aria-invalid="true"] .jd-choice__input):focus-visible { border-color: transparent; box-shadow: none; outline-color: var(--signal-error); }
 .jd-choice:has(:disabled) { color: var(--ink-30); cursor: not-allowed; }
 .jd-choice:has(:disabled) .jd-choice__detail { color: var(--ink-30); }
 .jd-choice__input:disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { background: var(--ink-30); }
 .jd-choice__input:disabled + .jd-choice__tick { background: var(--paper); }
-/* A card choice is the card itself: no outline, and the mark says which is chosen. Light mode also
-   gives the chosen card the highlight tint, with its description in ink-100; dark mode has no tints, so the
-   mark alone carries it there. */
+/* A card choice is the card itself: no outline outside high contrast, and the mark says which is chosen. Light
+   mode also gives a checked or mixed card the highlight tint, with its description in ink-100; dark mode has no
+   tints, so the mark alone carries it there. */
 .jd-choice--card {
   --jd-well: var(--paper);
   --jd-well-hover: var(--jd-surface-recessed);
@@ -283,23 +287,27 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-choice-line.jd-choice--card { display: flex; flex-wrap: wrap; padding: 0; gap: 0; cursor: auto; }
 .jd-choice-line.jd-choice--card > .jd-choice { padding: var(--space-2); }
 .jd-choice-line.jd-choice--card > :not(.jd-choice) { margin: var(--space-1); max-width: calc(100% - 2 * var(--space-1)); }
-.jd-choice--card:has(.jd-choice__input:checked) { background: oklch(from var(--accent) 0.93 min(calc(c * 0.14), 0.04) h); --_jd-choice-detail: var(--ink-100); }
+.jd-choice--card:has(.jd-choice__input:is(:checked, :where(:indeterminate[type="checkbox"], [data-mixed]))) { background: oklch(from var(--accent) 0.93 min(calc(c * 0.14), 0.04) h); --_jd-choice-detail: var(--ink-100); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .jd-choice--card:has(.jd-choice__input:checked) { background: var(--_jd-choice-fill); --_jd-choice-detail: var(--ink-60); }
+  :root:not([data-theme="light"]) .jd-choice--card:has(.jd-choice__input:is(:checked, :where(:indeterminate[type="checkbox"], [data-mixed]))) { background: var(--_jd-choice-fill); --_jd-choice-detail: var(--ink-60); }
 }
-[data-theme="dark"] .jd-choice--card:has(.jd-choice__input:checked),
-.palette-dark .jd-choice--card:has(.jd-choice__input:checked) { background: var(--_jd-choice-fill); --_jd-choice-detail: var(--ink-60); }
+[data-theme="dark"] .jd-choice--card:has(.jd-choice__input:is(:checked, :where(:indeterminate[type="checkbox"], [data-mixed]))),
+.palette-dark .jd-choice--card:has(.jd-choice__input:is(:checked, :where(:indeterminate[type="checkbox"], [data-mixed]))) { background: var(--_jd-choice-fill); --_jd-choice-detail: var(--ink-60); }
 @media (prefers-contrast: more) {
-  :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *) { border-color: var(--ink-100); border-width: var(--jd-rule-bold); }
-  :where(:root:not([data-contrast="normal"])) .jd-choice__input:disabled { border-style: dashed; }
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *) { border-color: var(--ink-100) !important; border-width: var(--jd-rule-bold) !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input:disabled { border-style: dashed !important; }
   /* A disabled filled mark is ink itself there, so its dashes sit just outside it. */
-  :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { border-color: transparent; outline: var(--jd-rule-bold) dashed var(--ink-100); outline-offset: 2px; }
+  :where(:root:not([data-contrast="normal"])) .jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]) { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
+  :where(:root:not([data-contrast="normal"])) .jd-choice--card { border-color: var(--ink-100) !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-choice--card:has(.jd-choice__input:disabled) { border-style: dashed !important; }
   :where(:root:not([data-contrast="normal"])) .jd-choice__input { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
   :where(:root:not([data-contrast="normal"])) .jd-choice__input + .jd-choice__tick { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 }
-.jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100); border-width: var(--jd-rule-bold); }
-.jd-choice__input:disabled:where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed; }
-.jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]):where([data-contrast="high"], [data-contrast="high"] *) { border-color: transparent; outline: var(--jd-rule-bold) dashed var(--ink-100); outline-offset: 2px; }
+.jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; border-width: var(--jd-rule-bold) !important; }
+.jd-choice__input:disabled:where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
+.jd-choice__input:not([aria-invalid="true"], [aria-invalid="true"] *):disabled:is(:checked, :indeterminate[type="checkbox"], [data-mixed]):where([data-contrast="high"], [data-contrast="high"] *) { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
+.jd-choice--card:where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
+.jd-choice--card:has(.jd-choice__input:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
 .jd-choice__input + .jd-choice__tick:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 @media (forced-colors: active) {
   .jd-choice__input { -webkit-appearance: auto; appearance: auto; }
@@ -347,11 +355,16 @@ select.jd-field__input:disabled { opacity: 1; }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) .jd-segmented { border-color: var(--ink-100) !important; }
   :where(:root:not([data-contrast="normal"])) .jd-segmented[aria-disabled="true"] { border-style: dashed !important; }
+  :where(:root:not([data-contrast="normal"])) .jd-segmented:not([aria-disabled="true"]) .jd-segmented__segment:disabled { border-color: var(--ink-100) !important; border-style: dashed !important; }
+  /* On the ink fill of a selected one the dashes would vanish, so they sit outside it, in the gap between segments. */
+  :where(:root:not([data-contrast="normal"])) .jd-segmented:not([aria-disabled="true"]) .jd-segmented__segment:disabled:is([aria-checked="true"], [aria-selected="true"]) { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 1px; }
   :where(:root:not([data-contrast="normal"])) .jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
   :where(:root:not([data-contrast="normal"])) .jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]):active:not(:disabled) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 }
 .jd-segmented:where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 .jd-segmented[aria-disabled="true"]:where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
+.jd-segmented:not([aria-disabled="true"]) .jd-segmented__segment:disabled:where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; border-style: dashed !important; }
+.jd-segmented:not([aria-disabled="true"]) .jd-segmented__segment:disabled:is([aria-checked="true"], [aria-selected="true"]):where([data-contrast="high"], [data-contrast="high"] *) { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 1px; }
 .jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]):where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 .jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]):active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 
@@ -430,11 +443,14 @@ select.jd-field__input:disabled { opacity: 1; }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) .jd-chip__face { border-color: var(--ink-100) !important; }
   :where(:root:not([data-contrast="normal"])) .jd-chip:disabled .jd-chip__face { border-style: dashed !important; }
+  /* A disabled selected chip is ink itself there, so its dashes sit just outside it. */
+  :where(:root:not([data-contrast="normal"])) .jd-chip:disabled[aria-pressed="true"] .jd-chip__face { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
   :where(:root:not([data-contrast="normal"])) .jd-chip[aria-pressed="true"] { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
   :where(:root:not([data-contrast="normal"])) .jd-chip[aria-pressed="true"]:active:not(:disabled) .jd-chip__face { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 }
 .jd-chip:where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { border-color: var(--ink-100) !important; }
 .jd-chip:disabled:where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { border-style: dashed !important; }
+.jd-chip:disabled[aria-pressed="true"]:where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
 .jd-chip[aria-pressed="true"]:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 .jd-chip[aria-pressed="true"]:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 /* Forced colors drop every fill, so the selected chip takes the system's highlight. */
@@ -500,6 +516,8 @@ select.jd-field__input:disabled { opacity: 1; }
 @media (prefers-contrast: more) {
   :where(:root:not([data-contrast="normal"])) :is(.jd-search__filter, .jd-search__well:not(:has(.jd-search__input:focus))) { border-color: var(--ink-100) !important; }
   :where(:root:not([data-contrast="normal"])) :is(.jd-search__filter:disabled, .jd-search__well:has(.jd-search__input:disabled)) { border-style: dashed !important; }
+  /* A disabled active filter is ink itself there, so its dashes sit just outside it. */
+  :where(:root:not([data-contrast="normal"])) .jd-search__filter--on:disabled { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
   :where(:root:not([data-contrast="normal"])) .jd-search__filter--on { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
   :where(:root:not([data-contrast="normal"])) .jd-search__filter--on:active:not(:disabled) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
   /* ink-30 is ink-100 here, so a pressed clear button fills. */
@@ -507,6 +525,7 @@ select.jd-field__input:disabled { opacity: 1; }
 }
 :is(.jd-search__filter, .jd-search__well:not(:has(.jd-search__input:focus))):where([data-contrast="high"], [data-contrast="high"] *) { border-color: var(--ink-100) !important; }
 :is(.jd-search__filter:disabled, .jd-search__well:has(.jd-search__input:disabled)):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
+.jd-search__filter--on:disabled:where([data-contrast="high"], [data-contrast="high"] *) { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
 .jd-search__filter--on:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 .jd-search__filter--on:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
 .jd-search__clear:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-radius: 50%; background: var(--ink-100); color: var(--paper); }

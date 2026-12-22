@@ -48,7 +48,7 @@ public enum JudarnRadioStyle: Sendable {
 /// ```
 ///
 /// Pass `accessory` for a control on each card, such as an edit button. It sits at the card's top trailing
-/// corner, outside the choice.
+/// corner, beside the choice, whose title wraps before it. VoiceOver reads it right after its own card.
 public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     private let label: String
     private let options: [JudarnRadioOption<Value>]
@@ -116,11 +116,12 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     private var choiceSet: some View {
         JudarnChoiceSet(
             label: label, hint: hint, isInvalid: isInvalid, labelCasing: labelCasing, requirement: requirement,
-            showsLabel: isCard || (showsLabel ?? !(isInForm || inSettingsForm))
+            showsLabel: isCard || (showsLabel ?? !(isInForm || inSettingsForm)), hintSpeaksState: hintSpeaksState
         ) {
             if isCard {
                 #if os(macOS)
-                rows.accessibilityRepresentation { systemPicker }
+                // The picker replaces every element under it, so cards with an accessory speak one by one instead.
+                if accessory == nil { rows.accessibilityRepresentation { systemPicker } } else { rows }
                 #else
                 // iOS shows an inline Picker outside a Form as a wheel, so a card's rows keep their own button traits
                 // (selected, disabled) instead of a picker standing in for them.
@@ -130,6 +131,16 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
                 systemPicker
             }
         }
+    }
+
+    /// A picker drops the hint it is given (measured on macOS 27 and iOS 27), so the visible line speaks both the hint and
+    /// the state. Cards that speak for themselves carry the state one by one.
+    private var hintSpeaksState: Bool {
+        #if os(macOS)
+        accessory == nil
+        #else
+        !isCard
+        #endif
     }
 
     /// Whether a `Form` or `List` holds the group: only iOS can tell (`JudarnListProbe`); on macOS `judarnSettingsForm()`
@@ -153,16 +164,30 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     @ViewBuilder
     private func row(_ option: JudarnRadioOption<Value>) -> some View {
         let isSelected = selection == option.value
+        let spokenTitle = JudarnCheckState.accessibilityLabel(title: option.title, description: option.description)
         let button = Button { selection = option.value } label: { EmptyView() }
             .buttonStyle(JudarnChoiceButtonStyle(row: JudarnChoiceRow(
                 kind: .radio, state: isSelected ? .on : .off, title: option.title, description: option.description,
-                isInvalid: isInvalid, isCard: isCard
+                isInvalid: isInvalid, isCard: isCard, drawsCard: accessory == nil
             )))
-            .accessibilityLabel(Text(verbatim: JudarnCheckState.accessibilityLabel(title: option.title, description: option.description)))
+            .accessibilityLabel(Text(verbatim: spokenTitle))
             .accessibilityValue(Text(verbatim: isInvalid ? JudarnStrings.invalidEntry(locale: locale) : ""))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         if let accessory {
-            button.overlay(alignment: .topTrailing) { accessory(option.value).padding(JudarnSpacing.spaceHalf) }
+            HStack(alignment: .top, spacing: 0) {
+                #if os(macOS)
+                button.accessibilityRepresentation {
+                    JudarnRadioRepresentation(
+                        title: spokenTitle, isSelected: isSelected,
+                        help: isInvalid ? JudarnStrings.invalidEntry(locale: locale) : nil
+                    ) { selection = option.value }
+                }
+                #else
+                button
+                #endif
+                accessory(option.value).padding(JudarnSpacing.spaceHalf)
+            }
+            .modifier(JudarnChoiceCard(state: isSelected ? .on : .off) { selection = option.value })
         } else {
             button
         }

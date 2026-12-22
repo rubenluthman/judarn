@@ -12,6 +12,9 @@ cd "$ROOT_DIR"
 # A machine-wide lock for memory-heavy jobs, if `heavy-run` is installed; otherwise run directly (CI, other computers).
 heavy() { if command -v heavy-run >/dev/null 2>&1; then heavy-run "$@"; else "$@"; fi; }
 
+# Runs a test step without its output, and prints all of it when the step fails.
+quiet() { local out code=0; out=$("$@" 2>&1) || code=$?; [ "$code" = 0 ] || printf '%s\n' "$out" >&2; return "$code"; }
+
 # Steps that need no Swift build or simulator come first, so their failures stop the gate before it queues for the heavy lock.
 # Docs-only changes skip the build and test steps (8 to 10 and 14 to 15). The command prints its own reason.
 if scripts/commit-checks docs-only; then DOCS_ONLY=1; else DOCS_ONLY=0; fi
@@ -24,30 +27,30 @@ echo "2. TypeScript Type Check (strict, no emit)..."
 npx tsc --noEmit
 
 echo "3. Token Loader Conformance Tests..."
-node --test scripts/lib/design-tokens.test.ts > /dev/null
+quiet node --test scripts/lib/design-tokens.test.ts
 
 echo "4. Color Dictionary Build Drift Check..."
 node scripts/build-color-dictionary.ts --check
 
 echo "5. Color Dictionary MCP Server Stdio Tests..."
-node --test tools/color-dictionary/mcp/server.test.ts > /dev/null
-node --test tools/color-dictionary/preview-roles.test.ts > /dev/null
+quiet node --test tools/color-dictionary/mcp/server.test.ts
+quiet node --test tools/color-dictionary/preview-roles.test.ts
 
 echo "6. Consumer Status Tests..."
-node --test scripts/consumers.test.ts > /dev/null
+quiet node --test scripts/consumers.test.ts
 
 echo "7. Cross-Platform Token Version Synchronization Check..."
-node --test scripts/bump-version.test.ts > /dev/null
+quiet node --test scripts/bump-version.test.ts
 node scripts/sync-version.ts --check
 
 # Runs on docs-only changes too: a DESIGN.md edit is what it watches for.
 echo "7b. Claude Artifact Copy Check (docs/claude-artifact/ against docs/DESIGN.md)..."
-node --test scripts/artifact-copy.test.ts > /dev/null
+quiet node --test scripts/artifact-copy.test.ts
 node scripts/artifact-copy.ts --check
 
 # Runs on docs-only changes too: a ROADMAP.md edit can reword an item a known failure names.
 echo "7c. Known failures' ROADMAP items and stylesheet type rules (components.css)..."
-node --test scripts/check-roadmap-items.test.ts scripts/stylelint/stylelint.test.ts > /dev/null
+quiet node --test scripts/check-roadmap-items.test.ts scripts/stylelint/stylelint.test.ts
 node scripts/check-roadmap-items.ts
 node scripts/stylelint/run.ts
 
@@ -65,7 +68,7 @@ fi
 "$PY" scripts/check-templates.py
 
 echo "7e. Apple Drift Check (no control drawn where the host has its own)..."
-node --test scripts/check-apple-drift.test.ts > /dev/null
+quiet node --test scripts/check-apple-drift.test.ts
 node scripts/check-apple-drift.ts
 
 if [ "$DOCS_ONLY" = 1 ]; then
@@ -78,10 +81,10 @@ else
   echo "✓ Web package tests, build and tarball packaging verified."
 
   echo "9. Render sheet (web components in Chrome, field heights in WebKit too)..."
-  node --test scripts/render-sheet/known.test.ts > /dev/null
-  node --test scripts/render-sheet/field-height.test.ts > /dev/null
-  node --test scripts/render-sheet/units.test.ts > /dev/null
-  node --test scripts/render-sheet/shots.test.ts > /dev/null
+  quiet node --test scripts/render-sheet/known.test.ts
+  quiet node --test scripts/render-sheet/field-height.test.ts
+  quiet node --test scripts/render-sheet/units.test.ts
+  quiet node --test scripts/render-sheet/shots.test.ts
   node scripts/render-sheet/run.ts
 
   echo "10. Cross-Platform External Consumption Contracts..."

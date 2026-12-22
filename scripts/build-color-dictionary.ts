@@ -1801,10 +1801,16 @@ ${tolLicense}
                 <td class="mono-nums">Verified</td>
               </tr>
               <tr>
-                <td>Chart &amp; code sets</td>
+                <td>Chart sets</td>
                 <td>Paul Tol</td>
                 <td>BSD-3-Clause</td>
                 <td class="mono-nums">Published</td>
+              </tr>
+              <tr>
+                <td>Code colors &amp; success fallback</td>
+                <td>Judarn</td>
+                <td>MIT License</td>
+                <td class="mono-nums">Tested</td>
               </tr>
               <tr>
                 <td>Accent contrast</td>

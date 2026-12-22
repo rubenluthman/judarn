@@ -53,7 +53,7 @@ export interface SweepOptions {
   touch?: TouchRules;
   /** Default 'shot'. */
   shotCommand?: string;
-  /** Limit for each page load, ready wait, launch and proof, in ms. Default 30000. */
+  /** Limit for each page load, ready wait and proof, in ms. Default 30000; the browser always gets at least that long to start. */
   timeoutMs?: number;
   /** Statuses that count as loaded. Default 200 only. */
   okStatus?: number[];
@@ -78,24 +78,61 @@ function run(command: string, args: string[], timeout: number): Promise<{ code: 
   });
 }
 
+const firstLine = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split('\n')[0];
+
 /** Horizontal overflow of the page: its content is wider than the window. */
 export async function checkOverflow(page: Page): Promise<string | null> {
   const w = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
   return w.s > w.c ? `horizontal scroll (${w.s} > ${w.c})` : null;
 }
 
-/** Links and buttons under 44 px: a height under 44, or a button narrower than 44. */
+/**
+ * Links and buttons under 44 px: a height under 44, or a button narrower than 44. A `::before` or `::after` placed on
+ * the element widens its hit area, so it counts. A link hidden from sight until it takes focus, such as a skip link, is
+ * skipped.
+ */
 export async function checkTouchTargets(page: Page, rules: TouchRules = {}): Promise<string[]> {
   const r = { inline: 'p, li, td, dd', ...rules };
   return page.evaluate((cfg) => {
-    return [...document.querySelectorAll('a, button')]
-      .filter((el) => {
-        const box = el.getBoundingClientRect();
-        if (cfg.exempt && el.closest(cfg.exempt) !== null) return false;
-        const inline = !!cfg.inline && el.closest(cfg.inline) !== null && !(cfg.inlineExcept && el.closest(cfg.inlineExcept) !== null);
-        return box.width > 0 && (box.height < 44 || (el.tagName === 'BUTTON' && box.width < 44)) && !inline;
-      })
-      .map((el) => `touch target ${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`);
+    /** The box a tap lands in: the element's own, widened by a pseudo-element placed on it. */
+    const hitArea = (el: Element): { width: number; height: number } => {
+      const box = el.getBoundingClientRect();
+      const own = getComputedStyle(el);
+      let [left, top, right, bottom] = [box.left, box.top, box.right, box.bottom];
+      // Without these the pseudo-element is placed on an ancestor, or cut off at the element's own edge.
+      const holds = own.position !== 'static' && own.overflowX === 'visible' && own.overflowY === 'visible';
+      for (const pseudo of holds ? ['::before', '::after'] : []) {
+        const s = getComputedStyle(el, pseudo);
+        if (s.content === 'none' || s.content === 'normal' || s.display === 'none' || s.visibility === 'hidden') continue;
+        // A disabled control hands its own `pointer-events: none` down; its size still counts, as it does once enabled.
+        if (s.position !== 'absolute' || (s.pointerEvents === 'none' && own.pointerEvents !== 'none')) continue;
+        const px = (...names: string[]): number => names.reduce((sum, name) => sum + (parseFloat(s.getPropertyValue(name)) || 0), 0);
+        const outside = s.boxSizing === 'border-box' ? 0 : 1;
+        const width = px('width') + outside * px('padding-left', 'padding-right', 'border-left-width', 'border-right-width');
+        const height = px('height') + outside * px('padding-top', 'padding-bottom', 'border-top-width', 'border-bottom-width');
+        const shift = new DOMMatrix(s.transform === 'none' ? '' : s.transform);
+        const x = box.left + el.clientLeft + px('left', 'margin-left') + shift.e;
+        const y = box.top + el.clientTop + px('top', 'margin-top') + shift.f;
+        [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + width), Math.max(bottom, y + height)];
+      }
+      return { width: right - left, height: bottom - top };
+    };
+    /** Cut down to a pixel, or outside the page where no scroll reaches: nothing to see or tap until focus shows it. */
+    const hidden = (el: Element, box: DOMRect): boolean =>
+      (box.width <= 1 && box.height <= 1 && getComputedStyle(el).overflowX !== 'visible')
+      || box.right + scrollX <= 0 || box.bottom + scrollY <= 0;
+    const small: string[] = [];
+    for (const el of document.querySelectorAll('a, button')) {
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || hidden(el, box)) continue;
+      if (cfg.exempt && el.closest(cfg.exempt) !== null) continue;
+      if (cfg.inline && el.closest(cfg.inline) !== null && !(cfg.inlineExcept && el.closest(cfg.inlineExcept) !== null)) continue;
+      const hit = hitArea(el);
+      if (hit.height >= 44 && (el.tagName !== 'BUTTON' || hit.width >= 44)) continue;
+      const size = [hit.width, hit.height].map((n) => +n.toFixed(1)).join('×');
+      small.push(`touch target ${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${size} px`);
+    }
+    return small;
   }, r);
 }
 
@@ -116,21 +153,24 @@ export async function proveFrame(
     return `ready element ${o.ready} did not show within ${limit} ms`;
   }
   const take = () => page.screenshot({ fullPage: o.fullPage ?? true, animations: 'disabled', caret: 'hide', timeout: limit });
-  let previous = await take();
-  for (;;) {
-    await page.waitForTimeout(150);
-    const current = await take();
-    if (current.equals(previous)) break;
-    if (Date.now() > deadline) return `frame never stood still within ${limit} ms`;
-    previous = current;
+  let previous: Buffer;
+  try {
+    previous = await take();
+    for (;;) {
+      await page.waitForTimeout(150);
+      const current = await take();
+      if (current.equals(previous)) break;
+      if (Date.now() > deadline) return `frame never stood still within ${limit} ms`;
+      previous = current;
+    }
+  } catch (e) {
+    return `no screenshot (limit ${limit} ms): ${firstLine(e)}`;
   }
   await writeFile(file, previous);
   const args = ['check', file, ...(o.look ? ['--look', o.look] : [])];
   const result = await run(o.shotCommand ?? 'shot', args, limit + 10000);
   return result.code === 0 ? null : `shot check refused ${path.basename(file)}: ${result.text.split('\n').slice(-3).join(' | ')}`;
 }
-
-const firstLine = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split('\n')[0];
 
 /** Goes to a page, reporting a status that is not loaded as a failure. */
 async function open(page: Page, base: string, p: ShotPage, ok: number[], timeout: number): Promise<string | null> {
@@ -145,7 +185,8 @@ async function open(page: Page, base: string, p: ShotPage, ok: number[], timeout
 
 /** Starts a browser with a limit and a message, runs `fn`, and always closes it. */
 async function withBrowser(type: BrowserType, name: 'chromium' | 'webkit', o: SweepOptions, fn: (browser: Browser) => Promise<void>): Promise<void> {
-  const timeout = o.timeoutMs ?? 30000;
+  // `timeoutMs` is a page's limit; a browser on a busy machine can need longer to start than a page does to load.
+  const timeout = Math.max(o.timeoutMs ?? 0, 30000);
   let browser: Browser;
   try {
     browser = await type.launch({ ...o.launchOptions?.[name], timeout });

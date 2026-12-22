@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stuck font</title>
+<style>@font-face{font-family:Never;src:url(/never.woff2)}:root{color-scheme:light dark}body{margin:0;padding:16px;font:16px system-ui}</style>
+<main id="ready"><h1>Stuck font</h1></main>
+<script>
+// After the page is idle, so only the screenshot waits for the font.
+setTimeout(() => { document.querySelector('h1').style.fontFamily = 'Never, system-ui'; }, 700);
+</script>

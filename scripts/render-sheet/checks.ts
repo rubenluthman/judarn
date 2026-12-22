@@ -240,21 +240,35 @@ const hcOutline: Check = {
           style.getPropertyValue(`border-${side}-color`),
         ));
     };
+    const off = (el: Element): boolean =>
+      el.matches(':disabled, [aria-disabled="true"], .jd-chip:disabled *, .jd-stepper:not(:has(button:not(:disabled)))')
+      || (el.matches('.jd-search__well') && !!el.querySelector('input:disabled'))
+      || (el.matches('.jd-choice--card') && !!el.querySelector('.jd-choice__input:disabled'));
+    /** Dashes on a fill of their own color can't be seen, so a border counts only against another fill. */
+    const dashed = (el: Element): boolean => {
+      const style = getComputedStyle(el);
+      return (style.outlineStyle === 'dashed' && parseFloat(style.outlineWidth) > 0 && parseFloat(style.outlineOffset) > 0)
+        || (style.borderTopStyle === 'dashed' && style.borderTopColor !== style.backgroundColor && style.borderTopColor !== 'rgba(0, 0, 0, 0)');
+    };
     const ink = token('--ink-100');
     const error = token('--signal-error');
     const findings: { selector: string; detail: string }[] = [];
-    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control, .jd-chip__face, .jd-search__well, .jd-search__filter, .jd-segmented)');
+    const controls = document.querySelectorAll('main :is(.jd-btn, .jd-badge, .jd-tag, .jd-field__input, .jd-stepper, .jd-stepper__btn, .jd-banner__dismiss, .jd-control, .jd-chip__face, .jd-search__well, .jd-search__filter, .jd-segmented, .jd-segmented__segment:disabled, .jd-choice__input, .jd-choice--card)');
     for (const el of controls) {
+      // A disabled control's own segments are told apart by its frame.
+      if (el.matches('.jd-segmented[aria-disabled="true"] *')) continue;
       if (el.matches('.jd-btn--ghost:not(:disabled, [aria-disabled="true"])')) continue;
-      const color = el.matches('[aria-invalid="true"], .is-invalid') ? error : ink;
+      const invalid = el.matches('[aria-invalid="true"], .is-invalid, [aria-invalid="true"] .jd-choice__input');
+      const color = invalid ? error : ink;
       const stepper = el.matches('.jd-stepper__btn') ? el.closest('.jd-stepper')! : null;
       const atLimit = el.matches(':disabled, [aria-disabled="true"]') && !!stepper?.querySelector('button:not(:disabled)');
       const inWell = !!stepper && !atLimit && drawn(stepper, color);
       if (!inWell && !drawn(el, color)) {
         const style = getComputedStyle(el);
         findings.push({ selector: window.sheetName(el), detail: `no ${color} outline; border ${style.borderTopStyle} ${style.borderTopColor}` });
-      } else if (el.matches('.jd-segmented[aria-disabled="true"]') && getComputedStyle(el).borderTopStyle !== 'dashed') {
-        findings.push({ selector: window.sheetName(el), detail: `disabled frame not dashed; border ${getComputedStyle(el).borderTopStyle}` });
+      } else if (!inWell && off(el) && !dashed(el)) {
+        const style = getComputedStyle(el);
+        findings.push({ selector: window.sheetName(el), detail: `no dashes in sight on a disabled control; border ${style.borderTopStyle} ${style.borderTopColor} on ${style.backgroundColor}, outline ${style.outlineStyle}` });
       }
     }
     return findings;
@@ -776,9 +790,16 @@ const selectedStep: Check = {
           }
         };
         const card = '.jd-choice--card:has(.jd-choice__input';
-        compare('choice card', `${card}:checked:not(:disabled))`, `${card}:not(:checked):not(:disabled))`, () => under);
+        const mixed = ':is([type="checkbox"]:indeterminate, [data-mixed])';
+        compare('choice card', `${card}:checked:not(:disabled))`, `${card}:not(:checked, ${mixed}):not(:disabled))`, () => under);
+        // A mixed card holds a choice too, so it takes a chosen card's fill.
+        const chosenFill = fill(box.querySelector(`${card}:checked:not(:disabled))`)!);
+        for (const el of box.querySelectorAll(`${card}${mixed}:not(:disabled))`)) {
+          compared.add(`mixed card on ${surface}`);
+          if (fill(el) !== chosenFill) findings.set(`mixed card on ${surface}`, [`${accent}: fills ${fill(el)}, a chosen card ${chosenFill}`]);
+        }
         const inCard = '.jd-choice--card .jd-choice__input';
-        compare('mark in a card', `${inCard}:checked:not(:disabled)`, `${inCard}:not(:checked):not(:disabled)`,
+        compare('mark in a card', `${inCard}:checked:not(:disabled)`, `${inCard}:not(:checked, ${mixed}):not(:disabled)`,
           (el) => fill(el.closest('.jd-choice--card')!));
         // A card with a trailing control wears `--card` on the line, not on the row inside it.
         const bareRow = '.jd-choice:not(.jd-choice--card) .jd-choice__input:not(.jd-choice--card .jd-choice__input)';
@@ -809,7 +830,37 @@ const selectedStep: Check = {
   }),
 };
 
+/** One line, one color: a focused invalid control drops its edge for the ring, which takes signal-error (DESIGN.md, section 2). */
+const invalidFocus: Check = {
+  id: 'invalid-focus',
+  applies: (cell) => cell.width === 1024 && cell.text === 'short' && cell.font === 'system',
+  async run(page) {
+    const findings: Finding[] = [];
+    const controls = page.locator('main :is(input, select, textarea):is([aria-invalid="true"], [aria-invalid="true"] *):not(:disabled)');
+    const count = await controls.count();
+    if (count === 0) return [{ selector: 'sheet', detail: 'no invalid control to focus' }];
+    for (let i = 0; i < count; i++) {
+      const control = controls.nth(i);
+      const wrong = await inState(page, control, 'focus', () => control.evaluate((el) => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--signal-error)';
+        el.parentElement!.append(probe);
+        const error = getComputedStyle(probe).color;
+        probe.remove();
+        const style = getComputedStyle(el);
+        const edge = style.borderTopColor !== 'rgba(0, 0, 0, 0)' || style.boxShadow !== 'none';
+        const ring = style.outlineStyle === 'solid' && style.outlineColor === error;
+        return edge || !ring
+          ? { selector: window.sheetName(el), detail: `border ${style.borderTopColor}, shadow ${style.boxShadow}, ring ${style.outlineStyle} ${style.outlineColor}` }
+          : null;
+      }));
+      if (wrong) findings.push(wrong);
+    }
+    return findings;
+  },
+};
+
 export const CHECKS: readonly Check[] = [
   labelOneLine, stepperNotStretched, noOverflow, midWordBreak, contrast, hcOutline, labelInk, labelFace, faceLineHeight, pressStep, lineHeight, tabularFigures,
-  noSelect, statesTake, largeText, noNestedCard, selectedStep,
+  noSelect, statesTake, largeText, noNestedCard, selectedStep, invalidFocus,
 ];

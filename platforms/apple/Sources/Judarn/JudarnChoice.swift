@@ -176,15 +176,14 @@ struct JudarnChoiceRow: View {
     let description: String?
     let isInvalid: Bool
     let isCard: Bool
+    /// False for a card that holds more than the choice, whose group draws the card around all of it.
+    var drawsCard = true
     var isPressed = false
 
-    @Environment(\.judarnAccent) private var accentColor
     @Environment(\.judarnNeutrals) private var neutrals
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.self) private var environment
 
     var body: some View {
         let content = HStack(alignment: description == nil ? .center : .top, spacing: JudarnSpacing.space1) {
@@ -206,12 +205,10 @@ struct JudarnChoiceRow: View {
         }
 
         return Group {
-            if isCard {
-                content
-                    .padding(JudarnSpacing.space2)
-                    .background(cardFill, in: RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous))
-                    // No outline on a card; Increase Contrast draws the control outline, since the card is the control.
-                    .judarnControlOutline(RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous))
+            if isCard && drawsCard {
+                content.padding(JudarnSpacing.space2).modifier(JudarnChoiceCard(state: state))
+            } else if isCard {
+                content.padding(JudarnSpacing.space2)
             } else {
                 content.padding(.vertical, JudarnSpacing.spaceHalf)
             }
@@ -222,14 +219,6 @@ struct JudarnChoiceRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         #endif
         .contentShape(Rectangle())
-    }
-
-    /// The card fills with the elevated surface, or with `substrate` inside one; a chosen card takes the
-    /// highlight tint of the accent, which stands apart from every surface a card sits on. Tints belong to
-    /// light mode, so in dark mode the mark alone shows the choice.
-    private var cardFill: Color {
-        let rest = isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceElevated
-        return Self.cardFill(state: state, rest: rest, accentColor: accentColor, isDark: colorScheme == .dark, environment: environment)
     }
 
     /// A card takes the other surface from the one under it, so its mark's well follows the card: inside a card
@@ -243,6 +232,68 @@ struct JudarnChoiceRow: View {
         return JudarnCardFill.tint(accentColor, lightness: JudarnCardFill.highlightLightness, in: environment)
     }
 }
+
+/// The card of a choice. It fills with the elevated surface, or with `substrate` inside one; a chosen card takes the
+/// highlight tint of the accent, which stands apart from every surface a card sits on. Tints belong to light mode, so in
+/// dark mode the mark alone shows the choice.
+struct JudarnChoiceCard: ViewModifier {
+    let state: JudarnCheckState
+    /// Chooses the card from the part of it no control covers, such as the space under a short accessory.
+    var onTap: (() -> Void)?
+
+    @Environment(\.judarnAccent) private var accentColor
+    @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.self) private var environment
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: JudarnRadius.card, style: .continuous)
+        let fill = JudarnChoiceRow.cardFill(
+            state: state, rest: isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceElevated,
+            accentColor: accentColor, isDark: colorScheme == .dark, environment: environment
+        )
+        content
+            .background {
+                if let onTap {
+                    shape.fill(fill).onTapGesture(perform: onTap).accessibilityHidden(true)
+                } else {
+                    shape.fill(fill)
+                }
+            }
+            // No outline on a card; Increase Contrast draws the control outline, since the card is the control.
+            .judarnControlOutline(shape)
+    }
+}
+
+#if os(macOS)
+/// A choice as VoiceOver hears it on macOS: a real radio button, which no SwiftUI trait gives. It is never drawn.
+struct JudarnRadioRepresentation: NSViewRepresentable {
+    let title: String
+    let isSelected: Bool
+    let help: String?
+    let choose: () -> Void
+
+    final class Coordinator: NSObject {
+        var choose: () -> Void = {}
+        @objc func press() { choose() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSButton {
+        NSButton(radioButtonWithTitle: title, target: context.coordinator, action: #selector(Coordinator.press))
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.choose = choose
+        button.title = title
+        button.state = isSelected ? .on : .off
+        button.isEnabled = context.environment.isEnabled
+        button.setAccessibilityHelp(help)
+    }
+}
+#endif
 
 /// A plain button that hands the press to the row it draws.
 // Host has none: the system has no card-form choice (DESIGN.md line 166 lists the card form as drawn).
@@ -264,6 +315,8 @@ struct JudarnChoiceSet<Content: View>: View {
     let labelCasing: JudarnTextCasing
     let requirement: JudarnFieldRequirement?
     var showsLabel = true
+    /// Whether the hint's line also says that the group is invalid, for content that can't say it itself.
+    var hintSpeaksState = false
     @ViewBuilder let content: Content
 
     @Environment(\.locale) private var locale
@@ -276,6 +329,7 @@ struct JudarnChoiceSet<Content: View>: View {
                 Text(hint)
                     .judarnSmall()
                     .foregroundColor(isInvalid ? JudarnColors.signalError : neutrals.ink60)
+                    .accessibilityLabel(Text(verbatim: hintSpeaksState && isInvalid ? JudarnStrings.invalidEntry(hint: hint, locale: locale) : hint))
             }
             content
                 .environment(\.judarnChoiceInvalid, isInvalid)

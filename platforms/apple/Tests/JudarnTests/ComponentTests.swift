@@ -109,17 +109,23 @@ struct ComponentTests {
         }
     }
 
-    @Test("A link is the accent as text, and ink30 while disabled")
-    func linkColour() {
+    @Test("A link is the accent as text, 4.5:1 on every surface in both modes, and ink30 while disabled")
+    func linkColour() throws {
         let neutrals = JudarnNeutrals.judarn
-        let accent = Color(red: 0.9, green: 0.6, blue: 0.1)
-        var light = EnvironmentValues()
-        light.colorScheme = .light
-        // The clamped accent is a dynamic color, which compares by identity, so compare what it resolves to.
-        let link = judarnLinkColor(accent: accent, isEnabled: true, neutrals: neutrals).resolve(in: light)
-        #expect(link == accent.contrastingAccent(against: neutrals.surfaceElevated).resolve(in: light))
-        #expect(link != accent.resolve(in: light), "a pale accent is darkened on a light surface")
-        #expect(judarnLinkColor(accent: accent, isEnabled: false, neutrals: neutrals) == neutrals.ink30)
+        for scheme in [ColorScheme.light, .dark] {
+            // Pale on light, deep on dark, so each is clamped.
+            let accent = scheme == .light ? Color(red: 0.9, green: 0.6, blue: 0.1) : Color(red: 0.2, green: 0.1, blue: 0.5)
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            let link = judarnLinkColor(accent: accent, isEnabled: true, neutrals: neutrals, colorScheme: scheme)
+            // The clamped accent is a dynamic color, which compares by identity, so compare what it resolves to.
+            #expect(link.resolve(in: environment) != accent.resolve(in: environment), "an accent too close to the surface is clamped")
+            for surface in [neutrals.substrate, neutrals.surfaceElevated, neutrals.surfaceRecessed] {
+                let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: link, background: surface, in: scheme == .light ? .light : .dark))
+                #expect(ratio >= 4.5, "\(scheme): \(ratio)")
+            }
+            #expect(judarnLinkColor(accent: accent, isEnabled: false, neutrals: neutrals, colorScheme: scheme) == neutrals.ink30)
+        }
     }
 
     @Test("Badges and tags draw no stroke at rest and an ink100 outline in Increase Contrast")

@@ -30,6 +30,23 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (swift): `JudarnRadioGroup` on iOS is the inline check-mark list inside a `Form` or `List` and a menu elsewhere (`style:` picks `.list`, `.menu` or `.segmented`); replace a hand-built segmented or menu picker for one choice, and check radio screens that relied on the wheel.
   - apps (swift): in a `Form` or `.judarnSettingsForm()` screen, replace a hand-built option list with `JudarnRadioGroup`: each option is its own system row and the group draws no label of its own, so the section header names it; and replace a hand-boxed name or number field with `JudarnTextField`, which draws the system's plain Form row (label left, no well; hint and requirement mark are not drawn there).
   - apps (swift): under the default ink accent a radio group's menu and check mark are ink100 (white in dark); the switch keeps the system's green. Check a plain `Toggle` under an ink accent: give it `.tint(nil)`.
+- On the web, a mixed card checkbox takes the highlight tint in light mode, as a checked one does and as Apple's card already did.
+
+### Fixed
+
+- The code colors' sRGB hexes meet the same rules as their Display P3 values: four dark ones changed (keyword `#dcbaff`, call `#6db1ff`, number `#ff84c9`, string `#47ec81`), and the test now checks hue and color blindness in both forms.
+  - apps: replace the dark code hexes if you copied them from `tools/color-dictionary/data/code-colors.json` before 0.9.0.
+- The color dictionary and its README credit the code colors to Judarn, not to Paul Tol.
+- In high contrast on the web, every disabled control shows its dashes: a selected chip, an active search filter, a selected checkbox or radio, and one disabled segment. A card choice has the `ink100` outline there, as on Apple, and a project's own border no longer removes a choice's outline.
+  - apps (npm): drop any high-contrast border rule written only to make up for these.
+- A focused invalid checkbox or radio on the web shows one ring, in the error color, as a text field does.
+- `SegmentedControl` in `mode="tabs"` links each tab to its panel whatever the option's value holds, and calls your `onKeyDown` first; prevent the event's default to skip its own arrow keys.
+- `@judarn/ui/shots` skips a skip link while it is hidden, counts the hit area a `::before` or `::after` adds, reports a small target as width × height, and returns a screenshot timeout as a failure instead of throwing, and gives the browser at least 30 s to start even when `timeoutMs` is short.
+  - apps (npm): touch-target messages now read `60×40 px`; update a test that matches the old `40px`.
+- A ghost button's tap area on the web is at least 44px wide, however short its name.
+- On macOS, VoiceOver reaches the `accessory` of each `JudarnRadioGroup` card, right after its card. On both hosts a long title wraps before the accessory instead of running under it, and VoiceOver hears with an invalid group's hint that the entry is invalid.
+  - apps (swift): check card radio groups with an `accessory`: a long title now takes one more line.
+- `.judarnLink()` reaches 4.5:1 on `surfaceRecessed` in light mode too, so a pale accent gets a slightly darker link there, the same as on the web.
 
 ## [0.8.74] - 2026-12-18
 

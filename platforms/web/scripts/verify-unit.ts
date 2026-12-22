@@ -378,6 +378,48 @@ test('SegmentedControl in tabs mode renders tablist, tab and the selected tabpan
   assert.ok(!html.includes('Panel A'), 'only the selected panel is rendered');
 });
 
+test('SegmentedControl links a tab and its panel whatever the value holds', () => {
+  const html = render(h(SegmentedControl, { label: 'View', mode: 'tabs', defaultValue: 'This week', id: 'v',
+    options: [{ value: 'This week', label: 'A' }, { value: 'This_week', label: 'B' }], panels: { 'This week': 'Panel A' } }));
+  const tabs = html.match(/<button[^>]*>/g)!;
+  const attribute = (tag: string, name: string): string => new RegExp(` ${name}="([^"]*)"`).exec(tag)![1];
+  const panel = /<div role="tabpanel"[^>]*>/.exec(html)![0];
+  // aria-controls and aria-labelledby are lists of ids split at spaces, so an id with a space links nothing.
+  assert.match(attribute(tabs[0], 'id'), /^\S+$/);
+  assert.match(attribute(panel, 'id'), /^\S+$/);
+  assert.strictEqual(attribute(tabs[0], 'aria-controls'), attribute(panel, 'id'));
+  assert.strictEqual(attribute(panel, 'aria-labelledby'), attribute(tabs[0], 'id'));
+  assert.notStrictEqual(attribute(tabs[0], 'id'), attribute(tabs[1], 'id'), 'two values never share an id');
+});
+
+test('SegmentedControl runs a caller\'s onKeyDown first, and skips its own move when that prevents it', () => {
+  const calls: string[] = [];
+  /** The control's own key handler, taken from a render, since hooks need one. */
+  const handler = (props: object): ((event: object) => void) => {
+    let found: ((event: object) => void) | undefined;
+    const Probe = (): ReactTypes.ReactElement => {
+      const element = (ui.SegmentedControl as (p: object) => ReactTypes.ReactElement<{ onKeyDown?: (event: object) => void }>)({
+        label: 'Period', value: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }],
+        onChange: (value: string) => calls.push(`change ${value}`), ...props,
+      });
+      found = element.props.onKeyDown;
+      return element;
+    };
+    render(h(Probe));
+    return found!;
+  };
+  const press = (props: object): string[] => {
+    calls.length = 0;
+    const event = { key: 'ArrowRight', defaultPrevented: false, preventDefault() { event.defaultPrevented = true; } };
+    handler(props)(event);
+    return [...calls];
+  };
+  assert.deepStrictEqual(press({}), ['change b']);
+  assert.deepStrictEqual(press({ onKeyDown: () => calls.push('caller') }), ['caller', 'change b']);
+  assert.deepStrictEqual(press({ onKeyDown: (e: Event) => { calls.push('caller'); e.preventDefault(); } }), ['caller']);
+  assert.deepStrictEqual(press({ disabled: true, onKeyDown: () => calls.push('caller') }), ['caller'], 'a disabled control moves nothing');
+});
+
 test('TextField select renders its options', () => {
   const html = render(h(TextField, { as: 'select', label: 'Size' }, h('option', { value: 'a' }, 'A')));
   assert.match(html, /<select[^>]*class="jd-field__input"[^>]*><option value="a">A<\/option><\/select>/);

@@ -230,6 +230,19 @@ struct ChoiceTests {
         #expect(terms.hint == "Invalid entry")
     }
 
+    @Test("VoiceOver reads a radio group's hint once in every style", arguments: ["menu", "segmented", "card"])
+    func radioHintIsReadOnce(kind: String) async throws {
+        let style: JudarnRadioStyle = kind == "segmented" ? .segmented : .menu
+        let group = JudarnRadioGroup(
+            "Program", options: programOptions, selection: .constant("full"), hint: "Change it any time", isInvalid: true,
+            isCard: kind == "card", style: style
+        )
+        let found = try await elements(group)
+        let read = found.filter { ($0.label + $0.value + $0.hint).contains("Change it any time") }
+        // A card says it is invalid itself; a picker can't, so the hint's line does.
+        #expect(read.map(\.label) == [kind == "card" ? "Change it any time" : "Invalid entry. Change it any time"], "\(kind): \(found)")
+    }
+
     /// The hosted view's pixels (sRGB, RGBA) once two frames in a row match, because a Form's list and a menu picker lay out
     /// a few turns after the view. Records an issue if the frames never settle.
     private struct Frame { var pixels: [UInt8]; var width: Int; var height: Int; var scale: CGFloat

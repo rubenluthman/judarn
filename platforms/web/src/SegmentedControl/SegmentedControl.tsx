@@ -39,7 +39,8 @@ export interface SegmentedControlProps extends Omit<React.HTMLAttributes<HTMLDiv
  * widest, wrap to more rows rather than split a word, and are never under 44px tall.
  *
  * Both modes use a roving `tabindex`: Tab enters on the selected segment, the arrow keys move and select, and
- * Home and End jump to the ends (disabled segments are skipped).
+ * Home and End jump to the ends (disabled segments are skipped). A caller's `onKeyDown` runs first, and
+ * `preventDefault()` in it keeps the selection where it is.
  */
 export function SegmentedControl({
   label,
@@ -52,6 +53,7 @@ export function SegmentedControl({
   disabled = false,
   className,
   id,
+  onKeyDown,
   ...rest
 }: SegmentedControlProps): React.JSX.Element {
   const generated = React.useId();
@@ -66,7 +68,9 @@ export function SegmentedControl({
     if (next !== value) onChange?.(next);
   };
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+  const keyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || disabled) return;
     const enabled = options.filter((o) => !o.disabled);
     const at = enabled.findIndex((o) => o.value === value);
     let next: SegmentedOption | undefined;
@@ -82,8 +86,9 @@ export function SegmentedControl({
 
   // The selected segment holds the tab stop; if none is selected (or it is disabled), the first enabled one does.
   const stop = options.find((o) => o.value === value && !o.disabled)?.value ?? options.find((o) => !o.disabled)?.value;
-  const tabId = (v: string): string => `${base}-tab-${v}`;
-  const panelId = (v: string): string => `${base}-panel-${v}`;
+  // Encoded, because the attributes that link a tab and its panel split ids at spaces.
+  const tabId = (v: string): string => `${base}-tab-${encodeURIComponent(v)}`;
+  const panelId = (v: string): string => `${base}-panel-${encodeURIComponent(v)}`;
 
   const control = (
     <div
@@ -93,7 +98,7 @@ export function SegmentedControl({
       role={tabs ? "tablist" : "radiogroup"}
       aria-label={label}
       aria-disabled={disabled ? true : undefined}
-      onKeyDown={disabled ? undefined : onKeyDown}
+      onKeyDown={keyDown}
     >
       {options.map((option) => {
         const selected = option.value === value;

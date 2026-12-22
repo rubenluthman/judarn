@@ -216,6 +216,8 @@ test('the code colors meet their own rules in both gamuts', () => {
     light: { minRatio: 5.5, band: [0.42, 0.62], maxChroma: 0.37, minApart: 0.12 },
     dark: { minRatio: 8.5, band: [0.68, 0.93], maxChroma: 0.2, minApart: 0.08 },
   };
+  // Each form's hues, read from the color itself, so the hex is held to the hue rules too.
+  const hues: Record<string, number[]> = {};
   for (const theme of ['light', 'dark'] as const) {
     const roles = Object.values(data.themes[theme]) as { oklch: number[]; hex: string }[];
     const rule = rules[theme];
@@ -232,15 +234,17 @@ test('the code colors meet their own rules in both gamuts', () => {
         assert.ok(C >= 0.1 - 0.005 && C <= rule.maxChroma + 0.005, `${theme} ${form} role ${i}: chroma ${C.toFixed(3)}`);
         for (let j = i + 1; j < all.length; j++) assert.ok(apart(labs[i], all[j]) >= rule.minApart, `${theme} ${form} ${i}/${j}: ${apart(labs[i], all[j]).toFixed(3)}`);
       });
+      const scores = colorblindScores([...lins, ...others], form === 'hex' ? 'srgb' : 'p3');
+      for (const vision of ['protan', 'deutan', 'tritan'] as const) assert.ok(scores[vision] >= 0.06, `${theme} ${form} ${vision}: ${scores[vision]}`);
+      const own = labs.map(([, a, b]) => ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360);
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) assert.ok(hueGap(own[i], own[j]) >= 40, `${theme} ${form} hues ${own[i].toFixed(1)}/${own[j].toFixed(1)}`);
+      hues[`${theme} ${form}`] = own;
     }
-    const scores = colorblindScores([...roles.map((c) => c.hex), ...others]);
-    for (const vision of ['protan', 'deutan', 'tritan'] as const) assert.ok(scores[vision] >= 0.06, `${theme} ${vision}: ${scores[vision]}`);
-    const hues = roles.map((c) => c.oklch[2]);
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) assert.ok(hueGap(hues[i], hues[j]) >= 40, `${theme} hues ${hues[i]}/${hues[j]}`);
   }
-  const light = Object.values(data.themes.light) as { oklch: number[] }[];
-  const dark = Object.values(data.themes.dark) as { oklch: number[] }[];
-  light.forEach((c, i) => assert.ok(hueGap(c.oklch[2], dark[i].oklch[2]) <= 15, `role ${i} changes hue between themes`));
+  // 0.05 covers rounding: the call color's two hues sit exactly 15 apart.
+  for (const form of ['oklch', 'hex']) {
+    hues[`light ${form}`].forEach((h, i) => assert.ok(hueGap(h, hues[`dark ${form}`][i]) <= 15.05, `${form} role ${i} changes hue between themes`));
+  }
 });
 
 test('the success fallback holds its ratios and the red-green test', async () => {
@@ -280,4 +284,13 @@ test('the explorer page inlines the same search normalizer', () => {
   const page = fs.readFileSync(path.join(import.meta.dirname, '../index.html'), 'utf8');
   assert.ok(page.includes(normalizeSearchText.toString()));
   assert.equal(normalizeSearchText('  Pale King’S '), "pale king's");
+});
+
+test('the explorer credits the code colors to Judarn and the chart sets to Paul Tol', () => {
+  const page = fs.readFileSync(path.join(import.meta.dirname, '../index.html'), 'utf8');
+  const rows = [...page.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+    .map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]+>/g, '').trim()));
+  const owner = (what: RegExp): string[] => rows.filter(([set]) => set && what.test(set)).map(([, by]) => by);
+  assert.deepStrictEqual(owner(/^Code colors/), ['Judarn']);
+  assert.deepStrictEqual(owner(/^Chart/), ['Paul Tol']);
 });
