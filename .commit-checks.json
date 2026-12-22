@@ -9,6 +9,21 @@
       "rule": "emails",
       "path": "platforms/web/src/TextField/TextField.card.html",
       "reason": "placeholder address in a sample form field, on a Swedish example domain"
+    },
+    {
+      "rule": "agents-section:Generated files",
+      "path": "AGENTS.md",
+      "reason": "which script generates each file, so nobody edits the output by hand"
+    },
+    {
+      "rule": "agents-section:Releases",
+      "path": "AGENTS.md",
+      "reason": "the steps of a design-system release and the names it must keep"
+    },
+    {
+      "rule": "agents-section:New components",
+      "path": "AGENTS.md",
+      "reason": "the test for what belongs in the design system"
     }
   ],
   "release": {

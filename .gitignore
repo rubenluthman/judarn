@@ -21,3 +21,6 @@ scripts/render-sheet/shots/
 *.mobileprovision
 id_*
 build/
+
+# Python
+__pycache__/
