@@ -126,6 +126,25 @@ struct BannerTests {
         #expect(abs(narrow.value.height - wide.value.height) < 1, "on one line: \(narrow), wide \(wide)")
     }
 
+    @Test("The beside style keeps a label wider than half the row on one line while its value fits beside it")
+    func besideKeepsAWideLabelOnOneLine() throws {
+        let label = Text("Lexical richness")
+        let value = Text("61%").judarnData()
+        let labelWidth = try idealWidth(of: label.judarnSmall())
+        let needed = try labelWidth + JudarnSpacing.space3 + idealWidth(of: value)
+        let oneLine = try frames(label: label, value: value, width: 600).label.height
+
+        // From the narrowest row that holds both to the one where the label is half of it.
+        let widths = stride(from: needed.rounded(.up) + 1, through: labelWidth * 2, by: 4)
+        #expect(Array(widths).count > 3, "the label is wider than half of several rows")
+        for width in widths {
+            let row = try frames(label: label, value: value, width: width)
+            #expect(abs(row.label.height - oneLine) < 1, "label on one line at \(width): \(row)")
+            #expect(row.value.minY < row.label.maxY, "beside at \(width): \(row)")
+            #expect(abs(row.value.maxX - width) < 1, "at the trailing edge at \(width): \(row)")
+        }
+    }
+
     @Test("The stacked style sets its label over the value in either casing")
     func stacked() {
         let row = LabeledContent("Best") { Text("102.5") }

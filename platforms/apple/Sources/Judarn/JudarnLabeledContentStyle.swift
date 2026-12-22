@@ -51,7 +51,8 @@ private struct JudarnBesideRow: View {
 
     private var beside: some View {
         HStack(alignment: .firstTextBaseline, spacing: JudarnSpacing.space3) {
-            label
+            // The value's flexible frame would claim half the row, and a label wider than the rest would wrap.
+            label.layoutPriority(1)
             value(alignment: .trailing, textAlignment: .trailing)
         }
     }

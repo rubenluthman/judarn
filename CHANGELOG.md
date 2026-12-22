@@ -16,6 +16,13 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.9.1] - 2026-12-22
+
+### Fixed
+
+- On Apple, a `.judarnBeside` row keeps its label on one line whenever the label and its value fit side by side. A label wider than half the row wrapped before, however short its value was.
+  - apps (swift): check narrow lists of label–value rows, which get shorter where a label wrapped, and drop any width or line limit added to keep a label on one line.
+
 ## [0.9.0] - 2026-12-22
 
 ### Changed
