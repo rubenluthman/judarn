@@ -5,7 +5,7 @@ Judarn is a personal design system, which apps load as the SwiftPM library `Juda
 ## Commands
 
 - `scripts/install-hooks.sh` once after cloning; it installs the pinned betterleaks.
-- `./scripts/verify_commit.sh` is the full gate (needs `vale`, the Python libraries that build the Office templates from `pip install -r scripts/requirements.txt`, and Google Chrome for the render sheet). Its numbered steps name the commands that run one suite alone.
+- `./scripts/verify_commit.sh` is the full gate (needs the Python libraries that build the Office templates from `pip install -r scripts/requirements.txt`, and Google Chrome for the render sheet). Its numbered steps name the commands that run one suite alone.
 - Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [D-017](docs/decisions/017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npm run typecheck` (`tsc --noEmit`) checks the types; keep syntax erasable (no enums).
 - `.claude/settings.json` sets `HEAVY_RUN_HIGH=1`, so where the shared heavy-job queue (`heavy-run`) is installed, this repository's jobs go first: apps load Judarn, so a fix here unblocks them.
 - A docs-only change skips the Swift, iOS, web and render suites, but the check that each known failure names one `ROADMAP.md` item still runs, so run the gate after editing the roadmap.
