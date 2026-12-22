@@ -132,10 +132,7 @@ describe('checks on a page', () => {
   test('Judarn\'s own components pass', async () => {
     for (const id of ['light/320/long/system', 'light/1024/short/system']) {
       const html = renderPage(CELLS.find((c) => c.id === id)!);
-      assert.deepStrictEqual(await targets(html, { exempt: '.jd-footer' }), [], id);
-      // The footer's links are short of the floor (ROADMAP.md, "Give the web footer's links 44px rows"). Counted, so
-      // this fails once they are fixed and the exemption above goes with it.
-      assert.strictEqual((await targets(html)).length, 3, `${id}: the footer's three links`);
+      assert.deepStrictEqual(await targets(html), [], id);
     }
   });
 });

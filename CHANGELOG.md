@@ -16,7 +16,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-12-22
 
 ### Changed
 
@@ -31,6 +31,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (swift): in a `Form` or `.judarnSettingsForm()` screen, replace a hand-built option list with `JudarnRadioGroup`: each option is its own system row and the group draws no label of its own, so the section header names it; and replace a hand-boxed name or number field with `JudarnTextField`, which draws the system's plain Form row (label left, no well; hint and requirement mark are not drawn there).
   - apps (swift): under the default ink accent a radio group's menu and check mark are ink100 (white in dark); the switch keeps the system's green. Check a plain `Toggle` under an ink accent: give it `.tint(nil)`.
 - On the web, a mixed card checkbox takes the highlight tint in light mode, as a checked one does and as Apple's card already did.
+- The web `Footer`'s links are rows of 44px, up from 25px, so each is easy to tap and `@judarn/ui/shots` passes a page that shows them. The footer grows by about 19px a link.
+  - apps (npm): check the footer's height, and drop any link padding or `shots` exemption written only to make up for this.
 
 ### Fixed
 
@@ -41,7 +43,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): drop any high-contrast border rule written only to make up for these.
 - A focused invalid checkbox or radio on the web shows one ring, in the error color, as a text field does.
 - `SegmentedControl` in `mode="tabs"` links each tab to its panel whatever the option's value holds, and calls your `onKeyDown` first; prevent the event's default to skip its own arrow keys.
-- `@judarn/ui/shots` skips a skip link while it is hidden, counts the hit area a `::before` or `::after` adds, reports a small target as width × height, and returns a screenshot timeout as a failure instead of throwing, and gives the browser at least 30 s to start even when `timeoutMs` is short.
+- `@judarn/ui/shots` skips a skip link while it is hidden, counts the hit area a `::before` or `::after` adds, reports a small target as width × height, returns a screenshot timeout as a failure instead of throwing, and gives the browser at least 30 s to start even when `timeoutMs` is short.
   - apps (npm): touch-target messages now read `60×40 px`; update a test that matches the old `40px`.
 - A ghost button's tap area on the web is at least 44px wide, however short its name.
 - On macOS, VoiceOver reaches the `accessory` of each `JudarnRadioGroup` card, right after its card. On both hosts a long title wraps before the accessory instead of running under it, and VoiceOver hears with an invalid group's hint that the entry is invalid.

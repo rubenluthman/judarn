@@ -663,6 +663,8 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-footer__link { font-size: var(--size-small); line-height: var(--jd-lh-small); color: var(--fg2); }
 /* A link is a control, in the sans; the tagline, a paragraph with the same class, stays in the body face. */
 a.jd-footer__link { font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); line-height: var(--jd-lh-sans-small); }
+/* Rows of 44px that meet: the margin takes back the column's gap. A grid, so a long word still wraps in the row. */
+a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: var(--space-touch); margin-top: calc(-1 * var(--gap-tight)); }
 @media (hover: hover) { .jd-footer__link:hover { color: var(--black); text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Figures name tnum and lnum in font-feature-settings too: an inherited .t-editorial-nums sets "onum" and "pnum"
