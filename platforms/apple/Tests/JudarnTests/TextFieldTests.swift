@@ -38,6 +38,33 @@ struct TextFieldTests {
         #expect(try render(marked, size: .accessibility4).height - render(plain, size: .accessibility4).height > 12)
     }
 
+    @Test("A character limit adds one line above the control, and a field without one draws as before")
+    func characterLimitLine() throws {
+        let plain = try render(JudarnTextField(label: "Report", text: .constant("abc")))
+        #expect(try render(JudarnTextField(label: "Report", text: .constant("abc"), characterLimit: nil)).dataProvider?.data == plain.dataProvider?.data)
+        let counted = try render(JudarnTextField(label: "Report", text: .constant("abc"), characterLimit: 10))
+        #expect((12...30).contains(counted.height - plain.height))
+        // Over the limit the line turns to the error ink and the field takes its error outline.
+        let invalid = try render(JudarnTextField(label: "Report", text: .constant("abcd"), isInvalid: true, characterLimit: 10))
+        let over = try render(JudarnTextField(label: "Report", text: .constant("abcd"), characterLimit: 3))
+        #expect(over.height == invalid.height)
+        #expect(over.dataProvider?.data != (try render(JudarnTextField(label: "Report", text: .constant("abcd"), characterLimit: 10))).dataProvider?.data)
+    }
+
+    @Test("The count shows the limit, then what is left, and is spoken only near the limit and past it")
+    func characterCountSpeech() {
+        let en = Locale(identifier: "en")
+        func count(_ used: Int) -> JudarnCharacterCount { JudarnCharacterCount(text: String(repeating: "a", count: used), limit: 10) }
+        #expect(count(0).text(locale: en) == "Up to 10 characters")
+        #expect(count(7).text(locale: en) == "3 characters left")
+        #expect(count(0).spoken(locale: en) == nil)
+        #expect(count(7).spoken(locale: en) == nil)
+        #expect(count(8).spoken(locale: en) == "2 characters left")
+        #expect(count(10).spoken(locale: en) == "0 characters left" && !count(10).isOver)
+        #expect(count(11).spoken(locale: en) == "1 character too many" && count(11).isOver)
+        #expect(JudarnCharacterCount(text: "👩‍👩‍👧é", limit: 10).used == 2)
+    }
+
     #if os(iOS)
     private func height(_ view: some View, width: CGFloat = 320) -> CGFloat {
         UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2000)).height

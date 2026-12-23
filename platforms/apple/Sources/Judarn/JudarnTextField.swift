@@ -9,6 +9,11 @@ import SwiftUI
 /// when most fields of the form are required and "Required" when most are optional. At accessibility text sizes the
 /// marker sits under the label.
 ///
+/// A `characterLimit` adds a line above the control with the characters left. The field takes a longer text, says how
+/// many characters are too many and turns invalid, because a hard cap would cut pasted text without a word; the form's
+/// own check still refuses it. VoiceOver hears the limit with the field, and the count once typing pauses near the limit.
+/// In a settings `Form` the row stays the system's own, so there the count is heard but not drawn.
+///
 /// A single-line field is the system's rounded-border field, with its fill, size, focus ring and Increase Contrast
 /// look; an invalid one adds a `signalError` outline. On iOS it sits in a `spaceTouch`-tall tap area that focuses it.
 /// A multiline field is a drawn well, since `TextEditor` has no
@@ -20,6 +25,7 @@ public struct JudarnTextField: View {
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
     @Environment(\.judarnInSettingsForm) private var inSettingsForm
+    @FocusState private var isFocused: Bool
     @Binding public var text: String
     public let hint: String?
     public let isInvalid: Bool
@@ -29,6 +35,8 @@ public struct JudarnTextField: View {
     public let labelCasing: JudarnTextCasing
     /// The marker beside the label, or nil for none.
     public let requirement: JudarnFieldRequirement?
+    /// The most characters the text may hold, as `String.count` counts them, or nil for no count.
+    public let characterLimit: Int?
 
     public init(
         label: String? = nil,
@@ -38,7 +46,8 @@ public struct JudarnTextField: View {
         isInvalid: Bool = false,
         isMultiline: Bool = false,
         labelCasing: JudarnTextCasing = .uppercase,
-        requirement: JudarnFieldRequirement? = nil
+        requirement: JudarnFieldRequirement? = nil,
+        characterLimit: Int? = nil
     ) {
         self.label = label
         self.placeholder = placeholder
@@ -48,9 +57,26 @@ public struct JudarnTextField: View {
         self.isMultiline = isMultiline
         self.labelCasing = labelCasing
         self.requirement = requirement
+        self.characterLimit = characterLimit
     }
     
     public var body: some View {
+        if let characterLimit {
+            field
+                .focused($isFocused)
+                // The task starts over with every letter, so the count is spoken only once typing pauses, and only while
+                // this field has the focus: a text the app sets is not news.
+                .task(id: text) {
+                    guard isFocused, let spoken = JudarnCharacterCount(text: text, limit: characterLimit).spoken(locale: locale) else { return }
+                    guard (try? await Task.sleep(for: JudarnCharacterCount.spokenAfter)) != nil else { return }
+                    AccessibilityNotification.Announcement(spoken).post()
+                }
+        } else {
+            field
+        }
+    }
+
+    @ViewBuilder private var field: some View {
         if inSettingsForm && !isMultiline {
             settingsRow
         } else {
@@ -58,15 +84,27 @@ public struct JudarnTextField: View {
         }
     }
 
+    private var count: JudarnCharacterCount? {
+        characterLimit.map { JudarnCharacterCount(text: text, limit: $0) }
+    }
+
+    /// Invalid because the app says so, or because the text is longer than the limit.
+    private var showsInvalid: Bool { isInvalid || count?.isOver == true }
+
+    private var spokenHint: String {
+        [Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale), count?.limitText(locale: locale)]
+            .compactMap(\.self).joined(separator: ". ")
+    }
+
     /// In a settings `Form` the row is the system's own: its label on the left and plain text, with no well, because the
     /// row is the container. Judarn adds only its type, and the error shows as the text's color.
     private var settingsRow: some View {
         TextField(text: $text, prompt: Text(placeholder)) { Text(label ?? placeholder) }
             .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
-            .foregroundStyle(isInvalid ? JudarnColors.signalError : Color.primary)
+            .foregroundStyle(showsInvalid ? JudarnColors.signalError : Color.primary)
             .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, requirement: requirement, locale: locale))
-            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid, locale: locale))
-            .accessibilityHint(Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
+            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: showsInvalid, locale: locale))
+            .accessibilityHint(spokenHint)
     }
 
     private var fieldStack: some View {
@@ -83,6 +121,16 @@ public struct JudarnTextField: View {
                     .accessibilityHidden(true)
             }
 
+            if let count {
+                Text(count.text(locale: locale))
+                    .modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
+                    .monospacedDigit()
+                    .fontWeight(count.isOver ? .medium : nil)
+                    .foregroundStyle(count.isOver ? JudarnColors.signalError : neutrals.ink60)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+
             // Input Control
             Group {
                 if isMultiline {
@@ -95,10 +143,10 @@ public struct JudarnTextField: View {
             .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())
             // Form Input Accessibility Semantics: Form inputs must expose explicit accessible names and invalid state hints, while hiding duplicate sibling text elements to streamline VoiceOver navigation.
             .accessibilityLabel(Self.accessibilityLabel(label: label, placeholder: placeholder, requirement: requirement, locale: locale))
-            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: isInvalid, locale: locale))
-            .accessibilityHint(Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
+            .accessibilityValue(Self.accessibilityValue(text: text, isInvalid: showsInvalid, locale: locale))
+            .accessibilityHint(spokenHint)
             // Fill, outline, radius, padding, focus ring and disabled ink all come from the shared modifier, so the field and any other field using it cannot drift.
-            .judarnFieldWell(isMultiline: isMultiline, isInvalid: isInvalid)
+            .judarnFieldWell(isMultiline: isMultiline, isInvalid: showsInvalid)
         }
     }
 
@@ -154,6 +202,39 @@ public struct JudarnTextField: View {
     }
 
     static var cornerRadius: CGFloat { JudarnFieldWell.cornerRadius }
+}
+
+/// The numbers and words of a character count: the limit while the field is empty, then what is left or how many are too many.
+struct JudarnCharacterCount: Equatable {
+    /// How long typing pauses before the count is spoken, so it never cuts into the echo of the typed letters.
+    static let spokenAfter: Duration = .seconds(1)
+    /// The share of the limit from which the count is spoken.
+    static let spokenFrom = 0.8
+
+    let used: Int
+    let limit: Int
+
+    init(text: String, limit: Int) {
+        used = text.count
+        self.limit = limit
+    }
+
+    var isOver: Bool { used > limit }
+
+    func limitText(locale: Locale) -> String { JudarnStrings.characterLimit(limit, locale: locale) }
+
+    func text(locale: Locale) -> String {
+        used == 0 ? limitText(locale: locale) : state(locale: locale)
+    }
+
+    /// What VoiceOver says once typing pauses, or nil while the limit is far away.
+    func spoken(locale: Locale) -> String? {
+        used > 0 && Double(used) >= Double(limit) * Self.spokenFrom ? state(locale: locale) : nil
+    }
+
+    private func state(locale: Locale) -> String {
+        isOver ? JudarnStrings.charactersTooMany(used - limit, locale: locale) : JudarnStrings.charactersLeft(limit - used, locale: locale)
+    }
 }
 
 /// The marker beside a field's label. Mark the rarer of the two: `.optional` when most fields of the form are

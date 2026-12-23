@@ -18,6 +18,88 @@
         }
       }
     },
+    "%lld characters left": {
+      "comment": "Characters a JudarnTextField still takes. Plural.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld character left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld characters left"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tecken kvar"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tecken kvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld characters too many": {
+      "comment": "Characters over the limit of a JudarnTextField. Plural.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld character too many"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld characters too many"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tecken för mycket"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tecken för mycket"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld columns": {
       "comment": "VoiceOver count of columns in a JudarnDataMatrix and its header row. Plural.",
       "localizations": {
@@ -504,6 +586,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "Textfält"
+          }
+        }
+      }
+    },
+    "Up to %lld characters": {
+      "comment": "Limit of a JudarnTextField with a character count. Plural.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Up to %lld character"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Up to %lld characters"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Högst %lld tecken"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Högst %lld tecken"
+                }
+              }
+            }
           }
         }
       }

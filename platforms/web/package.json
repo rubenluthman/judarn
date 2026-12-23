@@ -80,6 +80,16 @@
         "default": "./dist/sdui/index.cjs"
       }
     },
+    "./forms": {
+      "import": {
+        "types": "./dist/forms/index.d.ts",
+        "default": "./dist/forms/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/forms/index.d.ts",
+        "default": "./dist/forms/index.cjs"
+      }
+    },
     "./shots": {
       "import": {
         "types": "./dist/shots/index.d.ts",

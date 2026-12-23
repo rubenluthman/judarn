@@ -15,9 +15,10 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField, EmptyState, StatusLine } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField, EmptyState, StatusLine, ErrorSummary } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
+const { characterCount, countCharacters } = require('../dist/forms/index.cjs') as typeof import('../src/forms/index.ts');
 
 let failures = 0;
 const test = (name: string, fn: () => void): void => {
@@ -292,6 +293,56 @@ test('TextField renders label, hint, error, then the control', () => {
   const at = (needle: string): number => html.indexOf(needle);
   assert.ok(at('<label') < at('As on your card') && at('As on your card') < at('Enter a name') && at('Enter a name') < at('<input'),
     'a phone keyboard covers what sits below a focused field');
+});
+
+test('countCharacters counts what a reader sees', () => {
+  for (const [text, n] of [['', 0], ['hej', 3], ['e\u0301', 1], ['👩‍👩‍👧', 1], ['🇸🇪', 1], ['a\r\nb', 3], ['a\nb', 3]] as const) {
+    assert.strictEqual(countCharacters(text), n, JSON.stringify(text));
+  }
+});
+
+test('characterCount words the limit, what is left and what is too many, in English and Swedish', () => {
+  const text = (length: number, limit: number, lang?: 'en' | 'sv'): string => characterCount('x'.repeat(length), limit, lang).text;
+  assert.strictEqual(text(0, 2000), 'Up to 2,000 characters');
+  assert.strictEqual(text(120, 2000), '1,880 characters left');
+  assert.strictEqual(text(9, 10), '1 character left');
+  assert.strictEqual(text(10, 10), '0 characters left');
+  assert.strictEqual(text(11, 10), '1 character too many');
+  assert.strictEqual(text(0, 2000, 'sv'), 'Högst 2\u00a0000 tecken');
+  assert.strictEqual(text(120, 2000, 'sv'), '1\u00a0880 tecken kvar');
+  assert.strictEqual(text(12, 10, 'sv'), '2 tecken för mycket');
+});
+
+test('characterCount is spoken from 80 % of the limit, and not before', () => {
+  const spoken = (length: number): string => characterCount('x'.repeat(length), 100).spoken;
+  assert.strictEqual(spoken(0), '');
+  assert.strictEqual(spoken(79), '');
+  assert.strictEqual(spoken(80), '20 characters left');
+  assert.strictEqual(spoken(103), '3 characters too many');
+});
+
+test('TextField with a limit puts the count between the error and the control, and one without draws none', () => {
+  const html = render(h(TextField, { as: 'textarea', label: 'Report', hint: 'In your own words', error: 'Write a report', characterLimit: 2000, id: 'r' }));
+  const at = (needle: string): number => html.indexOf(needle);
+  assert.ok(at('Write a report') < at('jd-field__count') && at('jd-field__count') < at('<textarea'), html);
+  assert.match(html, /aria-describedby="r-hint r-error r-count"/);
+  assert.match(html, /<span class="jd-visually-hidden" aria-live="polite"><\/span>/, 'nothing is spoken as the page loads');
+  assert.ok(!/maxlength/i.test(html), 'a hard cap cuts pasted text without a word');
+  assert.ok(!/count|aria-live|aria-invalid/.test(render(h(TextField, { label: 'Name', defaultValue: 'Ada' }))));
+  const over = render(h(TextField, { label: 'Name', defaultValue: 'Ada Lovelace', characterLimit: 10, lang: 'sv' }));
+  assert.match(over, /aria-invalid="true"/);
+  assert.match(over, /class="jd-field__count is-over"/);
+  assert.match(over, /2 tecken för mycket/);
+});
+
+test('ErrorSummary lists each error as a link to its field, and draws nothing without errors', () => {
+  assert.strictEqual(render(h(ErrorSummary, { errors: [] })), '');
+  const html = render(h(ErrorSummary, { errors: [{ id: 'name', message: 'Enter a name' }, { id: 'e post', message: 'Enter an email address' }] }));
+  assert.match(html, /^<div tabindex="-1" class="jd-banner jd-banner--error jd-error-summary">/);
+  assert.match(html, /role="alert"><h2 class="jd-error-summary__title">There is a problem<\/h2>/);
+  assert.match(html, /<a class="jd-link" href="#name">Enter a name<\/a>/);
+  assert.match(html, /href="#e%20post"/);
+  assert.match(render(h(ErrorSummary, { lang: 'sv', headingLevel: 3, errors: [{ id: 'a', message: 'Skriv ditt namn' }] })), /<h3[^>]*>Något behöver rättas<\/h3>/);
 });
 
 test('TextField marks the rarer of optional and required on the label row, in English or Swedish', () => {
@@ -663,7 +714,7 @@ test('SearchField keeps a place under the field for a result list', () => {
 test('every component folder has a guideline README that names each variant', () => {
   const src = path.resolve(import.meta.dirname, '../src');
   const folders = fs.readdirSync(src, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !['internal', 'sdui', 'shots'].includes(d.name))
+    .filter((d) => d.isDirectory() && !['forms', 'internal', 'sdui', 'shots'].includes(d.name))
     .map((d) => d.name);
   assert.ok(folders.length > 0);
   for (const name of folders) {

@@ -57,6 +57,18 @@ enum JudarnStrings {
         text(LocalizedStringResource("Required", bundle: bundle), locale)
     }
 
+    static func characterLimit(_ limit: Int, locale: Locale = .current) -> String {
+        text(LocalizedStringResource("Up to \(limit) characters", bundle: bundle), locale)
+    }
+
+    static func charactersLeft(_ count: Int, locale: Locale = .current) -> String {
+        text(LocalizedStringResource("\(count) characters left", bundle: bundle), locale)
+    }
+
+    static func charactersTooMany(_ count: Int, locale: Locale = .current) -> String {
+        text(LocalizedStringResource("\(count) characters too many", bundle: bundle), locale)
+    }
+
     static func checked(locale: Locale = .current) -> String {
         text(LocalizedStringResource("Checked", bundle: bundle), locale)
     }

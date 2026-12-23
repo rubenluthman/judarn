@@ -18,6 +18,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.9.2] - Unreleased
 
+### Added
+
+- Form feedback: a text field with `characterLimit` shows the characters left above the control and marks a longer text invalid, on Apple and the web. On the web `ErrorSummary` lists what stopped a form and links to each field. `@judarn/ui/forms` holds both without React.
+  - apps: replace a hand-written character counter, and a `maxlength` or cut that drops typed or pasted text, with `characterLimit`, and refuse a text that is too long in the form's own check.
+  - apps (npm): replace a hand-built list of form errors with `ErrorSummary`.
+
 ### Changed
 
 - `report` in `@judarn/ui/shots` returns 1 when a page scrolls sideways or holds a touch target under 44 px. Before, it printed them and returned 0. `sweep` takes `accept`, a list of problems an app keeps, each with a reason; the report lists them and they do not fail the run.

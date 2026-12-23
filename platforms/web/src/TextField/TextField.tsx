@@ -1,4 +1,5 @@
 import * as React from "react";
+import { characterCount, createCountSpeaker, type CharacterCount } from "../forms/index.js";
 import { cx } from "../internal/cx.js";
 
 export interface TextFieldBaseProps {
@@ -28,14 +29,20 @@ const MARKERS = {
   sv: { optional: "Valfritt", required: "Obligatoriskt" },
 } as const;
 
+/** The options of a field that holds typed text. */
+export interface TextFieldCountProps {
+  /** Shows how many characters are left, between the error and the control, and marks a longer text invalid. It never cuts what is typed or pasted, so the form's own check still has to refuse a text that is too long: count with `countCharacters` from `@judarn/ui/forms`. The words are Swedish when `lang` is "sv". */
+  characterLimit?: number;
+}
+
 /** A single-line input, the default. */
-export interface TextFieldInputProps extends TextFieldBaseProps, Omit<React.InputHTMLAttributes<HTMLInputElement>, "id"> {
+export interface TextFieldInputProps extends TextFieldBaseProps, TextFieldCountProps, Omit<React.InputHTMLAttributes<HTMLInputElement>, "id"> {
   /** Render an input, textarea, or select. @default "input" */
   as?: "input";
 }
 
 /** A multi-line textarea. */
-export interface TextFieldTextareaProps extends TextFieldBaseProps, Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> {
+export interface TextFieldTextareaProps extends TextFieldBaseProps, TextFieldCountProps, Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> {
   as: "textarea";
 }
 
@@ -47,16 +54,67 @@ export interface TextFieldSelectProps extends TextFieldBaseProps, Omit<React.Sel
 /** The props of a field, narrowed by `as`, so each control takes only its own attributes. */
 export type TextFieldProps = TextFieldInputProps | TextFieldTextareaProps | TextFieldSelectProps;
 
+type TextControl = HTMLInputElement | HTMLTextAreaElement;
+interface ControlProps {
+  value?: unknown;
+  defaultValue?: unknown;
+  onChange?: (event: React.ChangeEvent<TextControl>) => void;
+}
+
+interface Counted {
+  count: CharacterCount;
+  region: React.RefObject<HTMLSpanElement>;
+  control: Pick<ControlProps, "onChange">;
+}
+
+/** The count of a field with a limit, for a controlled and an uncontrolled value alike. */
+function useCharacterCount(limit: number, lang: "en" | "sv", { value, defaultValue, onChange }: ControlProps): Counted {
+  const first = String(defaultValue ?? "");
+  const [typed, setTyped] = React.useState(first);
+  const region = React.useRef<HTMLSpanElement>(null);
+  const controlled = value !== undefined;
+  const text = controlled ? String(value ?? "") : typed;
+  const count = characterCount(text, limit, lang);
+  // The text at the first render is not news: only a change after it is spoken.
+  const last = React.useRef(text);
+  React.useEffect(() => {
+    if (!region.current || last.current === text) return undefined;
+    last.current = text;
+    const speaker = createCountSpeaker(region.current);
+    speaker.say(count.spoken);
+    return speaker.stop;
+  }, [text, count.spoken]);
+  // An uncontrolled field goes back to its first text when its form is reset, and tells nobody through onChange.
+  React.useEffect(() => {
+    const form = region.current?.closest("form");
+    if (controlled || !form) return undefined;
+    const onReset = (): void => setTyped(first);
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [controlled, first]);
+  return { count, region, control: { onChange: (event) => { setTyped(event.target.value); onChange?.(event); } } };
+}
 
 /**
  * TextField – labelled input / textarea / select.
  * A well set apart by fill alone: surfaceRecessed on the page, substrate inside a card, no outline at rest.
  * High-contrast modes add an ink-100 outline; focus draws one --accent ring (signal-error when invalid) in place of the edge, and an unfocused invalid field keeps a signal-error edge.
  * Uses the host control radius (var(--radius-control)).
- * Label, hint, error, then the control, so the keyboard never covers a hint or the error being fixed.
+ * Label, hint, error, the character count when there is a limit, then the control, so the keyboard never covers them.
  * Ids come from `React.useId()` unless `id` is given; hint and error are linked with `aria-describedby`.
  */
-export function TextField({
+export function TextField(props: TextFieldProps): React.JSX.Element {
+  // Only a field with a limit holds state, so the others still render where hooks for state cannot run.
+  if (props.as === "select" || props.characterLimit === undefined) return <Field {...props} />;
+  return <CountedField {...props} />;
+}
+
+function CountedField({ characterLimit, ...props }: TextFieldInputProps | TextFieldTextareaProps): React.JSX.Element {
+  const counted = useCharacterCount(characterLimit ?? 0, props.lang === "sv" ? "sv" : "en", props as ControlProps);
+  return <Field {...(props as TextFieldProps)} counted={counted} />;
+}
+
+function Field({
   label,
   hint,
   error,
@@ -70,20 +128,23 @@ export function TextField({
   className,
   children,
   "aria-describedby": describedByProp,
-  ...rest
-}: TextFieldProps): React.JSX.Element {
+  ...others
+}: TextFieldProps & { counted?: Counted }): React.JSX.Element {
+  const { counted, ...rest } = others;
   const generated = React.useId();
   const fid = id || generated;
   const hintId = hint ? `${fid}-hint` : undefined;
   const errorId = error ? `${fid}-error` : undefined;
   const lang = (rest as { lang?: string }).lang === "sv" ? "sv" : "en";
   const marker = requirement ? (requirementLabel ?? MARKERS[lang][requirement]) : undefined;
-  const describedBy = [describedByProp, hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const countId = counted ? `${fid}-count` : undefined;
+  const describedBy = [describedByProp, hintId, errorId, countId].filter(Boolean).join(" ") || undefined;
   const common = {
     ...rest,
+    ...counted?.control,
     id: fid,
     className: cx("jd-field__input", className),
-    "aria-invalid": invalid || error ? true : undefined,
+    "aria-invalid": invalid || error || counted?.count.over ? true : undefined,
     "aria-required": requirement === "required" ? true : undefined,
     "aria-describedby": describedBy,
     disabled,
@@ -104,6 +165,13 @@ export function TextField({
       ) : null}
       {hint ? <span className="jd-field__hint" id={hintId}>{hint}</span> : null}
       {error ? <span className="jd-field__hint is-error" id={errorId}>{error}</span> : null}
+      {counted ? (
+        <span className={cx("jd-field__count", counted.count.over && "is-over")}>
+          <span className="jd-visually-hidden" id={countId}>{counted.count.limitText}</span>
+          <span aria-hidden="true">{counted.count.text}</span>
+          <span className="jd-visually-hidden" aria-live="polite" ref={counted.region} />
+        </span>
+      ) : null}
       {control}
     </div>
   );

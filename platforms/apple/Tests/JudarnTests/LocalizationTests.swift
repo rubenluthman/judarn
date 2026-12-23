@@ -24,6 +24,19 @@ struct LocalizationTests {
         #expect(JudarnTextField.accessibilityHint(hint: "Behövs", isInvalid: true, locale: sv) == "Ogiltig uppgift. Behövs")
     }
 
+    @Test("Character count, singular and plural, with each language's thousands separator")
+    func characterCount() {
+        #expect(JudarnStrings.characterLimit(2000, locale: en) == "Up to 2,000 characters")
+        #expect(JudarnStrings.characterLimit(2000, locale: sv) == "Högst 2\u{00A0}000 tecken")
+        #expect(JudarnStrings.charactersLeft(1, locale: en) == "1 character left")
+        #expect(JudarnStrings.charactersLeft(12, locale: en) == "12 characters left")
+        #expect(JudarnStrings.charactersLeft(1, locale: sv) == "1 tecken kvar")
+        #expect(JudarnStrings.charactersLeft(12, locale: sv) == "12 tecken kvar")
+        #expect(JudarnStrings.charactersTooMany(1, locale: en) == "1 character too many")
+        #expect(JudarnStrings.charactersTooMany(12, locale: en) == "12 characters too many")
+        #expect(JudarnStrings.charactersTooMany(12, locale: sv) == "12 tecken för mycket")
+    }
+
     @Test("Field requirement markers")
     func requirement() {
         #expect(JudarnFieldRequirement.optional.text(locale: en) == "Optional")

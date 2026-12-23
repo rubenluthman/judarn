@@ -478,7 +478,7 @@ const ROLES: readonly (readonly [selector: string, role: string, narrow?: string
   ['.jd-btn--sm, .jd-banner__action .jd-btn', 'small'],
   ['.jd-btn--lg', 'body-lg'],
   ['.jd-field__label, .jd-badge, .jd-table th, .jd-matrix th, .jd-stat__label', 'label'],
-  ['.jd-field__hint, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message, .jd-empty__text, .jd-status', 'small'],
+  ['.jd-field__hint, .jd-field__count, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message, .jd-empty__text, .jd-status', 'small'],
   ['textarea.jd-field__input, .jd-stepper__value, .jd-card__body, .jd-facts > dd:not(.num), .jd-list > li', 'body'],
   ['.jd-empty__title', 'h4'],
   ['.jd-card__title', 'h4', 'var(--jd-lh-title-narrow)'],
