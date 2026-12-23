@@ -65,7 +65,7 @@ const packJson = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-s
   encoding: 'utf8',
 });
 const packedFiles = JSON.parse(packJson)[0].files.map((f: Json) => f.path);
-for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/cjs/index.d.ts', 'dist/cjs/sdui/index.d.ts', 'dist/cjs/package.json', 'dist/forms/index.cjs', 'dist/forms/index.d.ts', 'dist/sdui/index.cjs', 'src/tailwind.cjs', 'styles/styles.css']) {
+for (const required of ['LICENSE', 'README.md', 'dist/index.mjs', 'dist/index.cjs', 'dist/index.d.ts', 'dist/cjs/index.d.ts', 'dist/cjs/sdui/index.d.ts', 'dist/cjs/package.json', 'dist/calendar/index.cjs', 'dist/calendar/index.d.ts', 'dist/forms/index.cjs', 'dist/forms/index.d.ts', 'dist/sdui/index.cjs', 'src/tailwind.cjs', 'styles/styles.css']) {
   if (!packedFiles.includes(required)) {
     console.error(`✗ @judarn/ui tarball is missing ${required}`);
     process.exit(1);

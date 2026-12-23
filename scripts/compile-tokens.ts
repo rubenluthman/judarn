@@ -139,6 +139,13 @@ function clampedForeground(fg: Oklch, bg: Oklch, min: number) {
   return undefined;
 }
 
+/** A theme's heat map lightness, normal and high contrast, for the stylesheet's theme blocks. A heat map mixes in its own accent. */
+function heatVariables(theme: 'light' | 'dark', indent: string): string {
+  const { heatSteps } = loadColorRoles(tokens.color);
+  return ([theme, `${theme}HighContrast`] as const).map((mode, i) =>
+    indent + heatSteps[mode].map((l, step) => `--_jd-heat-${step + 1}${i ? '-more' : ''}: ${l};`).join(' ')).join('\n');
+}
+
 function runCompilerProofGate() {
   const c = tokens.color;
   const modes = MODES;
@@ -203,6 +210,20 @@ function runCompilerProofGate() {
       failures.push(`  ${role.color} ${formatOklch(fg.l, fg.c, fg.h)} in ${mode} would need ${clamped ?? 'a color no lightness reaches'} to pass on ${failed[0].surface}`);
     }
   }
+  // 2a. The heat map's steps: ink100 on every step at every hue, and each step further from the page than the one before.
+  for (const mode of modes) {
+    const min = mode.endsWith('HighContrast') ? table.heatSteps.increasedContrast : table.heatSteps.minimum;
+    const ink = resolveColorMode(c.ink100, mode);
+    const direction = mode.startsWith('dark') ? 1 : -1;
+    table.heatSteps[mode].forEach((l, step) => {
+      checkedPairings++;
+      const ratios = Array.from({ length: 360 }, (_, h) => contrastRatio(ink, { l, c: table.heatSteps.chroma[step], h }));
+      const worst = Math.min(...ratios, contrastRatio(ink, { l, c: 0, h: 0 }));
+      if (worst < min) failures.push(`heatSteps.${mode} step ${step + 1}: ink100 reaches ${worst.toFixed(2)}:1 < ${min.toFixed(2)}:1`);
+      const before = step ? table.heatSteps[mode][step - 1] : resolveColorMode(c.surfaceElevated, mode).l;
+      if ((l - before) * direction <= 0) failures.push(`heatSteps.${mode} step ${step + 1}: ${l} does not stand out more than ${before}`);
+    });
+  }
   if (failures.length) {
     console.error(`✗ Contrast check failed (tokens/color-roles.json):\n  ${failures.join('\n  ')}`);
     process.exit(1);
@@ -249,6 +270,14 @@ function runCompilerProofGate() {
   if (!bannerSwift || Number(bannerSwift[1]) !== share('errorTint')) copyProblems.push(`JudarnBanner.errorTintAmount is ${bannerSwift?.[1] ?? 'missing'}, the table says errorTint ${share('errorTint')}`);
   const badgeSwift = read('platforms/apple/Sources/Judarn/JudarnBadge.swift').match(/static func tint\([^)]*amount: Double = ([\d.]+)\)/);
   if (!badgeSwift || Number(badgeSwift[1]) !== share('accentBadgeTint')) copyProblems.push(`JudarnBadge.tint defaults to ${badgeSwift?.[1] ?? 'missing'}, the table says accentBadgeTint ${share('accentBadgeTint')}`);
+
+  const heatCss = [...css.matchAll(/oklch\(from var\(--accent\) var\(--_jd-heat-l\d\) min\(c, ([\d.]+)\) h\)/g)].map((m) => Number(m[1]));
+  if (heatCss.join() !== table.heatSteps.chroma.join()) copyProblems.push(`components.css: the heat map's chroma is ${heatCss.join(', ') || 'missing'}, the table says heatSteps.chroma ${table.heatSteps.chroma.join(', ')}`);
+  const heatSwift = read('platforms/apple/Sources/Judarn/JudarnHeatMap.swift');
+  for (const key of [...modes, 'chroma'] as const) {
+    const copied = heatSwift.match(new RegExp(`static let ${key}: \\[Double\\] = \\[([^\\]]+)\\]`))?.[1].split(',').map(Number) ?? [];
+    if (copied.join() !== table.heatSteps[key].join()) copyProblems.push(`JudarnHeatMap.Steps.${key} is ${copied.join(', ') || 'missing'}, the table says heatSteps ${table.heatSteps[key].join(', ')}`);
+  }
 
   const verifier = read('platforms/apple/Sources/Judarn/JudarnContrastVerifier.swift');
   const neutralSurfaces = [...new Set(table.roles.flatMap((role) => role.surfaces).filter((name) => name in c && ['substrate', 'surfaceElevated', 'surfaceRecessed'].includes(name)))].sort();
@@ -2263,6 +2292,7 @@ ${declare(aliases.rule)}
   --jd-substrate:        ${c.substrate.light.$value};  /* ${hx('substrate', 'light')} Pure White */
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};  /* ${hx('surfaceElevated', 'light')} Crisp Neutral Box */
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};  /* ${hx('surfaceRecessed', 'light')} Sunken Well / Hover */
+${heatVariables('light', '  ')}
 
   --jd-ink-100:          ${c.ink100.light.$value};       /* ${hx('ink100', 'light')} Optical Black */
   --jd-ink-60:           ${c.ink60.light.$value};  /* ${hx('ink60', 'light')} Secondary Ink (>=4.8:1 AA) */
@@ -2419,6 +2449,7 @@ ${typeClasses}
     --jd-substrate:        ${c.substrate.dark.$value};  /* ${hx('substrate', 'dark')} Deep Carbon */
     --jd-surface-elevated: ${c.surfaceElevated.dark.$value};  /* ${hx('surfaceElevated', 'dark')} Carbon Surface */
     --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};  /* ${hx('surfaceRecessed', 'dark')} Sunken Well / Hover */
+${heatVariables('dark', '    ')}
 
     --jd-ink-100:          ${c.ink100.dark.$value};       /* ${hx('ink100', 'dark')} Optical White (>=15.0:1 AAA) */
     --jd-ink-60:           ${c.ink60.dark.$value};  /* ${hx('ink60', 'dark')} Secondary Ink (>6.4:1 AA) */
@@ -2441,6 +2472,7 @@ ${typeClasses}
   --jd-substrate:        ${c.substrate.dark.$value};
   --jd-surface-elevated: ${c.surfaceElevated.dark.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};
+${heatVariables('dark', '  ')}
 
   --jd-ink-100:          ${c.ink100.dark.$value};
   --jd-ink-60:           ${c.ink60.dark.$value};
@@ -2456,6 +2488,7 @@ ${scopedAliases(accentInkDark)}
   --jd-substrate:        ${c.substrate.light.$value};
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};
+${heatVariables('light', '  ')}
 
   --jd-ink-100:          ${c.ink100.light.$value};
   --jd-ink-60:           ${c.ink60.light.$value};
@@ -2869,6 +2902,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
 - **Icon item** (\`JudarnIconItem\`, Apple): an icon beside a title and a detail line. The title is \`body\` semibold in \`ink100\`, the detail \`small\` in \`ink60\`, the icon \`ink100\` (or a color the app passes) and hidden from VoiceOver. At accessibility sizes the icon moves above the text and the accessory below it, so the text never shrinks to a strip. With an accessory, the item also moves the accessory under the text, with the icon staying beside it, when the accessory would leave the text a column narrower than 205 pt at the default text size (a toggle stays beside on a phone, a labeled button moves below; the minimum grows with the text, and the caller passes no number). An accessory no wider than the 44 pt touch floor, such as a chevron, always stays beside. A view the app gives as the icon keeps its own accessibility and aligns its top with the text; a slot holds more lines under the detail.
 - **Brand mark** (\`.jd-lockup\`, \`JudarnBrandMark\`): an image the app supplies, drawn as a template, sized by its height, or by the width its parent gives up to a cap with the height following the image (\`JudarnBrandMark(maxWidth:)\`), in \`ink100\` or \`ink60\`, with a spoken name; a mark with no name is hidden from VoiceOver. Judarn draws no logo.
 - **Stacked table** (\`.jd-table--stacked\`, \`.jd-matrix--stacked\`, the \`stacked\` option, \`JudarnDataMatrix(layout:)\`): when the columns don't fit, each row becomes a block of label–value pairs, the label in \`label\` and \`ink60\` taken from the column header, the value in \`small\` at the trailing edge; the row's title column shows its value alone. On the web it applies under 35rem, so larger text stacks sooner.
+- **Calendar heat map** (\`.jd-heat\`, \`HeatMap\`, \`JudarnHeatMap\`): days shaded by how much they hold. Zero is a well; a value above zero takes one of four steps by the quarter of the maximum it reaches. A step takes the accent's hue and sets its own lightness, darker than the page in light mode and lighter in dark mode, so \`ink100\` holds 4.5:1 on every step whatever the accent, and 7:1 in high contrast (\`heatSteps\` in \`tokens/color-roles.json\`). A shade is never the only cue: \`months\`, the default, draws each day's number and figure in a cell \`spaceTouch\` tall, and every day has a spoken name that says its value in words. \`weeks\` draws one narrow column a week for a long period, with a legend and no figures; its days are 24px, or 16px in a map that only shows, under the touch floor, so the same days need another way in, such as a list. The picked day has a \`ruleBold\` edge in \`ink100\`, and its details stand in a status line beside the map. The map is one stop for the keyboard, and the arrow keys, Home and End move between days.
 - **Empty state** (\`.jd-empty\`, \`EmptyState\`, \`JudarnEmptyState\`): what a list, card or chart says when it holds nothing yet: one line in \`small\` and \`ink60\`, with an optional title in \`h4\`, an optional icon (44 pt on the web, in the role's font on Apple, \`ink60\`, always above the text) and an optional secondary action, centered. A whole empty pane on Apple stays the system's \`ContentUnavailableView\`.
 - **Character count** (\`characterLimit\` on \`TextField\` and \`JudarnTextField\`): a line in \`small\` and \`ink60\` between the error and the control. It gives the limit while the field is empty, then the characters left, and past the limit how many are too many, in \`signalError\` and medium weight, with the field marked invalid. Never cap the input at the limit: a cap cuts pasted text without a word, so the field takes the whole text and the form's own check refuses it. The count is always visible, but a screen reader hears it only from 80% of the limit, once typing pauses for a second. In a settings \`Form\` on Apple the row stays the system's own, so there the count is heard but not drawn.
 - **Error summary** (\`.jd-error-summary\`, \`ErrorSummary\`, web): what stopped a form, at its top after a failed submit: an error banner with a title and one link per failed field, in the form's order and in the words of the field's own error, which stays beside the field. It takes focus each time a submit fails, and a link focuses its field with the field's label in view. Its links are in \`ink100\`, each at least \`spaceTouch\` tall on touch. A failure that belongs to no field is a status line or a banner.

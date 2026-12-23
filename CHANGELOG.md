@@ -25,6 +25,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): replace a hand-built list of form errors with `ErrorSummary`.
 - One setting for the labels of a group: `.judarnLabelCasing(.asWritten)` on Apple and `.jd-labels-as-written` on the web set every label of a form or header row as written.
   - apps: where one label of a form or header row can't take uppercase, set the casing once on the group and drop it from the single fields and columns.
+- A calendar heat map: `JudarnHeatMap` on Apple, `HeatMap` and `.jd-heat` on the web, as months with figures or as one column a week. `@judarn/ui/calendar` holds its days, levels and names without React.
+  - apps: replace a hand-built calendar or day grid shaded by amount with the heat map.
 
 ### Changed
 

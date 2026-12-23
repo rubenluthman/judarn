@@ -651,6 +651,9 @@ export type DerivedSurface = { lightness: number; chroma: number } | { mixWithWh
 /** The lightness a mix with white must reach to count as a light tint (section 7). */
 export interface TintBound { lightMinLightness: number; secondaryTextMinLightness: number }
 
+/** A calendar heat map's four steps, low to high: a lightness per mode, the chroma ceiling, and the ratio ink100 holds on them. */
+export type HeatSteps = Record<(typeof MODES)[number], number[]> & { chroma: number[]; minimum: number; increasedContrast: number };
+
 export interface ColorRole {
   name: string;
   color: ColorName;
@@ -678,6 +681,12 @@ function loadColorRoles(colors: object) {
   const bound = doc.tintBound;
   if (!bound || !within(bound.lightMinLightness, 0, 1) || !within(bound.secondaryTextMinLightness, 0, 1)) problems.push('tintBound: needs lightMinLightness and secondaryTextMinLightness');
 
+  const heat = doc.heatSteps;
+  const steps = (key: string) => Array.isArray(heat?.[key]) && heat[key].length === 4 && heat[key].every((n: Json) => within(n, 0, 1));
+  for (const key of [...MODES, 'chroma']) if (!steps(key)) problems.push(`heatSteps.${key}: needs four numbers from 0 to 1`);
+  for (const key of ['minimum', 'increasedContrast']) if (!within(heat?.[key], 1, 21)) problems.push(`heatSteps.${key}: must be a ratio from 1 to 21`);
+  const heatSteps: HeatSteps = heat;
+
   const roles: ColorRole[] = [];
   for (const [name, r] of entries(doc.roles || {})) {
     if (!isColor(r.color)) problems.push(`roles.${name}: unknown color ${JSON.stringify(r.color)}`);
@@ -689,7 +698,7 @@ function loadColorRoles(colors: object) {
   if (!roles.length) problems.push('roles: the table is empty');
   if (problems.length) throw new Error(`tokens/color-roles.json:\n  - ${problems.join('\n  - ')}`);
   const tintBound: TintBound = { lightMinLightness: bound.lightMinLightness, secondaryTextMinLightness: bound.secondaryTextMinLightness };
-  return { surfaces, roles, tintBound };
+  return { surfaces, roles, tintBound, heatSteps };
 }
 
 /**

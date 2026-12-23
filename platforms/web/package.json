@@ -80,6 +80,16 @@
         "default": "./dist/sdui/index.cjs"
       }
     },
+    "./calendar": {
+      "import": {
+        "types": "./dist/calendar/index.d.ts",
+        "default": "./dist/calendar/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/calendar/index.d.ts",
+        "default": "./dist/calendar/index.cjs"
+      }
+    },
     "./forms": {
       "import": {
         "types": "./dist/forms/index.d.ts",

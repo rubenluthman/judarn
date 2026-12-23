@@ -75,6 +75,8 @@
   --jd-substrate:        oklch(1.000 0.000 0);  /* #FFFFFF Pure White */
   --jd-surface-elevated: oklch(0.980 0.000 0);  /* #F8F8F8 Crisp Neutral Box */
   --jd-surface-recessed: oklch(0.958 0.000 0);  /* #F1F1F1 Sunken Well / Hover */
+  --_jd-heat-1: 0.9; --_jd-heat-2: 0.81; --_jd-heat-3: 0.72; --_jd-heat-4: 0.63;
+  --_jd-heat-1-more: 0.9; --_jd-heat-2-more: 0.83; --_jd-heat-3-more: 0.76; --_jd-heat-4-more: 0.695;
 
   --jd-ink-100:          oklch(0.080 0.000 0);       /* #020202 Optical Black */
   --jd-ink-60:           oklch(0.520 0.005 92);  /* #6A6966 Secondary Ink (>=4.8:1 AA) */
@@ -435,6 +437,8 @@
     --jd-substrate:        oklch(0.205 0.000 0);  /* #171717 Deep Carbon */
     --jd-surface-elevated: oklch(0.252 0.000 0);  /* #222222 Carbon Surface */
     --jd-surface-recessed: oklch(0.173 0.000 0);  /* #101010 Sunken Well / Hover */
+    --_jd-heat-1: 0.33; --_jd-heat-2: 0.4; --_jd-heat-3: 0.47; --_jd-heat-4: 0.535;
+    --_jd-heat-1-more: 0.27; --_jd-heat-2-more: 0.325; --_jd-heat-3-more: 0.38; --_jd-heat-4-more: 0.435;
 
     --jd-ink-100:          oklch(0.980 0.000 0);       /* #F8F8F8 Optical White (>=15.0:1 AAA) */
     --jd-ink-60:           oklch(0.720 0.005 92);  /* #A6A4A1 Secondary Ink (>6.4:1 AA) */
@@ -457,6 +461,8 @@
   --jd-substrate:        oklch(0.205 0.000 0);
   --jd-surface-elevated: oklch(0.252 0.000 0);
   --jd-surface-recessed: oklch(0.173 0.000 0);
+  --_jd-heat-1: 0.33; --_jd-heat-2: 0.4; --_jd-heat-3: 0.47; --_jd-heat-4: 0.535;
+  --_jd-heat-1-more: 0.27; --_jd-heat-2-more: 0.325; --_jd-heat-3-more: 0.38; --_jd-heat-4-more: 0.435;
 
   --jd-ink-100:          oklch(0.980 0.000 0);
   --jd-ink-60:           oklch(0.720 0.005 92);
@@ -507,6 +513,8 @@
   --jd-substrate:        oklch(1.000 0.000 0);
   --jd-surface-elevated: oklch(0.980 0.000 0);
   --jd-surface-recessed: oklch(0.958 0.000 0);
+  --_jd-heat-1: 0.9; --_jd-heat-2: 0.81; --_jd-heat-3: 0.72; --_jd-heat-4: 0.63;
+  --_jd-heat-1-more: 0.9; --_jd-heat-2-more: 0.83; --_jd-heat-3-more: 0.76; --_jd-heat-4-more: 0.695;
 
   --jd-ink-100:          oklch(0.080 0.000 0);
   --jd-ink-60:           oklch(0.520 0.005 92);

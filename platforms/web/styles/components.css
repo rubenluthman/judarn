@@ -783,6 +783,97 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
   :is(.jd-table--stacked, .jd-matrix--stacked) tbody td.num { white-space: nowrap; }
 }
 
+/* ---- HEAT MAP ----------------------------------------------------------- */
+/* A calendar whose days are shaded in five levels. Level 0 is a well. The other four set their own lightness, from the
+   theme (tokens/color-roles.json, heatSteps), and take hue and chroma from the accent, so ink-100 stays readable on
+   every step whatever the accent. --months shows each day's number and figure, --weeks one narrow column a week. */
+.jd-heat {
+  --_jd-heat-page: var(--paper);
+  --_jd-heat-0: var(--jd-surface-recessed);
+  --_jd-heat-l1: var(--_jd-heat-1); --_jd-heat-l2: var(--_jd-heat-2); --_jd-heat-l3: var(--_jd-heat-3); --_jd-heat-l4: var(--_jd-heat-4);
+  min-width: 0;
+}
+.jd-card .jd-heat { --_jd-heat-page: var(--jd-card-fill, var(--white)); --_jd-heat-0: var(--paper); }
+.jd-heat__grid { border-collapse: separate; border-spacing: 0; }
+.jd-heat__grid :is(th, td) { padding: 0; font-weight: inherit; }
+.jd-heat__weekday, .jd-heat__monthname, .jd-heat__legend {
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-size: var(--size-micro);
+  line-height: var(--jd-lh-micro); color: var(--ink-60);
+}
+.jd-heat__day {
+  display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 0; appearance: none;
+  background: var(--_jd-heat-0); color: var(--ink-100);
+  border: var(--jd-rule-bold) solid transparent; border-radius: var(--radius-subtle);
+  font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); text-align: center;
+}
+.jd-heat__day[data-level="1"] { background: oklch(from var(--accent) var(--_jd-heat-l1) min(c, 0.04) h); }
+.jd-heat__day[data-level="2"] { background: oklch(from var(--accent) var(--_jd-heat-l2) min(c, 0.07) h); }
+.jd-heat__day[data-level="3"] { background: oklch(from var(--accent) var(--_jd-heat-l3) min(c, 0.09) h); }
+.jd-heat__day[data-level="4"] { background: oklch(from var(--accent) var(--_jd-heat-l4) min(c, 0.11) h); }
+button.jd-heat__day { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.jd-heat__day[aria-pressed="true"] { border-color: var(--ink-100); }
+.jd-heat__day:focus-visible { position: relative; z-index: 1; outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { button.jd-heat__day:not([aria-pressed="true"]):hover { border-color: var(--ink-60); } }
+button.jd-heat__day:active { background-color: var(--ink-60); color: var(--paper); }
+/* Months: the grids stand side by side where they fit. A cell always has room for three digits, so at a large text size
+   on a narrow screen the map scrolls sideways. The focus ring sits inside the cell, because the scroller would cut one outside. */
+.jd-heat--months {
+  overflow-x: auto; overscroll-behavior-x: contain;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); align-items: start;
+}
+.jd-heat--months:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-heat--months .jd-heat__grid { width: 100%; min-width: calc(7 * (1.6rem + 6px)); max-width: 30rem; table-layout: fixed; }
+.jd-heat__month {
+  caption-side: top; text-align: start; padding-block-end: var(--space-1); color: var(--ink-100);
+  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--track-head);
+}
+.jd-heat--months .jd-heat__weekday { text-align: center; padding-block-end: var(--space-half); }
+.jd-heat--months td { padding: 1px; }
+.jd-heat--months .jd-heat__day { min-height: var(--space-touch); }
+.jd-heat--months .jd-heat__day:focus-visible { outline-offset: calc(-1 * var(--rule-bold)); box-shadow: inset 0 0 0 var(--jd-rule-bold) var(--_jd-heat-page); }
+.jd-heat--months .jd-heat__day[aria-pressed="true"]:focus-visible { box-shadow: inset 0 0 0 var(--jd-rule-bold) var(--ink-100); }
+.jd-heat__number, .jd-heat__figure { display: block; font-variant-numeric: tabular-nums lining-nums; }
+.jd-heat__number { font-size: var(--size-small); line-height: var(--jd-lh-sans-small); }
+.jd-heat__figure { font-weight: var(--weight-bold); font-size: var(--size-micro); line-height: var(--jd-lh-micro); overflow-wrap: anywhere; }
+.jd-heat__figure:empty::before { content: "\00a0"; }
+/* Weeks: a day is a 24px target when it can be picked and 16px when it can't. Both grow with the text. */
+.jd-heat--weeks { --_jd-heat-cell: max(var(--space-2), 1rem); }
+.jd-heat--weeks.jd-heat--picks { --_jd-heat-cell: max(var(--space-3), 1.5rem); }
+/* The scroll padding is the width of the weekday names and a focus ring, so a day the keys reach is never behind them. */
+.jd-heat__scroll {
+  overflow-x: auto; overscroll-behavior-x: contain; padding-block: var(--space-half);
+  scroll-padding-inline: calc(3 * var(--size-micro) + var(--space-1) + var(--space-half)) var(--space-half);
+}
+.jd-heat--weeks .jd-heat__grid { padding-inline-end: var(--space-half); }
+.jd-heat__scroll:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
+.jd-heat--weeks td { width: var(--_jd-heat-cell); min-width: var(--_jd-heat-cell); height: var(--_jd-heat-cell); }
+.jd-heat--weeks .jd-heat__day { position: relative; height: var(--_jd-heat-cell); border: 0; background-clip: content-box; padding: 1px; }
+.jd-heat--weeks .jd-heat__day::after { content: ""; position: absolute; inset: 1px; border: var(--jd-rule-bold) solid transparent; border-radius: var(--radius-subtle); }
+@media (hover: hover) { .jd-heat--weeks button.jd-heat__day:not([aria-pressed="true"]):hover::after { border-color: var(--ink-60); } }
+.jd-heat--weeks .jd-heat__day[aria-pressed="true"]::after { border-color: var(--ink-100); }
+.jd-heat--weeks .jd-heat__weekday { position: sticky; left: 0; z-index: 2; background: var(--_jd-heat-page); text-align: start; padding-inline-end: var(--space-1); white-space: nowrap; }
+.jd-heat__monthname { text-align: start; white-space: nowrap; padding-block-end: var(--space-half); }
+.jd-heat--weeks .jd-heat__day:focus-visible { z-index: 3; }
+.jd-heat__legend > * { flex: none; }
+.jd-heat__legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-half); margin-block-start: var(--space-1); }
+.jd-heat__legend .jd-heat__day { width: max(var(--space-2), 1rem); height: max(var(--space-2), 1rem); flex: none; }
+@media (prefers-contrast: more) {
+  :where(:root:not([data-contrast="normal"])) .jd-heat { --_jd-heat-l1: var(--_jd-heat-1-more); --_jd-heat-l2: var(--_jd-heat-2-more); --_jd-heat-l3: var(--_jd-heat-3-more); --_jd-heat-l4: var(--_jd-heat-4-more); }
+}
+.jd-heat:where([data-contrast="high"], [data-contrast="high"] *) { --_jd-heat-l1: var(--_jd-heat-1-more); --_jd-heat-l2: var(--_jd-heat-2-more); --_jd-heat-l3: var(--_jd-heat-3-more); --_jd-heat-l4: var(--_jd-heat-4-more); }
+/* Windows high contrast drops the shades: the figure carries the day in months, and in weeks the level is the size of a square. */
+@media (forced-colors: active) {
+  .jd-heat__day, .jd-heat--weeks .jd-heat__day::after { border-color: GrayText; }
+  /* The mode removes gradients, so these boxes opt out and name the system colors themselves. */
+  .jd-heat--weeks .jd-heat__day[data-level] { forced-color-adjust: none; background: linear-gradient(CanvasText 0 0) center / var(--_jd-heat-size) var(--_jd-heat-size) no-repeat content-box; }
+  .jd-heat__day[data-level="0"] { --_jd-heat-size: 0%; }
+  .jd-heat__day[data-level="1"] { --_jd-heat-size: 20%; }
+  .jd-heat__day[data-level="2"] { --_jd-heat-size: 35%; }
+  .jd-heat__day[data-level="3"] { --_jd-heat-size: 55%; }
+  .jd-heat__day[data-level="4"] { --_jd-heat-size: 100%; }
+  .jd-heat__day[aria-pressed="true"], .jd-heat--weeks .jd-heat__day[aria-pressed="true"]::after { border-color: Highlight; }
+}
+
 /* ---- LIST -------------------------------------------------------------- */
 /* Items of text get markers (DESIGN.md, Lists): bullets on ul, numbers on ol, in secondary ink,
    hanging so wrapped lines align with the text. Items are spaced with margins, not gap,

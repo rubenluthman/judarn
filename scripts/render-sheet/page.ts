@@ -79,6 +79,9 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
   const stackedColumns = [{ ...columns[0], unlabeled: true }, columns[1], columns[2]];
   const scroll = (child: Element): Element => h('div', { className: 'sheet-scroll' }, child);
   const options = h('option', null, t.word);
+  // Every level of the heat map, with figures of one to four characters.
+  const heat = Object.fromEntries(Array.from({ length: 365 }, (_, i) =>
+    [new Date(Date.UTC(2026, 2, 1 + i)).toISOString().slice(0, 10), [0, 7, 0, 12.5, 28, 0, 40, 1, 0, 19, 100][(i * 7) % 11]]));
 
   return [
     box('page-basics',
@@ -197,6 +200,11 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
     box('stepper-grid', h('div', { className: 'sheet-grid' }, h('div', { className: 'sheet-tall' }, 'Sets'), stepper())),
     box('stepper-states', stepper({ defaultValue: 0 }), stepper({ disabled: true })),
     box('table', scroll(h(ui.DataTable, { columns, rows }))),
+    box('heat-map', h(ui.HeatMap, { label: t.label, from: '2027-01-11', to: '2027-02-28', values: heat, max: 40, describe: () => t.word, selected: '2027-02-10', onSelect: () => {} })),
+    box('heat-map-card', h(ui.Card, { title: t.title }, h(ui.HeatMap, { label: t.label, from: '2027-02-01', to: '2027-02-28', values: heat, max: 40, describe: () => t.word }))),
+    // The weeks layout scrolls inside itself.
+    box('heat-map-weeks', scroll(h(ui.HeatMap, { label: t.label, from: '2026-03-01', to: '2027-02-28', layout: 'weeks', values: heat, max: 40, describe: () => t.word, selected: '2027-02-10', onSelect: () => {} }))),
+    box('heat-map-weeks-card', h(ui.Card, { title: t.title }, scroll(h(ui.HeatMap, { label: t.label, from: '2026-03-01', to: '2027-02-28', layout: 'weeks', values: heat, max: 40, describe: () => t.word })))),
     box('matrix', scroll(h(ui.DataMatrix, { columns, rows }))),
     // The stacked forms: below 35rem each row is a block of label–value pairs, so the 320px cells show them and the 1024px cells show the columns.
     box('table-stacked', scroll(h(ui.DataTable, { stacked: true, columns: stackedColumns, rows }))),

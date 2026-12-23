@@ -11,6 +11,16 @@
     "errorTint": { "$description": "The error banner's fill: signalError mixed with white in OKLCh. Copies: components.css, JudarnBanner.errorTintAmount (the compiler checks both).", "mixWithWhite": "signalError", "share": 0.07, "minLightness": 0.967 },
     "accentBadgeTint": { "$description": "The tinted accent badge with the default accent, ink100. Under the light tint bound, so it carries ink100 only. Copies: components.css, JudarnBadge.tint (the compiler checks both).", "mixWithWhite": "ink100", "share": 0.14, "minLightness": 0.87 }
   },
+  "heatSteps": {
+    "$description": "The four steps of a calendar heat map, from low to high: an OKLCh lightness per mode and the most chroma each step takes, with the accent's hue. The lightness is set, never mixed, so ink100 holds its ratio on every step whatever the accent: checked at every hue, 4.5:1 for a day's figures and 7:1 under Increase Contrast. Copy: JudarnHeatMap.steps (the compiler checks it).",
+    "light": [0.9, 0.81, 0.72, 0.63],
+    "lightHighContrast": [0.9, 0.83, 0.76, 0.695],
+    "dark": [0.33, 0.4, 0.47, 0.535],
+    "darkHighContrast": [0.27, 0.325, 0.38, 0.435],
+    "chroma": [0.04, 0.07, 0.09, 0.11],
+    "minimum": 4.5,
+    "increasedContrast": 7
+  },
   "roles": {
     "primaryInk": {
       "$description": "Text, icons, rules, high-contrast outlines and the default accent's focus ring.",

@@ -414,7 +414,18 @@ const pressStep: Check = {
         findings.push({ selector: 'page', detail: `${input}: ${media} does not match` });
         return;
       }
-      const buttons = await on.locator('main button:not(:disabled, [aria-disabled="true"])').all();
+      const every = on.locator('main button:not(:disabled, [aria-disabled="true"])');
+      // A heat map draws a year of days in a handful of looks, so one day of each look stands for the rest.
+      const kept = await every.evaluateAll((els) => {
+        const seen = new Set<string>();
+        return els.flatMap((el, i) => {
+          const map = el.closest('.jd-heat');
+          if (!map) return [i];
+          const look = [map.className, el.getAttribute('data-level'), el.getAttribute('aria-pressed')].join('|');
+          return seen.has(look) ? [] : seen.add(look) && [i];
+        });
+      });
+      const buttons = kept.map((i) => every.nth(i));
       if (buttons.length === 0) findings.push({ selector: 'page', detail: `${input}: no button on the page` });
       for (const button of buttons) {
         const look = (state: State): Promise<string> => inState(on, button, state, () => button.evaluate((el) => {

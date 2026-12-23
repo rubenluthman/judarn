@@ -15,10 +15,12 @@ const { renderToStaticMarkup: render } = require('react-dom/server') as typeof i
 const ui = require('../dist/index.cjs') as typeof import('../src/index.ts');
 const { getContrastingInk, getContrastingAccent } = ui;
 // Components are typed as plain elements: several tests pass props the types forbid, such as variant "outline".
-const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField, EmptyState, StatusLine, ErrorSummary } =
+const { Banner, Button, Card, Badge, Tag, DataMatrix, DataTable, TextField, LogoLockup, Footer, Navbar, Stepper, SegmentedControl, IconButton, Checkbox, CheckboxGroup, RadioGroup, Chip, SearchField, EmptyState, StatusLine, ErrorSummary, HeatMap } =
   ui as unknown as Record<string, ReactTypes.ElementType>;
 const h = React.createElement;
 const { characterCount, countCharacters } = require('../dist/forms/index.cjs') as typeof import('../src/forms/index.ts');
+
+const calendar = require('../dist/calendar/index.cjs') as typeof import('../src/calendar/index.ts');
 
 let failures = 0;
 const test = (name: string, fn: () => void): void => {
@@ -711,10 +713,52 @@ test('SearchField keeps a place under the field for a result list', () => {
   assert.match(html, /<\/form><ul id="results"><\/ul><\/div>$/);
 });
 
+test('calendar gives whole weeks and months, on either week start, and refuses a date that does not exist', () => {
+  const { addDays, calendarMonths, calendarWeeks, dayAfterKey, dayName, heatLevel, monthName, weekdayNames } = calendar;
+  assert.deepStrictEqual(calendarWeeks('2027-02-03', '2027-02-08'), [
+    [null, null, '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06', '2027-02-07'],
+    ['2027-02-08', null, null, null, null, null, null],
+  ]);
+  assert.equal(calendarWeeks('2027-02-07', '2027-02-08', 0)[0][0], '2027-02-07', 'a Sunday opens the week when weekStart is 0');
+  const months = calendarMonths('2026-12-30', '2027-01-02');
+  assert.deepStrictEqual(months.map(({ month }) => month), ['2026-12', '2027-01']);
+  assert.equal(months[0].weeks.length, 5, 'a month keeps its shape when the period holds only its end');
+  assert.deepStrictEqual(months.flatMap(({ weeks }) => weeks.flat()).filter(Boolean), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+  assert.equal(addDays('2028-02-28', 1), '2028-02-29');
+  assert.equal(addDays('2027-03-28', 1), '2027-03-29', 'a clock change moves no day');
+  for (const wrong of ['2027-02-30', '2027-2-3', '']) assert.throws(() => addDays(wrong, 1), RangeError);
+  assert.deepStrictEqual([0, -1, NaN, 0.1, 1, 1.1, 2, 3, 4, 9].map((value) => heatLevel(value, 4)), [0, 0, 0, 1, 1, 2, 2, 3, 4, 4]);
+  assert.equal(heatLevel(1, 0), 4);
+  assert.equal(dayName('2027-02-28', 'sv'), 'söndag 28 februari 2027');
+  assert.equal(monthName('2027-02', 'sv'), 'Februari 2027');
+  assert.deepStrictEqual(weekdayNames('sv').map(({ short }) => short), ['mån', 'tis', 'ons', 'tors', 'fre', 'lör', 'sön']);
+  assert.equal(weekdayNames('en', 0)[0].long, 'Sunday');
+  const moved = (key: string, layout: 'months' | 'weeks') => dayAfterKey('2027-02-10', key, layout); // A Wednesday.
+  assert.deepStrictEqual(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'a'].map((key) => moved(key, 'months')),
+    ['2027-02-09', '2027-02-11', '2027-02-03', '2027-02-17', '2027-02-08', '2027-02-14', null]);
+  assert.deepStrictEqual(['ArrowLeft', 'ArrowUp'].map((key) => moved(key, 'weeks')), ['2027-02-03', '2027-02-09']);
+});
+
+test('HeatMap says every day in words, has one Tab stop, and is a picture of days without onSelect', () => {
+  const props = { label: 'Away', from: '2027-02-01', to: '2027-02-28', values: { '2027-02-10': 4, '2027-02-11': 1, '2027-03-01': 99 }, describe: (n: number) => `${n} away` };
+  const picks = render(h(HeatMap, { ...props, selected: '2027-02-10', onSelect: () => {} }));
+  assert.equal([...picks.matchAll(/<button/g)].length, 28);
+  assert.equal([...picks.matchAll(/tabindex="0"/g)].length, 1);
+  assert.match(picks, /data-level="4" aria-label="Wednesday, February 10, 2027: 4 away" type="button" data-date="2027-02-10" aria-pressed="true" tabindex="0"/);
+  assert.match(picks, /data-level="1" aria-label="Thursday, February 11, 2027: 1 away"/, 'a value outside the period does not set the scale');
+  assert.match(picks, /data-level="0" aria-label="Friday, February 12, 2027: 0 away"[^>]*><span class="jd-heat__number">12<\/span><span class="jd-heat__figure"><\/span><\/button>/, 'an empty day keeps the figure line, so numbers stay level');
+  assert.doesNotMatch(render(h(HeatMap, { ...props, figure: () => null })), /jd-heat__figure/);
+  assert.match(render(h(HeatMap, { ...props, onSelect: () => {} })), /data-date="2027-02-28" aria-pressed="false" tabindex="0"/, 'with nothing picked, Tab enters on the last day');
+  const shown = render(h(HeatMap, { ...props, layout: 'weeks', lang: 'sv' }));
+  assert.doesNotMatch(shown, /<button|jd-heat__figure/);
+  assert.match(shown, /class="jd-heat__scroll" tabindex="0" role="region" aria-label="Away"/, 'the keyboard can scroll a map without buttons');
+  assert.match(shown, /<span>Mindre<\/span>.*<span>Mer<\/span>/);
+});
+
 test('every component folder has a guideline README that names each variant', () => {
   const src = path.resolve(import.meta.dirname, '../src');
   const folders = fs.readdirSync(src, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !['forms', 'internal', 'sdui', 'shots'].includes(d.name))
+    .filter((d) => d.isDirectory() && !['calendar', 'forms', 'internal', 'sdui', 'shots'].includes(d.name))
     .map((d) => d.name);
   assert.ok(folders.length > 0);
   for (const name of folders) {

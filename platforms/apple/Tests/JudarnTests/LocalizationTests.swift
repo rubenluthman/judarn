@@ -37,6 +37,12 @@ struct LocalizationTests {
         #expect(JudarnStrings.charactersTooMany(12, locale: sv) == "12 tecken för mycket")
     }
 
+    @Test("Heat map legend")
+    func heatMapLegend() {
+        #expect(JudarnStrings.less(locale: en) == "Less" && JudarnStrings.more(locale: en) == "More")
+        #expect(JudarnStrings.less(locale: sv) == "Mindre" && JudarnStrings.more(locale: sv) == "Mer")
+    }
+
     @Test("Field requirement markers")
     func requirement() {
         #expect(JudarnFieldRequirement.optional.text(locale: en) == "Optional")

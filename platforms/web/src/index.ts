@@ -22,6 +22,8 @@ export { default as ErrorSummary } from './ErrorSummary/ErrorSummary.js';
 export type { ErrorSummaryProps, FieldError } from './ErrorSummary/ErrorSummary.js';
 export { default as Footer } from './Footer/Footer.js';
 export type { FooterProps, FooterColumn } from './Footer/Footer.js';
+export { default as HeatMap } from './HeatMap/HeatMap.js';
+export type { HeatMapProps } from './HeatMap/HeatMap.js';
 export { default as LogoLockup } from './LogoLockup/LogoLockup.js';
 export type { LogoLockupProps } from './LogoLockup/LogoLockup.js';
 export { default as Navbar } from './Navbar/Navbar.js';

@@ -403,6 +403,23 @@
         }
       }
     },
+    "Less": {
+      "comment": "Beside the weakest shade in the legend of a JudarnHeatMap.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindre"
+          }
+        }
+      }
+    },
     "Mixed": {
       "comment": "VoiceOver value of a mixed JudarnCheckbox on iOS.",
       "localizations": {
@@ -416,6 +433,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delvis markerad"
+          }
+        }
+      }
+    },
+    "More": {
+      "comment": "Beside the strongest shade in the legend of a JudarnHeatMap.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mer"
           }
         }
       }
