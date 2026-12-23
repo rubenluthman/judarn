@@ -375,6 +375,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\.judarnFontConfig) private var fontConfig
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.judarnEditorialNumerals) private var editorialNumerals
+    @Environment(\.judarnLabelCasing) private var groupCasing
     @Environment(\.fontResolutionContext) private var fontResolutionContext
     /// Test seam: takes the path of systems before iOS 26 and macOS 26 on a newer one.
     var usesFontLeading = false
@@ -471,7 +472,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     /// True when the font must be built from a CoreText descriptor to carry OpenType features.
     private var needsFeatureFont: Bool {
         #if os(macOS) || canImport(UIKit)
-        return usesCaseForms || usesEditorialNumerals || usesLiningFigures
+        return (usesCaseForms && !groupIsAsWritten) || usesEditorialNumerals || usesLiningFigures
         #else
         return false
         #endif
@@ -526,7 +527,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
         #endif
         var descriptor = CTFontCopyFontDescriptor(base)
-        if usesCaseForms {
+        if usesCaseForms && !groupIsAsWritten {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor,
                 kCaseSensitiveLayoutType as CFNumber,
@@ -626,11 +627,14 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
+    /// An uppercase style in a group set as written with `judarnLabelCasing(_:)`.
+    private var groupIsAsWritten: Bool { isUppercase && groupCasing == .asWritten }
+
     @ViewBuilder
     private func text(_ content: Content) -> some View {
         let base = styled(content)
-            .tracking(trackingEm * drawnSize)
-            .textCase(isUppercase ? .uppercase : nil)
+            .tracking((groupIsAsWritten ? Self.bodyTrackingEm : trackingEm) * drawnSize)
+            .textCase(isUppercase && !groupIsAsWritten ? .uppercase : nil)
 
         if isMonospacedDigit {
             base.monospacedDigit()
@@ -694,6 +698,8 @@ extension EnvironmentValues {
         get { self[JudarnEditorialNumeralsKey.self] }
         set { self[JudarnEditorialNumeralsKey.self] = newValue }
     }
+    /// The casing of every uppercase label style below, set by `judarnLabelCasing(_:)`.
+    @Entry var judarnLabelCasing: JudarnTextCasing = .uppercase
 }
 
 public extension View {
@@ -758,6 +764,13 @@ public extension View {
     /// for statuses, counts, values, units, messages, and controls.
     func judarnMicro(casing: JudarnTextCasing = .uppercase) -> some View {
         modifier(JudarnTypographyStyle.micro.typographyModifier.casing(casing))
+    }
+
+    /// Sets every label in a group as written, such as the fields of a form or a header row. Use it when any label of the
+    /// group can't take uppercase, so the two casings never mix. As written wins over a label's own `.uppercase`.
+    /// Put it on the smallest view that holds the group; `.uppercase` on a view inside gives its labels back their own casing.
+    func judarnLabelCasing(_ casing: JudarnTextCasing) -> some View {
+        environment(\.judarnLabelCasing, casing)
     }
 
     /// Tabular numeric figures (mapped to .callout, tabular digits)

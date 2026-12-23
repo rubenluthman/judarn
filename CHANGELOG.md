@@ -23,6 +23,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Form feedback: a text field with `characterLimit` shows the characters left above the control and marks a longer text invalid, on Apple and the web. On the web `ErrorSummary` lists what stopped a form and links to each field. `@judarn/ui/forms` holds both without React.
   - apps: replace a hand-written character counter, and a `maxlength` or cut that drops typed or pasted text, with `characterLimit`, and refuse a text that is too long in the form's own check.
   - apps (npm): replace a hand-built list of form errors with `ErrorSummary`.
+- One setting for the labels of a group: `.judarnLabelCasing(.asWritten)` on Apple and `.jd-labels-as-written` on the web set every label of a form or header row as written.
+  - apps: where one label of a form or header row can't take uppercase, set the casing once on the group and drop it from the single fields and columns.
 
 ### Changed
 

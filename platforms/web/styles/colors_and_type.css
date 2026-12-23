@@ -403,8 +403,8 @@
   color: var(--jd-ink-100);
 }
 /* As-written casing for the uppercase label styles: statuses, counts, values, units, messages, controls. */
-.t-label.t-as-written,
-.t-micro.t-as-written {
+.t-label:is(.t-as-written, .jd-labels-as-written *),
+.t-micro:is(.t-as-written, .jd-labels-as-written *) {
   text-transform: none;
   letter-spacing: var(--jd-track-body);
   font-feature-settings: normal;

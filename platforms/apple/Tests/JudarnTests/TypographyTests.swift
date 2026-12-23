@@ -252,6 +252,28 @@ struct TypographyTests {
         #endif
     }
 
+    @Test("A group set as written draws its labels as each label set as written does, and uppercase stays the default")
+    func groupCasing() throws {
+        func pixels(_ view: some View) throws -> Data {
+            let renderer = ImageRenderer(content: view.environment(\.locale, Locale(identifier: "en")).padding())
+            renderer.scale = 2
+            return try #require(renderer.cgImage?.dataProvider?.data as Data?)
+        }
+        func labels(_ casing: JudarnTextCasing) -> some View {
+            VStack(alignment: .leading) {
+                Text("Weight in kg").judarnLabel(casing: casing)
+                Text("Sets").judarnMicro(casing: casing)
+                Text("Running text").judarnBody()
+            }
+        }
+        let uppercase = try pixels(labels(.uppercase))
+        let written = try pixels(labels(.asWritten))
+        #expect(uppercase != written)
+        #expect(try pixels(labels(.uppercase).judarnLabelCasing(.asWritten)) == written)
+        #expect(try pixels(labels(.uppercase).judarnLabelCasing(.uppercase)) == uppercase)
+        #expect(try pixels(labels(.uppercase).judarnLabelCasing(.uppercase).judarnLabelCasing(.asWritten)) == uppercase, "an inner view can take its own casing back")
+    }
+
     @Test("As-written casing drops uppercase and label tracking but keeps size and weight")
     func asWrittenCasing() {
         for style in [JudarnTypographyStyle.label, .micro] {

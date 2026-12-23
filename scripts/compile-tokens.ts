@@ -1480,6 +1480,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\\.judarnFontConfig) private var fontConfig
     @Environment(\\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\\.judarnEditorialNumerals) private var editorialNumerals
+    @Environment(\\.judarnLabelCasing) private var groupCasing
     @Environment(\\.fontResolutionContext) private var fontResolutionContext
     /// Test seam: takes the path of systems before iOS 26 and macOS 26 on a newer one.
     var usesFontLeading = false
@@ -1576,7 +1577,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     /// True when the font must be built from a CoreText descriptor to carry OpenType features.
     private var needsFeatureFont: Bool {
         #if os(macOS) || canImport(UIKit)
-        return usesCaseForms || usesEditorialNumerals || usesLiningFigures
+        return (usesCaseForms && !groupIsAsWritten) || usesEditorialNumerals || usesLiningFigures
         #else
         return false
         #endif
@@ -1631,7 +1632,7 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
         #endif
         var descriptor = CTFontCopyFontDescriptor(base)
-        if usesCaseForms {
+        if usesCaseForms && !groupIsAsWritten {
             descriptor = CTFontDescriptorCreateCopyWithFeature(
                 descriptor,
                 kCaseSensitiveLayoutType as CFNumber,
@@ -1731,11 +1732,14 @@ public struct JudarnTypographyModifier: ViewModifier {
         }
     }
 
+    /// An uppercase style in a group set as written with \`judarnLabelCasing(_:)\`.
+    private var groupIsAsWritten: Bool { isUppercase && groupCasing == .asWritten }
+
     @ViewBuilder
     private func text(_ content: Content) -> some View {
         let base = styled(content)
-            .tracking(trackingEm * drawnSize)
-            .textCase(isUppercase ? .uppercase : nil)
+            .tracking((groupIsAsWritten ? Self.bodyTrackingEm : trackingEm) * drawnSize)
+            .textCase(isUppercase && !groupIsAsWritten ? .uppercase : nil)
 
         if isMonospacedDigit {
             base.monospacedDigit()
@@ -1799,6 +1803,8 @@ extension EnvironmentValues {
         get { self[JudarnEditorialNumeralsKey.self] }
         set { self[JudarnEditorialNumeralsKey.self] = newValue }
     }
+    /// The casing of every uppercase label style below, set by \`judarnLabelCasing(_:)\`.
+    @Entry var judarnLabelCasing: JudarnTextCasing = .uppercase
 }
 
 public extension View {
@@ -1863,6 +1869,13 @@ public extension View {
     /// for statuses, counts, values, units, messages, and controls.
     func judarnMicro(casing: JudarnTextCasing = .uppercase) -> some View {
         modifier(JudarnTypographyStyle.micro.typographyModifier.casing(casing))
+    }
+
+    /// Sets every label in a group as written, such as the fields of a form or a header row. Use it when any label of the
+    /// group can't take uppercase, so the two casings never mix. As written wins over a label's own \`.uppercase\`.
+    /// Put it on the smallest view that holds the group; \`.uppercase\` on a view inside gives its labels back their own casing.
+    func judarnLabelCasing(_ casing: JudarnTextCasing) -> some View {
+        environment(\\.judarnLabelCasing, casing)
     }
 
     /// Tabular numeric figures (mapped to .callout, tabular digits)
@@ -2153,7 +2166,7 @@ function generateWebCss() {
     return lines.join('\n');
   }).join('\n') + '\n' + [
     `/* As-written casing for the uppercase label styles: statuses, counts, values, units, messages, controls. */`,
-    entries(t).filter(([, spec]) => spec.isUppercase).map(([key]) => `.t-${cssKey(key)}.t-as-written`).join(',\n') + ' {',
+    entries(t).filter(([, spec]) => spec.isUppercase).map(([key]) => `.t-${cssKey(key)}:is(.t-as-written, .jd-labels-as-written *)`).join(',\n') + ' {',
     `  text-transform: none;`,
     `  letter-spacing: var(--jd-track-body);`,
     `  font-feature-settings: normal;`,
@@ -2755,7 +2768,7 @@ These hold on every host.
    - An eyebrow says something its title or value doesn't, such as a category, a date or a kind of item. Leave it out when it would only restate the title. A card's eyebrow takes \`ink60\`, not an accent: it is structure, as a list marker is, and an accent would read as a link or a status. Section labels and the labels over stacked figures take \`ink60\` too. A project's profile may give those three a color of their own, the accent included, with the label ink (\`--jd-label-ink\` on web, \`.judarnLabelInk(_:)\` on Apple). Secondary text, markers, hints and units stay \`ink60\`. The color holds 4.5:1 on \`substrate\`, \`surfaceElevated\` and \`surfaceRecessed\` in light and dark (\`JudarnContrastVerifier.shortfalls(labelInk:in:)\` checks it on Apple), and high contrast draws the labels in \`ink100\`.
    - Set a small label in uppercase only when it is an eyebrow, section label, column header, value label, or field label, and passes two tests: it names something (a noun phrase, never a sentence, question, or instruction), and it stays on one line at the narrowest width it is shown. Why: capitals cost most in running text, and a wrapped block of capitals is loud and wide.
    - A unit, a mixed-case term such as e1RM, and a lowercase code such as en or sv never take uppercase. A control's own name (what it does or which option it picks), statuses, counts, values, units, and messages in a small style are set as written.
-   - Labels in one group, such as the fields of a form or a header row, share one style: when any of them cannot take uppercase, set the whole group as written, so the two styles never mix.
+   - Labels in one group, such as the fields of a form or a header row, share one style: when any of them cannot take uppercase, set the whole group as written, so the two styles never mix. Set it once on the group: \`.jd-labels-as-written\` on the form or table, \`.judarnLabelCasing(.asWritten)\` on its view.
    - A project's profile may tighten these uppercase rules.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.

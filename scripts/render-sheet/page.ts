@@ -170,6 +170,12 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
     box('error-summary',
       h(ui.ErrorSummary, { errors: [{ id: 'e1', message: t.body }, { id: 'e2', message: t.word }, { id: 'e3', message: t.title }] }),
       h(ui.Card, { title: t.title }, h(ui.ErrorSummary, { title: t.heading, headingLevel: 3, errors: [{ id: 'e1', message: t.body }] }))),
+    // One group set as written: a form's labels, a table's header row and the labels of stacked rows.
+    box('labels-as-written', h('div', { className: 'jd-labels-as-written' },
+      h(ui.TextField, { label: t.label, hint: t.body }),
+      h(ui.CheckboxGroup, { legend: t.label2 }, h(ui.Checkbox, { label: t.action })),
+      scroll(h(ui.DataTable, { columns, rows })),
+      h(ui.DataMatrix, { stacked: true, columns: stackedColumns, rows }))),
     box('choices',
       h(ui.CheckboxGroup, { legend: t.label, hint: t.body },
         h(ui.Checkbox, { label: t.action, defaultChecked: true }), h(ui.Checkbox, { label: t.word, indeterminate: true }),

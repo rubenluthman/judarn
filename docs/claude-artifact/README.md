@@ -57,7 +57,7 @@ Judarn has no default color. Build every surface and all running text from the n
 - A small label keeps its role inside a control. A disclosure header that names its section is a section label: wrap its button in a heading and set `aria-expanded`. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
 - Reserve uppercase for `t-label` and `t-micro`, with their positive tracking. Never add positive tracking to anything else, except in a wordmark.
 - Set a small label in uppercase only when it passes all of this eligibility test: it is an eyebrow, section label, column header, value label, or field label; it names something (a noun phrase, never a sentence, question, or instruction); it stays on one line at the narrowest width it is shown; it holds no unit symbol, mixed-case term, or lowercase code; and it is never the most prominent text in its block. Anything else takes `t-as-written`, which keeps the style's size and weight and drops the uppercase and tracking. A control's own name, statuses, badges, counts, values, units, and messages are always `t-as-written`. Where a host has no case style, write small labels in sentence case.
-- Labels in one group, such as the fields of a form or a header row, share one style: when any of them fails the test, set the whole group as `t-as-written`.
+- Labels in one group, such as the fields of a form or a header row, share one style: when any of them fails the test, set the whole group as `t-as-written`, or put `jd-labels-as-written` on the form or a wrapper around the table.
 - A project's profile may tighten the uppercase test.
 - Use no emoji.
 - Write every string as it reads in a sentence. Keep acronyms and codes as written (RPE, 1RM, e1RM) and unit symbols in their standard case (kg, km, min). Where a space separates a number from its unit, make it a no-break space (`&nbsp;`), so a line never breaks between them. Uppercase is a style, never typed into the text.
@@ -143,4 +143,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:a614a5d9c44945916443813eda3222611b8d4bde0e1278244e87efe66a96ae7c -->
+<!-- checked against docs/DESIGN.md: sha256:6f6baba47df0827721f8f7995a7e112b4b0f122126f3738a54587b792bd6af38 -->

@@ -1,6 +1,7 @@
 /**
  * Form feedback in a real page: what is spoken and when, and where focus and the page go from the error summary.
  * Each test runs on the React component and on a page that renders its own HTML with `@judarn/ui/forms`.
+ * One more test holds the casing of a group's labels.
  * Run: node --test scripts/render-sheet/forms.test.ts
  */
 import assert from 'node:assert';
@@ -27,6 +28,13 @@ const PLAIN = `<form><div class="jd-banner jd-banner--error jd-error-summary" id
 <fieldset class="jd-choices" id="day"><legend class="jd-choices__legend jd-field__label">Day</legend>
 <label><input type="radio" name="d" value="1">Monday</label><label><input type="radio" name="d" value="2">Tuesday</label></fieldset>
 <div style="height:1500px"></div></form>`;
+
+/** Every kind of label a group can hold, wide and as a stacked table. */
+const LABELS = `<div class="jd-field"><label class="jd-field__label">Weight in kg</label></div>
+<fieldset class="jd-choices"><legend class="jd-choices__legend jd-field__label">Day</legend></fieldset>
+<div class="jd-stat"><span class="jd-stat__label">Best e1RM</span></div><p class="t-label">Label</p>
+<table class="jd-table jd-table--stacked"><thead><tr><th>Weight in kg</th></tr></thead><tbody><tr><td data-label="Weight in kg">80</td></tr></tbody></table>
+<table class="jd-matrix"><thead><tr><th>Weight in kg</th></tr></thead><tbody><tr><td>80</td></tr></tbody></table>`;
 
 async function open(browser: Browser, kind: 'react' | 'plain'): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
@@ -112,6 +120,26 @@ describe('form feedback', { concurrency: ENGINES.length }, () => {
           } finally { await page.close(); }
         });
       }
+
+      test('jd-labels-as-written sets every kind of label in the group as written, and only those', async () => {
+        const page = await browser.newPage();
+        try {
+          await page.setContent(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${CSS.map((c) => `<style>${c}</style>`).join('')}</head><body><div id="own">${LABELS}</div><div id="group" class="jd-labels-as-written">${LABELS}</div></body></html>`);
+          for (const [width, labels] of [[1000, 6], [390, 7]] as const) {
+            await page.setViewportSize({ width, height: 900 });
+            const casing = (id: string): Promise<string[]> => page.evaluate((root) => {
+              const of = (selector: string, pseudo?: string) => Array.from(document.getElementById(root)!.querySelectorAll(selector), (el) => getComputedStyle(el, pseudo))
+                .filter((style) => !pseudo || style.content !== 'none').map((style) => style.textTransform);
+              return [...of('.jd-field__label, .jd-stat__label, .t-label, th'), ...of('tbody td[data-label]', '::before')];
+            }, id);
+            assert.deepStrictEqual(await casing('own'), Array(labels).fill('uppercase'), `outside the group at ${width}px`);
+            assert.deepStrictEqual(await casing('group'), Array(labels).fill('none'), `in the group at ${width}px`);
+            const wraps = (id: string): Promise<string[]> => page.evaluate((root) =>
+              Array.from(document.getElementById(root)!.querySelectorAll('.jd-matrix th'), (th) => getComputedStyle(th).whiteSpace), id);
+            assert.deepStrictEqual([await wraps('own'), await wraps('group')], [['nowrap'], ['normal']], 'a head set as written may wrap');
+          }
+        } finally { await page.close(); }
+      });
     });
   }
 });

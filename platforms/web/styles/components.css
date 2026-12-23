@@ -696,12 +696,13 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
 .jd-table thead th:first-child { background: var(--jd-table-head-fill, var(--jd-table-fill)); }
 
 /* As-written casing for the field labels or column headers of a group where one of them cannot take
-   uppercase (DESIGN.md, Typography). */
-.jd-field__label.t-as-written,
-.jd-table th.t-as-written,
-.jd-matrix th.t-as-written { text-transform: none; letter-spacing: var(--track-body); }
+   uppercase (DESIGN.md, Typography). .jd-labels-as-written sets the whole group from its wrapper; on a stacked table it
+   goes on the table or around it, since the labels leave the head there. */
+.jd-field__label:is(.t-as-written, .jd-labels-as-written *),
+.jd-table th:is(.t-as-written, .jd-labels-as-written *),
+.jd-matrix th:is(.t-as-written, .jd-labels-as-written *) { text-transform: none; letter-spacing: var(--track-body); }
 /* An uppercase column head stays on one line, and a table too wide for its page scrolls in the project's own wrapper. */
-.jd-table th:not(.t-as-written), .jd-matrix th:not(.t-as-written) { white-space: nowrap; }
+.jd-table th:not(.t-as-written, .jd-labels-as-written *), .jd-matrix th:not(.t-as-written, .jd-labels-as-written *) { white-space: nowrap; }
 
 /* ---- LOGO LOCKUP FRAME ------------------------------------------------- */
 .jd-lockup { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -778,7 +779,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
     font-size: var(--size-label); line-height: var(--jd-lh-label); letter-spacing: var(--track-label); text-transform: uppercase;
     color: var(--jd-ink-60);
   }
-  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td.t-as-written::before { text-transform: none; letter-spacing: var(--track-body); }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td:is(.t-as-written, .jd-labels-as-written *)::before { text-transform: none; letter-spacing: var(--track-body); }
   :is(.jd-table--stacked, .jd-matrix--stacked) tbody td.num { white-space: nowrap; }
 }
 
@@ -862,7 +863,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   text-transform: uppercase; font-feature-settings: "case" 1;
   color: var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60)));
 }
-.jd-stat__label.t-as-written { text-transform: none; letter-spacing: var(--jd-track-body); font-feature-settings: normal; }
+.jd-stat__label:is(.t-as-written, .jd-labels-as-written *) { text-transform: none; letter-spacing: var(--jd-track-body); font-feature-settings: normal; }
 .jd-stat__value {
   margin: 0;
   font-family: var(--jd-font-body); font-size-adjust: none;
