@@ -111,7 +111,7 @@ public struct JudarnIconItem<Accessory: View>: View {
                 customIcon.accessibilityHidden(Self.hidesFromVoiceOver(customIcon: true)).layoutValue(key: IconItemRole.self, value: .icon)
             }
             VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
-                VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(title)
                         .judarnBody()
                         .fontWeight(.semibold)

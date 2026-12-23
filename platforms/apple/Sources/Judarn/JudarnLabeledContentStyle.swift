@@ -58,7 +58,7 @@ private struct JudarnBesideRow: View {
     }
 
     private var stacked: some View {
-        VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+        VStack(alignment: .leading, spacing: 0) {
             label
             value(alignment: .leading, textAlignment: .leading)
         }

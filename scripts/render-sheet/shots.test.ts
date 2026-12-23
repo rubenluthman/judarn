@@ -11,7 +11,7 @@ import { after, before, describe, test } from 'node:test';
 import { chromium, webkit, type BrowserContext } from 'playwright-core';
 import { CELLS } from './matrix.ts';
 import { renderPage } from './page.ts';
-import { checkOverflow, checkTouchTargets, report, sweep, type ShotPage } from '../../platforms/web/src/shots/index.ts';
+import { checkLineGaps, checkOverflow, checkTouchTargets, report, sweep, type ShotPage } from '../../platforms/web/src/shots/index.ts';
 
 /** The render sheet's browser: the installed Chrome, so no download. */
 const CHROME = { channel: 'chrome' };
@@ -156,6 +156,28 @@ describe('checks on a page', () => {
     assert.deepStrictEqual(await targets(`<style>${rest}</style><a href="#m">Skip</a>`), []);
     assert.deepStrictEqual(await targets('<a href="#m" style="position:absolute;left:-9999px">Skip</a>'), []);
     assert.strictEqual((await targets(`<style>${rest}a{display:block;height:20px;width:60px}</style><a href="#m" autofocus>Skip</a>`)).length, 1);
+  });
+  test('lines that belong together never touch and leave no spare step', async () => {
+    const browser = await chromium.launch(CHROME);
+    try {
+      const p = await browser.newPage({ viewport: { width: 400, height: 800 } });
+      // Helvetica fills about 1.17 of its size from descender to accent, so lines at 1.2 meet with nothing to spare.
+      const gaps = async (css: string, title = 'Short', by = 'Name'): Promise<string[]> => {
+        await p.setContent(`<style>*{margin:0;font:20px/1.2 Helvetica}h2{font-size:40px}${css}</style><h2>${title}</h2><p class="by">${by}</p>`);
+        return checkLineGaps(p, '.by');
+      };
+      assert.deepStrictEqual(await gaps(''), []);
+      assert.match((await gaps('.by{margin-top:-4px}')).join(), /the letters overlap by 3\.9 px/);
+      assert.match((await gaps('.by{margin-top:8px}')).join(), /room for one more 4 px step/);
+      // A tap area gives a one-line title room above its byline; the wrapped title decides.
+      assert.match((await gaps('h2{min-height:64px}.by{margin-top:-6px}')).join(), /the letters overlap by/);
+      // A chip's fill counts as ink, not only its letters.
+      assert.match((await gaps('.by b{background:#ddd;padding:6px}', 'Short', '<b>Chip</b>')).join(), /the letters overlap by/);
+      assert.strictEqual(await p.locator('h2').textContent(), 'Short', 'the page keeps its own text');
+      assert.match((await checkLineGaps(p, '.none')).join(), /nothing matches/);
+    } finally {
+      await browser.close();
+    }
   });
   test('Judarn\'s own components pass', async () => {
     for (const id of ['light/320/long/system', 'light/1024/short/system']) {

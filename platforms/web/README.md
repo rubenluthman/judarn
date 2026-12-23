@@ -19,7 +19,7 @@ export function Status() {
 }
 ```
 
-`react` 18 or later is the only peer dependency. The package ships compiled ESM and CommonJS with type declarations. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), `@judarn/ui/sdui` (server-driven UI), `@judarn/ui/forms` (the character count and the error summary's focus and links, without React), `@judarn/ui/calendar` (the heat map's days, levels, names and keys, without React), and `@judarn/ui/shots` (test helper for Node: the light-and-dark and 320–440 px width sweeps, the 44 px touch-target check and the overflow check, with each frame proven by `shot check`; it takes your own Playwright's `chromium` and `webkit`, and `playwright-core` is an optional peer).
+`react` 18 or later is the only peer dependency. The package ships compiled ESM and CommonJS with type declarations. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), `@judarn/ui/sdui` (server-driven UI), `@judarn/ui/forms` (the character count and the error summary's focus and links, without React), `@judarn/ui/calendar` (the heat map's days, levels, names and keys, without React), and `@judarn/ui/shots` (test helper for Node: the light-and-dark and 320–440 px width sweeps, the 44 px touch-target check, the overflow check and `checkLineGaps`, which measures the letters of lines that belong together, with each frame proven by `shot check`; it takes your own Playwright's `chromium` and `webkit`, and `playwright-core` is an optional peer).
 
 ## Class names
 

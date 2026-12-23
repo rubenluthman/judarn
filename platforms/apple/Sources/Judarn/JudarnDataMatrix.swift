@@ -229,7 +229,7 @@ public struct JudarnDataMatrix: View {
                     Spacer(minLength: JudarnSpacing.space1)
                     value.fixedSize()
                 }
-                VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+                VStack(alignment: .leading, spacing: 0) {
                     label
                     value
                 }

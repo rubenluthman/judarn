@@ -147,6 +147,84 @@ export async function checkTouchTargets(page: Page, rules: TouchRules = {}): Pro
 }
 
 /**
+ * Lines that belong together, such as a title and its byline (DESIGN.md section 2). `lower` selects each second line; the
+ * element before it is the first. The gap is measured between letters, in the worst case the faces can draw: a
+ * descender (g j p q y) or a filled chip above, an accent (Å Ä Ö É) or a chip below. It fails when the letters
+ * overlap by more than the half px a line box rounds by, and when the lines could sit one 4 px step closer. The first line is measured on one line and on two,
+ * because a tap area gives a short title room that a wrapped one loses.
+ */
+export async function checkLineGaps(page: Page, lower: string): Promise<string[]> {
+  return page.evaluate(async (selector) => {
+    await document.fonts.ready;
+    const context = document.createElement('canvas').getContext('2d')!;
+    type Ink = { top: number; bottom: number };
+    const texts = (el: Element): Text[] => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        // Text for screen readers only is clipped to a pixel and has no ink.
+        if (node.data.trim() && node.parentElement!.getBoundingClientRect().width > 1) nodes.push(node);
+      }
+      return nodes;
+    };
+    const lines = (node: Text): DOMRect[] => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter((r) => r.width > 0);
+    };
+    const ink = (el: Element, side: 'above' | 'below'): Ink[] => {
+      const found: Ink[] = [];
+      for (const node of texts(el)) {
+        const style = getComputedStyle(node.parentElement!);
+        context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const capitals = style.textTransform === 'uppercase';
+        const glyphs = context.measureText(side === 'below' ? 'ÅÄÖÉ' : capitals ? 'QJ' : 'gjpqy');
+        for (const line of lines(node)) {
+          // The rectangle is the face's own ascent and descent, so it also shows how far font-size-adjust scaled it.
+          const scale = line.height / (glyphs.fontBoundingBoxAscent + glyphs.fontBoundingBoxDescent);
+          const baseline = line.top + glyphs.fontBoundingBoxAscent * scale;
+          found.push({ top: baseline - glyphs.actualBoundingBoxAscent * scale, bottom: baseline + glyphs.actualBoundingBoxDescent * scale });
+        }
+      }
+      for (const box of [el, ...el.querySelectorAll('*')]) {
+        const style = getComputedStyle(box);
+        const r = box.getBoundingClientRect();
+        if (r.width > 1 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor)) found.push({ top: r.top, bottom: r.bottom });
+      }
+      return found;
+    };
+    const measure = (upper: Element, second: Element): number | null => {
+      const [above, below] = [ink(upper, 'above'), ink(second, 'below')];
+      if (!above.length || !below.length) return null;
+      return Math.min(...below.map((i) => i.top)) - Math.max(...above.map((i) => i.bottom));
+    };
+    const problems: string[] = [];
+    const seconds = [...document.querySelectorAll(selector)];
+    if (!seconds.length) problems.push(`line gap: nothing matches ${selector}`);
+    for (const second of seconds) {
+      const upper = second.previousElementSibling;
+      const name = `line gap over "${(second.textContent ?? '').trim().slice(0, 30)}"`;
+      const node = upper ? texts(upper).at(-1) : undefined;
+      if (!upper || !node) { problems.push(`${name}: no line of text before it`); continue; }
+      const original = node.data;
+      const measured = [];
+      node.data = 'Gjpqy';
+      measured.push(measure(upper, second));
+      for (let words = 2; words < 60 && lines(node).length < 2; words++) node.data = Array(words).fill('Gjpqy').join(' ');
+      measured.push(measure(upper, second));
+      node.data = original;
+      const gaps = measured.filter((m) => m !== null);
+      if (!gaps.length) { problems.push(`${name}: no ink to measure`); continue; }
+      const gap = Math.min(...gaps);
+      if (gap < -0.5) problems.push(`${name}: the letters overlap by ${(-gap).toFixed(1)} px`);
+      else if (gap >= 4) problems.push(`${name}: ${gap.toFixed(1)} px between the letters, room for one more 4 px step`);
+    }
+    return problems;
+  }, lower);
+}
+
+/**
  * Waits for the ready element, then takes the frame until two in a row are equal (animations and the caret off),
  * then has `shot check` prove it. Returns the refusal, or null when the frame is proven.
  */

@@ -1128,8 +1128,8 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
    Apple at accessibility text sizes, because half the page no longer holds a long word. */
 @media (max-width: 19.9375rem) {
   .t-figure { font-size: min(var(--jd-size-figure), 18vw); line-height: var(--jd-lh-figure-narrow); }
-  .jd-facts { grid-template-columns: minmax(0, 1fr); row-gap: var(--jd-space-half); }
-  .jd-facts > dd ~ dt { margin-top: var(--jd-space-half); }
+  .jd-facts { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .jd-facts > dd ~ dt { margin-top: var(--jd-space-1); }
   .jd-facts > dd.num { text-align: start; }
 }
 /* A long word in capitals only runs past a 320px page near a 32px text size, so labels step down below 12.5rem

@@ -19,7 +19,8 @@ private func fit(_ view: some View, width: CGFloat, typeSize: DynamicTypeSize = 
     #endif
 }
 
-/// The 0.8.69 arrangement, kept as a fixture: the width never matters, only the accessibility size.
+/// The 0.8.69 arrangement, kept as a fixture: the width never matters, only the accessibility size. The title and its
+/// detail add no space between them, as in every item since 0.9.2.
 private struct LegacyIconItem: View {
     let title: String
     let detail: String
@@ -36,7 +37,7 @@ private struct LegacyIconItem: View {
             Image(systemName: systemImage)
                 .font(.system(size: iconSize))
                 .frame(width: stacks ? nil : iconSize + JudarnSpacing.space1, alignment: .center)
-            VStack(alignment: .leading, spacing: JudarnSpacing.spaceHalf) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title).judarnBody().fontWeight(.semibold)
                 Text(detail).judarnSmall()
             }
@@ -77,7 +78,7 @@ struct IconItemWidthTests {
         #endif
     }
 
-    @Test("An item with no accessory lays out as in 0.8.69 at every width and text size")
+    @Test("An item with no accessory is arranged as in 0.8.69 at every width and text size")
     func noAccessoryUnchanged() {
         for (width, typeSize) in cells {
             let now = fit(JudarnIconItem(title, detail: detail, systemImage: "icloud"), width: width, typeSize: typeSize)

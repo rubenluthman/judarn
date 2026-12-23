@@ -29,9 +29,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps: replace a hand-built calendar or day grid shaded by amount with the heat map.
 - An open line height for long running text: `.jd-prose` and `--jd-lh-prose` on the web, `judarnProse()` and a `prose` argument on the line-height functions on Apple. Body text takes 0.28 of the text size over the letters, about 1.44 × in the web stack; headings, tables, code and interface text keep the close line height.
   - apps: put long text people read, such as an article, a docs page or a preview, in `.jd-prose` or `.judarnProse()`, and let its PDF export keep the open lines.
+- `checkLineGaps(page, selector)` in `@judarn/ui/shots`: fails when the letters of two lines that belong together can touch, or when they could sit 4 px closer.
 
 ### Changed
 
+- Lines that belong together, such as a title and its byline, a label over its value or the facts on a card, add no space between their line boxes; groups of them sit `space2` apart, or `space1` in a dense view. `JudarnIconItem`, stacked `.judarnBeside` rows, a stacked `JudarnDataMatrix` and a narrow `.jd-facts` follow it, 4 px closer than before.
+  - apps: set your own title-and-detail stacks to `spacing: 0` or `gap: 0`, and on the web check them with `checkLineGaps`.
 - `report` in `@judarn/ui/shots` returns 1 when a page scrolls sideways or holds a touch target under 44 px. Before, it printed them and returned 0. `sweep` takes `accept`, a list of problems an app keeps, each with a reason; the report lists them and they do not fail the run.
   - apps (npm): run your screenshot sweep, and fix each problem it lists or name it in `accept`.
 
