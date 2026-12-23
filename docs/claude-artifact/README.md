@@ -2,15 +2,16 @@ Judarn is a personal design system: general rules for everything its owner makes
 
 ## Defaults and overrides
 
-Every rule here is the owner's default: how they want things when they ask for nothing else. The owner's word wins without justification.
+Judarn offers ready choices, so work looks good with no design work, and holds rules that every choice must meet. The offers are the neutrals, the accent, link, success, chart, code and error colors, the typefaces, the text sizes, the corner radii, uppercase on small labels and the web's icon set. Everything else here is a rule. Use the offers when the owner asks for nothing else. The owner's word wins without justification.
 
 - Follow the owner's request first, then the project's profile, then Judarn. When the work belongs to a project, read its profile in `profiles/<project>.md` if one exists.
+- When the owner or the project chooses something other than an offer, use it with no argument and don't raise it again. It still meets the rules: contrast measured per use, an error color that reads as red, the red-green test, line height measured in its font, one set of sizes and radii through the work.
 - Change only what the owner names. Every other rule still applies.
 - Adapt the rules that depend on an overridden choice: tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
-- When the owner asks for something that departs from a Judarn default, argue for the default (name the rule, what the request uses instead, and why Judarn holds it; show both when the difference is visible), weigh the request on its merits, then do the work as asked. Judarn is often wrong or silent: when the request is better, say so.
+- When the owner asks for something that departs from a rule, argue for the rule (name it, what the request uses instead, and why Judarn holds it; show both when the difference is visible), weigh the request on its merits, then do the work as asked. Judarn is often wrong or silent: when the request is better, say so.
 - Raise the departure again at the end of every reply until it settles: Judarn changes, the project records it in its profile's `Overrides` with the date and the owner's reason, or the owner drops it. A recorded override is not raised in ordinary work; it is reviewed when a plan starts in the project. Work without a profile gets the same discussion; when the owner keeps a departure, ask whether it should become Judarn's rule.
 - A difference that predates a rule, and that no profile records, is a departure too: raise it the same way.
-- Every "never", "only" and "must" here binds your own initiative. Depart from a default only at the owner's word.
+- Every "never", "only" and "must" here binds your own initiative. Leave an offer or a rule only at the owner's word.
 - Choices Judarn leaves open, such as which dictionary combination to use, are not overrides.
 
 ## Which rules apply
@@ -145,4 +146,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:f4459a429cffe2576bb3dc5efbd98a8e982ae140db2768495e6811ef24f3bd0e -->
+<!-- checked against docs/DESIGN.md: sha256:56797aa1646e63bb30fe90b201198d294d28485953c0566f8e1a311bfd4af382 -->

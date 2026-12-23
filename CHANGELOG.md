@@ -35,6 +35,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Changed
 
+- `DESIGN.md` opens with what Judarn is, and tells offers (palette, typefaces, accent, sizes, corner radii, small uppercase labels, web icons) from rules. Choosing something other than an offer is recorded once, with no argument; the departure process stays for the rules.
+  - apps: at the next plan, sort the profile's overrides into choices and departures.
 - Lines that belong together, such as a title and its byline, a label over its value or the facts on a card, add no space between their line boxes; groups of them sit `space2` apart, or `space1` in a dense view. `JudarnIconItem`, stacked `.judarnBeside` rows, a stacked `JudarnDataMatrix` and a narrow `.jd-facts` follow it, 4 px closer than before.
   - apps: set your own title-and-detail stacks to `spacing: 0` or `gap: 0`, and on the web check them with `checkLineGaps`.
 - `report` in `@judarn/ui/shots` returns 1 when a page scrolls sideways or holds a touch target under 44 px. Before, it printed them and returned 0. `sweep` takes `accept`, a list of problems an app keeps, each with a reason; the report lists them and they do not fail the run.

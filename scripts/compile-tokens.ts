@@ -2757,26 +2757,46 @@ function generateDesignMarkdown() {
 
 ## 1. Scope & Authority Split
 
-Judarn is a personal design system: general rules for everything its owner makes, plus specific rules for each host. A host is anywhere the work lives: an operating system, a browser, a document editor, a printed page, or an AI tool.
+Judarn is its owner's design system: how they work, in everything they make. It does three things. It offers ready choices – palettes, typefaces, an accent, chart colors, status and link colors – so an artifact, a school paper or a one-off looks good with no design work. It leaves each project free to choose its own palette, typeface and accent, because things should look right for what they are for, on their host and in their circumstances. And it holds rules every choice must meet – contrast, an error red that reads as red, chart colors a color-blind reader can tell apart, the spacing grid, how line height is measured – so a project's own choices still work and still read as the owner's.
+
+The shared look comes from these rules and the owner's taste, not from identical values; projects that belong together, such as a suite of tools, may agree to share values.
+
+A host is anywhere the work lives: an operating system, a browser, a document editor, a printed page, or an AI tool.
 
 - **General rules** (section 2) hold on every host.
-- **Project profiles** record what one project always wants where it differs from Judarn ([\`docs/profiles/\`](profiles/README.md)).
+- **Project profiles** record what one project has chosen in place of Judarn's offers, and where it departs from a rule ([\`docs/profiles/\`](profiles/README.md)).
 - **Host rules** (section 3) adapt the general rules to one host, and add what they cannot say. They bind only that host.
 - **Token values** (sections 4 to 6) are the source for compiled hosts, and a reference for everything else.
 
-### Defaults and Overrides
+### Offers and rules
 
-Every rule here is the owner's default: how they want things when they ask for nothing else. The owner's word wins without justification.
+An offer is a ready choice for work that has made none. A rule holds whatever a project chooses. A statement in this document is a rule unless this table names it as an offer.
+
+| Offer: a project may choose its own | The rules its choice still meets |
+| :--- | :--- |
+| **Page, surface and ink colors**: the neutrals (sections 2.1 and 6) | The contrast tier of each use, a fill step between surfaces, a selected state that stands out more than its sibling, no outlined card, color only as an accent in dark mode (section 2.2) |
+| **Accent, link, success, chart and code colors** (section 7) | Contrast measured per use, the red-green test where color carries meaning, \`contrastingInk\` on fills, a chart cue besides hue |
+| **The error color** (\`signalError\`) | It reads as red, meets its contrast tier, passes the red-green test against the success color and marks only errors and validation |
+| **Typefaces** (section 2.4) | Line height from the font's measured extent, tabular figures in tables, weight roles mapped to the face's nearest weights |
+| **Text sizes and corner radii** (sections 4 and 5) | One set of values through the whole project, text that follows the reader's text size, one radius per kind of element |
+| **Uppercase on small labels** (section 2.4) | As written, a label drops the tracking too; in uppercase it passes the two tests; one group of labels shares one style |
+| **The web's icon set**, Lucide (section 2.7) | One grid and one line weight, sizes from the text roles, the 3:1 mark tier |
+
+### Choices and departures
+
+A project's own choice in place of an offer is not a departure. Its profile records it once, with no argument and no review, and ordinary work never raises it. A choice that fails one of the rules beside it departs from that rule, not from the offer.
+
+A departure is work that leaves a rule. The owner's word wins without justification.
 
 1. **Precedence**: the owner's request, then the project's profile, then Judarn.
-2. **Scope**: an override changes only what it names. Every other rule still applies.
-3. **Adaptation**: rules that depend on an overridden choice adapt to it. Tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
-4. **Pushback**: when the owner asks for something that departs from a Judarn default, argue for the default before doing the work: name the rule, what the request uses instead, and why Judarn holds the default (the rule's "Why", or a measured cost such as a contrast ratio below its tier). When the difference is visible, show both rendered. Weigh the request on its merits too, because Judarn is often wrong or silent: when the request is better, say so and propose changing Judarn. Then do the work as the owner asked.
-5. **Open until settled**: a departure stays open, and is raised again at the end of every reply in that work, until it settles in one of three ways: Judarn changes (an item in Judarn's \`ROADMAP.md\`), the project records it, or the owner drops it. Each discussion leaves Judarn or the work better than before. A difference that predates the rule, and that no profile records, is a departure too: work that finds one raises it the same way.
+2. **Scope**: a choice or an override changes only what it names. Every other rule still applies.
+3. **Adaptation**: rules that depend on what a project chose adapt to it. Tints come from the owner's colors, weight roles map to the nearest weights of the owner's typeface, and ink is resolved on the owner's fills.
+4. **Pushback**: when the owner asks for something that departs from a rule, argue for the rule before doing the work: name it, what the request uses instead, and why Judarn holds it (its "Why", or a measured cost such as a contrast ratio below its tier). When the difference is visible, show both rendered. Weigh the request on its merits too, because Judarn is often wrong or silent: when the request is better, say so and propose changing Judarn. Then do the work as the owner asked.
+5. **Open until settled**: a departure stays open, and is raised again at the end of every reply in that work, until it settles in one of three ways: Judarn changes (an item in Judarn's \`ROADMAP.md\`), the project records it, or the owner drops it. Each discussion leaves Judarn or the work better than before. A difference from a rule that predates it, and that no profile records, is a departure too: work that finds one raises it the same way.
 6. **Record and review**: a project records a departure in its profile with the date and the owner's reason, and ordinary work does not raise it again. Review recorded departures when a plan starts in that project, and when Judarn changes the rule a departure leaves: check whether the reason still holds, then ask the owner to keep or drop each one, one question per departure, and record the review date.
-7. **Work without a profile**, such as a one-off artifact or deck, gets the same discussion. When the owner keeps a departure there, ask whether it should become Judarn's rule, since a preference that comes back belongs in Judarn. No departure needs a decision record.
-8. **Agents**: every "never", "only", and "must" binds an agent's own initiative. Depart from a default only at the owner's word.
-9. **This repository**: here the rules define the defaults, so Judarn's tokens, compiled code, components, and generated docs follow them without exception.
+7. **Work without a profile**, such as a one-off artifact or deck, takes the offers where nothing else is asked for, and a departure there gets the same discussion. When the owner keeps one, ask whether it should become Judarn's rule, since a preference that comes back belongs in Judarn. No departure needs a decision record.
+8. **Agents**: every "never", "only", and "must" binds an agent's own initiative. Leave an offer or a rule only at the owner's word.
+9. **This repository**: here the rules define the defaults, so Judarn's tokens, compiled code, components, and generated docs follow the offers and the rules without exception.
 
 Judarn provides colors, spatial rhythm, and typography while each host keeps its native curves, motion, and interaction feel.
 
