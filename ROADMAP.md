@@ -2,6 +2,7 @@
 
 ## Active for consumers
 
+- Set the lines of a title closer. A heading's line height keeps room for a marked capital (Å Ä Ö É) under a descender (g j p q y), so the lines of a two-line title stand too far apart, and farther than the title and its byline: in SF Pro at 40 px the letters leave 11 px inside the title and 1 px to the byline. The rule is not settled; more room under the title at today's line height does not solve it, because the lines stay as far apart. Done when the rule is agreed and section 2, section 5 and every host carry it. Must not break: a marked capital never touches a descender above it, and the gap inside a title is never larger than the gap to its byline.
 
 ## Active in the package
 
