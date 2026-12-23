@@ -483,6 +483,7 @@ const ROLES: readonly (readonly [selector: string, role: string, narrow?: string
   ['.t-h1', 'h1', 'var(--jd-lh-h2)'],
   ['.t-h2', 'h2', 'var(--jd-lh-h3)'],
   ['.t-h3', 'h3', 'var(--jd-lh-h3-narrow)'],
+  ['.jd-prose > p:not(.t-small), .jd-prose > .jd-list > li', 'prose'],
   ...['h4', 'body-lg', 'body', 'small', 'label', 'micro', 'data', 'mono', 'figure']
     .map((role) => [`.t-${role}`, role] as const),
   ['.jd-btn:not(.jd-btn--sm, .jd-btn--lg, .jd-banner__action .jd-btn)', 'body'],

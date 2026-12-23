@@ -112,6 +112,16 @@ A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-fon
 
 Judarn's sizes fit `system-ui`, whose x-height is about 0.51 of the font size on macOS. A face with a lower x-height reads small at the same size. Its adjust value is the x-height ratio to draw it at, not a scale factor: `0.51` draws a face with a 0.42 x-height 1.21 times larger. Headings, large figures and the navbar brand are never adjusted (a `.jd-stat__unit` inside its figure is, as small text), and elements that set no face inherit both face and adjustment from their parent.
 
+### Long text
+
+Put `jd-prose` on the column of an article, a docs page or a preview. Its paragraphs, text lists and quotes take `--jd-lh-prose`, an open line height for long text; headings, tables, code and components inside keep their own. It pairs with `flow`, which spaces the blocks:
+
+```html
+<article class="jd-prose flow">…</article>
+```
+
+A host page that sets its own body text uses `line-height: var(--jd-lh-prose)`.
+
 ### Line height for your face
 
 A line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap of 0.03 (`docs/DESIGN.md`, sections 2 and 5). Without a hook, a role takes that sum for the loosest of the measured fonts in the default stack, rounded up to a whole px, so no face that can render it is cut short. Set the extent of your own face and the role follows it. Take it from the table of measured fonts in `docs/DESIGN.md`, section 5: the loosest value in the face's row for the weights and sizes the slot's roles use (400 and 500 for body and data, 800 for bold body, 800 and 900 for display, all of them for sans, which unset slots follow).

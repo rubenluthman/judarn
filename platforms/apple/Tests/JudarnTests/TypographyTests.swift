@@ -412,9 +412,9 @@ struct TypographyTests {
 
     /// The distance between baselines of four rendered lines, in points.
     private func pitch(_ modifier: JudarnTypographyModifier, config: JudarnFontConfig = JudarnFontConfig(),
-                       design: Font.Design? = nil) -> CGFloat {
+                       design: Font.Design? = nil, prose: Bool = false) -> CGFloat {
         func height(_ text: String) -> CGFloat {
-            let view = Text(text).modifier(modifier).fixedSize().judarnFontConfig(config).fontDesign(design)
+            let view = Text(text).modifier(modifier).fixedSize().judarnFontConfig(config).fontDesign(design).judarnProse(prose)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 1
             return CGFloat(renderer.cgImage?.height ?? 0)
@@ -530,6 +530,31 @@ struct TypographyTests {
         }
     }
 
+    @Test("Long running text takes the open gap in body roles only")
+    func proseLineHeight() throws {
+        #expect(JudarnLineHeight.proseGap > JudarnLineHeight.gap)
+        let gap = JudarnLineHeight.proseGap
+        let body = try #require(JudarnTypographyStyle.body.lineHeight(pointSize: 16, prose: true))
+        #expect(abs(body - (1.1392 + gap) * 16) < 1e-9)
+        let serif = try #require(JudarnTypographyStyle.bodyLg.lineHeight(fontName: "NewYork-Regular", pointSize: 17, prose: true))
+        #expect(abs(serif - (1.1924 + gap) * 17) < 1e-9)
+        for style in JudarnTypographyStyle.allCases where ![.body, .bodyLg].contains(style) {
+            #expect(style.lineHeight(pointSize: 20, prose: true) == style.lineHeight(pointSize: 20), "\(style)")
+        }
+    }
+
+    @Test("judarnProse opens the drawn lines of body text and leaves a heading alone",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
+    func renderedProsePitch() throws {
+        let body = JudarnTypographyStyle.body.typographyModifier
+        let expected = try #require(JudarnLineHeight.points(
+            fontName: nil, weight: 400, pointSize: body.resolvedSize(at: .large), prose: true))
+        #expect(abs(pitch(body, prose: true) - expected) <= 1)
+        #expect(pitch(body, prose: true) - pitch(body) >= 3)
+        let heading = JudarnTypographyStyle.h2.typographyModifier
+        #expect(pitch(heading, prose: true) == pitch(heading))
+    }
+
     @Test("From iOS 26 and macOS 26 the rendered line pitch is the measured line height",
           .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
     func renderedPitchIsMeasured() throws {
@@ -569,6 +594,8 @@ struct TypographyTests {
         let style = try #require(JudarnTypographyStyle.body.paragraphStyle(for: font))
         #expect(style.minimumLineHeight == height && style.maximumLineHeight == height)
         #expect(style.lineSpacing == 0)
+        let open = try #require(JudarnTypographyStyle.body.paragraphStyle(for: font, prose: true))
+        #expect(abs(open.minimumLineHeight - (1.1392 + JudarnLineHeight.proseGap) * 13) < 1e-9)
         let mono = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         // The explicit CGFloat is needed: inside #expect a bare literal expression compares unequal to a CGFloat? of the same value.
         #expect(JudarnTypographyStyle.mono.lineHeight(for: mono) == CGFloat((1.148 + 0.03) * 12))

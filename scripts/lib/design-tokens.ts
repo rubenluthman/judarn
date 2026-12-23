@@ -435,12 +435,24 @@ export function webLineHeight(extent: Json, slot: string, weight: number, size: 
   return Math.ceil((loosest + extent.gap) * size - 1e-9);
 }
 
+/** The line height of long running text on a web page as a share of its size, for the loosest measured body face. */
+export function webProseRatio(extent: LineExtentLike, size: number): number {
+  const loosest = Math.max(...extent.web.sans.map((name) => {
+    const { bands } = extent.fonts[name];
+    return ([...bands].reverse().find((b) => b.from <= size) ?? bands[0])[400];
+  }));
+  return Number((loosest + extent.proseGap).toFixed(4));
+}
+
+interface LineExtentLike { proseGap: number; web: { sans: string[] }; fonts: Record<string, { bands: { from: number; 400: number }[] }> }
+
 const lineExtentOf = (tree: Json) => ext({ $extensions: tree.typography?.$extensions }).lineExtent;
 
 function validateLineExtent(tree: Json, where: string, problems: string[]) {
   const data = lineExtentOf(tree);
   if (!isPlainObject(data)) { problems.push(`${where}: typography needs $extensions["${EXT}"].lineExtent`); return; }
   if (typeof data.gap !== 'number' || data.gap <= 0 || data.gap > 0.2) problems.push(`${where}: lineExtent.gap must be a share of the text size between 0 and 0.2`);
+  if (typeof data.proseGap !== 'number' || data.proseGap <= data.gap || data.proseGap > 0.6) problems.push(`${where}: lineExtent.proseGap must be a share of the text size above lineExtent.gap and at most 0.6`);
   const fonts = isPlainObject(data.fonts) ? data.fonts : {};
   if (!Object.keys(fonts).length) problems.push(`${where}: lineExtent.fonts must list the measured fonts`);
   for (const role of ['sans', 'mono']) {
@@ -587,6 +599,7 @@ function buildFlat(trees: Json) {
   const extent = lineExtentOf(light);
   flat.lineExtent = {
     gap: extent.gap,
+    proseGap: extent.proseGap,
     apple: { sans: extent.apple.sans, mono: extent.apple.mono },
     web: { sans: [...extent.web.sans], mono: [...extent.web.mono] },
     fonts: Object.fromEntries(entries(extent.fonts).map(([key, font]) => [key, {

@@ -264,6 +264,9 @@
   --lh-tight: var(--_jd-lhr-display, 1.1875);
   --lh-head: var(--_jd-lhr-display, 1.1875);
   --lh-body: var(--_jd-lhr-body, 1.25);
+  /* Long running text read on a screen: the same extent with an open gap, as a share of the text size (.jd-prose). */
+  --_jd-lhr-prose: calc(var(--_jd-ext-body) + 0.28);
+  --jd-lh-prose: var(--_jd-lhr-prose, 1.4402);
 }
 
 /* =========================================================================
@@ -423,6 +426,17 @@
 }
 .flow > :is(h1, h2, h3, h4, h5, h6, .t-display, .t-h1, .t-h2, .t-h3, .t-h4) + * {
   margin-block-start: var(--jd-space-1);
+}
+/* Long running text read on a screen, such as an article, a docs page or a reading view: a column whose paragraphs,
+   text lists and quotes take the open line height, on screen and in print, so an export matches its preview. Headings,
+   tables, code, small print (.t-small) and components inside keep their close one. A word longer than the column breaks. */
+.jd-prose {
+  max-width: min(100%, var(--jd-measure-body));
+  overflow-wrap: break-word;
+}
+.jd-prose > :where(p, ul, ol, dl, blockquote):where(:not(.t-small)),
+.jd-prose :where(section, article) > :where(p, ul, ol, dl, blockquote):where(:not(.t-small)) {
+  line-height: var(--jd-lh-prose);
 }
 .t-editorial-nums {
   font-variant-numeric: oldstyle-nums proportional-nums;

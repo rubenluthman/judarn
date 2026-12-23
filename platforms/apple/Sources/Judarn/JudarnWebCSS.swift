@@ -207,6 +207,8 @@ public enum JudarnWebCSS {
       --lh-tight: var(--_jd-lhr-display, 1.1875);
       --lh-head: var(--_jd-lhr-display, 1.1875);
       --lh-body: var(--_jd-lhr-body, 1.25);
+      --_jd-lhr-prose: calc(var(--_jd-ext-body) + 0.28);
+      --jd-lh-prose: var(--_jd-lhr-prose, 1.4402);
     }
 
     @media (prefers-color-scheme: dark) {

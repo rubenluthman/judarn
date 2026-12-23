@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex, webLineHeight } from './design-tokens.ts';
+import { validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex, webLineHeight, webProseRatio } from './design-tokens.ts';
 import type { SpaceName, TypographyName } from './flat-tokens.generated.ts';
 import { entries, type Json } from './json.ts';
 
@@ -81,6 +81,23 @@ test('a web line height defaults to the loosest measured font of its stack, roun
   assert.strictEqual(webLineHeight(extent, 'display', 800, 40), 50); // a: 1.23 x 40 = 49.2
   assert.strictEqual(webLineHeight(extent, 'mono', 400, 12), 15); // c: 1.23 x 12 = 14.76
   assert.strictEqual(webLineHeight({ fonts: {} }, 'body', 400, 16), undefined);
+});
+
+test('long running text takes the loosest body extent plus the prose gap, on its text blocks only', () => {
+  const extent = {
+    proseGap: 0.28,
+    web: { sans: ['a', 'b'] },
+    fonts: { a: { bands: [{ from: 6, 400: 1.1 }] }, b: { bands: [{ from: 6, 400: 1.16 }, { from: 20, 400: 1 }] } }
+  };
+  assert.strictEqual(webProseRatio(extent, 16), 1.44); // b: 1.16 + 0.28
+  assert.strictEqual(webProseRatio(extent, 20), 1.38); // a: 1.1 + 0.28
+  const flat = loadFlatOrThrow();
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../../platforms/web/styles/colors_and_type.css'), 'utf8');
+  assert.ok(css.includes(`--_jd-lhr-prose: calc(var(--_jd-ext-body) + ${flat.lineExtent.proseGap});`), 'a measured face sets its own prose line height');
+  assert.ok(css.includes(`--jd-lh-prose: var(--_jd-lhr-prose, ${webProseRatio(flat.lineExtent, parseFloat(flat.typography.body.fontSize))});`), 'the default stack');
+  const rule = css.match(/(\.jd-prose >[^{]*)\{\s*line-height: var\(--jd-lh-prose\);/);
+  assert.ok(rule, '.jd-prose opens its text');
+  assert.doesNotMatch(rule[1], /\bh[1-6]\b|table|pre|code/, 'headings, tables and code keep the close line height');
 });
 
 test('every measured font a web stack names is in the stack\'s measured list', () => {

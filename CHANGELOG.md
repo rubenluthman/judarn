@@ -27,6 +27,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps: where one label of a form or header row can't take uppercase, set the casing once on the group and drop it from the single fields and columns.
 - A calendar heat map: `JudarnHeatMap` on Apple, `HeatMap` and `.jd-heat` on the web, as months with figures or as one column a week. `@judarn/ui/calendar` holds its days, levels and names without React.
   - apps: replace a hand-built calendar or day grid shaded by amount with the heat map.
+- An open line height for long running text: `.jd-prose` and `--jd-lh-prose` on the web, `judarnProse()` and a `prose` argument on the line-height functions on Apple. Body text takes 0.28 of the text size over the letters, about 1.44 × in the web stack; headings, tables, code and interface text keep the close line height.
+  - apps: put long text people read, such as an article, a docs page or a preview, in `.jd-prose` or `.judarnProse()`, and let its PDF export keep the open lines.
 
 ### Changed
 

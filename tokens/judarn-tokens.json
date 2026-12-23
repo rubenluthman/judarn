@@ -102,8 +102,9 @@
     "$extensions": {
       "design.judarn": {
         "lineExtent": {
-          "description": "A role's line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the text size. Each font lists its extent per size band (from this size up) at the role weights, measured by scripts/MeasureLineExtents.swift.",
+          "description": "A role's line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the text size. Long running text read on a screen takes proseGap in place of gap. Each font lists its extent per size band (from this size up) at the role weights, measured by scripts/MeasureLineExtents.swift.",
           "gap": 0.03,
+          "proseGap": 0.28,
           "matchNote": "A font name a project sets (JudarnFontConfig, a PostScript or family name) belongs to the font whose longest `match` prefix starts it, after lowercasing and dropping everything but letters and digits. A font whose `exclude` list holds a prefix of the name is left out: a sibling family with that name start has other shapes.",
           "apple": { "sans": "sfPro", "mono": "sfMono" },
           "web": { "sans": ["sfPro", "segoeUI", "roboto"], "mono": ["sfMono", "menlo", "consolas", "droidSansMono"] },

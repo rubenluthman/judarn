@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import {
-  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads, extentColumn,
+  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads, extentColumn, webProseRatio,
   type DerivedSurface
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
@@ -1178,7 +1178,7 @@ function appleRoleLineHeight(key: TypographyName) {
 }
 
 function generateSwiftLineHeight() {
-  const { gap, fonts } = tokens.lineExtent;
+  const { gap, proseGap, fonts } = tokens.lineExtent;
   const keys = Object.keys(fonts) as (keyof typeof fonts)[];
   const entriesSwift = keys.map((key) => {
     const f = fonts[key];
@@ -1193,6 +1193,8 @@ function generateSwiftLineHeight() {
 public enum JudarnLineHeight {
     /// The gap on top of the glyph extent, as a share of the point size.
     public static let gap: CGFloat = ${gap}
+    /// The gap of long running text read on a screen (\`judarnProse()\`), as a share of the point size.
+    public static let proseGap: CGFloat = ${proseGap}
 
     struct Band: Sendable {
         let from: CGFloat
@@ -1254,17 +1256,18 @@ ${entriesSwift}
 
     /// The line height of a font at a role weight and point size, as a share of the point size, or nil for a font
     /// Judarn has not measured. A debug build logs the name once.
-    public static func ratio(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat) -> CGFloat? {
+    /// Long running text read on a screen passes \`prose\` for the open gap.
+    public static func ratio(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
         guard let font = font(named: fontName, monospaced: monospaced) else {
             noteUnmeasured(fontName ?? "")
             return nil
         }
-        return extent(of: font, weight: weight, size: pointSize) + gap
+        return extent(of: font, weight: weight, size: pointSize) + (prose ? proseGap : gap)
     }
 
     /// The line height in points, or nil for a font Judarn has not measured.
-    public static func points(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat) -> CGFloat? {
-        ratio(fontName: fontName, monospaced: monospaced, weight: weight, pointSize: pointSize).map { $0 * pointSize }
+    public static func points(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
+        ratio(fontName: fontName, monospaced: monospaced, weight: weight, pointSize: pointSize, prose: prose).map { $0 * pointSize }
     }
 
     #if DEBUG
@@ -1510,6 +1513,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\\.judarnEditorialNumerals) private var editorialNumerals
     @Environment(\\.judarnLabelCasing) private var groupCasing
+    @Environment(\\.judarnProse) private var isProse
     @Environment(\\.fontResolutionContext) private var fontResolutionContext
     /// Test seam: takes the path of systems before iOS 26 and macOS 26 on a newer one.
     var usesFontLeading = false
@@ -1734,7 +1738,12 @@ public struct JudarnTypographyModifier: ViewModifier {
         let name = slot == .sans ? customFontName : JudarnLineHeight.lookupName(
             configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
         return JudarnLineHeight.ratio(
-            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
+            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize, prose: isProse && isRunningText)
+    }
+
+    /// \`body\` or \`bodyLg\` at regular weight, not \`small\`, which draws in callout: the text \`judarnProse()\` opens. Headings, labels, data and code keep the close line height.
+    var isRunningText: Bool {
+        slot == .body && weight == .regular && textStyle != .callout
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -1827,7 +1836,17 @@ struct JudarnEditorialNumeralsKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+/// Environment switch behind \`judarnProse()\`.
+struct JudarnProseKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    var judarnProse: Bool {
+        get { self[JudarnProseKey.self] }
+        set { self[JudarnProseKey.self] = newValue }
+    }
+
     var judarnEditorialNumerals: Bool {
         get { self[JudarnEditorialNumeralsKey.self] }
         set { self[JudarnEditorialNumeralsKey.self] = newValue }
@@ -1929,6 +1948,13 @@ public extension View {
     func judarnEditorialNumerals(_ enabled: Bool = true) -> some View {
         environment(\\.judarnEditorialNumerals, enabled)
     }
+
+    /// Marks this subtree as long running text read on a screen, such as an article or a reading view: its body text takes
+    /// the open line height (\`JudarnLineHeight.proseGap\`). Headings, labels, data and code inside keep the close one.
+    /// Needs iOS 26 or macOS 26; earlier systems keep the font's own line height.
+    func judarnProse(_ enabled: Bool = true) -> some View {
+        environment(\\.judarnProse, enabled)
+    }
 }
 
 public extension JudarnTypographyStyle {
@@ -1938,10 +1964,11 @@ public extension JudarnTypographyStyle {
     /// not in the table: the text view then keeps its default line height.
     /// Set it as a paragraph style's minimum and maximum line height, never as \`lineSpacing\`, which moves the caret off the glyphs.
     /// An editing surface takes the amount its project records instead (D-019).
+    /// A read-only view of long running text passes \`prose\` for the open line height.
     @MainActor
-    func lineHeight(fontName: String? = nil, pointSize: CGFloat) -> CGFloat? {
+    func lineHeight(fontName: String? = nil, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
         let modifier = typographyModifier
-        return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize)
+        return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize, prose: prose && modifier.isRunningText)
     }
 }
 
@@ -1949,14 +1976,14 @@ public extension JudarnTypographyStyle {
 public extension JudarnTypographyStyle {
     /// The line height of this role for an \`NSFont\`, in points; see \`lineHeight(fontName:pointSize:)\`.
     @MainActor
-    func lineHeight(for font: NSFont) -> CGFloat? {
-        lineHeight(fontName: font.fontName, pointSize: font.pointSize)
+    func lineHeight(for font: NSFont, prose: Bool = false) -> CGFloat? {
+        lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
     }
 
     /// A paragraph style that sets the role's line height for an \`NSFont\`, or nil when the font is not in the table.
     @MainActor
-    func paragraphStyle(for font: NSFont) -> NSMutableParagraphStyle? {
-        guard let height = lineHeight(for: font) else { return nil }
+    func paragraphStyle(for font: NSFont, prose: Bool = false) -> NSMutableParagraphStyle? {
+        guard let height = lineHeight(for: font, prose: prose) else { return nil }
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = height
         style.maximumLineHeight = height
@@ -2008,14 +2035,14 @@ import UIKit
 public extension JudarnTypographyStyle {
     /// The line height of this role for a \`UIFont\`, in points; see \`lineHeight(fontName:pointSize:)\`.
     @MainActor
-    func lineHeight(for font: UIFont) -> CGFloat? {
-        lineHeight(fontName: font.fontName, pointSize: font.pointSize)
+    func lineHeight(for font: UIFont, prose: Bool = false) -> CGFloat? {
+        lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
     }
 
     /// A paragraph style that sets the role's line height for a \`UIFont\`, or nil when the font is not in the table.
     @MainActor
-    func paragraphStyle(for font: UIFont) -> NSMutableParagraphStyle? {
-        guard let height = lineHeight(for: font) else { return nil }
+    func paragraphStyle(for font: UIFont, prose: Bool = false) -> NSMutableParagraphStyle? {
+        guard let height = lineHeight(for: font, prose: prose) else { return nil }
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = height
         style.maximumLineHeight = height
@@ -2430,12 +2457,26 @@ ${faceLineHeights.map((l) => `  --jd-lh-${l.name}: var(--_jd-lh-${l.name}, ${rem
   --lh-tight: var(--_jd-lhr-display, ${t.display.lineHeightRatio});
   --lh-head: var(--_jd-lhr-display, ${t.h1.lineHeightRatio});
   --lh-body: var(--_jd-lhr-body, ${t.body.lineHeightRatio});
+  /* Long running text read on a screen: the same extent with an open gap, as a share of the text size (.jd-prose). */
+  --_jd-lhr-prose: calc(var(--_jd-ext-body) + ${tokens.lineExtent.proseGap});
+  --jd-lh-prose: var(--_jd-lhr-prose, ${webProseRatio(tokens.lineExtent, parsePx(t.body.fontSize))});
 }
 
 /* =========================================================================
    SEMANTIC TYPE CLASSES
    ========================================================================= */
 ${typeClasses}
+/* Long running text read on a screen, such as an article, a docs page or a reading view: a column whose paragraphs,
+   text lists and quotes take the open line height, on screen and in print, so an export matches its preview. Headings,
+   tables, code, small print (.t-small) and components inside keep their close one. A word longer than the column breaks. */
+.jd-prose {
+  max-width: min(100%, var(--jd-measure-body));
+  overflow-wrap: break-word;
+}
+.jd-prose > :where(p, ul, ol, dl, blockquote):where(:not(.t-small)),
+.jd-prose :where(section, article) > :where(p, ul, ol, dl, blockquote):where(:not(.t-small)) {
+  line-height: var(--jd-lh-prose);
+}
 .t-editorial-nums {
   font-variant-numeric: oldstyle-nums proportional-nums;
   font-feature-settings: "onum" 1, "pnum" 1;
@@ -2805,9 +2846,10 @@ These hold on every host.
    - A project's profile may tighten these uppercase rules.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.
-   - A role's line height is the sum of three parts, measured in the font and at the size that render the role: the top of the tallest of Å Ä Ö É, the bottom of the deepest of g j p q y, and a gap of ${tokens.lineExtent.gap} of the text size. The first two keep Å's ring from touching the j above it. The gap is there because TextKit and browsers put line origins on device pixels, so a line can land up to a pixel off its nominal place. Wrapped lines in one paragraph or label add no space beyond that. Space between paragraphs comes from spacing tokens, never from line height. Never set an open line height such as 1.5 on running text outside an editing surface. Section 5 lists the fonts measured and how to measure another.
+   - A role's line height is the sum of three parts, measured in the font and at the size that render the role: the top of the tallest of Å Ä Ö É, the bottom of the deepest of g j p q y, and a gap of ${tokens.lineExtent.gap} of the text size. The first two keep Å's ring from touching the j above it. The gap is there because TextKit and browsers put line origins on device pixels, so a line can land up to a pixel off its nominal place. Wrapped lines in one paragraph or label add no space beyond that. Space between paragraphs comes from spacing tokens, never from line height. Section 5 lists the fonts measured and how to measure another.
+   - Long running text read on a screen – an article, a docs page, a reading view, a preview – takes an open line height instead: the same extent plus a prose gap of ${tokens.lineExtent.proseGap} of the text size, about ${webProseRatio(tokens.lineExtent, parsePx(t.body.fontSize)).toFixed(2)} × in the default web stack. Why: at the end of a long line the eye travels back and has to land on the next line, and close lines make it miss. It opens body text only: paragraphs, text lists and quotes in a \`measureBody\` column. Headings, tables, code, labels, wrapped interface text, cards, slides and the Office templates keep the close one, because their lines are read as one block. An export follows its preview, so a PDF of a long text keeps the open lines. Set it with \`.jd-prose\` on the web and \`.judarnProse()\` on Apple, never with a number of your own.
    - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor takes the reading line height of its own font, and an agent never picks one on its own.
-   - Anything printed, exported or previewed from an editing surface takes the reading leading. Why: an editor opened to 1.6 would otherwise print at 1.6.
+   - Anything printed, exported or previewed from an editing surface takes the reading line height of its kind of text, never the editor's. Why: an editor opened to 1.6 would otherwise print at 1.6.
    - An editor that is itself the finished page, where what you see is what prints, follows the reading rule.
    - A heading belongs to the text it introduces. The space below a heading is smaller than the space between paragraphs, and the space above a heading is at least twice the space between paragraphs.
    - Use no emoji in interface text.
@@ -3125,7 +3167,7 @@ ${field('tracking', 'TrackingToken', 'TrackingName')}
 ${field('typography', 'TypographyToken', 'TypographyName')}
 ${field('color', 'ColorModes', 'ColorName')}
   /** Measured line extents per font (typography group), read by the line height emitters. */
-  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
+  lineExtent: { gap: number; proseGap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
 }
 `);
   return `/**

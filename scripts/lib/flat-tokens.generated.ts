@@ -116,5 +116,5 @@ export interface FlatTokens {
   typography: Record<TypographyName, TypographyToken>;
   color: Record<ColorName, ColorModes>;
   /** Measured line extents per font (typography group), read by the line height emitters. */
-  lineExtent: { gap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
+  lineExtent: { gap: number; proseGap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
 }

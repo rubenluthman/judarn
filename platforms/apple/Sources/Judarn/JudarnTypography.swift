@@ -75,6 +75,8 @@ extension JudarnTypographyStyle {
 public enum JudarnLineHeight {
     /// The gap on top of the glyph extent, as a share of the point size.
     public static let gap: CGFloat = 0.03
+    /// The gap of long running text read on a screen (`judarnProse()`), as a share of the point size.
+    public static let proseGap: CGFloat = 0.28
 
     struct Band: Sendable {
         let from: CGFloat
@@ -188,17 +190,18 @@ public enum JudarnLineHeight {
 
     /// The line height of a font at a role weight and point size, as a share of the point size, or nil for a font
     /// Judarn has not measured. A debug build logs the name once.
-    public static func ratio(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat) -> CGFloat? {
+    /// Long running text read on a screen passes `prose` for the open gap.
+    public static func ratio(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
         guard let font = font(named: fontName, monospaced: monospaced) else {
             noteUnmeasured(fontName ?? "")
             return nil
         }
-        return extent(of: font, weight: weight, size: pointSize) + gap
+        return extent(of: font, weight: weight, size: pointSize) + (prose ? proseGap : gap)
     }
 
     /// The line height in points, or nil for a font Judarn has not measured.
-    public static func points(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat) -> CGFloat? {
-        ratio(fontName: fontName, monospaced: monospaced, weight: weight, pointSize: pointSize).map { $0 * pointSize }
+    public static func points(fontName: String?, monospaced: Bool = false, weight: Int, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
+        ratio(fontName: fontName, monospaced: monospaced, weight: weight, pointSize: pointSize, prose: prose).map { $0 * pointSize }
     }
 
     #if DEBUG
@@ -376,6 +379,7 @@ public struct JudarnTypographyModifier: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.judarnEditorialNumerals) private var editorialNumerals
     @Environment(\.judarnLabelCasing) private var groupCasing
+    @Environment(\.judarnProse) private var isProse
     @Environment(\.fontResolutionContext) private var fontResolutionContext
     /// Test seam: takes the path of systems before iOS 26 and macOS 26 on a newer one.
     var usesFontLeading = false
@@ -600,7 +604,12 @@ public struct JudarnTypographyModifier: ViewModifier {
         let name = slot == .sans ? customFontName : JudarnLineHeight.lookupName(
             configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
         return JudarnLineHeight.ratio(
-            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize)
+            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize, prose: isProse && isRunningText)
+    }
+
+    /// `body` or `bodyLg` at regular weight, not `small`, which draws in callout: the text `judarnProse()` opens. Headings, labels, data and code keep the close line height.
+    var isRunningText: Bool {
+        slot == .body && weight == .regular && textStyle != .callout
     }
 
     /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
@@ -693,7 +702,17 @@ struct JudarnEditorialNumeralsKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+/// Environment switch behind `judarnProse()`.
+struct JudarnProseKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    var judarnProse: Bool {
+        get { self[JudarnProseKey.self] }
+        set { self[JudarnProseKey.self] = newValue }
+    }
+
     var judarnEditorialNumerals: Bool {
         get { self[JudarnEditorialNumeralsKey.self] }
         set { self[JudarnEditorialNumeralsKey.self] = newValue }
@@ -795,6 +814,13 @@ public extension View {
     func judarnEditorialNumerals(_ enabled: Bool = true) -> some View {
         environment(\.judarnEditorialNumerals, enabled)
     }
+
+    /// Marks this subtree as long running text read on a screen, such as an article or a reading view: its body text takes
+    /// the open line height (`JudarnLineHeight.proseGap`). Headings, labels, data and code inside keep the close one.
+    /// Needs iOS 26 or macOS 26; earlier systems keep the font's own line height.
+    func judarnProse(_ enabled: Bool = true) -> some View {
+        environment(\.judarnProse, enabled)
+    }
 }
 
 public extension JudarnTypographyStyle {
@@ -804,10 +830,11 @@ public extension JudarnTypographyStyle {
     /// not in the table: the text view then keeps its default line height.
     /// Set it as a paragraph style's minimum and maximum line height, never as `lineSpacing`, which moves the caret off the glyphs.
     /// An editing surface takes the amount its project records instead (D-019).
+    /// A read-only view of long running text passes `prose` for the open line height.
     @MainActor
-    func lineHeight(fontName: String? = nil, pointSize: CGFloat) -> CGFloat? {
+    func lineHeight(fontName: String? = nil, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
         let modifier = typographyModifier
-        return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize)
+        return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize, prose: prose && modifier.isRunningText)
     }
 }
 
@@ -815,14 +842,14 @@ public extension JudarnTypographyStyle {
 public extension JudarnTypographyStyle {
     /// The line height of this role for an `NSFont`, in points; see `lineHeight(fontName:pointSize:)`.
     @MainActor
-    func lineHeight(for font: NSFont) -> CGFloat? {
-        lineHeight(fontName: font.fontName, pointSize: font.pointSize)
+    func lineHeight(for font: NSFont, prose: Bool = false) -> CGFloat? {
+        lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
     }
 
     /// A paragraph style that sets the role's line height for an `NSFont`, or nil when the font is not in the table.
     @MainActor
-    func paragraphStyle(for font: NSFont) -> NSMutableParagraphStyle? {
-        guard let height = lineHeight(for: font) else { return nil }
+    func paragraphStyle(for font: NSFont, prose: Bool = false) -> NSMutableParagraphStyle? {
+        guard let height = lineHeight(for: font, prose: prose) else { return nil }
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = height
         style.maximumLineHeight = height
@@ -874,14 +901,14 @@ import UIKit
 public extension JudarnTypographyStyle {
     /// The line height of this role for a `UIFont`, in points; see `lineHeight(fontName:pointSize:)`.
     @MainActor
-    func lineHeight(for font: UIFont) -> CGFloat? {
-        lineHeight(fontName: font.fontName, pointSize: font.pointSize)
+    func lineHeight(for font: UIFont, prose: Bool = false) -> CGFloat? {
+        lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
     }
 
     /// A paragraph style that sets the role's line height for a `UIFont`, or nil when the font is not in the table.
     @MainActor
-    func paragraphStyle(for font: UIFont) -> NSMutableParagraphStyle? {
-        guard let height = lineHeight(for: font) else { return nil }
+    func paragraphStyle(for font: UIFont, prose: Bool = false) -> NSMutableParagraphStyle? {
+        guard let height = lineHeight(for: font, prose: prose) else { return nil }
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = height
         style.maximumLineHeight = height
