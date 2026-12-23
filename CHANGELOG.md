@@ -30,6 +30,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - An open line height for long running text: `.jd-prose` and `--jd-lh-prose` on the web, `judarnProse()` and a `prose` argument on the line-height functions on Apple. Body text takes 0.28 of the text size over the letters, about 1.44 × in the web stack; headings, tables, code and interface text keep the close line height.
   - apps: put long text people read, such as an article, a docs page or a preview, in `.jd-prose` or `.judarnProse()`, and let its PDF export keep the open lines.
 - `checkLineGaps(page, selector)` in `@judarn/ui/shots`: fails when the letters of two lines that belong together can touch, or when they could sit 4 px closer.
+- `JudarnLabeledRows` on Apple: the label–value rows of one list, all beside or, when one value does not fit, all stacked.
+  - apps (swift): put a list of `.judarnBeside` rows in it instead of a `VStack`.
 
 ### Changed
 

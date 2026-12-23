@@ -145,6 +145,45 @@ struct BannerTests {
         }
     }
 
+    @Test("The rows of one list are all beside or all stacked")
+    func labeledRowsMoveTogether() throws {
+        let long = "Albert Bonniers Förlag"
+        let needed = try idealWidth(of: Text("Publisher").judarnSmall()) + JudarnSpacing.space3 + idealWidth(of: Text(long).judarnBody())
+
+        let wide = try rowFrames(long: long, width: needed.rounded(.up) + 1)
+        for row in ["short", "long"] {
+            let (label, value) = (try #require(wide["\(row) label"]), try #require(wide["\(row) value"]))
+            #expect(value.minY < label.maxY, "\(row) beside: \(wide)")
+        }
+        let narrow = try rowFrames(long: long, width: needed.rounded(.down) - 2)
+        for row in ["short", "long"] {
+            let (label, value) = (try #require(narrow["\(row) label"]), try #require(narrow["\(row) value"]))
+            #expect(value.minY >= label.maxY - 1, "\(row) stacked: \(narrow)")
+            #expect(abs(value.minX) < 1, "\(row) at the leading edge: \(narrow)")
+        }
+    }
+
+    /// Where `JudarnLabeledRows` places a row with a short value and one with a long value.
+    private func rowFrames(long: String, width: CGFloat) throws -> [String: CGRect] {
+        let found = FoundFrames()
+        func part(_ text: String, _ name: String) -> some View {
+            Text(text).anchorPreference(key: PartFrames.self, value: .bounds) { [name: $0] }
+        }
+        let rows = JudarnLabeledRows {
+            LabeledContent { part("412", "short value") } label: { part("Pages", "short label") }
+            LabeledContent { part(long, "long value") } label: { part("Publisher", "long label") }
+        }
+        .frame(width: width)
+        .overlayPreferenceValue(PartFrames.self) { anchors in
+            GeometryReader { proxy in
+                let _ = found.frames = anchors.mapValues { proxy[$0] }
+                Color.clear
+            }
+        }
+        _ = try #require(ImageRenderer(content: rows).cgImage)
+        return found.frames
+    }
+
     @Test("The stacked style sets its label over the value in either casing")
     func stacked() {
         let row = LabeledContent("Best") { Text("102.5") }

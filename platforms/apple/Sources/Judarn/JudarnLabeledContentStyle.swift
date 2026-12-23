@@ -20,7 +20,8 @@ import SwiftUI
 /// ```
 ///
 /// A value that does not fit beside its label on one line moves under it, at the leading edge, as every value
-/// does at accessibility text sizes. VoiceOver reads label and value as one element.
+/// does at accessibility text sizes. Put the rows of one list in `JudarnLabeledRows`, so they all move together.
+/// VoiceOver reads label and value as one element.
 public struct JudarnBesideLabeledContentStyle: LabeledContentStyle {
     public init() {}
 
@@ -33,11 +34,14 @@ private struct JudarnBesideRow: View {
     let configuration: LabeledContentStyle.Configuration
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnRowsFitBeside) private var rowsFitBeside
 
     var body: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize.isAccessibilitySize || rowsFitBeside == false {
                 stacked
+            } else if rowsFitBeside == true {
+                beside
             } else {
                 // It compares ideal widths, so the value's flexible frame does not count as fitting.
                 ViewThatFits(in: .horizontal) {
@@ -76,6 +80,55 @@ private struct JudarnBesideRow: View {
             .foregroundStyle(neutrals.ink100)
             .multilineTextAlignment(textAlignment)
             .frame(maxWidth: .infinity, alignment: alignment)
+    }
+}
+
+/// The label–value rows of one list, all beside or all stacked: when one value does not fit beside its label, every
+/// row stacks, so the values share one edge. Use it with `.judarnBeside`:
+///
+/// ```swift
+/// JudarnLabeledRows {
+///     LabeledContent("Pages", value: "412")
+///     LabeledContent("Publisher", value: "Albert Bonniers Förlag")
+/// }
+/// ```
+///
+/// Rows sit `space1` apart.
+public struct JudarnLabeledRows<Content: View>: View {
+    private let content: Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            rows(beside: false)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                rows(beside: true)
+                rows(beside: false)
+            }
+        }
+    }
+
+    private func rows(beside: Bool) -> some View {
+        VStack(alignment: .leading, spacing: JudarnSpacing.space1) { content }
+            .labeledContentStyle(.judarnBeside)
+            .environment(\.judarnRowsFitBeside, beside)
+    }
+}
+
+private struct JudarnRowsFitBesideKey: EnvironmentKey {
+    static let defaultValue: Bool? = nil
+}
+
+private extension EnvironmentValues {
+    /// What `JudarnLabeledRows` settled for its rows; nil when a row decides alone.
+    var judarnRowsFitBeside: Bool? {
+        get { self[JudarnRowsFitBesideKey.self] }
+        set { self[JudarnRowsFitBesideKey.self] = newValue }
     }
 }
 
