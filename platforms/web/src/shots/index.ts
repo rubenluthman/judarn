@@ -31,6 +31,12 @@ export interface TouchRules {
   inlineExcept?: string;
 }
 
+export interface AcceptedProblem {
+  /** Part of the problem's line as the report prints it, such as `settings sweep webkit 320: horizontal scroll`. */
+  problem: string;
+  reason: string;
+}
+
 export interface SweepOptions {
   baseUrl: string;
   pages: ShotPage[];
@@ -51,6 +57,8 @@ export interface SweepOptions {
   /** Runs once per new context, for cookies and the like. */
   prepare?: (context: BrowserContext) => Promise<void>;
   touch?: TouchRules;
+  /** Problems the app accepts, each with its reason; they are listed in the report and do not fail the run. */
+  accept?: AcceptedProblem[];
   /** Default 'shot'. */
   shotCommand?: string;
   /** Limit for each page load, ready wait and proof, in ms. Default 30000; the browser always gets at least that long to start. */
@@ -62,8 +70,10 @@ export interface SweepOptions {
 export interface SweepResult {
   /** Pages that did not load, did not draw, or whose frame `shot check` refused: the run fails. */
   failures: string[];
-  /** Horizontal scroll and small touch targets. */
+  /** Horizontal scroll and small touch targets that no `accept` entry names: the run fails. */
   problems: string[];
+  /** The problems an `accept` entry names, each with its reason. */
+  accepted: string[];
   frames: string[];
 }
 
@@ -203,7 +213,14 @@ async function withBrowser(type: BrowserType, name: 'chromium' | 'webkit', o: Sw
 export async function sweep(o: SweepOptions): Promise<SweepResult> {
   const timeout = o.timeoutMs ?? 30000;
   const ok = o.okStatus ?? [200];
-  const result: SweepResult = { failures: [], problems: [], frames: [] };
+  const accept = o.accept ?? [];
+  for (const a of accept) if (!a.problem.trim() || !a.reason.trim()) throw new Error('every accept entry needs a problem and a reason');
+  const result: SweepResult = { failures: [], problems: [], accepted: [], frames: [] };
+  const found = (line: string): void => {
+    const known = accept.find((a) => line.includes(a.problem));
+    if (known) result.accepted.push(`${line} (${known.reason})`);
+    else result.problems.push(line);
+  };
   mkdirSync(o.outDir, { recursive: true });
   const engineName = o.engine ?? 'chromium';
   const main = o.engines[engineName];
@@ -226,8 +243,8 @@ export async function sweep(o: SweepOptions): Promise<SweepResult> {
         if (refused) { result.failures.push(`${id}: ${refused}`); continue; }
         result.frames.push(file);
         const overflow = await checkOverflow(page);
-        if (overflow) result.problems.push(`${id}: ${overflow}`);
-        for (const s of await checkTouchTargets(page, o.touch)) result.problems.push(`${id}: ${s}`);
+        if (overflow) found(`${id}: ${overflow}`);
+        for (const s of await checkTouchTargets(page, o.touch)) found(`${id}: ${s}`);
       }
     } finally {
       await context.close();
@@ -252,10 +269,12 @@ export async function sweep(o: SweepOptions): Promise<SweepResult> {
   return result;
 }
 
-/** Prints a result the way the consumer's script did; returns the exit code. */
+/** Prints a result; returns the exit code, 1 when a page failed or has a problem nobody accepted. */
 export function report(r: SweepResult, outDir: string): number {
   if (r.failures.length) console.log(`Failed pages:\n${r.failures.join('\n')}`);
-  console.log(r.problems.length ? `Problems:\n${r.problems.join('\n')}` : 'No horizontal scroll and no touch targets under 44 px.');
+  if (r.problems.length) console.log(`Problems:\n${r.problems.join('\n')}`);
+  if (r.accepted.length) console.log(`Accepted problems:\n${r.accepted.join('\n')}`);
+  if (!r.problems.length && !r.accepted.length) console.log('No horizontal scroll and no touch targets under 44 px.');
   console.log(`Screenshots in ${outDir}/`);
-  return r.failures.length ? 1 : 0;
+  return r.failures.length || r.problems.length ? 1 : 0;
 }

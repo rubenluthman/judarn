@@ -18,6 +18,11 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.9.2] - Unreleased
 
+### Changed
+
+- `report` in `@judarn/ui/shots` returns 1 when a page scrolls sideways or holds a touch target under 44 px. Before, it printed them and returned 0. `sweep` takes `accept`, a list of problems an app keeps, each with a reason; the report lists them and they do not fail the run.
+  - apps (npm): run your screenshot sweep, and fix each problem it lists or name it in `accept`.
+
 ## [0.9.1] - 2026-12-22
 
 ### Fixed

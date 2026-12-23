@@ -8,7 +8,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { chromium, webkit } from 'playwright-core';
+import { chromium, webkit, type BrowserContext } from 'playwright-core';
 import { CELLS } from './matrix.ts';
 import { renderPage } from './page.ts';
 import { checkOverflow, checkTouchTargets, report, sweep, type ShotPage } from '../../platforms/web/src/shots/index.ts';
@@ -43,6 +43,7 @@ describe('sweep in Chromium', () => {
     assert.deepStrictEqual(r.failures, []);
     assert.deepStrictEqual(r.problems, []);
     assert.strictEqual(r.frames.length, 2);
+    assert.strictEqual(report(r, out), 0);
   });
   test('a page that draws late is waited for', async () => {
     const r = await run('late');
@@ -68,7 +69,24 @@ describe('sweep in Chromium', () => {
     assert.deepStrictEqual(limits, [30000]);
   });
   test('a screenshot that times out fails with a message, and the sweep goes on', async () => {
-    const r = await run('stuck-font', { timeoutMs: 4000 });
+    // The page asks for the font once it has loaded, so only the screenshot waits for it, however slow the machine is.
+    const prepare = async (context: BrowserContext): Promise<void> => {
+      context.on('page', (p) => {
+        const goto = p.goto.bind(p);
+        p.goto = async (...args) => {
+          const response = await goto(...args);
+          const status = await p.evaluate(() => {
+            const h1 = document.querySelector('h1')!;
+            h1.style.fontFamily = 'Never, system-ui';
+            void h1.offsetHeight; // lays the text out, which starts the request
+            return document.fonts.status;
+          });
+          assert.strictEqual(status, 'loading');
+          return response;
+        };
+      });
+    };
+    const r = await run('stuck-font', { timeoutMs: 4000, prepare });
     assert.strictEqual(r.failures.length, 2, 'light and dark each report it');
     for (const f of r.failures) assert.match(f, /no screenshot \(limit 4000 ms\)/);
   });
@@ -76,14 +94,24 @@ describe('sweep in Chromium', () => {
     const r = await run('missing');
     assert.match(r.failures[0], /status 404/);
   });
-  test('a 40 px button is listed as a problem', async () => {
+  test('a 40 px button fails the run', async () => {
     const r = await run('small-target');
     assert.match(r.problems.join('\n'), /touch target button "Save" 60×40 px/);
-    assert.strictEqual(report(r, out), 0);
+    assert.strictEqual(report(r, out), 1);
   });
-  test('a horizontal overflow is listed as a problem', async () => {
+  test('a horizontal overflow fails the run', async () => {
     const r = await run('overflow');
     assert.match(r.problems.join('\n'), /horizontal scroll \(\d+ > 400\)/);
+    assert.strictEqual(report(r, out), 1);
+  });
+  test('an accepted problem is listed with its reason and passes; any other still fails', async () => {
+    const accept = [{ problem: 'button "Save"', reason: 'a 44 px row holds it' }];
+    const r = await run('small-target', { accept });
+    assert.deepStrictEqual(r.problems, []);
+    assert.match(r.accepted.join('\n'), /touch target button "Save" 60×40 px \(a 44 px row holds it\)/);
+    assert.strictEqual(report(r, out), 0);
+    assert.strictEqual(report(await run('overflow', { accept }), out), 1);
+    for (const bad of [{ problem: ' ', reason: 'x' }, { problem: 'x', reason: '' }]) await assert.rejects(run('good', { accept: [bad] }), /needs a problem and a reason/);
   });
 });
 
