@@ -33,11 +33,15 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: var(--weight-bold);
   letter-spacing: var(--track-head);
   margin: 0;
-  /* A long word wraps inside the heading's box, hyphenated where the page names its language. */
+  /* A long word wraps inside the heading's box, hyphenated where the page names its language. A word under 10 letters stays
+     whole, and a hyphen leaves at least 4 letters on each side. Safari before 27.3 knows only its own pair, for the sides. */
   max-width: 100%;
   overflow-wrap: break-word;
   -webkit-hyphens: auto;
   hyphens: auto;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+  hyphenate-limit-chars: 10 4 4;
 }
 h1, h2, h3 { font-family: var(--jd-font-display); font-size-adjust: none; line-height: var(--jd-lh-title); padding-block: var(--jd-title-room); }
 h4, h5, h6 { font-family: var(--jd-font-body); font-size-adjust: none; line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body); }

@@ -33,7 +33,7 @@ Three classes are page basics. `jd-visually-hidden` holds text only screen reade
 <main id="main" tabindex="-1">
 ```
 
-On a narrow page, rows wrap, long words break, the footer takes one column and large headings step down a size (`docs/DESIGN.md`, section 5). Two things are yours to do: set `lang` on the page, or headings cannot hyphenate, and put a wide `jd-table` or `jd-matrix` in a wrapper with `overflow-x: auto`, because uppercase column heads stay on one line and the table scrolls sideways.
+On a narrow page, rows wrap, long words break, the footer takes one column and large headings step down a size (`docs/DESIGN.md`, section 5). Two things are yours to do: set `lang` on the page, or headings cannot hyphenate (a word under 10 letters stays whole either way), and put a wide `jd-table` or `jd-matrix` in a wrapper with `overflow-x: auto`, because uppercase column heads stay on one line and the table scrolls sideways.
 
 ## Text size
 

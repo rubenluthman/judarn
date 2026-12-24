@@ -1102,7 +1102,10 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-badge, .jd-tag { max-width: 100%; flex-shrink: 0; overflow-wrap: anywhere; }
 /* A table scrolls sideways instead, so a cell never squeezes a badge or tag into pieces. */
 :is(.jd-table, .jd-matrix) :is(.jd-badge, .jd-tag) { overflow-wrap: normal; }
-.t-display, .t-h1, .t-h2, .t-h3, .t-h4, .jd-card__title { -webkit-hyphens: auto; hyphens: auto; } /* needs lang */
+.t-display, .t-h1, .t-h2, .t-h3, .t-h4, .jd-card__title {
+  -webkit-hyphens: auto; hyphens: auto; /* needs lang */
+  -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; hyphenate-limit-chars: 10 4 4; /* a short word stays whole */
+}
 
 /* ---- NARROW PAGES ------------------------------------------------------ */
 /* Below 480px at the default text size (30rem, so a larger one steps down sooner) a heading takes the next smaller step of the scale. The room around its

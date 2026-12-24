@@ -640,15 +640,18 @@ const STEPS = {
 /** No word in the languages the sheet draws is this long, so a string that is has no spaces to break at. */
 const UNBROKEN = 30;
 
+/** A heading hyphenates a word of this many letters or more, as `hyphenate-limit-chars` in the stylesheets says. */
+const HYPHENATES = 10;
+
 /**
  * No line ends inside a word: a label wraps at its spaces, or its control stacks. A break after a hyphen or a
- * dash is the word's own, and a heading that hyphenates (`hyphens: auto`) says so on the line. A word may also
+ * dash is the word's own, and a heading hyphenates (`hyphens: auto`) only its `HYPHENATES` letters or longer words. A word may also
  * break where it cannot have a line of its own: when it is wider than the page leaves inside the padding and the
  * marks around it, or when it is `UNBROKEN` letters long, such as a URL or a file name.
  */
 const midWordBreak: Check = {
   id: 'mid-word-break',
-  run: (page) => page.evaluate((unbroken) => {
+  run: (page) => page.evaluate(({ unbroken, hyphenates }) => {
     const findings: { selector: string; detail: string }[] = [];
     const main = document.querySelector('main')!;
     const px = (value: string): number => parseFloat(value) || 0;
@@ -684,14 +687,15 @@ const midWordBreak: Check = {
       return lines;
     };
     for (const el of main.querySelectorAll<HTMLElement>('*')) {
-      if (el.closest('.jd-visually-hidden, .jd-skip-link') || getComputedStyle(el).hyphens === 'auto') continue;
+      if (el.closest('.jd-visually-hidden, .jd-skip-link')) continue;
+      const longest = getComputedStyle(el).hyphens === 'auto' ? hyphenates : unbroken;
       const hiddenHead = el.closest('thead');
       if (hiddenHead && getComputedStyle(hiddenHead).position === 'absolute') continue;
       const split: string[] = [];
       for (const node of el.childNodes) {
         if (node.nodeType !== Node.TEXT_NODE) continue;
         for (const match of node.textContent!.matchAll(/[^\s\u002d\u2010\u2013\u2014]+/g)) {
-          if (match[0].length >= unbroken) continue;
+          if (match[0].length >= longest) continue;
           const range = document.createRange();
           range.setStart(node, match.index);
           range.setEnd(node, match.index + match[0].length);
@@ -708,7 +712,7 @@ const midWordBreak: Check = {
       if (split.length) findings.push({ selector: window.sheetName(el), detail: `breaks inside ${split.join(', ')}` });
     }
     return findings;
-  }, UNBROKEN),
+  }, { unbroken: UNBROKEN, hyphenates: HYPHENATES }),
 };
 
 /**

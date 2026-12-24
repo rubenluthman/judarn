@@ -36,6 +36,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Changed
 
+- Web: headings and card titles hyphenate only words of 10 letters or more, with at least 4 letters on each side of the hyphen, so "reminder" is never cut to "re-minder". Safari before 27.3 keeps the 4 letters but not the word length.
+  - apps (npm): where a title in a class of your own sets `hyphens: auto`, add `-webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; hyphenate-limit-chars: 10 4 4`.
 - `DESIGN.md` opens with what Judarn is, and tells offers (palette, typefaces, accent, sizes, corner radii, small uppercase labels, web icons) from rules. Choosing something other than an offer is recorded once, with no argument; the departure process stays for the rules.
   - apps: at the next plan, sort the profile's overrides into choices and departures.
 - The lines of a wrapped title (`display`, `h1` to `h4`, bare headings, card titles) stand closer, and closer the larger the title is: 1.10 × at 24 px, 1.07 × at 32 px, 1.04 × at 44 px and 1.02 × at 64 px and up, a straight line between two sizes. Under 24 px they open toward the body text's own line height, never past it. New York keeps its full height, because its comma can meet Å's ring in closer lines. A title on one line keeps its place. On Apple this holds from iOS 26 and macOS 26; earlier systems keep the font's own line height.
