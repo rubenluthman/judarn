@@ -20,9 +20,7 @@ Vertical-page template for specifications and project documentation.
 2. Go to **Format** $\rightarrow$ **Paragraph styles** $\rightarrow$ **Options** $\rightarrow$ **Save as my default styles**.
 3. All new documents will default to this typography hierarchy and vertical rhythm.
 
-<!-- vale HouseStyle.Headings = NO -->
 ### Google Docs invariants & workarounds
-<!-- vale HouseStyle.Headings = YES -->
 
 - **List Item Spacing**: Google Docs assigns the **Normal text** style to list items. When Normal text has an 8 pt trailing margin, applying Normal text across lists adds 8 pt after every bullet point. To keep lists compact:
   1. Highlight the list items.
