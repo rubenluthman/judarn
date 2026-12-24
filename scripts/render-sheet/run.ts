@@ -15,7 +15,7 @@ import { chromium } from 'playwright-core';
 import { CHECKS } from './checks.ts';
 import { compare, grouped, listProblems, type Failure, type Known } from './known.ts';
 import { CELLS } from './matrix.ts';
-import { renderPage } from './page.ts';
+import { SERIF_WEIGHTS, renderPage } from './page.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const WEB = path.join(ROOT, 'platforms/web');
@@ -66,8 +66,8 @@ try {
     await page.setContent(renderPage(cell));
     if (cell.font === 'serif') {
       // A face that failed to load would be checked as its fallback.
-      const loaded = await page.evaluate(async () =>
-        (await Promise.all([400, 500].map((w) => document.fonts.load(`${w} 16px "Crimson Pro"`)))).every((f) => f.length > 0));
+      const loaded = await page.evaluate(async (weights) =>
+        (await Promise.all(weights.map((w) => document.fonts.load(`${w} 16px "Crimson Pro"`)))).every((f) => f.length > 0), SERIF_WEIGHTS);
       if (!loaded) throw new Error('The Crimson Pro fixture did not load.');
     }
     await page.evaluate(async () => { await document.fonts.ready; });

@@ -10,6 +10,9 @@ import type { Cell, TextVariant } from './matrix.ts';
 const WEB = path.resolve(import.meta.dirname, '../../platforms/web');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 
+/** The weights the slots draw. A missing one is faked by the browser, which thickens letters differently per platform. */
+export const SERIF_WEIGHTS = [400, 500, 800];
+
 /** DESIGN.md section 5, Crimson Pro: its loosest value over the weights the slots use (500 and up). */
 const SERIF_EXTENT = 1.045;
 
@@ -274,7 +277,7 @@ function styles(): string {
 }
 
 function serifProfile(): string {
-  const faces = [400, 500].map((weight) => {
+  const faces = SERIF_WEIGHTS.map((weight) => {
     const data = fs.readFileSync(path.join(FIXTURES, `crimson-pro-latin-${weight}-normal.woff2`)).toString('base64');
     return `@font-face { font-family: "Crimson Pro"; font-weight: ${weight}; src: url(data:font/woff2;base64,${data}) format("woff2"); }`;
   });

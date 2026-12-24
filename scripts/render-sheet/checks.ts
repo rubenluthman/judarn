@@ -534,7 +534,17 @@ const titleRoom: Check = {
     for (const el of document.querySelectorAll(`main :is(${titles})`)) {
       const style = getComputedStyle(el);
       context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const ink = context.measureText('ÅÄÖÉgjpqy');
+      const line = context.measureText('ÅÄÖÉgjpqy');
+      // At a title's own size Linux rounds the letters out to whole pixels, so they are read large and scaled down.
+      context.font = `${style.fontWeight} 1000px ${style.fontFamily}`;
+      const letters = context.measureText('ÅÄÖÉgjpqy');
+      const scale = parseFloat(style.fontSize) / 1000;
+      const ink = {
+        fontBoundingBoxAscent: line.fontBoundingBoxAscent,
+        fontBoundingBoxDescent: line.fontBoundingBoxDescent,
+        actualBoundingBoxAscent: letters.actualBoundingBoxAscent * scale,
+        actualBoundingBoxDescent: letters.actualBoundingBoxDescent * scale,
+      };
       const range = document.createRange();
       range.selectNodeContents(el);
       const lines = [...range.getClientRects()].filter((r) => r.width > 0);
