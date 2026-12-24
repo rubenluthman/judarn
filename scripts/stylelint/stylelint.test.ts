@@ -45,6 +45,13 @@ test('the font shorthand breaks both the line height and the face rule', async (
   assert.deepEqual((await found('.x { font: 16px/1.5 Arial; }')).sort(), ['judarn/face | .x', 'judarn/line-height | .x']);
 });
 
+test('a shorthand that drops the longhand before it fails, and the other order passes', async () => {
+  const rule = 'declaration-block-no-shorthand-property-overrides';
+  assert.deepEqual(await found('.x { padding-block-end: 8px; padding-block: 1px; }'), [`${rule} | line 1`]);
+  assert.deepEqual(await found('.x { padding-block: 1px; padding-block-end: 8px; }'), []);
+  assert.equal(listProblems([{ rule, selector: 'line 1', roadmap: 'fix the face' }], RULES, '## Active for consumers\n\n- fix the face\n').length, 1);
+});
+
 test('a disable comment hides nothing', async () => {
   assert.equal((await found('/* stylelint-disable */\n.x { opacity: 0.5; }')).length, 1);
 });
