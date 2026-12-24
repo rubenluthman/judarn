@@ -29,7 +29,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps: replace a hand-built calendar or day grid shaded by amount with the heat map.
 - An open line height for long running text: `.jd-prose` and `--jd-lh-prose` on the web, `judarnProse()` and a `prose` argument on the line-height functions on Apple. Body text takes 0.28 of the text size over the letters, about 1.44 × in the web stack; headings, tables, code and interface text keep the close line height.
   - apps: put long text people read, such as an article, a docs page or a preview, in `.jd-prose` or `.judarnProse()`, and let its PDF export keep the open lines.
-- `checkLineGaps(page, selector)` in `@judarn/ui/shots`: fails when the letters of two lines that belong together can touch, or when they could sit 4 px closer.
+- `checkLineGaps(page, selector)` in `@judarn/ui/shots`: fails when the letters of two lines that belong together can touch, or when they could sit 4 px closer. `{ space: 8 }` checks a byline under a title.
+- `--jd-lh-title`, `--jd-title-room` and their `-body` forms on the web set the lines of a title of any size and the room around them. On Apple, `titleRoom(for:)` gives the room to a text view.
 - `JudarnLabeledRows` on Apple: the label–value rows of one list, all beside or, when one value does not fit, all stacked.
   - apps (swift): put a list of `.judarnBeside` rows in it instead of a `VStack`.
 
@@ -37,8 +38,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - `DESIGN.md` opens with what Judarn is, and tells offers (palette, typefaces, accent, sizes, corner radii, small uppercase labels, web icons) from rules. Choosing something other than an offer is recorded once, with no argument; the departure process stays for the rules.
   - apps: at the next plan, sort the profile's overrides into choices and departures.
-- Lines that belong together, such as a title and its byline, a label over its value or the facts on a card, add no space between their line boxes; groups of them sit `space2` apart, or `space1` in a dense view. `JudarnIconItem`, stacked `.judarnBeside` rows, a stacked `JudarnDataMatrix` and a narrow `.jd-facts` follow it, 4 px closer than before.
-  - apps: set your own title-and-detail stacks to `spacing: 0` or `gap: 0`, and on the web check them with `checkLineGaps`.
+- The lines of a wrapped title (`display`, `h1` to `h4`, bare headings, card titles) stand closer, and closer the larger the title is: 1.10 × at 24 px, 1.07 × at 32 px, 1.04 × at 44 px and 1.02 × at 64 px and up, a straight line between two sizes. Under 24 px they open toward the body text's own line height, never past it. New York keeps its full height, because its comma can meet Å's ring in closer lines. A title on one line keeps its place. On Apple this holds from iOS 26 and macOS 26; earlier systems keep the font's own line height.
+  - apps: look at every title that wraps, and put a name or byline right under a title `space1` below it.
+  - apps (npm): give a title in a class of your own `line-height: var(--jd-lh-title)` and `padding-block: var(--jd-title-room)`, or `--jd-lh-title-body` and `--jd-title-room-body` in the body face. Titles in New York (`ui-serif`) need `--jd-font-display-title-extent: 1.1973` as well. `--lh-head` and `--lh-tight` now hold the title's line height, not a ratio, so give smaller text inside a title its own line height. A title cut short with `line-clamp` needs `line-height: 1.25; padding-block: 0` (`platforms/web/README.md`, "Titles"). A title inside a taller tap area doesn't need the room as well: set its `padding-block` to 0.
+  - apps (swift): where a text view sets a title with `lineHeight(for:)` or `paragraphStyle(for:)`, inset it by `titleRoom(for:)`.
+- Lines that belong together, such as a label over its value, a name and its detail or the facts on a card, add no space between their line boxes; groups of them sit `space2` apart, or `space1` in a dense view. `JudarnIconItem`, stacked `.judarnBeside` rows, a stacked `JudarnDataMatrix` and a narrow `.jd-facts` follow it, 4 px closer than before.
+  - apps: set your own name-and-detail stacks to `spacing: 0` or `gap: 0`, and on the web check them with `checkLineGaps`.
 - `report` in `@judarn/ui/shots` returns 1 when a page scrolls sideways or holds a touch target under 44 px. Before, it printed them and returned 0. `sweep` takes `accept`, a list of problems an app keeps, each with a reason; the report lists them and they do not fail the run.
   - apps (npm): run your screenshot sweep, and fix each problem it lists or name it in `accept`.
 

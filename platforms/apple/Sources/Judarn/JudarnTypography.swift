@@ -78,6 +78,37 @@ public enum JudarnLineHeight {
     /// The gap of long running text read on a screen (`judarnProse()`), as a share of the point size.
     public static let proseGap: CGFloat = 0.28
 
+    /// The line height of a title (display, h1 to h4) as a share of its point size: 1.10 at 24pt, 1.07 at 32pt, 1.04 at 44pt, 1.02 at 64pt and up,
+    /// with a straight line in points between two sizes. Under 24pt a line leads to the body text's own line height at
+    /// 16pt, and no title has a larger share than the body text, whose font `bodyFontName` names (nil for the system
+    /// font). The lines stand closer than the letters' extent, so the title keeps the rest of that extent as room under its
+    /// last line, where a descender would be cut off. A font whose titles keep their extent does not use this (`keepsTitleExtent`).
+    public static func titleRatio(pointSize: CGFloat, bodyFontName: String? = nil) -> CGFloat {
+        let bodyFont = font(named: bodyFontName, monospaced: false) ?? systemSans
+        let body = extent(of: bodyFont, weight: 400, size: 16) + gap
+        guard pointSize > 0 else { return body }
+        let start = body * 16
+        var height = start + (26.4 - start) * (min(max(pointSize, 16), 24) - 16) / 8
+        for (from, slope) in titleSlopes { height += slope * max(0, pointSize - from) }
+        return min(body, height / pointSize)
+    }
+
+    /// The slope of the title rule from its first size, then the change of slope at each size after it.
+    private static let titleSlopes: [(from: CGFloat, slope: CGFloat)] = [
+        (24, 0.98), (32, -0.02), (44, 0.016), (64, 0.044)
+    ]
+
+    /// Whether titles in a font keep the extent as their line height, because its letters meet in closer lines (New York).
+    static func keepsTitleExtent(fontName: String?) -> Bool {
+        font(named: fontName, monospaced: false)?.keepsTitleExtent ?? false
+    }
+
+    /// The room under a title's last line, given the height its letters need and its line height, in points. The 1pt covers a
+    /// text line put on device pixels, which can move a descender that far down.
+    static func titleRoom(letters: CGFloat, lines: CGFloat) -> CGFloat {
+        max(0, letters - lines + 1)
+    }
+
     struct Band: Sendable {
         let from: CGFloat
         /// The extent at weights 400, 500, 800 and 900.
@@ -91,23 +122,25 @@ public enum JudarnLineHeight {
         let match: [String]
         /// Prefixes of sibling families that a `match` prefix also starts: such a name is not this font.
         let exclude: [String]
+        /// Titles in this font keep the extent as their line height.
+        let keepsTitleExtent: Bool
         let bands: [Band]
     }
 
     static let fonts: [Font] = [
-        Font(key: "sfPro", label: "SF Pro", match: ["applesystemuifont", "sfpro", "sfns", "sfui"], exclude: [], bands: [
+        Font(key: "sfPro", label: "SF Pro", match: ["applesystemuifont", "sfpro", "sfns", "sfui"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1392, 1.1436, 1.1583, 1.1636]),
             Band(from: 20, extents: [1.1299, 1.1348, 1.1514, 1.1578]),
             Band(from: 24, extents: [1.107, 1.1143, 1.1382, 1.1475]),
             Band(from: 28, extents: [1.0997, 1.108, 1.1343, 1.1441])
         ]),
-        Font(key: "sfRounded", label: "SF Pro Rounded", match: ["applesystemuifontrounded", "sfprorounded", "sfuirounded", "sfnsrounded"], exclude: [], bands: [
+        Font(key: "sfRounded", label: "SF Pro Rounded", match: ["applesystemuifontrounded", "sfprorounded", "sfuirounded", "sfnsrounded"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1187, 1.125, 1.1451, 1.1529])
         ]),
-        Font(key: "sfMono", label: "SF Mono", match: ["applesystemuifontmonospaced", "sfmono", "sfnsmono", "sfuimono"], exclude: [], bands: [
+        Font(key: "sfMono", label: "SF Mono", match: ["applesystemuifontmonospaced", "sfmono", "sfnsmono", "sfuimono"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.148, 1.149, 1.1543, 1.1543])
         ]),
-        Font(key: "newYork", label: "New York", match: ["applesystemuifontserif", "newyork"], exclude: [], bands: [
+        Font(key: "newYork", label: "New York", match: ["applesystemuifontserif", "newyork"], exclude: [], keepsTitleExtent: true, bands: [
             Band(from: 6, extents: [1.1924, 1.1939, 1.1963, 1.1973]),
             Band(from: 20, extents: [1.188, 1.1885, 1.1924, 1.1939]),
             Band(from: 24, extents: [1.1861, 1.1871, 1.1905, 1.1915]),
@@ -115,37 +148,37 @@ public enum JudarnLineHeight {
             Band(from: 48, extents: [1.1753, 1.1763, 1.1802, 1.1817]),
             Band(from: 96, extents: [1.1583, 1.1602, 1.1646, 1.1666])
         ]),
-        Font(key: "menlo", label: "Menlo", match: ["menlo"], exclude: [], bands: [
+        Font(key: "menlo", label: "Menlo", match: ["menlo"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1431, 1.1431, 1.1363, 1.1363])
         ]),
-        Font(key: "avenirNext", label: "Avenir Next", match: ["avenirnext"], exclude: ["avenirnextcondensed", "avenirnextrounded"], bands: [
+        Font(key: "avenirNext", label: "Avenir Next", match: ["avenirnext"], exclude: ["avenirnextcondensed", "avenirnextrounded"], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.185, 1.191, 1.211, 1.211])
         ]),
-        Font(key: "georgia", label: "Georgia", match: ["georgia"], exclude: ["georgiapro"], bands: [
+        Font(key: "georgia", label: "Georgia", match: ["georgia"], exclude: ["georgiapro"], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.129, 1.129, 1.129, 1.129])
         ]),
-        Font(key: "jost", label: "Jost", match: ["jost"], exclude: [], bands: [
+        Font(key: "jost", label: "Jost", match: ["jost"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.19, 1.204, 1.25, 1.25])
         ]),
-        Font(key: "leagueSpartan", label: "League Spartan", match: ["leaguespartan"], exclude: [], bands: [
+        Font(key: "leagueSpartan", label: "League Spartan", match: ["leaguespartan"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.0765, 1.0855, 1.123, 1.1335])
         ]),
-        Font(key: "crimsonPro", label: "Crimson Pro", match: ["crimsonpro"], exclude: [], bands: [
+        Font(key: "crimsonPro", label: "Crimson Pro", match: ["crimsonpro"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.0411, 1.045, 1.045, 1.045])
         ]),
-        Font(key: "notoSerif", label: "Noto Serif", match: ["notoserif"], exclude: ["notoserifahom", "notoserifarmenian", "notoserifbalinese", "notoserifbengali", "notoserifcjk", "notoserifdevanagari", "notoserifdisplay", "notoserifdivesakuru", "notoserifdogra", "notoserifethiopic", "notoserifgeorgian", "notoserifgrantha", "notoserifgujarati", "notoserifgurmukhi", "notoserifhebrew", "notoserifhentaigana", "notoserifhk", "notoserifjp", "notoserifkannada", "notoserifkhitansmallscript", "notoserifkhmer", "notoserifkhojki", "notoserifkr", "notoseriflao", "notoserifmakasar", "notoserifmalayalam", "notoserifmyanmar", "notoserifnphmong", "notoserifnyiakengpuachuehmong", "notoserifolduyghur", "notoseriforiya", "notoserifottomansiyaq", "notoserifsc", "notoserifsinhala", "notoseriftamil", "notoseriftangut", "notoseriftc", "notoseriftelugu", "notoserifthai", "notoseriftibetan", "notoseriftodhri", "notoseriftoto", "notoserifvithkuqi", "notoserifyezidi"], bands: [
+        Font(key: "notoSerif", label: "Noto Serif", match: ["notoserif"], exclude: ["notoserifahom", "notoserifarmenian", "notoserifbalinese", "notoserifbengali", "notoserifcjk", "notoserifdevanagari", "notoserifdisplay", "notoserifdivesakuru", "notoserifdogra", "notoserifethiopic", "notoserifgeorgian", "notoserifgrantha", "notoserifgujarati", "notoserifgurmukhi", "notoserifhebrew", "notoserifhentaigana", "notoserifhk", "notoserifjp", "notoserifkannada", "notoserifkhitansmallscript", "notoserifkhmer", "notoserifkhojki", "notoserifkr", "notoseriflao", "notoserifmakasar", "notoserifmalayalam", "notoserifmyanmar", "notoserifnphmong", "notoserifnyiakengpuachuehmong", "notoserifolduyghur", "notoseriforiya", "notoserifottomansiyaq", "notoserifsc", "notoserifsinhala", "notoseriftamil", "notoseriftangut", "notoseriftc", "notoseriftelugu", "notoserifthai", "notoseriftibetan", "notoseriftodhri", "notoseriftoto", "notoserifvithkuqi", "notoserifyezidi"], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1714, 1.1714, 1.1714, 1.1714])
         ]),
-        Font(key: "roboto", label: "Roboto", match: ["roboto"], exclude: ["robotoflex", "robotomono", "robotoserif", "robotoslab"], bands: [
+        Font(key: "roboto", label: "Roboto", match: ["roboto"], exclude: ["robotoflex", "robotomono", "robotoserif", "robotoslab"], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1602, 1.1592, 1.1573, 1.1568])
         ]),
-        Font(key: "droidSansMono", label: "Droid Sans Mono", match: ["droidsansmono"], exclude: [], bands: [
+        Font(key: "droidSansMono", label: "Droid Sans Mono", match: ["droidsansmono"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1714, 1.1714, 1.1714, 1.1714])
         ]),
-        Font(key: "segoeUI", label: "Segoe UI", match: ["segoeui"], exclude: ["segoeuiemoji", "segoeuihistoric", "segoeuisymbol", "segoeuivariable"], bands: [
+        Font(key: "segoeUI", label: "Segoe UI", match: ["segoeui"], exclude: ["segoeuiemoji", "segoeuihistoric", "segoeuisymbol", "segoeuivariable"], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.1597, 1.1597, 1.1568, 1.1568])
         ]),
-        Font(key: "consolas", label: "Consolas", match: ["consolas"], exclude: [], bands: [
+        Font(key: "consolas", label: "Consolas", match: ["consolas"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.0547, 1.0547, 1.0552, 1.0552])
         ])
     ]
@@ -596,15 +629,47 @@ public struct JudarnTypographyModifier: ViewModifier {
         return 800
     }
 
+    /// The name the drawn font is looked up by.
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func measuredName(of font: Font) -> String? {
+        // The sans slot drops any fontDesign (`body`), but this context still carries it, so it is not asked there.
+        slot == .sans ? customFontName : JudarnLineHeight.lookupName(
+            configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
+    }
+
     /// The role's line height as a multiple of the point size at the current text size, from the glyphs of the font that
     /// draws it. Nil when the project's font is not in the table.
     @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
     private func lineHeightFactor(of font: Font) -> CGFloat? {
-        // The sans slot drops any fontDesign (`body`), but this context still carries it, so it is not asked there.
-        let name = slot == .sans ? customFontName : JudarnLineHeight.lookupName(
-            configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
-        return JudarnLineHeight.ratio(
-            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize, prose: isProse && isRunningText)
+        JudarnLineHeight.ratio(
+            fontName: measuredName(of: font), monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize, prose: isProse && isRunningText)
+    }
+
+    /// A title's line height as a multiple of the point size, or nil for text that is no title and for a font whose titles keep their extent.
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func titleFactor(of font: Font) -> CGFloat? {
+        guard isTitle else { return nil }
+        let name = measuredName(of: font)
+        if JudarnLineHeight.keepsTitleExtent(fontName: name) { return nil }
+        // A fontDesign that swaps the title's face swaps the body text's too.
+        let swapped = name.map { $0.hasPrefix(".") && JudarnLineHeight.font(named: $0)?.key != JudarnLineHeight.systemSans.key } ?? false
+        return JudarnLineHeight.titleRatio(pointSize: drawnSize, bodyFontName: swapped ? name : fontConfig.fontName(for: .body))
+    }
+
+    /// A title, whose wrapped lines stand closer (`JudarnLineHeight.titleRatio`): display and h1 to h4. A figure or a tabular value is one line and keeps its own.
+    var isTitle: Bool {
+        [.largeTitle, .title, .title2, .title3].contains(textStyle) && (slot == .display || slot == .body)
+            && lineHeightWeight >= 800 && !isMonospacedDigit
+    }
+
+    /// The room under a title's last line in points: what its letters need beyond the closer line. SwiftUI takes a closer
+    /// line height off under the baseline, so without this room a descender runs out of the title's box and is cut off in a
+    /// clipped view, and a title of one line would pull the next view up. A font that is not in the table takes its own ascent and descent.
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func titleRoom(of font: Font, factor: CGFloat) -> CGFloat {
+        let ctFont = font.resolve(in: fontResolutionContext).ctFont
+        let letters = lineHeightFactor(of: font).map { $0 * drawnSize } ?? CTFontGetAscent(ctFont) + CTFontGetDescent(ctFont)
+        return JudarnLineHeight.titleRoom(letters: letters, lines: factor * drawnSize)
     }
 
     /// `body` or `bodyLg` at regular weight, not `small`, which draws in callout: the text `judarnProse()` opens. Headings, labels, data and code keep the close line height.
@@ -612,12 +677,16 @@ public struct JudarnTypographyModifier: ViewModifier {
         slot == .body && weight == .regular && textStyle != .callout
     }
 
-    /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
-    /// that, and for a font that is not in the table, it is the font's own, with Font.leading from the role's `appleLeading` token.
+    /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs, or for a
+    /// title follows its size; before that, and for a font that is not in the table, it is the font's own, with Font.leading from the role's `appleLeading` token.
     @ViewBuilder
     private func styled(_ content: Content) -> some View {
         let font = resolvedFont
-        if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor(of: font) {
+        if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = titleFactor(of: font) {
+            content.font(font)
+                .lineHeight(.multiple(factor: factor))
+                .padding(.bottom, titleRoom(of: font, factor: factor))
+        } else if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor(of: font) {
             content.font(font).lineHeight(.multiple(factor: factor))
         } else {
             content.font(font.leading(leading))
@@ -826,7 +895,8 @@ public extension View {
 public extension JudarnTypographyStyle {
     /// The line height of this role in points for text set in a font at a point size, for text views SwiftUI cannot reach
     /// (AppKit and UIKit). It is the glyph extent of that font plus the gap, as the SwiftUI modifier uses on iOS 26 and
-    /// macOS 26. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
+    /// macOS 26. A title's (display, h1 to h4) follows its size (`JudarnLineHeight.titleRatio`), with this font as the body text's
+    /// too, and is shorter than its letters: give the text `titleRoom(fontName:pointSize:)` around it. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
     /// not in the table: the text view then keeps its default line height.
     /// Set it as a paragraph style's minimum and maximum line height, never as `lineSpacing`, which moves the caret off the glyphs.
     /// An editing surface takes the amount its project records instead (D-019).
@@ -834,7 +904,22 @@ public extension JudarnTypographyStyle {
     @MainActor
     func lineHeight(fontName: String? = nil, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
         let modifier = typographyModifier
+        if modifier.isTitle, !JudarnLineHeight.keepsTitleExtent(fontName: fontName) {
+            return JudarnLineHeight.titleRatio(pointSize: pointSize, bodyFontName: fontName) * pointSize
+        }
         return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize, prose: prose && modifier.isRunningText)
+    }
+
+    /// The room a title's letters need beyond its closer line height, in points, for text views SwiftUI cannot reach: set it as
+    /// inset above and below the text, or the view cuts the first line's accents or the last line's descenders. Zero for a role
+    /// that is not a title, and for a font that is not in the table or whose titles keep their extent. Pass the font as in `lineHeight(fontName:pointSize:)`.
+    @MainActor
+    func titleRoom(fontName: String? = nil, pointSize: CGFloat) -> CGFloat {
+        let modifier = typographyModifier
+        guard modifier.isTitle, !JudarnLineHeight.keepsTitleExtent(fontName: fontName),
+              let lines = lineHeight(fontName: fontName, pointSize: pointSize),
+              let letters = JudarnLineHeight.points(fontName: fontName, weight: modifier.lineHeightWeight, pointSize: pointSize) else { return 0 }
+        return JudarnLineHeight.titleRoom(letters: letters, lines: lines)
     }
 }
 
@@ -844,6 +929,12 @@ public extension JudarnTypographyStyle {
     @MainActor
     func lineHeight(for font: NSFont, prose: Bool = false) -> CGFloat? {
         lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
+    }
+
+    /// The room of this title role around text in an `NSFont`, in points; see `titleRoom(fontName:pointSize:)`.
+    @MainActor
+    func titleRoom(for font: NSFont) -> CGFloat {
+        titleRoom(fontName: font.fontName, pointSize: font.pointSize)
     }
 
     /// A paragraph style that sets the role's line height for an `NSFont`, or nil when the font is not in the table.
@@ -903,6 +994,12 @@ public extension JudarnTypographyStyle {
     @MainActor
     func lineHeight(for font: UIFont, prose: Bool = false) -> CGFloat? {
         lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
+    }
+
+    /// The room of this title role around text in a `UIFont`, in points; see `titleRoom(fontName:pointSize:)`.
+    @MainActor
+    func titleRoom(for font: UIFont) -> CGFloat {
+        titleRoom(fontName: font.fontName, pointSize: font.pointSize)
     }
 
     /// A paragraph style that sets the role's line height for a `UIFont`, or nil when the font is not in the table.

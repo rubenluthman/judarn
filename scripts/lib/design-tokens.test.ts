@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex, webLineHeight, webProseRatio } from './design-tokens.ts';
+import {
+  validateDocument, loadTokens, loadFlatOrThrow, trackReads, oklchToHex, webLineHeight, webProseRatio, isTitleRole, titleLineHeight, titleLineCss
+} from './design-tokens.ts';
 import type { SpaceName, TypographyName } from './flat-tokens.generated.ts';
 import { entries, type Json } from './json.ts';
 
@@ -55,15 +57,13 @@ test('every role keeps web line-height and Apple leading from its token', () => 
   for (const [key, spec] of entries(flat.typography)) {
     const block = css.match(new RegExp(`\\.t-${kebab(key)} \\{([^}]*)\\}`));
     assert.ok(block, `.t-${kebab(key)} exists`);
-    assert.match(block[1], new RegExp(`line-height: var\\(--jd-lh-${kebab(key)}\\);`), `.t-${kebab(key)} reads its line-height variable`);
+    assert.match(block[1], new RegExp(`line-height: var\\(--jd-lh-${!isTitleRole(key) ? kebab(key) : key === 'h4' ? 'title-body' : 'title'}\\);`), `.t-${kebab(key)} reads its line-height variable`);
+    assert.ok(['tight', 'standard'].includes(spec.appleLeading), `${key} appleLeading`);
     // The token's value, in rem, stays as the fallback of the measured line height (see the line height tests below).
+    if (isTitleRole(key)) continue; // its size sets it, see the title test below
     const lh = 16 * Number(css.match(new RegExp(`--jd-lh-${kebab(key)}: var\\(--_jd-lh-${kebab(key)}, ([\\d.]+)rem\\);`))![1]);
     assert.strictEqual(lh, parseFloat(spec.lineHeight), `${key} --jd-lh ${lh}px equals token ${spec.lineHeight}`);
     assert.ok(Math.abs(lh / parseFloat(spec.fontSize) - spec.lineHeightRatio) < 1e-9, `${key} ratio unchanged`);
-    assert.ok(['tight', 'standard'].includes(spec.appleLeading), `${key} appleLeading`);
-  }
-  for (const [k, v] of entries({ tight: 'display', head: 'h1', body: 'body' })) {
-    assert.match(css, new RegExp(`--lh-${k}: var\\(--_jd-lhr-\\w+, ${flat.typography[v as TypographyName].lineHeightRatio}\\);`));
   }
 });
 
@@ -170,13 +170,15 @@ test('every measured font is in the DESIGN.md table with its extents, and the ta
   assert.strictEqual(rows.length, expected);
 });
 
-test('the SF column of the type table is the extent plus the gap at each role\'s size', () => {
+test('the SF column of the type table is the extent plus the gap at each role\'s size, and a title\'s own rule', () => {
   const flat = loadFlatOrThrow();
   const design = read('docs/DESIGN.md');
   for (const [name, spec] of entries(flat.typography)) {
     const font = flat.lineExtent.fonts[spec.slot === 'mono' ? flat.lineExtent.apple.mono : flat.lineExtent.apple.sans];
     const size = px(spec.fontSize);
-    const lh = Number(((extentAt(font, spec.fontWeight, size) + flat.lineExtent.gap) * size).toFixed(2));
+    const lh = isTitleRole(name)
+      ? Number(titleLineHeight(flat.lineExtent.title, size, extentAt(font, 400, 16) + flat.lineExtent.gap).toFixed(2))
+      : Number(((extentAt(font, spec.fontWeight, size) + flat.lineExtent.gap) * size).toFixed(2));
     assert.ok(design.includes(`| \`${name}\` | \`${spec.fontSize}\` | \`${spec.lineHeight}\` | \`${lh}px\` |`), `${name} ${lh}px`);
   }
 });
@@ -186,21 +188,60 @@ test('web line heights are calc() of the slot extent plus the gap, and default t
   const css = read('platforms/web/styles/colors_and_type.css');
   const rule = (name: string) => css.match(new RegExp(`^\\s*${name}: (.*);$`, 'm'))?.[1];
   for (const [name, spec] of entries(flat.typography)) {
+    if (isTitleRole(name)) continue;
     const k = name === 'bodyLg' ? 'body-lg' : name;
     // Unset hooks leave the private property invalid, so the fallback, the token's value, applies.
     assert.strictEqual(rule(`--jd-lh-${k}`), `var(--_jd-lh-${k}, ${rem(spec.lineHeight)})`, name);
-    // On the web the uppercase labels take the sans face, and h4, a bold heading in the body face, its own extent.
-    const slot = name === 'h4' ? 'body-bold' : spec.slot;
-    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${slot}) + ${flat.lineExtent.gap}) * ${rem(spec.fontSize)})`, name);
+    // On the web the uppercase labels take the sans face.
+    assert.strictEqual(rule(`--_jd-lh-${k}`), `calc((var(--_jd-ext-${spec.slot}) + ${flat.lineExtent.gap}) * ${rem(spec.fontSize)})`, name);
   }
-  assert.strictEqual(rule('--lh-tight'), `var(--_jd-lhr-display, ${flat.typography.display.lineHeightRatio})`);
-  assert.strictEqual(rule('--lh-head'), `var(--_jd-lhr-display, ${flat.typography.h1.lineHeightRatio})`);
   assert.strictEqual(rule('--lh-body'), `var(--_jd-lhr-body, ${flat.typography.body.lineHeightRatio})`);
   // The hooks have no default anywhere: nothing declares an extent a project did not set.
   assert.ok(!/--jd-font-[a-z-]+-extent:/.test(css));
   assert.strictEqual(rule('--_jd-ext-body'), 'var(--jd-font-body-extent, var(--_jd-ext-sans))');
   assert.strictEqual(rule('--_jd-ext-body-bold'), 'var(--jd-font-body-bold-extent, var(--_jd-ext-body))');
   assert.strictEqual(rule('--_jd-ext-mono'), 'var(--jd-font-mono-extent)');
+});
+
+test('a title\'s line height is closer the larger it is, and never a larger share than the body text\'s', () => {
+  const flat = loadFlatOrThrow();
+  const { title } = flat.lineExtent;
+  const body = flat.typography.body.lineHeightRatio;
+  const near = (a: number, b: number, message: string) => assert.ok(Math.abs(a - b) < 1e-6, `${message}: ${a}, not ${b}`);
+  const wanted = { 14: 17.5, 16: 20, 20: 23.2, 24: 26.4, 28: 30.32, 32: 34.24, 38: 40, 44: 45.76, 54: 55.52, 64: 65.28, 96: 97.92 };
+  for (const [size, px] of Object.entries(wanted)) near(titleLineHeight(title, Number(size), body), px, `${size}px`);
+  let last = Infinity;
+  for (let size = 16; size <= 120; size++) {
+    const share = titleLineHeight(title, size, body) / size;
+    assert.ok(share <= last + 1e-9, `${size}px is not looser than ${size - 1}px`);
+    last = share;
+  }
+  // A face with short letters has closer body text than the table's first value, and a title stops there.
+  near(titleLineHeight(title, 24, 1.0711), 24 * 1.0711, 'capped by the body text');
+  const css = read('platforms/web/styles/colors_and_type.css');
+  const rule = (name: string) => css.match(new RegExp(`^\\s*${name}: (.*);$`, 'm'))?.[1];
+  // em in an unregistered custom property resolves where it is used, so one variable fits every size.
+  const bodyShare = `var(--_jd-lhr-body, ${body})`;
+  const titleRule = (size: string, face: string) => `max(var(--_jd-lhr-title-${face}) * ${size}, ${titleLineCss(title, size, bodyShare)})`;
+  assert.strictEqual(rule('--jd-lh-title'), titleRule('1em', 'display'));
+  assert.strictEqual(rule('--jd-lh-title-body'), titleRule('1em', 'body'));
+  // A face whose titles keep their extent says so in a hook that nothing declares.
+  assert.strictEqual(rule('--_jd-lhr-title-display'), `calc(var(--jd-font-display-title-extent, 0) + ${flat.lineExtent.gap})`);
+  assert.deepStrictEqual(Object.entries(flat.lineExtent.fonts).filter(([, f]) => f.titlesKeepExtent).map(([k]) => k), ['newYork']);
+  for (const [name, spec] of entries(flat.typography).filter(([name]) => isTitleRole(name))) {
+    near(parseFloat(spec.lineHeight), titleLineHeight(title, parseFloat(spec.fontSize), body), name);
+    assert.strictEqual(rule(`--jd-lh-${name}`), titleRule(rem(spec.fontSize), name === 'h4' ? 'body' : 'display'), name);
+    const block = css.match(new RegExp(`\\.t-${name} \\{([^}]*)\\}`))![1];
+    assert.match(block, name === 'h4' ? /padding-block: var\(--jd-title-room-body\)/ : /padding-block: var\(--jd-title-room\)/, `${name} keeps room for its letters`);
+  }
+  // 1lh is the element's own line height, so a heading with taller lines, or a reader's text spacing, adds no room on top.
+  for (const [name, face] of [['--jd-title-room', 'display'], ['--jd-title-room-body', 'body-bold']] as const) {
+    assert.match(rule(name) ?? '', new RegExp(`^max\\(0px, \\(var\\(--_jd-lhr-${face}, [\\d.]+\\) \\* 1em - 1lh \\+ 1px\\) / 2\\)$`), name);
+  }
+  // The published ratios of a heading follow the same rule.
+  for (const name of ['--lh-tight', '--lh-head']) assert.strictEqual(rule(name), 'var(--jd-lh-title)');
+  // One line at h4's size that is no title keeps the full extent, in either face.
+  for (const face of ['display', 'body-bold']) assert.strictEqual(rule(`--jd-lh-${face}-h4`), `var(--_jd-lh-${face}-h4, 1.8125rem)`);
 });
 
 test('a measured font gives each role (extent + gap) x size, and an adjusted face scales the extent by adjust / xHeight', () => {

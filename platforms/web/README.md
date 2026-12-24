@@ -106,7 +106,7 @@ A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-fon
 | `--jd-font-sans-adjust` | `font-size-adjust` for text in the sans face: buttons, badges, fields, steppers, table and matrix heads, and the label roles (`.t-label`, `.t-micro`, `.jd-stat__label`) |
 | `--jd-font-body-adjust`, `--jd-font-data-adjust` | The same for the body face (the page body of `@judarn/ui/styles`, `.t-body-lg`, `.t-body`, `.t-small`, `.jd-stat__unit`) and the data face (`.t-data`, `.jd-facts > dd.num`, table and matrix `td.num`). Unset, each follows the sans hook; `none` turns it off |
 | `--jd-font-mono-adjust` | The same for `.t-mono` |
-| `--jd-font-sans-extent`, `--jd-font-display-extent`, `--jd-font-body-extent`, `--jd-font-body-bold-extent`, `--jd-font-data-extent`, `--jd-font-mono-extent` | The line extent of the face, as a share of the font size (below). Each role's `--jd-lh-*` and the `--lh-*` ratios become (extent + 0.03) times its size. Display, body and data follow the sans hook when unset, and the bold body hook (`.t-h4`, card titles, the lockup name, a bare `h4` to `h6`) follows the body hook; mono has no fallback. Text a component draws in another face than its role's takes that face's line height: buttons, textareas and steppers follow the sans hook (`--jd-lh-sans-small`, `--jd-lh-sans-body`, `--jd-lh-sans-body-lg`), and the navbar brand the display hook (`--jd-lh-display-h4`). Set them on `:root`, where Judarn reads them |
+| `--jd-font-sans-extent`, `--jd-font-display-extent`, `--jd-font-body-extent`, `--jd-font-body-bold-extent`, `--jd-font-data-extent`, `--jd-font-mono-extent` | The line extent of the face, as a share of the font size (below). Each role's `--jd-lh-*` and `--lh-body` become (extent + 0.03) times its size, but for the titles (`h1` to `h4`, `display`), whose lines follow their size and whose room takes the extent ("Titles", below). Display, body and data follow the sans hook when unset, and the bold body hook (`.t-h4`, card titles, the lockup name, a bare `h4` to `h6`) follows the body hook; mono has no fallback. Text a component draws in another face than its role's takes that face's line height: buttons, textareas and steppers follow the sans hook (`--jd-lh-sans-small`, `--jd-lh-sans-body`, `--jd-lh-sans-body-lg`), the navbar brand the display hook (`--jd-lh-display-h4`), and a bold value or name on one line the bold body hook (`--jd-lh-body-bold-h4`). Set them on `:root`, where Judarn reads them |
 | `--jd-table-head-fill`, `--jd-table-head-ink` | The fill of a `.jd-table` or `.jd-matrix` header row and the ink on it; high contrast ignores both |
 | `--jd-card-fill` | The fill of a card, and of the pinned first column of a table inside it. High contrast keeps it, as Apple does, so keep it a light tint that holds `ink-100` text above 7:1 |
 
@@ -122,9 +122,30 @@ Put `jd-prose` on the column of an article, a docs page or a preview. Its paragr
 
 A host page that sets its own body text uses `line-height: var(--jd-lh-prose)`.
 
+### Titles
+
+The lines of a title stand closer than running text, and closer the larger the title is: 1.10 × at 24px, 1.07 × at 32px, 1.04 × at 44px and 1.02 × at 64px and up, a straight line between two sizes (`docs/DESIGN.md`, section 2). Under 24px they open toward the body text's own line height, never past it. Bare headings, the type classes and the titles in components set this themselves. A title in a class of your own takes two declarations, and `em` in them fits any size, `clamp()` included:
+
+```css
+.book-title {
+  line-height: var(--jd-lh-title);
+  padding-block: var(--jd-title-room);
+}
+```
+
+In the body face, use `--jd-lh-title-body` and `--jd-title-room-body`.
+
+New York (`ui-serif`) keeps its full height, because its comma can meet Å's ring in closer lines. A page cannot tell which face draws it, so a project that sets titles in New York says so on `:root`: `--jd-font-display-title-extent: 1.1973`, the loosest value in its row of the font table, and the same for `--jd-font-body-title-extent` when it is the body face. No other measured face needs this.
+
+The room is what the letters need beyond the closer lines. Without it, a box that cuts overflow cuts Å's ring off the first line and g's tail off the last. It follows the line height the title really has, so a heading with taller lines of its own, or a reader's own text spacing, gets none.
+
+A title cut short with `line-clamp` needs those taller lines: set `line-height: 1.25; padding-block: 0` on it, with a larger number for a face with taller letters. With close lines the accents of the hidden line show in the room under the last visible one.
+
+`--lh-head` and `--lh-tight` hold the same line height. They were ratios, so a smaller text inside a title now inherits the title's line height in px; give such a text its own. A byline right under a title sits `--jd-space-1` below it: `checkLineGaps(page, '.byline', { space: 8 })`.
+
 ### Line height for your face
 
-A line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap of 0.03 (`docs/DESIGN.md`, sections 2 and 5). Without a hook, a role takes that sum for the loosest of the measured fonts in the default stack, rounded up to a whole px, so no face that can render it is cut short. Set the extent of your own face and the role follows it. Take it from the table of measured fonts in `docs/DESIGN.md`, section 5: the loosest value in the face's row for the weights and sizes the slot's roles use (400 and 500 for body and data, 800 for bold body, 800 and 900 for display, all of them for sans, which unset slots follow).
+A line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap of 0.03 (`docs/DESIGN.md`, sections 2 and 5). A title takes it as room around its lines. Without a hook, a role takes that sum for the loosest of the measured fonts in the default stack, rounded up to a whole px, so no face that can render it is cut short. Set the extent of your own face and the role follows it. Take it from the table of measured fonts in `docs/DESIGN.md`, section 5: the loosest value in the face's row for the weights and sizes the slot's roles use (400 and 500 for body and data, 800 for bold body, 800 and 900 for display, all of them for sans, which unset slots follow).
 
 ```css
 :root {

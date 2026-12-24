@@ -433,12 +433,6 @@ struct TypographyTests {
         #expect(abs(pitch(large) - sans) <= 1)
         #expect(abs(pitch(large, design: .serif) - serif) <= 1)
 
-        let h1 = JudarnTypographyStyle.h1.typographyModifier
-        let expected = try #require(JudarnLineHeight.points(
-            fontName: "NewYork", weight: h1.lineHeightWeight, pointSize: h1.resolvedSize(at: .large)))
-        let drawn = pitch(h1, design: .serif)
-        #expect(abs(drawn - expected) <= 1, "h1: pitch \(drawn) against \(expected)")
-
         // At 100pt the rounded design is about 1.9pt taller than SF Pro.
         let rounded = try #require(JudarnLineHeight.points(fontName: "SF Pro Rounded", weight: 400, pointSize: 100))
         #expect(rounded - sans > 1.5)
@@ -519,14 +513,21 @@ struct TypographyTests {
         let body = try #require(JudarnTypographyStyle.body.lineHeight(pointSize: 16))
         #expect(abs(body - (1.1392 + 0.03) * 16) < 1e-9)
         let h1 = try #require(JudarnTypographyStyle.h1.lineHeight(pointSize: 64))
-        #expect(abs(h1 - (1.1343 + 0.03) * 64) < 1e-9)
+        #expect(abs(h1 - 64 * 1.02) < 1e-9)
+        let papyrus = try #require(JudarnTypographyStyle.h4.lineHeight(fontName: "Papyrus", pointSize: 24))
+        #expect(abs(papyrus - 24 * 1.1) < 1e-9, "a title needs no measured font")
+        // New York's titles keep the extent, and so need no room.
+        let newYork = try #require(JudarnTypographyStyle.h1.lineHeight(fontName: "NewYork-Bold", pointSize: 64))
+        #expect(newYork == JudarnLineHeight.points(fontName: "NewYork", weight: 800, pointSize: 64))
+        #expect(JudarnTypographyStyle.h1.titleRoom(fontName: "NewYork-Bold", pointSize: 64) == 0)
+        #expect(JudarnTypographyStyle.h1.titleRoom(pointSize: 64) > 0)
         let mono = try #require(JudarnTypographyStyle.mono.lineHeight(pointSize: 12))
         #expect(abs(mono - (1.148 + 0.03) * 12) < 1e-9)
         // A project's font by name.
         let jost = try #require(JudarnTypographyStyle.body.lineHeight(fontName: "Jost-Regular", pointSize: 16))
         #expect(abs(jost - (1.19 + 0.03) * 16) < 1e-9)
         for style in JudarnTypographyStyle.allCases {
-            #expect(try #require(style.lineHeight(pointSize: 20)) > 20, "\(style) line height exceeds its size")
+            #expect(try #require(style.lineHeight(pointSize: 20)) >= 21, "\(style) line height exceeds its size")
         }
     }
 
@@ -558,7 +559,7 @@ struct TypographyTests {
     @Test("From iOS 26 and macOS 26 the rendered line pitch is the measured line height",
           .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
     func renderedPitchIsMeasured() throws {
-        for style in [JudarnTypographyStyle.body, .h2, .label, .mono, .figure] {
+        for style in [JudarnTypographyStyle.body, .label, .mono, .figure] {
             let modifier = style.typographyModifier
             let one = Text("Åg").modifier(modifier).fixedSize()
             let four = Text("Åg\nÅg\nÅg\nÅg").modifier(modifier).fixedSize()
@@ -573,6 +574,88 @@ struct TypographyTests {
                 fontName: nil, monospaced: modifier.slot == .mono, weight: modifier.lineHeightWeight, pointSize: size))
             #expect(abs(pitch - expected) <= 1.0, "\(style): pitch \(pitch) against \(expected)")
         }
+    }
+
+    @Test("A title's lines are closer the larger it is, and never a larger share than the body text's")
+    func titleRatioFollowsSize() {
+        let body: CGFloat = 1.1392 + 0.03
+        for (size, points) in [
+            (13, 13 * body), (16, 16 * body), (20, (16 * body + 26.4) / 2), (24, 26.4), (28, 30.32), (32, 34.24), (38, 40), (44, 45.76),
+            (54, 55.52), (64, 65.28), (96, 97.92)
+        ] as [(CGFloat, CGFloat)] {
+            #expect(abs(JudarnLineHeight.titleRatio(pointSize: size) * size - points) < 1e-9, "\(size)pt")
+        }
+        // A project's body font caps its titles; one that is not measured counts as the system font.
+        #expect(abs(JudarnLineHeight.titleRatio(pointSize: 24, bodyFontName: "CrimsonPro-Regular") - (1.0411 + 0.03)) < 1e-9)
+        #expect(JudarnLineHeight.titleRatio(pointSize: 20, bodyFontName: "Papyrus") == JudarnLineHeight.titleRatio(pointSize: 20))
+        for style in JudarnTypographyStyle.allCases {
+            #expect(style.typographyModifier.isTitle == [.display, .h1, .h2, .h3, .h4].contains(style), "\(style)")
+        }
+        #expect(!JudarnTypographyStyle.h4.typographyModifier.tabular().isTitle, "a value set in h4 is one line")
+        #expect(!JudarnTypographyModifier(size: 40, weight: .heavy).isTitle)
+    }
+
+    @Test("The lines of a title stand at the title rule, New York's at its extent, and one line is 1pt taller than its letters need",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems keep Font.leading"))
+    func renderedTitlePitch() throws {
+        for style in [JudarnTypographyStyle.display, .h1, .h2, .h3, .h4] {
+            let modifier = style.typographyModifier
+            let size = modifier.resolvedSize(at: .large)
+            let expected = JudarnLineHeight.titleRatio(pointSize: size) * size
+            let rounded = JudarnLineHeight.titleRatio(pointSize: size, bodyFontName: ".SFUIRounded-Regular") * size
+            let serif = try #require(JudarnLineHeight.points(fontName: "NewYork", weight: modifier.lineHeightWeight, pointSize: size))
+            for (design, wanted) in [(.default, expected), (.rounded, rounded), (.serif, serif)] as [(Font.Design, CGFloat)] {
+                let drawn = pitch(modifier, design: design)
+                #expect(abs(drawn - wanted) <= 0.7, "\(style) \(design): pitch \(drawn) against \(wanted)")
+            }
+            let letters = try #require(JudarnLineHeight.points(fontName: nil, weight: modifier.lineHeightWeight, pointSize: size))
+            #expect(abs(letters - expected + 1 - style.titleRoom(pointSize: size)) < 1e-9)
+            let one = ImageRenderer(content: Text("Åg").modifier(modifier).fixedSize())
+            one.scale = 4
+            let height = CGFloat(try #require(one.cgImage).height) / 4
+            #expect(abs(height - letters - 1) <= 0.5, "\(style): one line \(height) against \(letters)")
+        }
+        #expect(JudarnTypographyStyle.body.titleRoom(pointSize: 16) == 0)
+    }
+
+    @Test("A clipped title cuts neither the ring of its first line nor the tail of its last",
+          .enabled(if: hasMeasuredLineHeight, "earlier systems take the font's own height"),
+          arguments: [nil, "Papyrus", "Avenir Next"] as [String?])
+    func clippedTitleKeepsItsLetters(font: String?) throws {
+        for style in [JudarnTypographyStyle.display, .h2, .h4] {
+            for text in ["Åg", "Åg\nÅg\nÅg"] {
+                let title = Text(text).modifier(style.typographyModifier).fixedSize()
+                    .judarnFontConfig(JudarnFontConfig(sans: font))
+                let free = try inkRows(title.padding(60)), clipped = try inkRows(title.clipped().padding(60))
+                #expect(free == clipped, "\(style) \(font ?? "system"): ink rows \(clipped) of \(free)")
+            }
+        }
+    }
+
+    /// The first and last pixel row with ink, at two pixels a point.
+    private func inkRows(_ view: some View) throws -> ClosedRange<Int> {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        let (width, height) = (image.width, image.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let rows = (0..<height).filter { row in (0..<width).contains { pixels[(row * width + $0) * 4 + 3] > 40 } }
+        return try #require(rows.first)...(try #require(rows.last))
+    }
+
+    @Test("Before iOS 26 and macOS 26 a title keeps the font's own height")
+    func earlierSystemsKeepTitles() {
+        var h2 = JudarnTypographyStyle.h2.typographyModifier
+        h2.usesFontLeading = true
+        let plain = ImageRenderer(content: Text("Åg\nÅg").font(.system(h2.textStyle).weight(h2.weight).leading(h2.leading))
+            .tracking(h2.resolvedTracking(at: .large)).fixedSize())
+        let role = ImageRenderer(content: Text("Åg\nÅg").modifier(h2).fixedSize())
+        #expect(plain.cgImage?.height ?? 0 > 0)
+        #expect(role.cgImage?.height == plain.cgImage?.height)
     }
 
     @Test("Label, micro, data and mono keep standard leading; running-text roles are tight")

@@ -224,6 +224,8 @@ function fixtures(h: H, ui: Record<string, unknown>, t: Text): Element[] {
     box('lockup-reversed', h(ui.LogoLockup, { name: 'Example', tagline: 'Design system', variant: 'reversed' })),
     box('type',
       ...['t-display', 't-h1', 't-h2', 't-h3', 't-h4'].map((c) => h('div', { key: c, className: c }, t.heading)),
+      // Bare headings take their line height and room from styles.css, not from a type class.
+      ...(['h1', 'h2', 'h3', 'h4'] as const).map((tag) => h(tag, { key: tag }, t.heading)),
       ...['t-body-lg', 't-body', 't-small'].map((c) => h('p', { key: c, className: c }, t.body)),
       h('div', { className: 't-label' }, t.label), h('div', { className: 't-micro' }, t.label2),
       h('div', { className: 't-data' }, '142.5'), h('div', { className: 't-mono' }, 'let sets = 8'),

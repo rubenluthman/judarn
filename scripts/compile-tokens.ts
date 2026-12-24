@@ -14,7 +14,8 @@
 import fs from 'fs';
 import path from 'path';
 import {
-  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads, extentColumn, webProseRatio,
+  MODES, formatOklch, oklchToLinearSrgb, oklchToLinearSrgbRaw, isInGamut, loadColorRoles, loadTokens, trackReads, extentColumn, webProseRatio, webLineHeight,
+  webTitleExtent, isTitleRole, titleSteps, titleLineHeight, titleLineCss,
   type DerivedSurface
 } from './lib/design-tokens.ts';
 import { entries, type Json } from './lib/json.ts';
@@ -1169,21 +1170,26 @@ function measuredExtent(fontKey: keyof typeof tokens.lineExtent.fonts, weight: n
   return band[extentColumn(weight)];
 }
 
-/** A role's line height in px on Apple hosts at its token size: SF Pro, or SF Mono for the mono slot. */
+/** A role's line height in px on Apple hosts at its token size: SF Pro, or SF Mono for the mono slot. A title's follows its size, and under 24px the body text's height. */
 function appleRoleLineHeight(key: TypographyName) {
   const spec = tokens.typography[key];
   const font = spec.slot === 'mono' ? tokens.lineExtent.apple.mono : tokens.lineExtent.apple.sans;
   const size = parsePx(spec.fontSize);
+  if (isTitleRole(key)) {
+    const { title, gap } = tokens.lineExtent;
+    return Number(titleLineHeight(title, size, measuredExtent(font, 400, title.bodySize) + gap).toFixed(2));
+  }
   return Number(((measuredExtent(font, spec.fontWeight, size) + tokens.lineExtent.gap) * size).toFixed(2));
 }
 
 function generateSwiftLineHeight() {
-  const { gap, proseGap, fonts } = tokens.lineExtent;
+  const { gap, proseGap, title, fonts } = tokens.lineExtent;
+  const steps = titleSteps(title);
   const keys = Object.keys(fonts) as (keyof typeof fonts)[];
   const entriesSwift = keys.map((key) => {
     const f = fonts[key];
     const bands = f.bands.map((b) => `            Band(from: ${b.from}, extents: [${b['400']}, ${b['500']}, ${b['800']}, ${b['900']}])`).join(',\n');
-    return `        Font(key: "${key}", label: "${f.label}", match: [${f.match.map((m) => `"${m}"`).join(', ')}], exclude: [${f.exclude.map((m) => `"${m}"`).join(', ')}], bands: [\n${bands}\n        ])`;
+    return `        Font(key: "${key}", label: "${f.label}", match: [${f.match.map((m) => `"${m}"`).join(', ')}], exclude: [${f.exclude.map((m) => `"${m}"`).join(', ')}], keepsTitleExtent: ${f.titlesKeepExtent}, bands: [\n${bands}\n        ])`;
   }).join(',\n');
   return `
 /// Line heights from the glyphs of the font that draws the text. A role's line height is the top of the
@@ -1195,6 +1201,37 @@ public enum JudarnLineHeight {
     public static let gap: CGFloat = ${gap}
     /// The gap of long running text read on a screen (\`judarnProse()\`), as a share of the point size.
     public static let proseGap: CGFloat = ${proseGap}
+
+    /// The line height of a title (display, h1 to h4) as a share of its point size: ${title.points.map((p) => `${p.ratio.toFixed(2)} at ${p.size}pt`).join(', ')} and up,
+    /// with a straight line in points between two sizes. Under ${steps.from}pt a line leads to the body text's own line height at
+    /// ${title.bodySize}pt, and no title has a larger share than the body text, whose font \`bodyFontName\` names (nil for the system
+    /// font). The lines stand closer than the letters' extent, so the title keeps the rest of that extent as room under its
+    /// last line, where a descender would be cut off. A font whose titles keep their extent does not use this (\`keepsTitleExtent\`).
+    public static func titleRatio(pointSize: CGFloat, bodyFontName: String? = nil) -> CGFloat {
+        let bodyFont = font(named: bodyFontName, monospaced: false) ?? systemSans
+        let body = extent(of: bodyFont, weight: 400, size: ${title.bodySize}) + gap
+        guard pointSize > 0 else { return body }
+        let start = body * ${title.bodySize}
+        var height = start + (${steps.first} - start) * (min(max(pointSize, ${title.bodySize}), ${steps.from}) - ${title.bodySize}) / ${steps.from - title.bodySize}
+        for (from, slope) in titleSlopes { height += slope * max(0, pointSize - from) }
+        return min(body, height / pointSize)
+    }
+
+    /// The slope of the title rule from its first size, then the change of slope at each size after it.
+    private static let titleSlopes: [(from: CGFloat, slope: CGFloat)] = [
+        ${[{ at: steps.from, by: steps.slope }, ...steps.bends].map((b) => `(${b.at}, ${b.by})`).join(', ')}
+    ]
+
+    /// Whether titles in a font keep the extent as their line height, because its letters meet in closer lines (New York).
+    static func keepsTitleExtent(fontName: String?) -> Bool {
+        font(named: fontName, monospaced: false)?.keepsTitleExtent ?? false
+    }
+
+    /// The room under a title's last line, given the height its letters need and its line height, in points. The 1pt covers a
+    /// text line put on device pixels, which can move a descender that far down.
+    static func titleRoom(letters: CGFloat, lines: CGFloat) -> CGFloat {
+        max(0, letters - lines + 1)
+    }
 
     struct Band: Sendable {
         let from: CGFloat
@@ -1209,6 +1246,8 @@ public enum JudarnLineHeight {
         let match: [String]
         /// Prefixes of sibling families that a \`match\` prefix also starts: such a name is not this font.
         let exclude: [String]
+        /// Titles in this font keep the extent as their line height.
+        let keepsTitleExtent: Bool
         let bands: [Band]
     }
 
@@ -1730,15 +1769,47 @@ public struct JudarnTypographyModifier: ViewModifier {
         return 800
     }
 
+    /// The name the drawn font is looked up by.
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func measuredName(of font: Font) -> String? {
+        // The sans slot drops any fontDesign (\`body\`), but this context still carries it, so it is not asked there.
+        slot == .sans ? customFontName : JudarnLineHeight.lookupName(
+            configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
+    }
+
     /// The role's line height as a multiple of the point size at the current text size, from the glyphs of the font that
     /// draws it. Nil when the project's font is not in the table.
     @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
     private func lineHeightFactor(of font: Font) -> CGFloat? {
-        // The sans slot drops any fontDesign (\`body\`), but this context still carries it, so it is not asked there.
-        let name = slot == .sans ? customFontName : JudarnLineHeight.lookupName(
-            configured: customFontName, drawn: CTFontCopyPostScriptName(font.resolve(in: fontResolutionContext).ctFont) as String)
-        return JudarnLineHeight.ratio(
-            fontName: name, monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize, prose: isProse && isRunningText)
+        JudarnLineHeight.ratio(
+            fontName: measuredName(of: font), monospaced: slot == .mono, weight: lineHeightWeight, pointSize: drawnSize, prose: isProse && isRunningText)
+    }
+
+    /// A title's line height as a multiple of the point size, or nil for text that is no title and for a font whose titles keep their extent.
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func titleFactor(of font: Font) -> CGFloat? {
+        guard isTitle else { return nil }
+        let name = measuredName(of: font)
+        if JudarnLineHeight.keepsTitleExtent(fontName: name) { return nil }
+        // A fontDesign that swaps the title's face swaps the body text's too.
+        let swapped = name.map { $0.hasPrefix(".") && JudarnLineHeight.font(named: $0)?.key != JudarnLineHeight.systemSans.key } ?? false
+        return JudarnLineHeight.titleRatio(pointSize: drawnSize, bodyFontName: swapped ? name : fontConfig.fontName(for: .body))
+    }
+
+    /// A title, whose wrapped lines stand closer (\`JudarnLineHeight.titleRatio\`): display and h1 to h4. A figure or a tabular value is one line and keeps its own.
+    var isTitle: Bool {
+        [.largeTitle, .title, .title2, .title3].contains(textStyle) && (slot == .display || slot == .body)
+            && lineHeightWeight >= 800 && !isMonospacedDigit
+    }
+
+    /// The room under a title's last line in points: what its letters need beyond the closer line. SwiftUI takes a closer
+    /// line height off under the baseline, so without this room a descender runs out of the title's box and is cut off in a
+    /// clipped view, and a title of one line would pull the next view up. A font that is not in the table takes its own ascent and descent.
+    @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    private func titleRoom(of font: Font, factor: CGFloat) -> CGFloat {
+        let ctFont = font.resolve(in: fontResolutionContext).ctFont
+        let letters = lineHeightFactor(of: font).map { $0 * drawnSize } ?? CTFontGetAscent(ctFont) + CTFontGetDescent(ctFont)
+        return JudarnLineHeight.titleRoom(letters: letters, lines: factor * drawnSize)
     }
 
     /// \`body\` or \`bodyLg\` at regular weight, not \`small\`, which draws in callout: the text \`judarnProse()\` opens. Headings, labels, data and code keep the close line height.
@@ -1746,12 +1817,16 @@ public struct JudarnTypographyModifier: ViewModifier {
         slot == .body && weight == .regular && textStyle != .callout
     }
 
-    /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs; before
-    /// that, and for a font that is not in the table, it is the font's own, with Font.leading from the role's \`appleLeading\` token.
+    /// The font and its line height. From iOS 26 and macOS 26 the line height is measured from the font's glyphs, or for a
+    /// title follows its size; before that, and for a font that is not in the table, it is the font's own, with Font.leading from the role's \`appleLeading\` token.
     @ViewBuilder
     private func styled(_ content: Content) -> some View {
         let font = resolvedFont
-        if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor(of: font) {
+        if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = titleFactor(of: font) {
+            content.font(font)
+                .lineHeight(.multiple(factor: factor))
+                .padding(.bottom, titleRoom(of: font, factor: factor))
+        } else if !usesFontLeading, #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *), let factor = lineHeightFactor(of: font) {
             content.font(font).lineHeight(.multiple(factor: factor))
         } else {
             content.font(font.leading(leading))
@@ -1960,7 +2035,8 @@ public extension View {
 public extension JudarnTypographyStyle {
     /// The line height of this role in points for text set in a font at a point size, for text views SwiftUI cannot reach
     /// (AppKit and UIKit). It is the glyph extent of that font plus the gap, as the SwiftUI modifier uses on iOS 26 and
-    /// macOS 26. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
+    /// macOS 26. A title's (display, h1 to h4) follows its size (\`JudarnLineHeight.titleRatio\`), with this font as the body text's
+    /// too, and is shorter than its letters: give the text \`titleRoom(fontName:pointSize:)\` around it. Pass the font's PostScript or family name, or nil for the system font of the role. Nil when the font is
     /// not in the table: the text view then keeps its default line height.
     /// Set it as a paragraph style's minimum and maximum line height, never as \`lineSpacing\`, which moves the caret off the glyphs.
     /// An editing surface takes the amount its project records instead (D-019).
@@ -1968,7 +2044,22 @@ public extension JudarnTypographyStyle {
     @MainActor
     func lineHeight(fontName: String? = nil, pointSize: CGFloat, prose: Bool = false) -> CGFloat? {
         let modifier = typographyModifier
+        if modifier.isTitle, !JudarnLineHeight.keepsTitleExtent(fontName: fontName) {
+            return JudarnLineHeight.titleRatio(pointSize: pointSize, bodyFontName: fontName) * pointSize
+        }
         return JudarnLineHeight.points(fontName: fontName, monospaced: modifier.slot == .mono && fontName == nil, weight: modifier.lineHeightWeight, pointSize: pointSize, prose: prose && modifier.isRunningText)
+    }
+
+    /// The room a title's letters need beyond its closer line height, in points, for text views SwiftUI cannot reach: set it as
+    /// inset above and below the text, or the view cuts the first line's accents or the last line's descenders. Zero for a role
+    /// that is not a title, and for a font that is not in the table or whose titles keep their extent. Pass the font as in \`lineHeight(fontName:pointSize:)\`.
+    @MainActor
+    func titleRoom(fontName: String? = nil, pointSize: CGFloat) -> CGFloat {
+        let modifier = typographyModifier
+        guard modifier.isTitle, !JudarnLineHeight.keepsTitleExtent(fontName: fontName),
+              let lines = lineHeight(fontName: fontName, pointSize: pointSize),
+              let letters = JudarnLineHeight.points(fontName: fontName, weight: modifier.lineHeightWeight, pointSize: pointSize) else { return 0 }
+        return JudarnLineHeight.titleRoom(letters: letters, lines: lines)
     }
 }
 
@@ -1978,6 +2069,12 @@ public extension JudarnTypographyStyle {
     @MainActor
     func lineHeight(for font: NSFont, prose: Bool = false) -> CGFloat? {
         lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
+    }
+
+    /// The room of this title role around text in an \`NSFont\`, in points; see \`titleRoom(fontName:pointSize:)\`.
+    @MainActor
+    func titleRoom(for font: NSFont) -> CGFloat {
+        titleRoom(fontName: font.fontName, pointSize: font.pointSize)
     }
 
     /// A paragraph style that sets the role's line height for an \`NSFont\`, or nil when the font is not in the table.
@@ -2039,6 +2136,12 @@ public extension JudarnTypographyStyle {
         lineHeight(fontName: font.fontName, pointSize: font.pointSize, prose: prose)
     }
 
+    /// The room of this title role around text in a \`UIFont\`, in points; see \`titleRoom(fontName:pointSize:)\`.
+    @MainActor
+    func titleRoom(for font: UIFont) -> CGFloat {
+        titleRoom(fontName: font.fontName, pointSize: font.pointSize)
+    }
+
     /// A paragraph style that sets the role's line height for a \`UIFont\`, or nil when the font is not in the table.
     @MainActor
     func paragraphStyle(for font: UIFont, prose: Bool = false) -> NSMutableParagraphStyle? {
@@ -2092,9 +2195,21 @@ function generateWebCss() {
   // A bold heading in the body face reaches higher than that face's running text, so it takes its own extent.
   const webExtent = (key: TypographyName) => (isHeadingRole(key) && t[key].slot === 'body' ? 'body-bold' : t[key].slot);
   // Components that draw a role's size in another face than the role's own take that face's line height: controls are set
-  // in the sans face, and the navbar brand in the display face.
-  const faceLineHeights = ([['sans', 'bodyLg'], ['sans', 'body'], ['sans', 'small'], ['display', 'h4']] as const)
-    .map(([face, role]) => ({ name: `${face}-${cssKey(role)}`, face, spec: t[role] }));
+  // in the sans face, and the navbar brand in the display face. A bold value or name at h4's size is one line, so it keeps its
+  // letters' line height where h4, a title, stands closer.
+  const faceLineHeights = ([['sans', 'bodyLg'], ['sans', 'body'], ['sans', 'small'], ['display', 'h4'], ['body-bold', 'h4']] as const)
+    .map(([face, role]) => ({
+      name: `${face}-${cssKey(role)}`, face, size: t[role].fontSize,
+      lineHeight: `${webLineHeight(tokens.lineExtent, 'sans', t[role].fontWeight, parsePx(t[role].fontSize))}px`
+    }));
+  // The face whose letters a title needs room for: h4 and the bare levels under it are set in the body face.
+  const titleRoom = (key: TypographyName) => (t[key].slot === 'body' ? '--jd-title-room-body' : '--jd-title-room');
+  // The body text's own share, and what a title takes instead in a face whose titles keep their extent (New York).
+  const bodyShare = `var(--_jd-lhr-body, ${t.body.lineHeightRatio})`;
+  const titleCss = (size: string, face: 'display' | 'body') => `max(var(--_jd-lhr-title-${face}) * ${size}, ${titleLineCss(tokens.lineExtent.title, size, bodyShare)})`;
+  const titleFace = (key: TypographyName) => (t[key].slot === 'body' ? 'body' : 'display');
+  const titlePoints = tokens.lineExtent.title.points.map((p) => `${p.ratio.toFixed(2)} x at ${p.size}px`).join(', ');
+  const titleExtent = webTitleExtent(tokens.lineExtent, parsePx(t.h4.fontSize));
 
   // Font stacks come from the font tokens. A slot that aliases another token is emitted as a
   // reference to that token's custom property, so the cascade stays pluggable per slot.
@@ -2206,7 +2321,8 @@ function generateWebCss() {
       `  font-weight: ${cssWeightVar[spec.fontWeight] || 'var(--jd-weight-regular)'};`,
       `  font-size: var(--jd-size-${k});`,
       `  font-size-adjust: ${isHeadingRole(key) ? 'none' : cssAdjust[slot] || cssAdjust.body};`,
-      `  line-height: var(--jd-lh-${k});`,
+      `  line-height: var(--jd-lh-${!isTitleRole(key) ? k : titleFace(key as TypographyName) === 'body' ? 'title-body' : 'title'});`,
+      ...(isTitleRole(key) ? [`  padding-block: var(${titleRoom(key as TypographyName)});`] : []),
       `  letter-spacing: ${key === 'mono' ? '0em' : `var(--jd-track-${spec.trackingToken})`};`
     ];
     if (spec.textWrap) lines.push(`  text-wrap: ${spec.textWrap};`);
@@ -2446,16 +2562,33 @@ ${declare(aliases.shortRoles)}
   --_jd-ext-body-bold: var(--jd-font-body-bold-extent, var(--_jd-ext-body));
   --_jd-ext-data: var(--jd-font-data-extent, var(--_jd-ext-sans));
   --_jd-ext-mono: var(--jd-font-mono-extent);
-${(Object.keys(t) as TypographyName[]).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webExtent(key)}) + ${tokens.lineExtent.gap}) * ${remFromPx(t[key].fontSize)});`).join('\n')}
-${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: var(--_jd-lh-${cssKey(key)}, ${remFromPx(t[key].lineHeight)});`).join('\n')}
-${faceLineHeights.map((l) => `  --_jd-lh-${l.name}: calc((var(--_jd-ext-${l.face}) + ${tokens.lineExtent.gap}) * ${remFromPx(l.spec.fontSize)});`).join('\n')}
-${faceLineHeights.map((l) => `  --jd-lh-${l.name}: var(--_jd-lh-${l.name}, ${remFromPx(l.spec.lineHeight)});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).filter((key) => !isTitleRole(key)).map((key) => `  --_jd-lh-${cssKey(key)}: calc((var(--_jd-ext-${webExtent(key)}) + ${tokens.lineExtent.gap}) * ${remFromPx(t[key].fontSize)});`).join('\n')}
+${(Object.keys(t) as TypographyName[]).map((key) => `  --jd-lh-${cssKey(key)}: ${isTitleRole(key) ? titleCss(remFromPx(t[key].fontSize), titleFace(key)) : `var(--_jd-lh-${cssKey(key)}, ${remFromPx(t[key].lineHeight)})`};`).join('\n')}
+${faceLineHeights.map((l) => `  --_jd-lh-${l.name}: calc((var(--_jd-ext-${l.face}) + ${tokens.lineExtent.gap}) * ${remFromPx(l.size)});`).join('\n')}
+${faceLineHeights.map((l) => `  --jd-lh-${l.name}: var(--_jd-lh-${l.name}, ${remFromPx(l.lineHeight)});`).join('\n')}
 
   --_jd-lhr-display: calc(var(--_jd-ext-display) + ${tokens.lineExtent.gap});
   --_jd-lhr-body: calc(var(--_jd-ext-body) + ${tokens.lineExtent.gap});
   --_jd-lhr-body-bold: calc(var(--_jd-ext-body-bold) + ${tokens.lineExtent.gap});
-  --lh-tight: var(--_jd-lhr-display, ${t.display.lineHeightRatio});
-  --lh-head: var(--_jd-lhr-display, ${t.h1.lineHeightRatio});
+  --_jd-lhr-title-display: calc(var(--jd-font-display-title-extent, 0) + ${tokens.lineExtent.gap});
+  --_jd-lhr-title-body: calc(var(--jd-font-body-title-extent, 0) + ${tokens.lineExtent.gap});
+  /* A title's lines stand closer than its letters' extent, and closer the larger it is: ${titlePoints}
+     and up, a straight line in px between two sizes. Under ${tokens.lineExtent.title.points[0].size}px a line leads to the body text's own height at ${tokens.lineExtent.title.bodySize}px, and
+     no title has a larger share than the body text. A face whose titles keep their extent sets --jd-font-<slot>-title-extent.
+     em resolves where the value is used, so it fits a title of any size, clamp() included.
+     The room is what the letters need beyond that, as padding-block: half over the first line and half under the last, so no
+     accent or descender is cut off and a title of one line keeps its place. 1lh is the line height the element has, so taller lines
+     (its own, or a reader's text spacing) take no room. The 1px covers browsers that put a line on whole pixels. -body is for a
+     title in the body face. */
+  --jd-lh-title: ${titleCss('1em', 'display')};
+  --jd-lh-title-body: ${titleCss('1em', 'body')};
+  /* On a narrow page h3 takes h4's size and a card title the size of bodyLg. */
+  --jd-lh-h3-narrow: ${titleCss(remFromPx(t.h4.fontSize), 'display')};
+  --jd-lh-title-narrow: ${titleCss(remFromPx(t.bodyLg.fontSize), 'body')};
+  --jd-title-room: max(0px, (var(--_jd-lhr-display, ${titleExtent}) * 1em - 1lh + 1px) / 2);
+  --jd-title-room-body: max(0px, (var(--_jd-lhr-body-bold, ${titleExtent}) * 1em - 1lh + 1px) / 2);
+  --lh-tight: var(--jd-lh-title);
+  --lh-head: var(--jd-lh-title);
   --lh-body: var(--_jd-lhr-body, ${t.body.lineHeightRatio});
   /* Long running text read on a screen: the same extent with an open gap, as a share of the text size (.jd-prose). */
   --_jd-lhr-prose: calc(var(--_jd-ext-body) + ${tokens.lineExtent.proseGap});
@@ -2744,6 +2877,9 @@ function generateDesignMarkdown() {
     return `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
   };
 
+  const titlePoints = tokens.lineExtent.title.points;
+  const titlePointsText = titlePoints.map((p, i) => `${i === titlePoints.length - 1 ? 'and ' : ''}${p.ratio.toFixed(2)} × at ${p.size}px${i === titlePoints.length - 1 ? ' and up' : ''}`).join(', ');
+  const titleKeepers = Object.values(tokens.lineExtent.fonts).filter((f) => f.titlesKeepExtent).map((f) => f.label).join(' and ');
   const extentRows = (Object.keys(tokens.lineExtent.fonts) as (keyof typeof tokens.lineExtent.fonts)[]).flatMap((key) => {
     const f = tokens.lineExtent.fonts[key];
     return f.bands.map((band, i) => `| ${i === 0 ? f.label : ''} | ${band.from} | ${band['400']} | ${band['500']} | ${band['800']} | ${band['900']} | ${i === 0 ? `${f.xHeight} · ${f.note}` : ''} |`);
@@ -2867,7 +3003,9 @@ These hold on every host.
    - A small label keeps its role inside a control. A disclosure header that names its section is a section label: it keeps heading semantics and exposes whether it is expanded. An eyebrow or value label inside a control keeps its casing only when the control also shows the title or value it names.
    - Pair positive tracking only with uppercase labels, outside a wordmark. Where a host has no case style, write small labels in sentence case.
    - A role's line height is the sum of three parts, measured in the font and at the size that render the role: the top of the tallest of Å Ä Ö É, the bottom of the deepest of g j p q y, and a gap of ${tokens.lineExtent.gap} of the text size. The first two keep Å's ring from touching the j above it. The gap is there because TextKit and browsers put line origins on device pixels, so a line can land up to a pixel off its nominal place. Wrapped lines in one paragraph or label add no space beyond that. Space between paragraphs comes from spacing tokens, never from line height. Section 5 lists the fonts measured and how to measure another.
-   - Lines that belong together – a title and its byline, a label over its value, the short facts on a card – add no space between their line boxes: \`gap: 0\` on the web, \`spacing: 0\` on Apple. Groups of such lines sit \`space2\` (${s['2'].$value}) apart, or \`space1\` (${s['1'].$value}) in a dense view. Why: a line box already holds room for the font's accents and descenders, so a plain word over another shows a gap with none added, and each step between related lines makes their gap look like the one between groups. Judge by the letters, not the boxes: where a box is taller than its letters, such as a one-line title with a \`spaceTouch\`-tall tap area, pull the next line up in \`spaceHalf\` steps as long as no descender (g j p q y) touches an accent (Å Ä Ö É), and measure it with the title on two lines, because a wrapped title loses that room. On the web, \`checkLineGaps\` in \`@judarn/ui/shots\` measures both. List items are separate things and keep their own spacing (point 5).
+   - The lines of a title (\`display\`, \`h1\` to \`h4\`) stand closer than that, and closer the larger the title is: ${titlePointsText}, with a straight line in px between two sizes. The size is the one drawn, so a heading that steps down on a narrow page or grows with the reader's text size takes the value of its new size. Under ${titlePoints[0].size}px a straight line leads to the body text's own line height at ${tokens.lineExtent.title.bodySize}px, and no title takes a larger share than the body text. Why: few titles put an accent right under a descender, so room for that case in every title makes its two lines stand apart like two titles, and the same share of space looks wider between larger letters. The font and the letters never change the numbers, so two titles in a list look alike. ${titleKeepers} is the exception and keeps its full extent, because its comma can meet Å's ring in closer lines (section 5). The rest of the letters' extent stays as room around the title, so no accent or descender is cut off and a title of one line sits where it would at the full height. In a title you write yourself, where two letters do meet, move the break with a no-break space, never the lines. Type on one line, such as \`figure\`, a value or a name in a logo, keeps the full extent.
+   - Lines that belong together – a label over its value, a name and its detail, the short facts on a card – add no space between their line boxes: \`gap: 0\` on the web, \`spacing: 0\` on Apple. Groups of such lines sit \`space2\` (${s['2'].$value}) apart, or \`space1\` (${s['1'].$value}) in a dense view. Why: a line box already holds room for the font's accents and descenders, so a plain word over another shows a gap with none added, and each step between related lines makes their gap look like the one between groups. Judge by the letters, not the boxes: where a box is taller than its letters, such as a one-line name with a \`spaceTouch\`-tall tap area, pull the next line up in \`spaceHalf\` steps as long as no descender (g j p q y) touches an accent (Å Ä Ö É), and measure it with the name on two lines, because a wrapped name loses that room. On the web, \`checkLineGaps\` in \`@judarn/ui/shots\` measures both. List items are separate things and keep their own spacing (point 5).
+   - A name or byline right under a title sits \`space1\` (8px) below it, the one exception to the point above. Why: with no space added, the gap to the byline can be smaller than the gap inside a large title, so the byline would look like another line of it. \`checkLineGaps\` takes the 8px as \`space\`.
    - Long running text read on a screen – an article, a docs page, a reading view, a preview – takes an open line height instead: the same extent plus a prose gap of ${tokens.lineExtent.proseGap} of the text size, about ${webProseRatio(tokens.lineExtent, parsePx(t.body.fontSize)).toFixed(2)} × in the default web stack. Why: at the end of a long line the eye travels back and has to land on the next line, and close lines make it miss. It opens body text only: paragraphs, text lists and quotes in a \`measureBody\` column. Headings, tables, code, labels, wrapped interface text, cards, slides and the Office templates keep the close one, because their lines are read as one block. An export follows its preview, so a PDF of a long text keeps the open lines. Set it with \`.jd-prose\` on the web and \`.judarnProse()\` on Apple, never with a number of your own.
    - An editing surface, where people write and correct text, may open its line height by an amount the project records in its Judarn profile, because the writer places the caret and selects text between the lines, and a source view such as Markdown is not the page. Judarn sets no number: the right amount depends on the font's natural height, how the app rounds it and where the caret sits, which only the project can see. Until the profile records an amount, the editor takes the reading line height of its own font, and an agent never picks one on its own.
    - Anything printed, exported or previewed from an editing surface takes the reading line height of its kind of text, never the editor's. Why: an editor opened to 1.6 would otherwise print at 1.6.
@@ -2951,7 +3089,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - A project whose profile replaces the neutrals gives all six, light and dark: \`.judarnNeutrals(_:)\` on Apple, and on web the variables \`--jd-substrate\`, \`--jd-surface-elevated\`, \`--jd-surface-recessed\`, \`--jd-ink-100\`, \`--jd-ink-60\` and \`--jd-ink-30\`, restating the high-contrast inks after its own dark rule (\`platforms/web/README.md\` gives the rules). It holds them to Judarn's contrast floors: \`ink100\` 7:1 and \`ink60\` 4.5:1 on all three surfaces, and both 7:1 in high contrast.
   - Apple hosts that render HTML (a WebKit preview, PDF export) load \`JudarnWebCSS.variables\`, the web custom properties including \`--jd-lh-*\` line heights, add \`JudarnWebCSS.neutralVariables(neutrals)\` for a project's own \`JudarnNeutrals\`, add \`JudarnWebCSS.accentVariables(accent)\` for the accent as text (\`--jd-accent-fg\` and \`--jd-accent-fg-more\`, \`contrastingAccent\` in light and dark, and under Increase Contrast), and never copy a value or a formula.
-  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Pro Rounded under \`.rounded\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
+  - On iOS 26 and macOS 26 and later, Apple sets a role's line height with \`lineHeight(.multiple(factor:))\`, from the measured extent of the font that draws the role (section 5), never \`lineSpacing\`, so text styles and Dynamic Type stay intact. The font is the system font (SF Pro, SF Mono for the \`mono\` slot) or the \`JudarnFontConfig\` font; a font that is not in the table keeps its own line height and a debug build logs its name once. Earlier systems take leading from the role's \`appleLeading\` through \`Font.leading\`: \`tight\` removes 2pt per line break, and \`standard\` removes nothing. A title takes its factor from its size in points (section 2), in any font but ${titleKeepers}, and its room under the last line, because SwiftUI takes a closer line height off there. AppKit and UIKit text views take \`JudarnTypographyStyle.lineHeight(for:)\`, in points, as a paragraph style's minimum and maximum line height; a title's is shorter than its letters, so give the text view \`titleRoom(for:)\` as inset above and below. The one exception is a text view on an editing surface (section 2), which uses the amount in the project's profile, because the caret must stay on the glyphs. A \`.fontDesign\` above a display, body or data role swaps the face, and the height follows it: New York under \`.serif\`, SF Pro Rounded under \`.rounded\`, SF Mono under \`.monospaced\`. Labels, micro text and controls (the sans slot) drop it and keep their face, system or the project's own sans, whatever the design, rounded included, as on the web. Earlier systems and text views do not measure a swapped face, so a serif face a project means to keep goes through \`JudarnFontConfig\`.
   - Apple roles never set a fixed point size. The one exception is \`figure\`, which no Apple text style reaches: it starts at ${t.figure.fontSize.replace('px', 'pt')} and scales as \`.largeTitle\` does under Dynamic Type (macOS has none, so it stays there). A role names \`appleTextStyleMacOS\` only where its own style would render at the same size on macOS as a smaller role (\`.footnote\`, \`.caption\`, and \`.caption2\` are all 10pt there), so each role keeps its size rank on every Apple host.
   - Web sets the space around headings with \`.flow\`, a class on the container that spaces its direct children: \`space2\` (${s['2'].$value}) between items, \`space4\` (${s['4'].$value}) above a heading, and \`space1\` (${s['1'].$value}) below a heading, which wins when a heading follows a heading. Headings are \`h1\` to \`h6\` and the \`.t-display\` and \`.t-h1\` to \`.t-h4\` classes. Top-level sections sit \`space6\` (${s['6'].$value}) apart. Never combine \`.flow\` with \`gap\` on the same container, because the two add up.
   - Restrict uppercase transformations to \`label\` and \`micro\`, with tracking of \`+0.06em\` on label and \`+0.08em\` on micro. Both styles take an as-written casing (\`judarnLabel(casing: .asWritten)\`, \`.t-as-written\`) that keeps size and weight with body tracking, for every string the general rule does not let uppercase.
@@ -3021,9 +3159,9 @@ A local variant keeps its own values, because the tool needs choices made up fro
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${typeRows}
 
-Line height follows section 2: the extent of the font that renders the role, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The third column, the default web stack, is the same sum rounded up to a whole px, for the loosest of the measured fonts that can render the role, since a page cannot say which one will: ${webFontLabels('sans')} for text, and ${webFontLabels('mono')} for the \`mono\` role. The stacks' last-resort names (Helvetica, Arial, Monaco, Liberation Mono, Courier New) and the font a Linux browser draws are not measured. A project that sets \`--jd-font-<slot>-extent\` for its own font replaces the default (\`platforms/web/README.md\`).
+Line height follows section 2: for \`display\` and \`h1\` to \`h4\` the title rule, the same in every font but ${titleKeepers}, and for every other role the extent of the font that renders it, plus ${tokens.lineExtent.gap} of the text size. The SF column is that sum at the role's token size; Apple text styles and Dynamic Type sizes take the band of their own size (the table below), so the same role differs a little between macOS and iOS. The third column, the default web stack, is the same sum rounded up to a whole px, for the loosest of the measured fonts that can render the role, since a page cannot say which one will: ${webFontLabels('sans')} for text, and ${webFontLabels('mono')} for the \`mono\` role. The stacks' last-resort names (Helvetica, Arial, Monaco, Liberation Mono, Courier New) and the font a Linux browser draws are not measured. A project that sets \`--jd-font-<slot>-extent\` for its own font replaces the default (\`platforms/web/README.md\`).
 
-On web, a page narrower than 30rem (480px at the default text size) steps its large headings down so a long word fits the line: \`.t-display\`, \`.t-h1\`, \`.t-h2\` and \`.t-h3\` each take the next smaller size, and a card title takes \`bodyLg\`'s, with the line height of the new size in the heading's own face. Headings and card titles also hyphenate where the page names its language (\`lang\`). A bare heading element hyphenates too, and keeps its own size. Below 20rem the figure takes 18% of the page width instead of a step of the scale, because at a large text size no step that fits keeps it larger than the headings around it. Below 12.5rem, where a long word in capitals no longer fits, labels (\`.t-label\`, field and value labels) take \`micro\`.
+On web, a page narrower than 30rem (480px at the default text size) steps its large headings down so a long word fits the line: \`.t-display\`, \`.t-h1\`, \`.t-h2\` and \`.t-h3\` each take the next smaller size, and a card title takes \`bodyLg\`'s, with the line height of the new size. Headings and card titles also hyphenate where the page names its language (\`lang\`). A bare heading element hyphenates too, and keeps its own size. Below 20rem the figure takes 18% of the page width instead of a step of the scale, because at a large text size no step that fits keeps it larger than the headings around it. Below 12.5rem, where a long word in capitals no longer fits, labels (\`.t-label\`, field and value labels) take \`micro\`.
 
 \`figure\` is for the one large number on a screen, such as an average rating or a running timer, with a small label beside or under it. It shares h1's size, in tabular lining figures. On web it is \`.t-figure\`, and on Apple \`judarnFigure()\`.
 
@@ -3035,7 +3173,7 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${extentRows}
 
-A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use; the bold headings in the body face have a hook of their own (\`--jd-font-body-bold-extent\`), so running text keeps its line height. A face that \`font-size-adjust\` scales by \`adjust / xHeight\` draws glyphs that much larger, so the project sets the extent to the table value times \`adjust / xHeight\`, and the line height follows.
+A font with no 800 or 900 face takes the heaviest face it has. On the web, a project sets a slot's extent to the loosest value in its table row that the slot's roles use; the bold headings in the body face have a hook of their own (\`--jd-font-body-bold-extent\`), so running text keeps its line height. A face that \`font-size-adjust\` scales by \`adjust / xHeight\` draws glyphs that much larger, so the project sets the extent to the table value times \`adjust / xHeight\`, and the line height follows. A font marked \`titlesKeepExtent\` in the tokens (${titleKeepers}) keeps its extent as the line height of its titles: Apple reads that from the tokens, and a web project that sets titles in it also sets \`--jd-font-display-title-extent\`, or \`--jd-font-body-title-extent\` for the body face, to the same extent.
 
 ---
 
@@ -3188,7 +3326,7 @@ ${field('tracking', 'TrackingToken', 'TrackingName')}
 ${field('typography', 'TypographyToken', 'TypographyName')}
 ${field('color', 'ColorModes', 'ColorName')}
   /** Measured line extents per font (typography group), read by the line height emitters. */
-  lineExtent: { gap: number; proseGap: number; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
+  lineExtent: { gap: number; proseGap: number; title: { bodySize: number; points: { size: number; ratio: number }[] }; apple: { sans: MeasuredFontKey; mono: MeasuredFontKey }; web: { sans: MeasuredFontKey[]; mono: MeasuredFontKey[] }; fonts: Record<MeasuredFontKey, LineExtentFont> };
 }
 `);
   return `/**

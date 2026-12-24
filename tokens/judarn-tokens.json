@@ -102,9 +102,13 @@
     "$extensions": {
       "design.judarn": {
         "lineExtent": {
-          "description": "A role's line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the text size. Long running text read on a screen takes proseGap in place of gap. Each font lists its extent per size band (from this size up) at the role weights, measured by scripts/MeasureLineExtents.swift.",
+          "description": "A role's line height is the top of the tallest of Å Ä Ö É, plus the bottom of the deepest of g j p q y, plus a gap, each a share of the text size. Long running text read on a screen takes proseGap in place of gap. The lines of a title (display, h1 to h4) stand closer the larger it is: title.points gives the line height as a share of the size at each point, with a straight line in px between two points and the last share from there up. Under the first point a straight line leads to the body text's own line height at title.bodySize, and no title has a larger share than the body text. A font marked titlesKeepExtent keeps its extent in titles too. Each font lists its extent per size band (from this size up) at the role weights, measured by scripts/MeasureLineExtents.swift.",
           "gap": 0.03,
           "proseGap": 0.28,
+          "title": {
+            "bodySize": 16,
+            "points": [{ "size": 24, "ratio": 1.1 }, { "size": 32, "ratio": 1.07 }, { "size": 44, "ratio": 1.04 }, { "size": 64, "ratio": 1.02 }]
+          },
           "matchNote": "A font name a project sets (JudarnFontConfig, a PostScript or family name) belongs to the font whose longest `match` prefix starts it, after lowercasing and dropping everything but letters and digits. A font whose `exclude` list holds a prefix of the name is left out: a sibling family with that name start has other shapes.",
           "apple": { "sans": "sfPro", "mono": "sfMono" },
           "web": { "sans": ["sfPro", "segoeUI", "roboto"], "mono": ["sfMono", "menlo", "consolas", "droidSansMono"] },
@@ -142,7 +146,8 @@
             "newYork": {
               "match": ["applesystemuifontserif", "newyork"],
               "label": "New York",
-              "note": "The system serif design.",
+              "note": "The system serif design. Its titles keep this extent, because its comma can meet Å's ring in closer lines.",
+              "titlesKeepExtent": true,
               "xHeight": 0.4708,
               "bands": [
                 { "from": 6, "400": 1.1924, "500": 1.1939, "800": 1.1963, "900": 1.1973 },
@@ -268,7 +273,7 @@
         "fontSize": { "value": 96, "unit": "px" },
         "fontWeight": 900,
         "letterSpacing": { "value": -1.92, "unit": "px" },
-        "lineHeight": 1.1875
+        "lineHeight": 1.02
       },
       "$extensions": {
         "design.judarn": {
@@ -291,7 +296,7 @@
         "fontSize": { "value": 64, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.64, "unit": "px" },
-        "lineHeight": 1.1875
+        "lineHeight": 1.02
       },
       "$extensions": {
         "design.judarn": {
@@ -314,7 +319,7 @@
         "fontSize": { "value": 44, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.44, "unit": "px" },
-        "lineHeight": 1.2045454545454546
+        "lineHeight": 1.04
       },
       "$extensions": {
         "design.judarn": {
@@ -337,7 +342,7 @@
         "fontSize": { "value": 32, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.32, "unit": "px" },
-        "lineHeight": 1.1875
+        "lineHeight": 1.07
       },
       "$extensions": {
         "design.judarn": {
@@ -360,7 +365,7 @@
         "fontSize": { "value": 24, "unit": "px" },
         "fontWeight": 800,
         "letterSpacing": { "value": -0.24, "unit": "px" },
-        "lineHeight": 1.2083333333333333
+        "lineHeight": 1.1
       },
       "$extensions": {
         "design.judarn": {

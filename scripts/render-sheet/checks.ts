@@ -471,20 +471,15 @@ const pressStep: Check = {
   },
 };
 
-/** A page narrower than 480px (30rem) steps its large headings down (DESIGN.md, section 5). */
-const NARROW = '(max-width: 29.9375rem)';
-
 /**
- * The role each piece of text plays, by the size it sets, and for a heading that steps down the line height it takes on a
- * narrow page. A one-glyph stepper button is not text.
+ * The role each piece of text plays, by the size it sets. A title's line height follows its size, so one value fits a
+ * heading that steps down on a narrow page too. A one-glyph stepper button is not text.
  */
-const ROLES: readonly (readonly [selector: string, role: string, narrow?: string])[] = [
-  ['.t-display', 'display', 'var(--jd-lh-h1)'],
-  ['.t-h1', 'h1', 'var(--jd-lh-h2)'],
-  ['.t-h2', 'h2', 'var(--jd-lh-h3)'],
-  ['.t-h3', 'h3', 'var(--jd-lh-h3-narrow)'],
+const ROLES: readonly (readonly [selector: string, role: string])[] = [
+  ['.t-display, .t-h1, .t-h2, .t-h3, :is(h1, h2, h3):not([class])', 'title'],
+  ['.t-h4, :is(h4, h5, h6):not([class]), .jd-card__title, .jd-empty__title, .jd-heat__month', 'title-body'],
   ['.jd-prose > p:not(.t-small), .jd-prose > .jd-list > li', 'prose'],
-  ...['h4', 'body-lg', 'body', 'small', 'label', 'micro', 'data', 'mono', 'figure']
+  ...['body-lg', 'body', 'small', 'label', 'micro', 'data', 'mono', 'figure']
     .map((role) => [`.t-${role}`, role] as const),
   ['.jd-btn:not(.jd-btn--sm, .jd-btn--lg, .jd-banner__action .jd-btn)', 'body'],
   ['.jd-btn--sm, .jd-banner__action .jd-btn', 'small'],
@@ -492,34 +487,33 @@ const ROLES: readonly (readonly [selector: string, role: string, narrow?: string
   ['.jd-field__label, .jd-badge, .jd-table th, .jd-matrix th, .jd-stat__label', 'label'],
   ['.jd-field__hint, .jd-field__count, .jd-tag, .jd-navbar__link, .jd-footer__link, .jd-table td:not(.num), .jd-matrix td:not(.num), .jd-facts > dt, .jd-banner__message, .jd-empty__text, .jd-status', 'small'],
   ['textarea.jd-field__input, .jd-stepper__value, .jd-card__body, .jd-facts > dd:not(.num), .jd-list > li', 'body'],
-  ['.jd-empty__title', 'h4'],
-  ['.jd-card__title', 'h4', 'var(--jd-lh-title-narrow)'],
-  ['.jd-navbar__brand, .jd-stat__value, .jd-lockup__name', 'h4'],
+  ['.jd-navbar__brand', 'display-h4'],
+  ['.jd-stat__value, .jd-lockup__name', 'body-bold-h4'],
   ['.jd-facts > dd.num', 'data'],
 ];
 
 /** Text takes its role's line height, so a project's font extent reaches it (DESIGN.md, section 2). */
 const lineHeight: Check = {
   id: 'line-height',
-  run: (page) => page.evaluate(({ roles, query }) => {
+  run: (page) => page.evaluate((roles) => {
     // Read where the text sits, so a box that sets its own sizes (the large-text boxes) is measured by its own values.
-    const wanted = (value: string, host: Element = document.body): number => {
+    const wanted = (value: string, el: Element): number => {
       const probe = document.createElement('i');
+      probe.style.fontSize = getComputedStyle(el).fontSize;
       probe.style.lineHeight = value;
-      host.append(probe);
+      (el.parentElement ?? document.body).append(probe);
       const px = parseFloat(getComputedStyle(probe).lineHeight);
       probe.remove();
       return px;
     };
     const findings: { selector: string; detail: string }[] = [];
     const seen = new Set<Element>();
-    const isNarrow = matchMedia(query).matches;
-    for (const [selector, role, narrow] of roles) {
-      const value = (isNarrow && narrow) || `var(--jd-lh-${role})`;
+    for (const [selector, role] of roles) {
+      const value = `var(--jd-lh-${role})`;
       for (const el of document.querySelectorAll(`main :is(${selector})`)) {
         if (seen.has(el)) continue;
         seen.add(el);
-        const px = wanted(value, el.parentElement ?? document.body);
+        const px = wanted(value, el);
         const real = getComputedStyle(el).lineHeight;
         if (!(Math.abs(parseFloat(real) - px) <= 0.1)) {
           findings.push({ selector: window.sheetName(el), detail: `${real}, ${value} is ${+px.toFixed(2)}px` });
@@ -527,7 +521,36 @@ const lineHeight: Check = {
       }
     }
     return findings;
-  }, { roles: ROLES, query: NARROW }),
+  }, ROLES),
+};
+
+/** A title's lines stand closer than its letters, so its box keeps room for Å's ring on the first line and g's tail on the last (DESIGN.md, section 2). */
+const titleRoom: Check = {
+  id: 'title-room',
+  run: (page) => page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d')!;
+    const findings: { selector: string; detail: string }[] = [];
+    const titles = 'h1, h2, h3, h4, h5, h6, .t-display, .t-h1, .t-h2, .t-h3, .t-h4, .jd-card__title, .jd-empty__title, .jd-heat__month';
+    for (const el of document.querySelectorAll(`main :is(${titles})`)) {
+      const style = getComputedStyle(el);
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const ink = context.measureText('ÅÄÖÉgjpqy');
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+      if (lines.length === 0) continue;
+      const box = el.getBoundingClientRect();
+      // Each rectangle is the face's own ascent and descent around its line, so it places the baseline.
+      // A face whose own ascent and descent sit off its letters leans one way in any line box, so that lean is taken out.
+      const lean = (ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent - ink.fontBoundingBoxDescent + ink.actualBoundingBoxDescent) / 2;
+      const top = Math.min(...lines.map((r) => r.top)) + ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent - box.top - lean;
+      const bottom = box.bottom - (Math.max(...lines.map((r) => r.bottom)) - ink.fontBoundingBoxDescent + ink.actualBoundingBoxDescent) + lean;
+      if (Math.min(top, bottom) < -0.6) {
+        findings.push({ selector: window.sheetName(el), detail: `room for Å ${top.toFixed(1)}px, for g ${bottom.toFixed(1)}px` });
+      }
+    }
+    return findings;
+  }),
 };
 
 /**
@@ -873,6 +896,6 @@ const invalidFocus: Check = {
 };
 
 export const CHECKS: readonly Check[] = [
-  labelOneLine, stepperNotStretched, noOverflow, midWordBreak, contrast, hcOutline, labelInk, labelFace, faceLineHeight, pressStep, lineHeight, tabularFigures,
+  labelOneLine, stepperNotStretched, noOverflow, midWordBreak, contrast, hcOutline, labelInk, labelFace, faceLineHeight, pressStep, lineHeight, titleRoom, tabularFigures,
   noSelect, statesTake, largeText, noNestedCard, selectedStep, invalidFocus,
 ];

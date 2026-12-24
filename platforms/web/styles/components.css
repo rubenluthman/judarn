@@ -550,7 +550,7 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-card--compact { padding: var(--space-2); }
 .jd-card--field { background: var(--jd-card-fill, var(--bg2)); border: none; }
 .jd-card__eyebrow { color: var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60))); } /* type comes from t-label */
-.jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-h4); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
+.jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--jd-lh-body); }
 .jd-card > div:has(> .jd-btn) { flex-wrap: wrap; } /* the action row */
 .jd-card__media { aspect-ratio: 3 / 2; background: var(--jd-surface-recessed); border-radius: var(--radius-control); overflow: hidden; }
@@ -710,7 +710,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
 .jd-lockup--reversed { background: var(--black); color: var(--paper); padding: var(--space-3); }
 .jd-lockup__mark { display: block; flex: none; }
 .jd-lockup__words { display: flex; flex-direction: column; min-width: 0; }
-.jd-lockup__name { font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); margin-block: calc((var(--jd-size-h4) - var(--jd-lh-h4)) / 2); letter-spacing: var(--track-head); }
+.jd-lockup__name { font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-body-bold-h4); margin-block: calc((var(--jd-size-h4) - var(--jd-lh-body-bold-h4)) / 2); letter-spacing: var(--track-head); }
 .jd-lockup__tag { color: var(--fg2); margin-top: 4px; } /* type comes from t-label */
 .jd-lockup--reversed .jd-lockup__tag { color: var(--paper); } /* ink-30 becomes ink-100 in high contrast, black on this black */
 
@@ -825,7 +825,7 @@ button.jd-heat__day:active { background-color: var(--ink-60); color: var(--paper
 .jd-heat--months .jd-heat__grid { width: 100%; min-width: calc(7 * (1.6rem + 6px)); max-width: 30rem; table-layout: fixed; }
 .jd-heat__month {
   caption-side: top; text-align: start; padding-block-end: var(--space-1); color: var(--ink-100);
-  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--track-head);
+  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body); letter-spacing: var(--track-head);
 }
 .jd-heat--months .jd-heat__weekday { text-align: center; padding-block-end: var(--space-half); }
 .jd-heat--months td { padding: 1px; }
@@ -958,7 +958,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-stat__value {
   margin: 0;
   font-family: var(--jd-font-body); font-size-adjust: none;
-  font-size: var(--jd-size-h4); line-height: var(--jd-lh-h4); letter-spacing: var(--jd-track-head);
+  font-size: var(--jd-size-h4); line-height: var(--jd-lh-body-bold-h4); letter-spacing: var(--jd-track-head);
   font-weight: var(--jd-weight-bold); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1;
   color: var(--jd-ink-100);
 }
@@ -1057,7 +1057,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-empty__icon > svg { display: block; width: 100%; height: 100%; }
 .jd-empty__title {
   margin: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--jd-ink-100);
-  font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-h4);
+  font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body);
   font-weight: var(--weight-bold); letter-spacing: var(--track-head);
 }
 .jd-empty__text {
@@ -1105,22 +1105,18 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .t-display, .t-h1, .t-h2, .t-h3, .t-h4, .jd-card__title { -webkit-hyphens: auto; hyphens: auto; } /* needs lang */
 
 /* ---- NARROW PAGES ------------------------------------------------------ */
-/* Below 480px at the default text size (30rem, so a larger one steps down sooner) a heading takes the next smaller step of the scale. h3 and the card title keep their own face's extent,
-   which the step below them does not use. */
+/* Below 480px at the default text size (30rem, so a larger one steps down sooner) a heading takes the next smaller step of the scale. The room around its
+   lines follows its size by itself. */
 :root {
-  --_jd-lh-h3-narrow: calc((var(--_jd-ext-display) + 0.03) * var(--jd-size-h4));
-  --_jd-lh-title-narrow: calc((var(--_jd-ext-body-bold) + 0.03) * var(--jd-size-body-lg));
-  --jd-lh-h3-narrow: var(--_jd-lh-h3-narrow, var(--jd-lh-h4));
-  --jd-lh-title-narrow: var(--_jd-lh-title-narrow, var(--jd-lh-body-lg));
   --_jd-lh-figure-narrow: calc((var(--_jd-ext-display) + 0.03) * min(var(--jd-size-figure), 18vw));
   --jd-lh-figure-narrow: var(--_jd-lh-figure-narrow, calc(1.1875 * min(var(--jd-size-figure), 18vw)));
 }
 @media (max-width: 29.9375rem) {
-  .t-display { font-size: var(--jd-size-h1); line-height: var(--jd-lh-h1); }
-  .t-h1 { font-size: var(--jd-size-h2); line-height: var(--jd-lh-h2); font-size-adjust: none; }
-  .t-h2 { font-size: var(--jd-size-h3); line-height: var(--jd-lh-h3); font-size-adjust: none; }
-  .t-h3 { font-size: var(--jd-size-h4); line-height: var(--jd-lh-h3-narrow); font-size-adjust: none; }
-  .jd-card__title { font-size: var(--jd-size-body-lg); line-height: var(--jd-lh-title-narrow); font-size-adjust: none; }
+  .t-display { font-size: var(--jd-size-h1); }
+  .t-h1 { font-size: var(--jd-size-h2); font-size-adjust: none; }
+  .t-h2 { font-size: var(--jd-size-h3); font-size-adjust: none; }
+  .t-h3 { font-size: var(--jd-size-h4); font-size-adjust: none; }
+  .jd-card__title { font-size: var(--jd-size-body-lg); font-size-adjust: none; }
   .jd-footer { grid-template-columns: minmax(0, 1fr); }
 }
 /* Below 20rem, a 320px page at a text size over the default, the figure takes 18% of the page width, because no

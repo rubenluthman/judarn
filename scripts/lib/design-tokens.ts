@@ -444,15 +444,77 @@ export function webProseRatio(extent: LineExtentLike, size: number): number {
   return Number((loosest + extent.proseGap).toFixed(4));
 }
 
-interface LineExtentLike { proseGap: number; web: { sans: string[] }; fonts: Record<string, { bands: { from: number; 400: number }[] }> }
+/** The roles that are titles: a title can take two lines, and those stand closer than running text. `figure` is one number. */
+export const isTitleRole = (role: string): boolean => /^(display|h\d)$/.test(role);
+
+/** `points` rise by size; `bodySize` is the size where the line under the first point reaches the body text's own line height. */
+export interface TitleLines { bodySize: number; points: { size: number; ratio: number }[] }
+
+/**
+ * The title rule as straight lines in px. From the first point up, the height is `first` plus `slope` for each px of size, and
+ * each bend adds its `by` from its own size on. Under it, a line from the body text's height at `bodySize` meets `first`.
+ */
+export function titleSteps({ points }: TitleLines): { first: number; from: number; slope: number; bends: { at: number; by: number }[] } {
+  const round = (n: number) => Number(n.toFixed(6));
+  const slopes = points.map((p, i) => {
+    const next = points[i + 1];
+    return next ? round((next.size * next.ratio - p.size * p.ratio) / (next.size - p.size)) : p.ratio;
+  });
+  return {
+    first: round(points[0].size * points[0].ratio), from: points[0].size, slope: slopes[0],
+    bends: points.slice(1).map((p, i) => ({ at: p.size, by: round(slopes[i + 1] - slopes[i]) }))
+  };
+}
+
+/** The line height of a title in px at a size, where the body text's own line height is `body` times its size. */
+export function titleLineHeight(title: TitleLines, size: number, body: number): number {
+  const { first, from, slope, bends } = titleSteps(title);
+  const start = body * title.bodySize;
+  const low = start + (first - start) / (from - title.bodySize) * (Math.min(Math.max(size, title.bodySize), from) - title.bodySize);
+  const high = slope * Math.max(0, size - from) + bends.reduce((sum, b) => sum + b.by * Math.max(0, size - b.at), 0);
+  return Number(Math.min(body * size, low + high).toFixed(4));
+}
+
+/** The same rule in CSS for any size: `1em` gives a value that resolves at the size of the element that uses it. */
+export function titleLineCss(title: TitleLines, size: string, body: string): string {
+  const { first, from, slope, bends } = titleSteps(title);
+  const { bodySize } = title;
+  const span = from - bodySize;
+  const n = (x: number) => Number(x.toFixed(6));
+  const above = (at: number, by: number) => `${by < 0 ? '-' : '+'} ${Math.abs(by)} * max(0px, ${size} - ${at}px)`;
+  // (first - body x bodySize) / span, written out so that no px is divided by px, which older browsers refuse.
+  const low = `${body} * ${bodySize}px + (${n(first / span)} - ${n(bodySize / span)} * ${body}) * (clamp(${bodySize}px, ${size}, ${from}px) - ${bodySize}px)`;
+  return `min(${body} * ${size}, ${[low, above(from, slope), ...bends.map((b) => above(b.at, b.by))].join(' ')})`;
+}
+
+/** The room a title's letters need, gap included, as a share of its size, for the loosest measured font of the web stack. */
+export function webTitleExtent(extent: LineExtentLike & { gap: number }, from: number): number {
+  return Number((extent.gap + Math.max(...extent.web.sans.flatMap((name) => {
+    const { bands } = extent.fonts[name];
+    const used = bands.filter((b, i) => b.from > from || i === bands.length - 1 || bands[i + 1].from > from);
+    return used.flatMap((b) => [b[800] ?? b[400], b[900] ?? b[400]]);
+  }))).toFixed(4));
+}
+
+interface LineExtentLike { proseGap: number; web: { sans: string[] }; fonts: Record<string, { bands: { from: number; 400: number; 800?: number; 900?: number }[] }> }
 
 const lineExtentOf = (tree: Json) => ext({ $extensions: tree.typography?.$extensions }).lineExtent;
+
+function isTitleLines(title: Json): title is TitleLines {
+  const points = title?.points;
+  return typeof title?.bodySize === 'number' && title.bodySize > 0 && Array.isArray(points) && points.length > 1
+    && points.every((p: Json, i: number) => typeof p?.size === 'number' && typeof p?.ratio === 'number' && p.ratio >= 0.9 && p.ratio <= 1.3
+      && p.size > (points[i - 1]?.size ?? title.bodySize) && p.ratio < (points[i - 1]?.ratio ?? 2));
+}
 
 function validateLineExtent(tree: Json, where: string, problems: string[]) {
   const data = lineExtentOf(tree);
   if (!isPlainObject(data)) { problems.push(`${where}: typography needs $extensions["${EXT}"].lineExtent`); return; }
   if (typeof data.gap !== 'number' || data.gap <= 0 || data.gap > 0.2) problems.push(`${where}: lineExtent.gap must be a share of the text size between 0 and 0.2`);
   if (typeof data.proseGap !== 'number' || data.proseGap <= data.gap || data.proseGap > 0.6) problems.push(`${where}: lineExtent.proseGap must be a share of the text size above lineExtent.gap and at most 0.6`);
+  if (!isTitleLines(data.title)) {
+    problems.push(`${where}: lineExtent.title needs a bodySize and two or more points of a larger size, each a size and a ratio between 0.9 and 1.3; the size rises and the ratio falls`);
+  }
   const fonts = isPlainObject(data.fonts) ? data.fonts : {};
   if (!Object.keys(fonts).length) problems.push(`${where}: lineExtent.fonts must list the measured fonts`);
   for (const role of ['sans', 'mono']) {
@@ -465,6 +527,7 @@ function validateLineExtent(tree: Json, where: string, problems: string[]) {
     if (!isPlainObject(font) || typeof font.label !== 'string') { problems.push(`${at} needs a label`); continue; }
     if (!Array.isArray(font.match) || !font.match.length || font.match.some((m: Json) => typeof m !== 'string' || m !== m.toLowerCase() || /[^a-z0-9]/.test(m))) problems.push(`${at}.match must list lowercase letters and digits`);
     if (font.exclude !== undefined && (!Array.isArray(font.exclude) || font.exclude.some((m: Json) => typeof m !== 'string' || m !== m.toLowerCase() || /[^a-z0-9]/.test(m) || !font.match.some((p: Json) => m.startsWith(p))))) problems.push(`${at}.exclude must list lowercase letters and digits that start with one of its match prefixes`);
+    if (font.titlesKeepExtent !== undefined && typeof font.titlesKeepExtent !== 'boolean') problems.push(`${at}.titlesKeepExtent must be true or false`);
     if (typeof font.xHeight !== 'number' || font.xHeight <= 0 || font.xHeight > 1) problems.push(`${at}.xHeight must be a share of the text size`);
     const bands = Array.isArray(font.bands) ? font.bands : [];
     if (!bands.length || bands[0].from > 6) problems.push(`${at}.bands must start at or below 6`);
@@ -503,6 +566,14 @@ function validateResolvedMode(mode: string, tree: Json, problems: string[]) {
       if (x.appleStartsAtFontSize !== undefined && typeof x.appleStartsAtFontSize !== 'boolean') problems.push(`${where}: typography.${name} extension "appleStartsAtFontSize" must be true or false`);
       if (x.appleLeading !== 'tight' && x.appleLeading !== 'standard') problems.push(`${where}: typography.${name} extension "appleLeading" must be "tight" or "standard" (got ${JSON.stringify(x.appleLeading)})`);
       const px = tok.$value.lineHeight * size;
+      if (isTitleRole(name)) {
+        const title = lineExtentOf(tree)?.title;
+        const body = tree.typography?.body?.$value?.lineHeight;
+        if (isTitleLines(title) && typeof body === 'number' && Math.abs(px - titleLineHeight(title, size, body)) > 1e-4) {
+          problems.push(`${where}: typography.${name} lineHeight x fontSize must be ${titleLineHeight(title, size, body)}px, the line height of a title of that size (got ${px})`);
+        }
+        continue;
+      }
       if (Math.abs(px - Math.round(px)) > 1e-6) problems.push(`${where}: typography.${name} lineHeight x fontSize must be whole pixels (got ${px})`);
       const wanted = webLineHeight(lineExtentOf(tree), x.slot, tok.$value.fontWeight, size);
       if (wanted !== undefined && Math.abs(px - wanted) > 1e-6) {
@@ -600,6 +671,7 @@ function buildFlat(trees: Json) {
   flat.lineExtent = {
     gap: extent.gap,
     proseGap: extent.proseGap,
+    title: { bodySize: extent.title.bodySize, points: extent.title.points.map((p: Json) => ({ size: p.size, ratio: p.ratio })) },
     apple: { sans: extent.apple.sans, mono: extent.apple.mono },
     web: { sans: [...extent.web.sans], mono: [...extent.web.mono] },
     fonts: Object.fromEntries(entries(extent.fonts).map(([key, font]) => [key, {
@@ -607,6 +679,7 @@ function buildFlat(trees: Json) {
       match: font.match,
       exclude: font.exclude ?? [],
       note: font.note,
+      titlesKeepExtent: font.titlesKeepExtent ?? false,
       xHeight: font.xHeight,
       bands: font.bands.map((b: Json) => ({ from: b.from, 400: b[400], 500: b[500], 800: b[800], 900: b[900] }))
     }]))

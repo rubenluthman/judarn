@@ -175,6 +175,14 @@ describe('checks on a page', () => {
       assert.match((await gaps('.by b{background:#ddd;padding:6px}', 'Short', '<b>Chip</b>')).join(), /the letters overlap by/);
       assert.strictEqual(await p.locator('h2').textContent(), 'Short', 'the page keeps its own text');
       assert.match((await checkLineGaps(p, '.none')).join(), /nothing matches/);
+      // A byline keeps 8 px under a title: at 0 it is too near, at 12 one step too far.
+      const byline = async (px: number): Promise<string> => {
+        await gaps(`.by{margin-top:${px}px}`);
+        return (await checkLineGaps(p, '.by', { space: 8 })).join();
+      };
+      assert.strictEqual(await byline(8), '');
+      assert.match(await byline(0), /under the 8 px they keep/);
+      assert.match(await byline(12), /room for one more 4 px step/);
     } finally {
       await browser.close();
     }

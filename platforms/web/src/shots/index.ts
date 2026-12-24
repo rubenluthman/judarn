@@ -147,14 +147,15 @@ export async function checkTouchTargets(page: Page, rules: TouchRules = {}): Pro
 }
 
 /**
- * Lines that belong together, such as a title and its byline (DESIGN.md section 2). `lower` selects each second line; the
+ * Lines that belong together, such as a label and its value (DESIGN.md section 2). `lower` selects each second line; the
  * element before it is the first. The gap is measured between letters, in the worst case the faces can draw: a
  * descender (g j p q y) or a filled chip above, an accent (Å Ä Ö É) or a chip below. It fails when the letters
  * overlap by more than the half px a line box rounds by, and when the lines could sit one 4 px step closer. The first line is measured on one line and on two,
- * because a tap area gives a short title room that a wrapped one loses.
+ * because a tap area gives a short title room that a wrapped one loses. `space` is the px the two lines keep on top of
+ * that, such as the 8 under a title.
  */
-export async function checkLineGaps(page: Page, lower: string): Promise<string[]> {
-  return page.evaluate(async (selector) => {
+export async function checkLineGaps(page: Page, lower: string, { space = 0 }: { space?: number } = {}): Promise<string[]> {
+  return page.evaluate(async ({ selector, space }) => {
     await document.fonts.ready;
     const context = document.createElement('canvas').getContext('2d')!;
     type Ink = { top: number; bottom: number };
@@ -218,10 +219,11 @@ export async function checkLineGaps(page: Page, lower: string): Promise<string[]
       if (!gaps.length) { problems.push(`${name}: no ink to measure`); continue; }
       const gap = Math.min(...gaps);
       if (gap < -0.5) problems.push(`${name}: the letters overlap by ${(-gap).toFixed(1)} px`);
-      else if (gap >= 4) problems.push(`${name}: ${gap.toFixed(1)} px between the letters, room for one more 4 px step`);
+      else if (gap - space < -0.5) problems.push(`${name}: ${gap.toFixed(1)} px between the letters, under the ${space} px they keep`);
+      else if (gap - space >= 4) problems.push(`${name}: ${gap.toFixed(1)} px between the letters, room for one more 4 px step`);
     }
     return problems;
-  }, lower);
+  }, { selector: lower, space });
 }
 
 /**
