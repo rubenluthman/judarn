@@ -123,6 +123,36 @@ struct RadioAccessoryTests {
         }
     }
 
+    @Test("The bare part of a card chooses it, unless the option is disabled")
+    func bareCardArea() async throws {
+        var chosen: String?
+        let selection = Binding(get: { chosen }, set: { chosen = $0 })
+        for (option, isDisabled) in [("open", false), ("closed", true)] {
+            // The tall title leaves the card bare under the 10 pt accessory.
+            let group = JudarnRadioGroup("Program", options: [.init(option, title: "Full body", description: "Three sessions a week on alternate days, with a rest day between", isDisabled: isDisabled)], selection: selection) { _ in
+                Color.red.frame(width: 60, height: 10)
+            }
+            let host = NSHostingView(rootView: group.frame(width: 240))
+            let window = NSWindow(contentRect: CGRect(origin: .zero, size: host.fittingSize), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            window.orderBack(nil)
+            defer { window.close() }
+            host.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            chosen = nil
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let click = try #require(NSEvent.mouseEvent(
+                    with: type, location: CGPoint(x: 210, y: 12), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                ))
+                window.sendEvent(click)
+            }
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(chosen == (isDisabled ? nil : option), "\(option)")
+        }
+    }
+
     // A radio group's picker drops the hint it is given on macOS, so the visible line is the one VoiceOver reads.
     @Test("VoiceOver reads a group's hint once, and hears that it is invalid", arguments: [false, true])
     func hintIsReadOnce(isCard: Bool) async throws {
