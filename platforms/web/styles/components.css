@@ -825,7 +825,7 @@ button.jd-heat__day:active { background-color: var(--ink-60); color: var(--paper
 .jd-heat--months .jd-heat__grid { width: 100%; min-width: calc(7 * (1.6rem + 6px)); max-width: 30rem; table-layout: fixed; }
 .jd-heat__month {
   caption-side: top; text-align: start; color: var(--ink-100);
-  font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none)); font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body) calc(var(--jd-title-room-body) + var(--space-1)); letter-spacing: var(--track-head);
+  font-family: var(--jd-font-body); font-size-adjust: none; font-weight: var(--weight-bold); font-size: var(--size-h4); line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body) calc(var(--jd-title-room-body) + var(--space-1)); letter-spacing: var(--track-head);
 }
 .jd-heat--months .jd-heat__weekday { text-align: center; padding-block-end: var(--space-half); }
 .jd-heat--months td { padding: 1px; }
@@ -866,6 +866,7 @@ button.jd-heat__day:active { background-color: var(--ink-60); color: var(--paper
   .jd-heat__day, .jd-heat--weeks .jd-heat__day::after { border-color: GrayText; }
   /* The mode removes gradients, so these boxes opt out and name the system colors themselves. */
   .jd-heat--weeks .jd-heat__day[data-level] { forced-color-adjust: none; background: linear-gradient(CanvasText 0 0) center / var(--_jd-heat-size) var(--_jd-heat-size) no-repeat content-box; }
+  .jd-heat--weeks .jd-heat__day:focus-visible { outline-color: Highlight; }
   .jd-heat__day[data-level="0"] { --_jd-heat-size: 0%; }
   .jd-heat__day[data-level="1"] { --_jd-heat-size: 20%; }
   .jd-heat__day[data-level="2"] { --_jd-heat-size: 35%; }
@@ -1041,7 +1042,6 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   .jd-error-summary__list > li { display: grid; min-height: var(--jd-space-touch); }
   .jd-error-summary__list .jd-link { display: grid; align-content: center; }
 }
-.jd-error-summary:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
 .jd-error-summary:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; }
 
 /* ---- EMPTY STATE --------------------------------------------------------- */

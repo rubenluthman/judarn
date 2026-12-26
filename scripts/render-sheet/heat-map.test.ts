@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { chromium, webkit, type Browser, type Page } from 'playwright-core';
+import { chromium, webkit, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 
 const WEB = path.join(import.meta.dirname, '../../platforms/web');
 const read = (file: string): string => fs.readFileSync(path.join(WEB, file), 'utf8');
@@ -18,21 +18,24 @@ const CSS = ['styles/colors_and_type.css', 'styles/components.css'].map(read);
 const CALENDAR = `window.calendar = (() => { const module = { exports: {} }; ${read('dist/calendar/index.cjs')}\nreturn module.exports; })();`;
 const APP = `
   const h = React.createElement, ui = JudarnDesignSystem;
-  window.App = ({ layout }) => {
+  window.App = ({ layout, from = '2026-03-01', to = '2027-02-28' }) => {
     const [day, setDay] = React.useState('2027-02-10');
-    return h(ui.HeatMap, { label: 'Training', layout, from: '2026-03-01', to: '2027-02-28', values: { '2027-02-10': 2 },
+    return h(ui.HeatMap, { label: 'Training', layout, from, to, values: { '2027-02-10': 2 },
       describe: (value) => value + ' workouts', selected: day, onSelect: setDay });
   };`;
 
-async function open(browser: Browser, kind: 'react' | 'plain', layout: 'months' | 'weeks'): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
+interface Period { from: string; to: string }
+
+async function open(browser: Browser, kind: 'react' | 'plain', layout: 'months' | 'weeks', period?: Period, options: BrowserContextOptions = {}): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 390, height: 700 }, ...options });
   await page.setContent(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${CSS.map((c) => `<style>${c}</style>`).join('')}</head><body><button id="before">Before</button><div id="root"></div><button id="after">After</button></body></html>`);
   for (const content of [umd('react'), umd('react-dom'), read('dist/_ds_bundle.js'), CALENDAR, APP]) await page.addScriptTag({ content });
-  await page.evaluate(({ kind, layout }) => {
+  await page.evaluate(({ kind, layout, period }) => {
+    // any: React, ReactDOM and the package arrive as page globals from script tags, so no import types them here.
     const w = window as unknown as Record<string, any>;
     const root = document.getElementById('root')!;
     const reactRoot = w.ReactDOM.createRoot(root);
-    w.ReactDOM.flushSync(() => reactRoot.render(w.React.createElement(w.App, { layout })));
+    w.ReactDOM.flushSync(() => reactRoot.render(w.React.createElement(w.App, { layout, ...period })));
     if (kind === 'plain') {
       // The same markup with no React behind it, and without the Tab stops React wrote.
       const html = root.innerHTML;
@@ -41,7 +44,7 @@ async function open(browser: Browser, kind: 'react' | 'plain', layout: 'months' 
       for (const day of root.querySelectorAll('button')) day.removeAttribute('tabindex');
       w.detach = w.calendar.attachHeatMapKeys(root.firstElementChild);
     }
-  }, { kind, layout });
+  }, { kind, layout, period });
   return page;
 }
 
@@ -85,6 +88,20 @@ describe('heat map', { concurrency: ENGINES.length }, () => {
           }
         });
 
+        test(`${kind}: Home and End stop at the first and last day of the period`, async () => {
+          // 3 February 2027 is a Wednesday, so both weeks at the ends are partial.
+          for (const layout of ['months', 'weeks'] as const) {
+            const page = await open(browser, kind, layout, { from: '2027-02-03', to: '2027-02-10' });
+            try {
+              for (const [start, key, end] of [['2027-02-05', 'Home', '2027-02-03'], ['2027-02-08', 'End', '2027-02-10'], ['2027-02-04', 'End', '2027-02-07']]) {
+                await page.focus(`[data-date="${start}"]`);
+                await page.keyboard.press(key);
+                assert.strictEqual(await focused(page), end, `${layout}: ${key} from ${start}`);
+              }
+            } finally { await page.close(); }
+          }
+        });
+
         for (const text of [16, 32]) test(`${kind}: in weeks at ${text}px text, a day the keys reach is never behind the weekday names or off the edge`, async () => {
           const page = await open(browser, kind, 'weeks');
           try {
@@ -116,6 +133,23 @@ describe('heat map', { concurrency: ENGINES.length }, () => {
             assert.ok(hovered !== rest && hovered !== picked, `${layout}: rest ${rest}, hover ${hovered}, picked ${picked}`);
             await page.hover('[data-date="2027-02-10"]');
             assert.strictEqual(await edge('2027-02-10'), picked, layout);
+          } finally { await page.close(); }
+        }
+      });
+
+      test('the focus ring keeps a system color in Windows high contrast', { skip: engine.name === 'webkit' && 'WebKit has no forced colors' }, async () => {
+        for (const layout of ['months', 'weeks'] as const) {
+          const page = await open(browser, 'react', layout, undefined, { forcedColors: 'active', colorScheme: 'dark' });
+          try {
+            await page.addStyleTag({ content: ':root { --jd-accent: #1a1a80; }' });
+            await page.focus('#before');
+            await page.keyboard.press(engine.tab);
+            const [ring, system] = await page.evaluate(() => {
+              const probe = document.body.appendChild(document.createElement('i'));
+              probe.style.cssText = 'forced-color-adjust: none; color: Highlight';
+              return [getComputedStyle(document.activeElement!).outlineColor, getComputedStyle(probe).color];
+            });
+            assert.strictEqual(ring, system, layout);
           } finally { await page.close(); }
         }
       });

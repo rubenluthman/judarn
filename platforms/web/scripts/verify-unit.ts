@@ -737,6 +737,8 @@ test('calendar gives whole weeks and months, on either week start, and refuses a
   assert.deepStrictEqual(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'a'].map((key) => moved(key, 'months')),
     ['2027-02-09', '2027-02-11', '2027-02-03', '2027-02-17', '2027-02-08', '2027-02-14', null]);
   assert.deepStrictEqual(['ArrowLeft', 'ArrowUp'].map((key) => moved(key, 'weeks')), ['2027-02-03', '2027-02-09']);
+  const inside = (key: string, from: string, to: string) => dayAfterKey('2027-02-10', key, 'months', 1, { from, to });
+  assert.deepStrictEqual([inside('Home', '2027-02-09', '2027-02-28'), inside('End', '2027-02-01', '2027-02-12'), inside('Home', '2027-01-01', '2027-02-28')], ['2027-02-09', '2027-02-12', '2027-02-08']);
 });
 
 test('HeatMap says every day in words, has one Tab stop, and is a picture of days without onSelect', () => {

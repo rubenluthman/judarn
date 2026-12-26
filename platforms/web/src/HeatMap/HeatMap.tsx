@@ -72,7 +72,7 @@ export function HeatMap({
 
   function onKeyDown(event: React.KeyboardEvent, date: string) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const next = dayAfterKey(date, event.key, layout, weekStart);
+    const next = dayAfterKey(date, event.key, layout, weekStart, { from, to });
     if (next === null) return;
     event.preventDefault();
     if (root.current) focusDay(root.current, next);

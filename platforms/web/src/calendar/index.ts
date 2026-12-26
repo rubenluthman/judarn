@@ -89,13 +89,22 @@ export function weekdayNames(lang: CalendarLang = 'en', weekStart: Weekday = 1):
   }));
 }
 
-/** The day an arrow key, Home or End moves to, or null for any other key. A week runs across in `months` and down in `weeks`. */
-export function dayAfterKey(date: string, key: string, layout: HeatMapLayout, weekStart: Weekday = 1): string | null {
+/**
+ * The day an arrow key, Home or End moves to, or null for any other key. A week runs across in `months` and down in `weeks`.
+ * With a `period`, Home and End stop at its first and last day, where the week holds days outside it.
+ */
+export function dayAfterKey(date: string, key: string, layout: HeatMapLayout, weekStart: Weekday = 1, period?: { from: string; to: string }): string | null {
   const [day, week] = layout === 'months' ? [['ArrowLeft', 'ArrowRight'], ['ArrowUp', 'ArrowDown']] : [['ArrowUp', 'ArrowDown'], ['ArrowLeft', 'ArrowRight']];
   if (day.includes(key)) return addDays(date, key === day[0] ? -1 : 1);
   if (week.includes(key)) return addDays(date, key === week[0] ? -7 : 7);
-  if (key === 'Home') return addDays(date, -dayOfWeek(date, weekStart));
-  if (key === 'End') return addDays(date, 6 - dayOfWeek(date, weekStart));
+  if (key === 'Home') {
+    const first = addDays(date, -dayOfWeek(date, weekStart));
+    return period && first < period.from ? period.from : first;
+  }
+  if (key === 'End') {
+    const last = addDays(date, 6 - dayOfWeek(date, weekStart));
+    return period && last > period.to ? period.to : last;
+  }
   return null;
 }
 
@@ -125,7 +134,9 @@ export function attachHeatMapKeys(root: HTMLElement, options: HeatMapKeysOptions
   const onKey = (event: KeyboardEvent) => {
     const from = (event.target as Element).closest?.<HTMLButtonElement>('button[data-date]');
     if (!from || event.altKey || event.ctrlKey || event.metaKey) return;
-    const to = dayAfterKey(from.dataset.date as string, event.key, layout, options.weekStart);
+    const dates = days().map((day) => day.dataset.date as string).sort();
+    const period = { from: dates[0], to: dates[dates.length - 1] };
+    const to = dayAfterKey(from.dataset.date as string, event.key, layout, options.weekStart, period);
     if (to === null) return;
     event.preventDefault();
     focusDay(root, to);
