@@ -354,7 +354,7 @@ export function report(r: SweepResult, outDir: string): number {
   if (r.failures.length) console.log(`Failed pages:\n${r.failures.join('\n')}`);
   if (r.problems.length) console.log(`Problems:\n${r.problems.join('\n')}`);
   if (r.accepted.length) console.log(`Accepted problems:\n${r.accepted.join('\n')}`);
-  if (!r.problems.length && !r.accepted.length) console.log('No horizontal scroll and no touch targets under 44 px.');
+  if (!r.failures.length && !r.problems.length && !r.accepted.length) console.log('No horizontal scroll and no touch targets under 44 px.');
   console.log(`Screenshots in ${outDir}/`);
   return r.failures.length || r.problems.length ? 1 : 0;
 }

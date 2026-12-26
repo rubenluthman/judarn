@@ -93,6 +93,11 @@ describe('sweep in Chromium', () => {
   test('a 404 fails', async () => {
     const r = await run('missing');
     assert.match(r.failures[0], /status 404/);
+    const said: string[] = [];
+    const log = console.log;
+    console.log = (line: string) => { said.push(line); };
+    try { assert.strictEqual(report(r, out), 1); } finally { console.log = log; }
+    assert.ok(!said.some((line) => line.startsWith('No horizontal scroll')), 'a page that never ran is not called good');
   });
   test('a 40 px button fails the run', async () => {
     const r = await run('small-target');
