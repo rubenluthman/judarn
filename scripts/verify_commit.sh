@@ -83,7 +83,7 @@ else
 
   echo "9. Render sheet (web components in Chrome, field heights in WebKit too)..."
   quiet node --test scripts/render-sheet/known.test.ts
-  quiet node --test scripts/render-sheet/field-height.test.ts
+  quiet node --test scripts/render-sheet/field-height.test.ts scripts/render-sheet/title-room.test.ts
   quiet node --test scripts/render-sheet/units.test.ts
   quiet node --test scripts/render-sheet/shots.test.ts
   quiet node --test scripts/render-sheet/forms.test.ts scripts/render-sheet/heat-map.test.ts
