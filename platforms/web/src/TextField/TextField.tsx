@@ -135,7 +135,10 @@ function Field({
   const fid = id || generated;
   const hintId = hint ? `${fid}-hint` : undefined;
   const errorId = error ? `${fid}-error` : undefined;
-  const lang = (rest as { lang?: string }).lang === "sv" ? "sv" : "en";
+  const langProp = (rest as { lang?: string }).lang;
+  const lang = langProp === "sv" ? "sv" : "en";
+  // The built-in words name their own language, because `lang` goes on the control and may be neither of the two.
+  const wordsLang = langProp ? lang : undefined;
   const marker = requirement ? (requirementLabel ?? MARKERS[lang][requirement]) : undefined;
   const countId = counted ? `${fid}-count` : undefined;
   const describedBy = [describedByProp, hintId, errorId, countId].filter(Boolean).join(" ") || undefined;
@@ -160,13 +163,13 @@ function Field({
       {label || marker ? (
         <label className={cx("jd-field__label", labelCasing === "asWritten" && "t-as-written")} htmlFor={fid}>
           {label}
-          {marker ? <span className="jd-field__marker">{label ? " " : null}{marker}</span> : null}
+          {marker ? <span lang={requirementLabel === undefined ? wordsLang : undefined} className="jd-field__marker">{label ? " " : null}{marker}</span> : null}
         </label>
       ) : null}
       {hint ? <span className="jd-field__hint" id={hintId}>{hint}</span> : null}
       {error ? <span className="jd-field__hint is-error" id={errorId}>{error}</span> : null}
       {counted ? (
-        <span className={cx("jd-field__count", counted.count.over && "is-over")}>
+        <span lang={wordsLang} className={cx("jd-field__count", counted.count.over && "is-over")}>
           <span className="jd-visually-hidden" id={countId}>{counted.count.limitText}</span>
           <span aria-hidden="true">{counted.count.text}</span>
           <span className="jd-visually-hidden" aria-live="polite" ref={counted.region} />

@@ -335,6 +335,7 @@ test('TextField with a limit puts the count between the error and the control, a
   assert.match(over, /aria-invalid="true"/);
   assert.match(over, /class="jd-field__count is-over"/);
   assert.match(over, /2 tecken för mycket/);
+  assert.match(over, /<span lang="sv" class="jd-field__count/, 'the built-in words say their own language');
 });
 
 test('ErrorSummary lists each error as a link to its field, and draws nothing without errors', () => {
@@ -350,8 +351,9 @@ test('ErrorSummary lists each error as a link to its field, and draws nothing wi
 test('TextField marks the rarer of optional and required on the label row, in English or Swedish', () => {
   const label = (props: Record<string, unknown>): string => render(h(TextField, { label: 'Name', ...props })).match(/<label[^>]*>.*?<\/label>/)![0];
   assert.match(label({ requirement: 'optional' }), /Name<span class="jd-field__marker"> Optional<\/span>/);
-  assert.match(label({ requirement: 'required', lang: 'sv' }), /Obligatoriskt/);
-  assert.match(label({ requirement: 'optional', requirementLabel: 'Not needed' }), /Not needed/);
+  assert.match(label({ requirement: 'required', lang: 'sv' }), /<span lang="sv" class="jd-field__marker"> Obligatoriskt</);
+  assert.match(label({ requirement: 'optional', lang: 'de' }), /<span lang="en" class="jd-field__marker"> Optional</, 'a language with no words of its own gets the English ones, marked as English');
+  assert.match(label({ requirement: 'optional', requirementLabel: 'Not needed', lang: 'sv' }), /<span class="jd-field__marker"> Not needed</, 'a marker the page wrote is in the page’s language');
   assert.ok(!label({}).includes('jd-field__marker'), 'no marker unless asked');
   assert.match(render(h(TextField, { label: 'Name', requirement: 'required' })), /<input[^>]*aria-required="true"/);
   assert.ok(!/aria-required/.test(render(h(TextField, { label: 'Name', requirement: 'optional' }))), 'optional adds no required state');
