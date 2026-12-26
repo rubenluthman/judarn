@@ -1,7 +1,7 @@
 /**
  * Fails when Apple code draws a control the host already has (docs/DESIGN.md, "A custom control needs a measured failure of the host's own").
- * Flags a custom `ButtonStyle`, `PrimitiveButtonStyle` or `ToggleStyle`, `.textFieldStyle(.plain)`, a drawn focus ring and a fixed
- * `.animation(.linear`, unless the line above says why: `// Measured failure: <what failed, where measured>` or `// Host has none: <the control the system lacks>`.
+ * Flags a custom `ButtonStyle`, `PrimitiveButtonStyle` or `ToggleStyle`, `.textFieldStyle(.plain)`, a drawn focus ring whose color is
+ * named for one and a fixed `.linear` animation, unless the line above says why: `// Measured failure: <what failed, where measured>` or `// Host has none: <the control the system lacks>`.
  * `node scripts/check-apple-drift.ts`.
  */
 import fs from 'node:fs';
@@ -16,29 +16,29 @@ export const ALLOWED_TYPES: Record<string, string> = {
 };
 
 const RULES: { rule: string; test: RegExp }[] = [
-  { rule: 'custom button or toggle style', test: /\b(?:struct|class|enum)\s+(\w+)\s*:[^{]*\b(?:Primitive)?ButtonStyle\b|\b(?:struct|class|enum)\s+(\w+)\s*:[^{]*\bToggleStyle\b/ },
-  { rule: '.textFieldStyle(.plain)', test: /\.textFieldStyle\(\s*\.plain\s*\)/ },
-  { rule: 'drawn focus ring', test: /\.stroke(?:Border)?\(.*[Ff]ocusRing/ },
-  { rule: 'fixed .animation(.linear', test: /\.animation\(\s*\.linear/ },
+  // The conformances may stand on the lines after the name, up to the opening brace.
+  { rule: 'custom button or toggle style', test: /\b(?:struct|class|enum|extension)\s+([\w.]+)\s*(?:<[^{]*?>\s*)?:[^{]*?\b(?:(?:Primitive)?Button|Toggle)Style\b/g },
+  { rule: '.textFieldStyle(.plain)', test: /\.textFieldStyle\(\s*(?:\.plain\b|PlainTextFieldStyle\b)/g },
+  { rule: 'drawn focus ring', test: /\.stroke(?:Border)?\(.*[Ff]ocusRing/g },
+  { rule: 'fixed .linear animation', test: /(?:\.animation|\bwithAnimation)\(\s*\.linear/g },
 ];
 
 const MARKER = /^\s*\/\/\s*(?:Measured failure|Host has none):\s*(\S.{9,})$/;
 
 export function check(file: string, source: string): string[] {
   const lines = source.split('\n');
-  const problems: string[] = [];
-  lines.forEach((line, i) => {
-    if (/^\s*\/\//.test(line)) return;
-    for (const { rule, test } of RULES) {
-      const m = test.exec(line);
-      if (!m) continue;
-      const name = m[1] ?? m[2];
-      if (name && name in ALLOWED_TYPES) continue;
-      if (i > 0 && MARKER.test(lines[i - 1]!)) continue;
-      problems.push(`${file}:${i + 1}: ${rule}. Say why on the line above: "// Measured failure: <what failed, where measured>" or "// Host has none: <the control the system lacks>".`);
+  // A comment becomes spaces, so positions keep their lines.
+  const code = source.replace(/\/\/.*/g, (comment) => ' '.repeat(comment.length));
+  const problems: { line: number; text: string }[] = [];
+  for (const { rule, test } of RULES) {
+    for (const m of code.matchAll(test)) {
+      if (m[1] && m[1] in ALLOWED_TYPES) continue;
+      const line = code.slice(0, m.index).split('\n').length;
+      if (line > 1 && MARKER.test(lines[line - 2]!)) continue;
+      problems.push({ line, text: `${file}:${line}: ${rule}. Say why on the line above: "// Measured failure: <what failed, where measured>" or "// Host has none: <the control the system lacks>".` });
     }
-  });
-  return problems;
+  }
+  return problems.sort((a, b) => a.line - b.line).map((p) => p.text);
 }
 
 function swiftFiles(dir: string): string[] {

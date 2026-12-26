@@ -10,6 +10,11 @@ const SNIPPETS: Record<string, string> = {
   'a ToggleStyle': 'struct Sw: ToggleStyle {',
   'a plain text field': '    .textFieldStyle(.plain)',
   'a drawn focus ring': '    .strokeBorder(focusRingColor, lineWidth: 2)',
+  'a style given in an extension': 'extension MyStyle: ButtonStyle {',
+  'a style with a generic type': 'struct MyStyle<Label: View>: ButtonStyle {',
+  'a conformance on the next lines': 'struct MyStyle:\n    Sendable,\n    ButtonStyle\n{',
+  'a plain text field by its type': '    .textFieldStyle(PlainTextFieldStyle())',
+  'a linear withAnimation': '    withAnimation(.linear(duration: 0.2)) { open = true }',
   'a fixed linear animation': '    .animation(.linear(duration: 0.2), value: x)',
 };
 
@@ -36,6 +41,9 @@ test('JudarnButtonStyle is allowed and a new PrimitiveButtonStyle is not', () =>
 });
 
 test('comments and uses of a style are not hits', () => {
+  assert.equal(check('X.swift', 'struct S: View {\n  let style: any ButtonStyle\n}').length, 0);
+  assert.equal(check('X.swift', 'struct S: View { var body: some View { row }\n}\nfunc f<S: ButtonStyle>(_ s: S) {}').length, 0);
+  assert.equal(check('X.swift', 'struct S: // a ButtonStyle would do\n  View {}').length, 0);
   assert.equal(check('X.swift', '/// struct S: ButtonStyle {\n.buttonStyle(JudarnButtonStyle())').length, 0);
 });
 
