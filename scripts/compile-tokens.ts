@@ -2052,13 +2052,17 @@ public extension JudarnTypographyStyle {
 
     /// The room a title's letters need beyond its closer line height, in points, for text views SwiftUI cannot reach: set it as
     /// inset above and below the text, or the view cuts the first line's accents or the last line's descenders. Zero for a role
-    /// that is not a title, and for a font that is not in the table or whose titles keep their extent. Pass the font as in \`lineHeight(fontName:pointSize:)\`.
+    /// that is not a title, and for a font whose titles keep their extent. A font that is not in the table takes its own ascent and descent. Pass the font as in \`lineHeight(fontName:pointSize:)\`.
     @MainActor
     func titleRoom(fontName: String? = nil, pointSize: CGFloat) -> CGFloat {
         let modifier = typographyModifier
         guard modifier.isTitle, !JudarnLineHeight.keepsTitleExtent(fontName: fontName),
-              let lines = lineHeight(fontName: fontName, pointSize: pointSize),
-              let letters = JudarnLineHeight.points(fontName: fontName, weight: modifier.lineHeightWeight, pointSize: pointSize) else { return 0 }
+              let lines = lineHeight(fontName: fontName, pointSize: pointSize) else { return 0 }
+        let measured = JudarnLineHeight.points(fontName: fontName, weight: modifier.lineHeightWeight, pointSize: pointSize)
+        let letters = measured ?? {
+            let font = CTFontCreateWithName((fontName ?? "") as CFString, pointSize, nil)
+            return CTFontGetAscent(font) + CTFontGetDescent(font)
+        }()
         return JudarnLineHeight.titleRoom(letters: letters, lines: lines)
     }
 }

@@ -684,6 +684,17 @@ struct TypographyTests {
         #expect(JudarnTypographyStyle.mono.lineHeight(for: mono) == CGFloat((1.148 + 0.03) * 12))
     }
 
+    @Test("A title in a font Judarn has not measured gets room for the letters its closer line leaves out")
+    func titleRoomOfAnUnmeasuredFont() throws {
+        let font = try #require(NSFont(name: "Papyrus", size: 64))
+        let line = try #require(JudarnTypographyStyle.h1.lineHeight(for: font))
+        let room = JudarnTypographyStyle.h1.titleRoom(for: font)
+        #expect(abs(room - (CTFontGetAscent(font) + CTFontGetDescent(font) - line + 1)) < 0.01)
+        #expect(room > 30, "\(room)")
+        #expect(JudarnTypographyStyle.h1.titleRoom(fontName: "Papyrus", pointSize: 64) == room)
+        #expect(JudarnTypographyStyle.body.titleRoom(for: font) == 0)
+    }
+
     @Test("AppKit fonts match the SwiftUI modifier metrics")
     func appKitFonts() {
         for style in JudarnTypographyStyle.allCases {
