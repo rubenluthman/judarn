@@ -145,39 +145,49 @@ public struct JudarnHeatMap: View {
                     ForEach(JudarnHeatDays.weekdays(calendar: calendar), id: \.self) { note($0).frame(height: pitch) }
                 }
                 .accessibilityHidden(true)
-                ScrollView(.horizontal) {
-                    HStack(alignment: .bottom, spacing: 0) {
-                        ForEach(weeks.indices, id: \.self) { index in
-                            VStack(spacing: 0) {
-                                ForEach(weeks[index].indices, id: \.self) { row in
-                                    if let date = weeks[index][row] {
-                                        day(date, calendar: calendar, maximum: maximum, fills: fills)
-                                    } else {
-                                        Color.clear
+                ScrollViewReader { scroller in
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .bottom, spacing: 0) {
+                            ForEach(weeks.indices, id: \.self) { index in
+                                VStack(spacing: 0) {
+                                    ForEach(weeks[index].indices, id: \.self) { row in
+                                        if let date = weeks[index][row] {
+                                            day(date, calendar: calendar, maximum: maximum, fills: fills)
+                                        } else {
+                                            Color.clear
+                                        }
+                                    }
+                                    .frame(width: pitch, height: pitch)
+                                }
+                                .padding(.top, pitch)
+                                // The name is wider than its column, so it lies over the columns after it.
+                                .overlay(alignment: .topLeading) {
+                                    if let first = names[index] {
+                                        note(Self.monthShortName(first, calendar: calendar, locale: locale))
+                                            .fixedSize()
+                                            .frame(height: pitch)
+                                            .accessibilityHidden(true)
                                     }
                                 }
-                                .frame(width: pitch, height: pitch)
-                            }
-                            .padding(.top, pitch)
-                            // The name is wider than its column, so it lies over the columns after it.
-                            .overlay(alignment: .topLeading) {
-                                if let first = names[index] {
-                                    note(first.formatted(Self.style(calendar, locale).month(.abbreviated)))
-                                        .fixedSize()
-                                        .frame(height: pitch)
-                                        .accessibilityHidden(true)
-                                }
+                                .id(Self.weekID(index))
                             }
                         }
                     }
+                    .defaultScrollAnchor(.trailing)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .onChange(of: selection?.wrappedValue) { _, picked in
+                        guard let picked, let week = weeks.firstIndex(where: { $0.contains(calendar.startOfDay(for: picked)) }) else { return }
+                        scroller.scrollTo(Self.weekID(week))
+                    }
                 }
-                .defaultScrollAnchor(.trailing)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             }
             JudarnHeatLegend(fills: fills, side: shownPitch - JudarnSpacing.ruleBold)
                 .accessibilityHidden(true)
         }
     }
+
+    /// A column's name for the scroll view, which a day's row number must not match.
+    private static func weekID(_ index: Int) -> String { "week \(index)" }
 
     // MARK: A day
 
@@ -257,6 +267,12 @@ public struct JudarnHeatMap: View {
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
 
+    /// "Feb", without the dot some languages put after it, because the name stands alone over its weeks.
+    static func monthShortName(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+        let name = date.formatted(style(calendar, locale).month(.abbreviated))
+        return name.hasSuffix(".") ? String(name.dropLast()) : name
+    }
+
     // MARK: Levels
 
     /// 0 for nothing, else the quarter of the maximum the value reaches, so any value above 0 shows.
@@ -310,14 +326,9 @@ public struct JudarnHeatMap: View {
                     .focusable(interactions: .activate)
                     .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .home, .end]) { press in
                         guard press.modifiers.isDisjoint(with: [.command, .option, .control]) else { return .ignored }
-                        let last = calendar.startOfDay(for: days.upperBound)
-                        guard let picked = selection.wrappedValue else {
-                            selection.wrappedValue = last
-                            return .handled
+                        if let next = JudarnHeatDays.pick(after: press.key, from: selection.wrappedValue, in: days, layout: layout, calendar: calendar) {
+                            selection.wrappedValue = next
                         }
-                        let next = JudarnHeatDays.day(after: press.key, from: picked, layout: layout, calendar: calendar)
-                        guard let next, next >= calendar.startOfDay(for: days.lowerBound), next <= last else { return .handled }
-                        selection.wrappedValue = next
                         return .handled
                     }
             } else {
@@ -425,6 +436,16 @@ enum JudarnHeatDays {
             let end = position + 1 < starts.count ? starts[position + 1] : firsts.count
             return end - index > 2 ? firsts[index] : nil
         }
+    }
+
+    /// The day a key picks, or nil when the key moves nowhere inside the period. With no picked day in the period, any key
+    /// picks the last one. Home and End stop at the period's own first and last day.
+    static func pick(after key: KeyEquivalent, from picked: Date?, in days: ClosedRange<Date>, layout: JudarnHeatMap.Layout, calendar: Calendar) -> Date? {
+        let period = calendar.startOfDay(for: days.lowerBound)...calendar.startOfDay(for: days.upperBound)
+        guard let picked, period.contains(calendar.startOfDay(for: picked)) else { return period.upperBound }
+        guard let next = day(after: key, from: picked, layout: layout, calendar: calendar) else { return nil }
+        if key == .home || key == .end { return min(max(next, period.lowerBound), period.upperBound) }
+        return period.contains(next) ? next : nil
     }
 
     /// The day a key moves to, or nil for a key that moves nowhere. A week runs across in `.months` and down in `.weeks`.

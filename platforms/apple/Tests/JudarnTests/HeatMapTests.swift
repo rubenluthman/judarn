@@ -67,6 +67,25 @@ struct HeatMapTests {
         #expect(keys.map { moved($0, .weeks) } == [3, 17, 9, 11, 8, 14, nil])
     }
 
+    @Test("A key keeps to the period, and starts at its last day when the picked day is outside it")
+    func keysInThePeriod() throws {
+        let calendar = try calendar()
+        // 3 February 2027 is a Wednesday, so both weeks at the ends are partial.
+        let days = try day("2027-02-03", calendar)...day("2027-02-10", calendar)
+        func picked(_ key: KeyEquivalent, from date: String?) throws -> String? {
+            let next = try JudarnHeatDays.pick(after: key, from: date.map { try day($0, calendar) }, in: days, layout: .months, calendar: calendar)
+            return next.map { "\(calendar.component(.month, from: $0))-\(calendar.component(.day, from: $0))" }
+        }
+        #expect(try picked(.home, from: "2027-02-05") == "2-3")
+        #expect(try picked(.end, from: "2027-02-09") == "2-10")
+        #expect(try picked(.end, from: "2027-02-04") == "2-7")
+        #expect(try picked(.leftArrow, from: "2027-02-03") == nil, "the first day is the end")
+        #expect(try picked(.downArrow, from: "2027-02-04") == nil)
+        for outside in [nil, "2027-01-04", "2027-03-20"] {
+            for key in [KeyEquivalent.leftArrow, .home, .end] { #expect(try picked(key, from: outside) == "2-10") }
+        }
+    }
+
     @Test("Any value above 0 shows, and the quarters of the maximum give the levels")
     func levels() {
         #expect([0, -1, .nan, 0.1, 1, 1.1, 2, 3, 4, 9].map { JudarnHeatMap.level($0, maximum: 4) } == [0, 0, 0, 1, 1, 2, 2, 3, 4, 4])
@@ -80,6 +99,8 @@ struct HeatMapTests {
         #expect(JudarnHeatMap.dayName(date, calendar: calendar, locale: Locale(identifier: "en_US")) == "Sunday, February 28, 2027")
         #expect(JudarnHeatMap.dayName(date, calendar: calendar, locale: Locale(identifier: "sv_SE")) == "söndag 28 februari 2027")
         #expect(JudarnHeatMap.monthName(date, calendar: calendar, locale: Locale(identifier: "sv_SE")) == "Februari 2027")
+        #expect(JudarnHeatMap.monthShortName(date, calendar: calendar, locale: Locale(identifier: "sv_SE")) == "feb", "no dot, as on the web")
+        #expect(JudarnHeatMap.monthShortName(date, calendar: calendar, locale: Locale(identifier: "en_US")) == "Feb")
     }
 
     @Test("Ink holds its ratio on every shade of every accent")
@@ -133,4 +154,50 @@ struct HeatMapTests {
         }
         #expect(try height(width: 120) > height(width: 320))
     }
+
+    #if os(macOS)
+    @Test("In weeks, a picked day out of view scrolls into view, and one in view moves nothing")
+    func weeksFollowThePickedDay() async throws {
+        let calendar = try calendar()
+        let days = try day("2026-03-01", calendar)...day("2027-02-28", calendar)
+        let picked = PickedDay(try day("2027-02-28", calendar))
+        let host = NSHostingView(rootView: PickedMap(days: days, picked: picked).environment(\.calendar, calendar).frame(width: 320, height: 260))
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 320, height: 260), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.close() }
+        func scroller(_ view: NSView) -> NSScrollView? { view as? NSScrollView ?? view.subviews.lazy.compactMap(scroller).first }
+        func offset(until done: (CGFloat) -> Bool) async throws -> CGFloat {
+            var x = CGFloat.nan
+            for _ in 0..<100 {
+                host.layoutSubtreeIfNeeded()
+                x = scroller(host)?.contentView.bounds.minX ?? .nan
+                if done(x) { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return x
+        }
+        let end = try await offset { $0 > 100 }
+        #expect(end > 100, "the map opens at the latest week")
+        picked.day = try day("2027-02-20", calendar)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(try await offset { _ in true } == end)
+        picked.day = try day("2026-03-01", calendar)
+        let start = try await offset { $0 < 1 }
+        #expect(start < 1, "the first week is in view (\(start))")
+    }
+
+    @Observable final class PickedDay {
+        var day: Date?
+        init(_ day: Date) { self.day = day }
+    }
+
+    private struct PickedMap: View {
+        let days: ClosedRange<Date>
+        @Bindable var picked: PickedDay
+        var body: some View {
+            JudarnHeatMap("Training", days: days, layout: .weeks, selection: $picked.day) { _ in 1 } describe: { _, _ in "" }
+        }
+    }
+    #endif
 }
