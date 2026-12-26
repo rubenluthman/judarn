@@ -26,8 +26,9 @@ echo "2. TypeScript Type Check (strict, no emit)..."
 { [ -d node_modules/typescript ] && [ -d node_modules/playwright-core ] && [ -d node_modules/stylelint ]; } || npm ci --no-audit --no-fund
 npx tsc --noEmit
 
-echo "3. Token Loader Conformance Tests..."
+echo "3. Token Loader Conformance and Gate Script Tests..."
 quiet node --test scripts/lib/design-tokens.test.ts
+quiet node --test scripts/check-gate.test.ts
 
 echo "4. Color Dictionary Build Drift Check..."
 node scripts/build-color-dictionary.ts --check

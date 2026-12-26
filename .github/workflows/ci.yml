@@ -47,7 +47,7 @@ jobs:
       - name: Type Check Scripts and MCP Server
         run: npx tsc --noEmit
 
-      # The test files verify_commit.sh runs; the roadmap, stylesheet and render sheet tests run in their own steps below.
+      # The test files verify_commit.sh runs (scripts/check-gate.test.ts compares the two); the roadmap, stylesheet and render sheet tests run in their own steps below.
       - name: Script Tests
         run: >
           node --test
@@ -57,6 +57,15 @@ jobs:
           scripts/consumers.test.ts
           scripts/bump-version.test.ts
           scripts/artifact-copy.test.ts
+          scripts/check-gate.test.ts
+
+      - name: Color Dictionary Matches Its Build Script
+        run: node scripts/build-color-dictionary.ts --check
+
+      - name: Apple Drift Check
+        run: |
+          node --test scripts/check-apple-drift.test.ts
+          node scripts/check-apple-drift.ts
 
       - name: Claude Artifact Copy Matches DESIGN.md
         run: node scripts/artifact-copy.ts --check

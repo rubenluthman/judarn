@@ -8,6 +8,13 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+# Prints the lines of a test log that say what failed, each once. The ↳ lines under "recorded an issue" say why a test
+# failed, so each stays with its issue, also where two tests fail for the same reason.
+summarize() {
+  grep -E 'error:|warning:|recorded an issue|↳|Test run with|\*\* TEST|sim-run:' "$1" | awk '/↳/ { if (shown) print; next } { shown = !seen[$0]++ } shown' || true
+}
+if [ "${1:-}" = --summarize ]; then summarize "$2"; exit; fi
+
 # Seconds without output before sim-run stops the run as hung. xcodebuild prints as it compiles and tests (gaps of 15 s at
 # most on a first build at a load average near 90); its long silences are elsewhere, so a build-for-testing step of its own
 # would not fill them. Longest measured: 75 s fetching and loading packages in that build, 100 s after the tests end (179 s
@@ -28,8 +35,7 @@ fi
 STATUS=$?
 set -e
 
-# The ↳ lines under "recorded an issue" say why a test failed, so keep them, and keep each next to its issue.
-grep -E 'error:|warning:|recorded an issue|↳|Test run with|\*\* TEST|sim-run:' "$LOG" | awk '!seen[$0]++' || true
+summarize "$LOG"
 # sim-run exits 75 when the simulator itself is broken; its own `sim-run:` line, printed above, says why.
 if [ "$STATUS" -eq 75 ]; then
   echo "❌ the simulator failed (not a test failure). Log: $LOG" >&2
