@@ -20,8 +20,8 @@ public struct JudarnSearchField: View {
     private let callerFocus: FocusState<Bool>.Binding?
     private var submit: (() -> Void)?
     @FocusState private var ownFocus: Bool
-    @Environment(\.locale) private var locale
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.self) private var environment
 
     /// Creates a search field that keeps its own focus state. `prompt` is looked up in the app's strings.
     public init(prompt: LocalizedStringKey? = nil, text: Binding<String>) {
@@ -48,22 +48,23 @@ public struct JudarnSearchField: View {
     }
 
     public var body: some View {
-        let focus = callerFocus ?? $ownFocus
-        let promptText = Self.promptString(prompt, locale: locale)
+        let promptText = Self.promptString(prompt, in: environment)
         return SystemSearchField(
             text: $text,
             prompt: promptText,
-            isFocused: focus,
             isEnabled: isEnabled,
             onSubmit: submit
         )
+        // SwiftUI moves the native field in and out of focus itself. A `FocusState` no view carries reads `false` whatever is
+        // written to it, so the field must not steer by its value.
+        .focused(callerFocus ?? $ownFocus)
         .accessibilityLabel(Text(verbatim: promptText))
     }
 
-    /// The app's prompt, looked up in the app's strings, or Judarn's own "Search".
-    static func promptString(_ prompt: LocalizedStringKey?, locale: Locale) -> String {
-        guard let prompt else { return JudarnStrings.search(locale: locale) }
-        return String(localized: String.LocalizationValue(prompt.judarnKey), locale: locale)
+    /// The app's prompt, looked up in the app's strings with its values filled in, or Judarn's own "Search".
+    static func promptString(_ prompt: LocalizedStringKey?, in environment: EnvironmentValues) -> String {
+        guard let prompt else { return JudarnStrings.search(locale: environment.locale) }
+        return Text(prompt)._resolveText(in: environment)
     }
 
     static func showsClearButton(text: String) -> Bool {
@@ -71,18 +72,10 @@ public struct JudarnSearchField: View {
     }
 }
 
-private extension LocalizedStringKey {
-    /// The key text a `LocalizedStringKey` was made from, read the one way SwiftUI exposes it.
-    var judarnKey: String {
-        Mirror(reflecting: self).children.first { $0.label == "key" }?.value as? String ?? ""
-    }
-}
-
 #if os(macOS)
 private struct SystemSearchField: NSViewRepresentable {
     @Binding var text: String
     let prompt: String
-    let isFocused: FocusState<Bool>.Binding
     let isEnabled: Bool
     let onSubmit: (() -> Void)?
 
@@ -101,9 +94,6 @@ private struct SystemSearchField: NSViewRepresentable {
         if field.stringValue != text { field.stringValue = text }
         field.placeholderString = prompt
         field.isEnabled = isEnabled
-        if isFocused.wrappedValue, field.window?.firstResponder !== field.currentEditor() || field.currentEditor() == nil {
-            DispatchQueue.main.async { field.window?.makeFirstResponder(field) }
-        }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSSearchField, context: Context) -> CGSize? {
@@ -112,9 +102,6 @@ private struct SystemSearchField: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSSearchFieldDelegate {
         var parent: SystemSearchField?
-
-        func controlTextDidBeginEditing(_ notification: Notification) { parent?.isFocused.wrappedValue = true }
-        func controlTextDidEndEditing(_ notification: Notification) { parent?.isFocused.wrappedValue = false }
 
         func controlTextDidChange(_ notification: Notification) {
             guard let field = notification.object as? NSSearchField else { return }
@@ -134,7 +121,6 @@ private struct SystemSearchField: NSViewRepresentable {
 private struct SystemSearchField: UIViewRepresentable {
     @Binding var text: String
     let prompt: String
-    let isFocused: FocusState<Bool>.Binding
     let isEnabled: Bool
     let onSubmit: (() -> Void)?
 
@@ -156,11 +142,6 @@ private struct SystemSearchField: UIViewRepresentable {
         if field.text != text { field.text = text }
         field.placeholder = prompt
         field.isEnabled = isEnabled
-        if isFocused.wrappedValue != field.isFirstResponder {
-            DispatchQueue.main.async {
-                if isFocused.wrappedValue { field.becomeFirstResponder() } else { field.resignFirstResponder() }
-            }
-        }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchTextField, context: Context) -> CGSize? {
@@ -171,8 +152,6 @@ private struct SystemSearchField: UIViewRepresentable {
         var parent: SystemSearchField?
 
         @objc func changed(_ field: UITextField) { parent?.text = field.text ?? "" }
-        func textFieldDidBeginEditing(_ textField: UITextField) { parent?.isFocused.wrappedValue = true }
-        func textFieldDidEndEditing(_ textField: UITextField) { parent?.isFocused.wrappedValue = false }
 
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
             parent?.onSubmit?()
