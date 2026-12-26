@@ -68,6 +68,7 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     #endif
     @Environment(\.locale) private var locale
     @Environment(\.judarnAccent) private var accentColor
+    @Environment(\.judarnNeutrals) private var neutrals
 
     public init(
         _ label: String,
@@ -195,10 +196,13 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
 
     /// The accent as text on the row: a menu's label and a list's check mark take it, so a dark accent such as a deep violet
     /// is lifted to 4.5:1 on a dark row, where the raw color is nearly invisible (and clears the 3:1 a mark needs).
-    static func pickerTint(_ accent: Color) -> Color { accent.contrastingAccent(minRatio: 4.5) }
+    static func pickerTint(_ accent: Color, on surface: Color = JudarnColors.surfaceElevated) -> Color {
+        accent.contrastingAccent(against: surface, minRatio: 4.5)
+    }
 
     private var systemPicker: some View {
-        let tint = Self.pickerTint(accentColor)
+        // A row in a Form is the system's own surface, whatever the project's neutrals.
+        let tint = isInForm || inSettingsForm ? Self.pickerTint(accentColor) : Self.pickerTint(accentColor, on: neutrals.surfaceElevated)
         return picker
             .tint(tint)
             #if os(iOS)

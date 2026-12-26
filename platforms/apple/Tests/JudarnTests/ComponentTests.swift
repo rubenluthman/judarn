@@ -49,6 +49,26 @@ struct ComponentTests {
         #expect(B.labelInk(.ghost, accent: accent, isEnabled: false) == nil)
     }
 
+    @Test("Accent text on a button, a chip and a picker is measured on the project's own card")
+    func accentTextFollowsTheNeutrals() throws {
+        // A card darker than Judarn's in light and lighter in dark, so an ink clamped against Judarn's misses 4.5:1 on it.
+        let light = JudarnNeutrals.Scheme(substrate: .white, surfaceElevated: Color(white: 0.82), surfaceRecessed: Color(white: 0.78), ink100: .black, ink60: .black, ink30: .black)
+        let dark = JudarnNeutrals.Scheme(substrate: .black, surfaceElevated: Color(white: 0.3), surfaceRecessed: Color(white: 0.34), ink100: .white, ink60: .white, ink30: .white)
+        let neutrals = JudarnNeutrals(light: light, dark: dark)
+        let accent = Color(red: 0.10, green: 0.45, blue: 0.85)
+        let card = neutrals.surfaceElevated
+        for mode in [JudarnAppearanceMode.light, .dark] {
+            func ratio(_ ink: Color?, on surface: Color) throws -> Double {
+                let ink = try #require(ink)
+                return try #require(JudarnContrastVerifier.contrastRatio(foreground: ink, background: surface, in: mode))
+            }
+            #expect(try ratio(JudarnButtonContent.labelInk(.ghost, accent: accent, isEnabled: true, neutrals: neutrals), on: card) >= 4.5, "ghost, \(mode)")
+            #expect(try ratio(JudarnButtonContent.labelInk(.secondary, accent: accent, isEnabled: true, neutrals: neutrals), on: accent.washed(over: card)) >= 4.5, "secondary, \(mode)")
+            #expect(try ratio(JudarnChip.labelInk(isSelected: false, accent: accent, isEnabled: true, neutrals: neutrals), on: accent.washed(over: card)) >= 4.5, "chip, \(mode)")
+            #expect(try ratio(JudarnRadioGroup<String, EmptyView>.pickerTint(accent, on: card), on: card) >= 4.5, "picker, \(mode)")
+        }
+    }
+
     /// Twelve measured cases: the system's own bordered fill and the label on it, sampled from renders of a secondary
     /// button on a card under three accents unlike each other (a mid blue, a pale yellow, a deep purple), in light and dark.
     /// iOS fills are the ones the model must reproduce; the Mac draws a fainter wash, so there the label only has to clear 4.5:1 on it.

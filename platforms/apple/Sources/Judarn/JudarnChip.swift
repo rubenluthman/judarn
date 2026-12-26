@@ -18,6 +18,7 @@ public struct JudarnChip: View {
     private let action: () -> Void
 
     @Environment(\.judarnAccent) private var accentColor
+    @Environment(\.judarnNeutrals) private var neutrals
 
     public init(_ text: String, isSelected: Bool, action: @escaping () -> Void) {
         self.text = text
@@ -37,7 +38,7 @@ public struct JudarnChip: View {
             }
             .modifier(JudarnTypographyStyle.small.typographyModifier.sansFace())
             .multilineTextAlignment(.center)
-            .judarnInk(JudarnChip.labelInk(isSelected: isSelected, accent: accentColor, isEnabled: isEnabled, isActive: isWindowActive))
+            .judarnInk(JudarnChip.labelInk(isSelected: isSelected, accent: accentColor, isEnabled: isEnabled, isActive: isWindowActive, neutrals: neutrals))
         }
         .buttonBorderShape(.capsule)
         .tint(accentColor)
@@ -49,8 +50,8 @@ public struct JudarnChip: View {
 
     /// The selected chip's ink is the accent's contrasting ink, as on a prominent button; an unselected one,
     /// one in an inactive window and a disabled one keep the system's; an unselected one takes the accent as text.
-    static func labelInk(isSelected: Bool, accent: Color, isEnabled: Bool, isActive: Bool = true) -> Color? {
-        JudarnButtonContent.labelInk(isSelected ? .primary : .secondary, accent: accent, isEnabled: isEnabled, isActive: isActive)
+    static func labelInk(isSelected: Bool, accent: Color, isEnabled: Bool, isActive: Bool = true, neutrals: JudarnNeutrals = .judarn) -> Color? {
+        JudarnButtonContent.labelInk(isSelected ? .primary : .secondary, accent: accent, isEnabled: isEnabled, isActive: isActive, neutrals: neutrals)
     }
 
 }

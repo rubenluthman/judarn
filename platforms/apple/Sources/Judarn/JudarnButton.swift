@@ -90,12 +90,12 @@ struct JudarnButtonContent: View {
     /// 4.5:1 plus a margin for the wash being modeled, not read from the system: the first measure on a render came out 4.49.
     static let borderedLabelRatio = 4.7
 
-    static func labelInk(_ variant: JudarnButtonVariant, accent: Color, isEnabled: Bool, isActive: Bool = true) -> Color? {
+    static func labelInk(_ variant: JudarnButtonVariant, accent: Color, isEnabled: Bool, isActive: Bool = true, neutrals: JudarnNeutrals = .judarn) -> Color? {
         guard isEnabled else { return nil }
         switch systemStyle(variant) {
         case .prominent: return isActive ? accent.contrastingInk : nil
-        case .bordered: return accent.contrastingAccent(against: accent.washed(over: JudarnColors.surfaceElevated), minRatio: Self.borderedLabelRatio)
-        case .borderless: return accent.contrastingAccent(minRatio: Self.borderedLabelRatio)
+        case .bordered: return accent.contrastingAccent(against: accent.washed(over: neutrals.surfaceElevated), minRatio: Self.borderedLabelRatio)
+        case .borderless: return accent.contrastingAccent(against: neutrals.surfaceElevated, minRatio: Self.borderedLabelRatio)
         }
     }
 
@@ -115,7 +115,7 @@ struct JudarnButtonContent: View {
     private var label: some View {
         configuration.label
             .judarnButtonText(size: size)
-            .judarnInk(Self.labelInk(variant, accent: accentColor, isEnabled: isEnabled, isActive: isWindowActive))
+            .judarnInk(Self.labelInk(variant, accent: accentColor, isEnabled: isEnabled, isActive: isWindowActive, neutrals: neutrals))
             // Busy keeps the label's room, so the width never changes, and draws the spinner over it.
             .opacity(busy == nil ? 1 : 0)
             .accessibilityHidden(busy != nil)
