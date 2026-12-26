@@ -91,8 +91,8 @@ public struct JudarnTextField: View {
     /// Invalid because the app says so, or because the text is longer than the limit.
     private var showsInvalid: Bool { isInvalid || count?.isOver == true }
 
-    private var spokenHint: String {
-        [Self.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale), count?.limitText(locale: locale)]
+    var spokenHint: String {
+        [Self.accessibilityHint(hint: hint, isInvalid: showsInvalid, locale: locale), count?.limitText(locale: locale)]
             .compactMap(\.self).joined(separator: ". ")
     }
 
@@ -117,7 +117,7 @@ public struct JudarnTextField: View {
             if let hint = hint {
                 Text(hint)
                     .judarnSmall()
-                    .foregroundColor(isInvalid ? JudarnColors.signalError : neutrals.ink60)
+                    .foregroundColor(showsInvalid ? JudarnColors.signalError : neutrals.ink60)
                     .accessibilityHidden(true)
             }
 

@@ -48,6 +48,10 @@ struct TextFieldTests {
         let invalid = try render(JudarnTextField(label: "Report", text: .constant("abcd"), isInvalid: true, characterLimit: 10))
         let over = try render(JudarnTextField(label: "Report", text: .constant("abcd"), characterLimit: 3))
         #expect(over.height == invalid.height)
+        #expect(try render(JudarnTextField(label: "Report", text: .constant("abcd"), hint: "In short", characterLimit: 3)).dataProvider?.data
+            == render(JudarnTextField(label: "Report", text: .constant("abcd"), hint: "In short", isInvalid: true, characterLimit: 3)).dataProvider?.data,
+            "a hint takes the error ink also when only the limit makes the field invalid")
+        #expect(JudarnTextField(text: .constant("abcd"), characterLimit: 3).spokenHint.hasPrefix(JudarnStrings.invalidEntry(locale: EnvironmentValues().locale)))
         #expect(over.dataProvider?.data != (try render(JudarnTextField(label: "Report", text: .constant("abcd"), characterLimit: 10))).dataProvider?.data)
     }
 
