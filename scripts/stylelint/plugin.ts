@@ -1,7 +1,8 @@
 /**
  * Four of Judarn's type rules (docs/DESIGN.md) as stylelint rules, read from the stylesheet itself, so a breach
  * shows even in a piece the render sheet does not draw. They judge only what a declaration says: a rule that
- * sets no line height or no face is the render sheet's to find.
+ * sets no line height or no face is the render sheet's to find. A fifth, `judarn/shorthand-order`, finds a value a
+ * later line drops.
  *
  * Every message starts with `<selector> { <property>: <value> }`, which run.ts reads the selector back from.
  */
@@ -116,6 +117,41 @@ const uppercase = judarnRule('uppercase', (decl, prop, value) => {
   return 'should read no text-transform: only an eyebrow, section label, column header, value label or field label takes uppercase';
 });
 
-export const plugins = [lineHeight, face, textOpacity, uppercase];
-export const RULES = plugins.map((p) => p.ruleName);
+const SIDES: Record<string, readonly string[]> = {
+  '': ['top', 'right', 'bottom', 'left'],
+  top: ['top'], right: ['right'], bottom: ['bottom'], left: ['left'],
+  block: ['top', 'bottom'], 'block-start': ['top'], 'block-end': ['bottom'],
+  inline: ['left', 'right'], 'inline-start': ['left'], 'inline-end': ['right'],
+};
+
+/** The longhands a box property sets, in left-to-right text, or nothing for any other property. */
+function longhands(prop: string): string[] {
+  const name = /^(?:top|right|bottom|left)$/.test(prop) ? `inset-${prop}` : prop;
+  const match = /^(margin|padding|inset|scroll-margin|scroll-padding|border)(?:-(top|right|bottom|left|block-start|block-end|block|inline-start|inline-end|inline))?(?:-(width|style|color))?$/.exec(name);
+  if (!match || (match[3] && match[1] !== 'border')) return [];
+  const parts = match[1] === 'border' ? (match[3] ? [match[3]] : ['width', 'style', 'color']) : [''];
+  return SIDES[match[2] ?? ''].flatMap((side) => parts.map((part) => `${match[1]}-${side}-${part}`));
+}
+
+const isLogical = (prop: string): boolean => /-(?:block|inline)(?:-|$)/.test(prop);
+
+// stylelint's declaration-block-no-shorthand-property-overrides compares names within one family, so a logical longhand
+// that a later physical shorthand drops (`padding-block-end`, then `padding`) passes it, and the other way round.
+const shorthandOrder = judarnRule('shorthand-order', (decl, prop) => {
+  const set = longhands(prop);
+  if (!set.length) return;
+  let dropped: string | undefined;
+  for (let node = decl.prev(); node && !dropped; node = node.prev()) {
+    if (node.type !== 'decl' || (node.important && !decl.important)) continue;
+    const before = node.prop.toLowerCase();
+    const earlier = longhands(before);
+    if (earlier.length && isLogical(before) !== isLogical(prop) && earlier.every((side) => set.includes(side))) dropped = before;
+  }
+  return dropped && `should stand before ${dropped}, which it drops`;
+});
+
+export const plugins = [lineHeight, face, textOpacity, uppercase, shorthandOrder];
+/** The rules known-failures.json may list. A dropped value is never one. */
+export const RULES = [lineHeight, face, textOpacity, uppercase].map((p) => p.ruleName);
+export const ORDER_RULE = shorthandOrder.ruleName;
 export default plugins;

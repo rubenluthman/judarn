@@ -52,6 +52,16 @@ test('a shorthand that drops the longhand before it fails, and the other order p
   assert.equal(listProblems([{ rule, selector: 'line 1', roadmap: 'fix the face' }], RULES, '## Active for consumers\n\n- fix the face\n').length, 1);
 });
 
+test('a shorthand drops the longhand before it also when one is logical and the other physical', async () => {
+  const drops = ['padding-block-end: 8px; padding: 1px', 'margin-block-end: 8px; margin: 0', 'inset-inline-start: 4px; inset: 0', 'padding-top: 8px; padding-block: 1px',
+    'border-block-start: 1px solid red; border: 0', 'border-block-start-color: red; border-top: 1px solid blue', 'padding-top: 8px; padding-block-start: 1px', 'left: 4px; inset-inline: 0'];
+  for (const css of drops) assert.deepEqual(await found(`.x { ${css}; }`), ['judarn/shorthand-order | line 1'], css);
+  const keeps = ['padding: 1px; padding-block-end: 8px', 'padding-block: 1px; padding-top: 8px', 'padding-inline: 8px; padding-block: 1px', 'padding-block-end: 8px !important; padding: 1px',
+    'border-block-start: 1px solid red; border-color: blue', 'border-block-start-width: 2px; border-inline: 0', 'margin-block-end: 8px; padding: 0', 'left: 4px; inset-block: 0'];
+  for (const css of keeps) assert.deepEqual(await found(`.x { ${css}; }`), [], css);
+  assert.equal(listProblems([{ rule: 'judarn/shorthand-order', selector: 'line 1', roadmap: 'fix the face' }], RULES, '## Active for consumers\n\n- fix the face\n').length, 1);
+});
+
 test('a disable comment hides nothing', async () => {
   assert.equal((await found('/* stylelint-disable */\n.x { opacity: 0.5; }')).length, 1);
 });
