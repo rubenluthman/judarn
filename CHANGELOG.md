@@ -18,6 +18,13 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.9.3] - Unreleased
 
+### Fixed
+
+- Apple: `JudarnSearchField` keeps the keyboard while someone types when it is given no `focused:` binding, follows a binding both ways, and fills in the values written into its prompt.
+  - apps (swift): remove a `focused:` binding added only to keep the search field from losing the focus.
+- Heat map: Home and End stop at the first and last day of the period, arrow keys keep the picked week in view on Apple, a month's short name has no dot, and the focus ring shows in Windows high contrast.
+- Apple: button, chip and radio labels are measured against a project's own neutrals, a text field over its character limit speaks and colors its hint as an error, and `titleRoom(for:)` gives room in a font Judarn has not measured. On the web, a field's own words such as "optional" are read in their own language.
+
 ## [0.9.2] - 2026-12-24
 
 ### Added
