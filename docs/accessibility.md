@@ -2,7 +2,7 @@
 
 The rules behind these ratios are in [DESIGN.md](DESIGN.md).
 
-Each row is the lowest ratio over light and dark on `substrate`, `surfaceElevated`, and `surfaceRecessed`, as the compile-time gate (48 pairings) measures it. The gate itself enforces 7.0:1 for `ink100`, and 4.5:1 for `ink60` and `signalError` (7.0:1 under high contrast).
+Each row is the lowest ratio over light and dark on `substrate`, `surfaceElevated`, and `surfaceRecessed`, as the compile-time gate measures it. The gate itself enforces 7.0:1 for `ink100`, and 4.5:1 for `ink60` and `signalError` (7.0:1 under high contrast).
 
 | Foreground | Normal appearance | High-contrast appearance | Standard |
 | :--- | :--- | :--- | :--- |

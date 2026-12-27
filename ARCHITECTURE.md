@@ -78,7 +78,7 @@ flowchart TD
     end
 
     subgraph Testing["Test & Compliance Engines"]
-        SwiftTest["platforms/apple/Tests/JudarnTests<br/>Swift Testing suite (@Suite, @Test)<br/>WCAG AAA/AA 48-pairing audit matrix"]
+        SwiftTest["platforms/apple/Tests/JudarnTests<br/>Swift Testing suite (@Suite, @Test)<br/>WCAG AAA/AA audit matrix"]
         WebTest["platforms/web test suite<br/>CSS and Tailwind export checks & SDUI serializer"]
     end
 
@@ -114,6 +114,19 @@ flowchart TD
    - **Controls**: buttons, chips, steppers, single-line fields and the search field are the system's own (D-021), so their height, padding, corners and focus ring come from the system. `judarnFieldWell()` centers a single-line field in a `spaceTouch`-tall tap area on iOS and draws the well only for a multiline field. `JudarnSearchField` wraps `NSSearchField` and `UISearchTextField`. `scripts/check-apple-drift.ts` (gate step 7e and a step in `ci.yml`) fails when code draws a control the system has, unless the line above says what the system's own failed at.
    - **Tag hierarchy**: keyword tags (`micro`, `.caption2`: 11pt iOS, 10pt macOS) rank strictly below status badges (`label`: `.footnote` 13pt on iOS, `.subheadline` 11pt on macOS).
 
+## Public Swift types
+
+`scripts/check-public-names.ts` (a gate step and a step in `ci.yml`) fails when a public Swift type, `jd-` class or `--jd-` variable is in none of `README.md`, this file and `platforms/web/README.md`. The Apple types not named above:
+
+- **Buttons**: `JudarnButtonStyle`, with `JudarnButtonVariant` and `JudarnButtonSize`.
+- **Badges and status**: `JudarnTag`, `JudarnBadgeVariant`, `JudarnBannerKind`, `JudarnStatusKind`.
+- **Fields and choices**: `JudarnFieldRequirement` (the marker beside a label), `JudarnCheckboxGroup`, `JudarnRadioOption`, `JudarnRadioStyle`.
+- **Content**: `JudarnCardFill`, `JudarnTextListStyle`, `JudarnBesideLabeledContentStyle`, `JudarnStackedLabeledContentStyle`, `JudarnBrandInk` (the ink of a brand mark).
+- **Data matrix**: `JudarnMatrixColumn`, `JudarnMatrixRow`, `JudarnDataMatrixLayout`.
+- **Type**: `JudarnFontSlot`, `JudarnTypographyModifier`.
+- **Accent storage**: `JudarnAccentKey` and `JudarnAccent2Key`; read the environment values `judarnAccent` and `judarnAccent2` instead.
+- **Contrast checks**: `JudarnWCAGLevel`, `JudarnContrastContext`, `JudarnAppearanceMode`, `JudarnContrastAuditResult`, `JudarnContrastShortfall`, all read or returned by `JudarnContrastVerifier`.
+
 ## Decision records
 
 System architecture choices, token invariants, and platform boundaries are recorded as Markdown decision records in [`docs/decisions/`](docs/decisions/README.md):
@@ -127,3 +140,5 @@ System architecture choices, token invariants, and platform boundaries are recor
 - [D-018: Published names stay stable](docs/decisions/018-published-names-stay-stable.md)
 - [D-019: Editing surfaces take their line height from the project](docs/decisions/019-editing-surfaces-take-line-height-from-the-project.md)
 - [D-020: The color dictionary is an add-on that holds colors by job](docs/decisions/020-color-dictionary-by-job.md)
+- [D-021: Apple uses system controls, the web draws its own](docs/decisions/021-apple-uses-system-controls-the-web-draws-its-own.md)
+- [D-022: Code colors are Judarn's own](docs/decisions/022-code-colors-are-judarns-own.md)

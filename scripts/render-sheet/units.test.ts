@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { CELLS } from './matrix.ts';
 import { renderPage } from './page.ts';
 
@@ -45,9 +45,9 @@ test('a stat reads figure, no-break space, unit, and sets the unit one small spa
   await page.close();
 });
 
-test('the stepper card reads its unit after a no-break space', async () => {
-  const context = await browser.newContext();
-  // The card takes React from unpkg; serve the installed copy, so the test needs no network.
+/** A context that serves the installed React for the cards' unpkg scripts, so the tests need no network. */
+async function cardContext(): Promise<BrowserContext> {
+  const context = await browser.newContext({ viewport: { width: 700, height: 100 } });
   await context.route('https://unpkg.com/**', async (route) => {
     const [, name, file] = /unpkg\.com\/(react(?:-dom)?)@[^/]+\/(.+)$/.exec(route.request().url())!;
     await route.fulfill({
@@ -56,6 +56,11 @@ test('the stepper card reads its unit after a no-break space', async () => {
       headers: { 'access-control-allow-origin': '*' },
     });
   });
+  return context;
+}
+
+test('the stepper card reads its unit after a no-break space', async () => {
+  const context = await cardContext();
   const page = await context.newPage();
   await page.goto(cardUrl('Stepper'));
   await page.locator('.jd-stepper').first().waitFor();
@@ -68,4 +73,26 @@ test('the data matrix card reads its weights with a no-break space', async () =>
   await page.goto(cardUrl('DataMatrix'));
   assert.match(await spoken(page), /12,500 kg/);
   await page.close();
+});
+
+test('every card that declares its height is drawn whole in it', async () => {
+  const context = await cardContext();
+  const cut: string[] = [];
+  let measured = 0;
+  for (const name of fs.readdirSync(path.join(WEB, 'src'))) {
+    const file = path.join(WEB, 'src', name, `${name}.card.html`);
+    const declared = fs.existsSync(file) && /viewport="(\d+)x(\d+)"/.exec(fs.readFileSync(file, 'utf8'));
+    if (!declared) continue;
+    const page = await context.newPage();
+    await page.setViewportSize({ width: Number(declared[1]), height: 100 });
+    await page.goto(cardUrl(name));
+    await page.locator('#root > *').first().waitFor();
+    const drawn = await page.evaluate(() => Math.ceil(document.documentElement.getBoundingClientRect().height));
+    if (drawn > Number(declared[2])) cut.push(`${name} declares ${declared[2]} and draws ${drawn}`);
+    measured += 1;
+    await page.close();
+  }
+  assert.ok(measured >= 10, `${measured} cards measured`);
+  assert.deepEqual(cut, []);
+  await context.close();
 });

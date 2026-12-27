@@ -72,6 +72,10 @@ echo "7e. Apple Drift Check (no control drawn where the host has its own)..."
 quiet node --test scripts/check-apple-drift.test.ts
 node scripts/check-apple-drift.ts
 
+echo "7f. Public Names Check (every public class, variable and Swift type is in the documents)..."
+quiet node --test scripts/check-public-names.test.ts
+node scripts/check-public-names.ts
+
 if [ "$DOCS_ONLY" = 1 ]; then
   echo "8 to 10. Skipped (web, render sheet and consumption steps): docs-only change."
 else

@@ -74,6 +74,11 @@ jobs:
           node --test scripts/check-apple-drift.test.ts
           node scripts/check-apple-drift.ts
 
+      - name: Public Names Check
+        run: |
+          node --test scripts/check-public-names.test.ts
+          node scripts/check-public-names.ts
+
       - name: Claude Artifact Copy Matches DESIGN.md
         run: node scripts/artifact-copy.ts --check
 

@@ -22,6 +22,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - CI tests the web package before it installs the root's packages, as the publish job does, so a dependency missing from `platforms/web/package.json` fails there. The gate reinstalls when `package-lock.json` asks for other packages than the ones installed.
 - The web tests fail when any exported component writes a class with no rule in `components.css`, or when a new component is left out of that check. CI also runs the test that a figure and its unit read as one string.
+- The web README and ARCHITECTURE.md name every public class, variable and Swift type, and the gate and CI fail when one is missing. The component catalog shows every form control, the banners, the navbar and the footer, and four preview cards declare the height they draw.
 
 ### Added
 

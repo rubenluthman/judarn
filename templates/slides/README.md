@@ -15,10 +15,10 @@
 - **Canvas Aspect Ratio**: Strict 16:9 widescreen (16 × 9 in, 1920 × 1080 px on screen) print-calibrated via `@page { size: 16in 9in landscape; margin: 0; }`.
 - **Typography**: Built using an aligned three-family hierarchy (the same as Judarn's document starter in `templates/docs/`):
   - **IBM Plex Serif**: Reserved sparsely for Cover Titles, Section Divider Titles, Pullquotes, and H2 Column Headers for editorial authority.
-  - **IBM Plex Sans**: Primary slide titles (H1), upright subtitles (`#55585B` / `#8AA3BA`), structural body, card titles, and status pills.
+  - **IBM Plex Sans**: Primary slide titles (H1), upright subtitles (`#55585B`, or `#A6A4A1` on dark), structural body, card titles, and status pills.
   - **IBM Plex Mono**: Tabular figures (`tabular-nums`), KPI metrics, code blocks, and data grids.
 - **Color Scheme**: Judarn's neutrals, with one accent chosen per use. As shipped the accent is primary ink: black on light slides, near-white on dark ones. Status text stays green (`#137333`).
-- **Slide numbers**: Omitted by default (toggleable via `# Numbers` pill or `#` key in HTML). Surfaces and cards are grouped strictly by background fill contrast (`#F8F8F8` or `#F0F4F8` on `#FFFFFF`, or `#222222` on `#171717`), with zero perimeter outline strokes.
+- **Slide numbers**: Omitted by default (toggleable via `# Numbers` pill or `#` key in HTML). Surfaces and cards are grouped strictly by background fill contrast (`#F8F8F8` or `#F1F1F1` on `#FFFFFF`, or `#222222` on `#171717`), with zero perimeter outline strokes.
 
 ---
 

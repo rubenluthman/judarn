@@ -19,7 +19,7 @@ export function Status() {
 }
 ```
 
-`react` 18 or later is the only peer dependency. The package ships compiled ESM and CommonJS with type declarations. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), `@judarn/ui/sdui` (server-driven UI), `@judarn/ui/forms` (the character count and the error summary's focus and links, without React), `@judarn/ui/calendar` (the heat map's days, levels, names and keys, without React), and `@judarn/ui/shots` (test helper for Node: the light-and-dark and 320–440 px width sweeps, the 44 px touch-target check, the overflow check and `checkLineGaps`, which measures the letters of lines that belong together, with each frame proven by `shot check`; it takes your own Playwright's `chromium` and `webkit`, and `playwright-core` is an optional peer).
+`react` 18 or later is the only required peer dependency; `playwright-core` is an optional one, for `./shots`. The package ships compiled ESM and CommonJS with type declarations. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), `@judarn/ui/sdui` (server-driven UI), `@judarn/ui/forms` (the character count and the error summary's focus and links, without React), `@judarn/ui/calendar` (the heat map's days, levels, names and keys, without React), and `@judarn/ui/shots` (test helper for Node: the light-and-dark and 320–440 px width sweeps, the 44 px touch-target check, the overflow check and `checkLineGaps`, which measures the letters of lines that belong together, with each frame proven by `shot check`; it takes your own Playwright's `chromium` and `webkit`).
 
 ### A page that can't install the package
 
@@ -27,7 +27,7 @@ Copy `styles/colors_and_type.css` and `styles/components.css` from this folder a
 
 ## Class names
 
-`@judarn/ui/styles` and `@judarn/ui/components.css` style only `jd-` classes (`jd-btn`, `jd-badge`, `jd-tag`, `jd-card`, `jd-field`, `jd-navbar`, `jd-footer`, `jd-table`, `jd-matrix`, `jd-table--stacked`, `jd-matrix--stacked`, `jd-lockup`, `jd-list`, `jd-stepper`, `jd-choice`, `jd-choices`, `jd-control`, `jd-facts`, `jd-stat`, `jd-banner`, `jd-empty`, `jd-status`, `jd-error-summary`, `jd-heat`, `jd-labels-as-written`, `jd-prose`, `jd-chip`, `jd-search`, `jd-visually-hidden`, `jd-skip-link`, `jd-link`), so a project's own `.btn` or `.card` stays its own. Buttons, badges, and tags are set apart by fill, with a transparent border that high-contrast modes turn into an outline. Put `jd-control` on a control of your own that is set apart by fill, such as a custom toggle, to give it the same border and outline, dashed while it is `:disabled` or `aria-disabled="true"`. In high contrast the outline color and the disabled dash override your own `border`; keep a border width on the element, or there is nothing to outline. Put `jd-list` on a `ul` or `ol` of text items for bullets or numbers in secondary ink with a hanging indent, and `jd-list jd-list--plain` with `role="list"` on rows of links or data. Put `jd-facts` on a `dl` of labels and values (`dd.num` for a figure, `jd-facts__secondary` for a rate or grade beside it), and `jd-stat` with `jd-stat__label` and `jd-stat__value` for one large figure under its label, with `jd-stat__unit` inside the value, after the figure, starting with the no-break space that parts them (`142.5<span class="jd-stat__unit">&nbsp;kg</span>`). The `EmptyState` component draws `jd-empty` and `StatusLine` draws `jd-status` (a live region: keep it in the page and change its text). `ErrorSummary` draws `jd-error-summary` in a banner and `HeatMap` draws `jd-heat`. Put `jd-labels-as-written` on a form, or on a wrapper around a table, to set every label in it as written when one of them can't take uppercase. The `Banner` component draws `jd-banner`, `Chip` draws `jd-chip`, `SearchField` draws `jd-search`, and `Checkbox`, `CheckboxGroup` and `RadioGroup` draw `jd-choice` rows (`jd-choice--card` for a whole-card choice) in a `jd-choices` fieldset.
+`@judarn/ui/styles` and `@judarn/ui/components.css` style only `jd-` classes (`jd-btn`, `jd-badge`, `jd-tag`, `jd-card`, `jd-field`, `jd-navbar`, `jd-footer`, `jd-table`, `jd-matrix`, `jd-table--stacked`, `jd-matrix--stacked`, `jd-lockup`, `jd-list`, `jd-stepper`, `jd-choice`, `jd-choices`, `jd-control`, `jd-facts`, `jd-stat`, `jd-banner`, `jd-empty`, `jd-status`, `jd-error-summary`, `jd-heat`, `jd-labels-as-written`, `jd-prose`, `jd-chip`, `jd-search`, `jd-segmented`, `jd-visually-hidden`, `jd-skip-link`, `jd-link`), so a project's own `.btn` or `.card` stays its own. Buttons, badges, and tags are set apart by fill, with a transparent border that high-contrast modes turn into an outline. Put `jd-control` on a control of your own that is set apart by fill, such as a custom toggle, to give it the same border and outline, dashed while it is `:disabled` or `aria-disabled="true"`. In high contrast the outline color and the disabled dash override your own `border`; keep a border width on the element, or there is nothing to outline. Put `jd-list` on a `ul` or `ol` of text items for bullets or numbers in secondary ink with a hanging indent, and `jd-list jd-list--plain` with `role="list"` on rows of links or data. Put `jd-facts` on a `dl` of labels and values (`dd.num` for a figure, `jd-facts__secondary` for a rate or grade beside it), and `jd-stat` with `jd-stat__label` and `jd-stat__value` for one large figure under its label, with `jd-stat__unit` inside the value, after the figure, starting with the no-break space that parts them (`142.5<span class="jd-stat__unit">&nbsp;kg</span>`). The `EmptyState` component draws `jd-empty` and `StatusLine` draws `jd-status` (a live region: keep it in the page and change its text). `ErrorSummary` draws `jd-error-summary` in a banner and `HeatMap` draws `jd-heat`. Put `jd-labels-as-written` on a form, or on a wrapper around a table, to set every label in it as written when one of them can't take uppercase. The `Banner` component draws `jd-banner`, `Chip` draws `jd-chip`, `SearchField` draws `jd-search`, `SegmentedControl` draws `jd-segmented`, and `Checkbox`, `CheckboxGroup` and `RadioGroup` draw `jd-choice` rows (`jd-choice--card` for a whole-card choice) in a `jd-choices` fieldset.
 
 Three classes are page basics. `jd-visually-hidden` holds text only screen readers hear. `jd-link` is a link in running text: underlined, thicker on hover, in `--accent-fg`; links in navigation, footers, cards and buttons take no class and stay as they are. `jd-skip-link` is the first link on a page, shown on keyboard focus:
 
@@ -38,6 +38,42 @@ Three classes are page basics. `jd-visually-hidden` holds text only screen reade
 ```
 
 On a narrow page, rows wrap, long words break, the footer takes one column and large headings step down a size (`docs/DESIGN.md`, section 5). Two things are yours to do: set `lang` on the page, or headings cannot hyphenate (a word under 10 letters stays whole either way), and put a wide `jd-table` or `jd-matrix` in a wrapper with `overflow-x: auto`, because uppercase column heads stay on one line and the table scrolls sideways.
+
+A modifier goes beside its block's class. The components set them from their props.
+
+| Block | Modifiers |
+| :--- | :--- |
+| `jd-btn` | `jd-btn--secondary`, `jd-btn--ghost`, `jd-btn--accent`; `jd-btn--sm`, `jd-btn--lg`, `jd-btn--block` (full width), `jd-btn--icon` (an icon alone) |
+| `jd-badge` | `jd-badge--solid`, `jd-badge--accent`, `jd-badge--accent-tint`, `jd-badge--success` |
+| `jd-card` | `jd-card--flat`, `jd-card--field`, `jd-card--compact` |
+| `jd-banner` | `jd-banner--error`, `jd-banner--success` |
+| `jd-status` | `jd-status--error`, `jd-status--success` |
+| `jd-choices` | `jd-choices--card`, `jd-choices--inline` |
+| `jd-heat` | `jd-heat--months`, `jd-heat--weeks`, `jd-heat--picks` (days that can be chosen) |
+| `jd-lockup` | `jd-lockup--vertical`, `jd-lockup--reversed` |
+| `jd-empty` | `jd-empty--compact` |
+
+`jd-grid`, in `styles.css` alone, is a 12-column page grid.
+
+## Variables
+
+Set these on `:root`, or on the element a section below names. Judarn leaves the accent ones unset.
+
+| Hook | What it colors |
+| :--- | :--- |
+| `--jd-accent`, `--jd-accent-ink` | Accent fills and the ink on them. `--jd-accent-ink-more` is that ink in high contrast. |
+| `--jd-accent-fg` | The accent as text, such as a link. `--jd-accent-fg-more` is the same in high contrast. |
+| `--jd-accent-2` | A second accent, read as `--accent-2`. |
+| `--jd-badge-accent` | The accent a tinted badge is mixed from, when it differs from `--jd-accent`. |
+| `--jd-badge-ink` | The ink on an accent badge and on a chosen chip, segment or mark, when it differs from `--jd-accent-ink`. `--jd-badge-ink-more` is the same in high contrast. |
+
+Read these in your own CSS, and don't set them:
+
+- **Sizes**: `--jd-space-*`, `--jd-pad-*`, `--jd-gap-*`, `--jd-measure-*`, `--jd-rule`, `--jd-rule-bold` and `--jd-rule-heavy`.
+- **Type**: `--jd-size-*`, `--jd-weight-*`, `--jd-track-*` and `--jd-font-bold`.
+- **Colors**: `--jd-signal-error` and `--jd-signal-error-hc`; `--jd-success-fg`, `--jd-success-fill`, `--jd-success-mix`, `--jd-success-fallback` and `--jd-success-fallback-hc`.
+- **Other names for the neutrals**: `--jd-fg1`, `--jd-fg2`, `--jd-fg3`, `--jd-bg1`, `--jd-bg2`, `--jd-ink100`, `--jd-ink60`, `--jd-ink30`, `--jd-black`, `--jd-white`, `--jd-paper`, `--jd-line`, `--jd-primary`, `--jd-secondary` and `--jd-tertiary`. `--jd-primary` is the accent; the rest are neutrals.
+- **Set by Judarn's own containers for what is inside them**: `--jd-well-hover`, `--jd-banner-fill`, `--jd-table-fill` and `--jd-ink-on-accent`.
 
 ## Text size
 
@@ -210,7 +246,7 @@ Resolve the head ink with `getContrastingInk`. Tints belong to light mode, so se
 | A page with `data-theme="dark"` gets the dark accent ink | `scripts/verify-visual.ts` |
 | Server-driven payloads accept only allowlisted props and reject `style`, `className`, and `dangerouslySetInnerHTML` | `scripts/verify-sdui.ts` |
 
-White ink on mid-tone fills can fall below 4.5:1 by design, and paragraph line spacing does not meet WCAG SC 1.4.8. The repository README explains both.
+White ink on mid-tone fills can fall below 4.5:1 by design, and paragraph line spacing does not meet WCAG SC 1.4.8. The [contrast page](https://github.com/rubenluthman/judarn/blob/main/docs/accessibility.md) explains both.
 
 ## Development
 

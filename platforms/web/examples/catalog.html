@@ -144,10 +144,10 @@
         <table class="jd-matrix" role="table" aria-label="System Metrics Matrix">
           <thead role="rowgroup">
             <tr role="row" aria-rowindex="1">
-              <th scope="col" role="columnheader" aria-colindex="1" style="width: 140px; min-width: 140px;">METRIC</th>
-              <th scope="col" role="columnheader" aria-colindex="2" class="num" style="width: 110px; min-width: 110px;">TARGET</th>
-              <th scope="col" role="columnheader" aria-colindex="3" class="num" style="width: 110px; min-width: 110px;">ACTUAL</th>
-              <th scope="col" role="columnheader" aria-colindex="4" class="num" style="width: 90px; min-width: 90px;">VARIANCE</th>
+              <th scope="col" role="columnheader" aria-colindex="1" style="width: 140px; min-width: 140px;">Metric</th>
+              <th scope="col" role="columnheader" aria-colindex="2" class="num" style="width: 110px; min-width: 110px;">Target</th>
+              <th scope="col" role="columnheader" aria-colindex="3" class="num" style="width: 110px; min-width: 110px;">Actual</th>
+              <th scope="col" role="columnheader" aria-colindex="4" class="num" style="width: 90px; min-width: 90px;">Variance</th>
             </tr>
           </thead>
           <tbody role="rowgroup">
@@ -166,8 +166,8 @@
             <tr role="row" aria-rowindex="4">
               <td role="cell" aria-colindex="1" style="width: 140px; min-width: 140px;">Sparse Metric</td>
               <td role="cell" aria-colindex="2" class="num" style="width: 110px; min-width: 110px;">50.0</td>
-              <td role="cell" aria-colindex="3" class="num" aria-label="ACTUAL: Empty" style="width: 110px; min-width: 110px;">&#x200B;</td>
-              <td role="cell" aria-colindex="4" class="num" aria-label="VARIANCE: Empty" style="width: 90px; min-width: 90px;">&#x200B;</td>
+              <td role="cell" aria-colindex="3" class="num" aria-label="Actual: Empty" style="width: 110px; min-width: 110px;">&#x200B;</td>
+              <td role="cell" aria-colindex="4" class="num" aria-label="Variance: Empty" style="width: 90px; min-width: 90px;">&#x200B;</td>
             </tr>
           </tbody>
         </table>
@@ -179,9 +179,9 @@
         <table class="jd-matrix" role="table" aria-label="Compressed Matrix">
           <thead>
             <tr>
-              <th style="width: 120px; min-width: 120px;">KEY</th>
-              <th class="num" style="width: 120px; min-width: 120px;">VALUE</th>
-              <th class="num" style="width: 100px; min-width: 100px;">DELTA</th>
+              <th style="width: 120px; min-width: 120px;">Key</th>
+              <th class="num" style="width: 120px; min-width: 120px;">Value</th>
+              <th class="num" style="width: 100px; min-width: 100px;">Delta</th>
             </tr>
           </thead>
           <tbody>
@@ -192,7 +192,7 @@
             </tr>
             <tr>
               <td style="width: 120px; min-width: 120px;">Empty Baseline</td>
-              <td class="num" aria-label="VALUE: Empty" style="width: 120px; min-width: 120px;">&#x200B;</td>
+              <td class="num" aria-label="Value: Empty" style="width: 120px; min-width: 120px;">&#x200B;</td>
               <td class="num" style="width: 100px; min-width: 100px;">0.0%</td>
             </tr>
           </tbody>
@@ -210,20 +210,20 @@
     <div class="grid-demo" style="grid-template-columns: repeat(3, 1fr);">
       <div class="jd-field">
         <label class="jd-field__label" for="demo-name">Full Name</label>
-        <input class="jd-field__input" id="demo-name" type="text" placeholder="Karl Gerstner" value="Max Bill">
-        <span class="jd-field__hint">Primary identifier</span>
+        <span class="jd-field__hint" id="demo-name-hint">Primary identifier</span>
+        <input class="jd-field__input" id="demo-name" type="text" aria-describedby="demo-name-hint" placeholder="Karl Gerstner" value="Max Bill">
       </div>
 
       <div class="jd-field">
         <label class="jd-field__label" for="demo-err">Identifier</label>
-        <input class="jd-field__input is-invalid" id="demo-err" type="text" aria-invalid="true" value="INVALID_TOKEN">
-        <span class="jd-field__hint is-error">Must conform to alphanumeric token format</span>
+        <span class="jd-field__hint is-error" id="demo-err-hint">Use letters and digits only.</span>
+        <input class="jd-field__input is-invalid" id="demo-err" type="text" aria-describedby="demo-err-hint" aria-invalid="true" value="ABC_123">
       </div>
 
       <div class="jd-field">
         <label class="jd-field__label" for="demo-dis">Disabled Register</label>
-        <input class="jd-field__input" id="demo-dis" type="text" disabled value="Locked Substrate">
-        <span class="jd-field__hint">Read-only system attribute</span>
+        <span class="jd-field__hint" id="demo-dis-hint">Read-only system attribute</span>
+        <input class="jd-field__input" id="demo-dis" type="text" aria-describedby="demo-dis-hint" disabled value="Locked Substrate">
       </div>
     </div>
   </section>
@@ -292,6 +292,126 @@
         </ul>
       </div>
     </div>
+  </section>
+
+  <!-- 7. CHOICES -->
+  <section class="catalog-section" id="choices">
+    <div class="section-title">
+      <span>07 / Choices</span>
+      <span class="section-meta">One of a few, any of a few</span>
+    </div>
+    <div class="grid-demo">
+      <div>
+        <div class="jd-segmented" role="radiogroup" aria-label="Period">
+        <button type="button" class="jd-segmented__segment" role="radio" aria-checked="false" tabindex="-1"><span class="jd-segmented__label" data-label="Week">Week<span class="jd-segmented__sizer" data-label="Month"></span><span class="jd-segmented__sizer" data-label="Year"></span></span></button>
+        <button type="button" class="jd-segmented__segment" role="radio" aria-checked="true" tabindex="0"><span class="jd-segmented__label" data-label="Month">Month<span class="jd-segmented__sizer" data-label="Week"></span><span class="jd-segmented__sizer" data-label="Year"></span></span></button>
+        <button type="button" class="jd-segmented__segment" role="radio" aria-checked="false" tabindex="-1"><span class="jd-segmented__label" data-label="Year">Year<span class="jd-segmented__sizer" data-label="Week"></span><span class="jd-segmented__sizer" data-label="Month"></span></span></button></div>
+      </div>
+      <div>
+        <div class="demo-row" role="group" aria-label="Muscle groups">
+        <button type="button" class="jd-chip" aria-pressed="true"><span class="jd-chip__face"><span class="jd-chip__label" data-label="Legs">Legs</span></span></button>
+        <button type="button" class="jd-chip" aria-pressed="false"><span class="jd-chip__face"><span class="jd-chip__label" data-label="Back">Back</span></span></button>
+        <button disabled type="button" class="jd-chip" aria-pressed="false"><span class="jd-chip__face"><span class="jd-chip__label" data-label="Arms">Arms</span></span></button></div>
+      </div>
+      <div>
+        <fieldset id="demo-check-1" class="jd-choices" aria-labelledby="demo-check-1-legend" aria-describedby="demo-check-1-hint">
+        <legend id="demo-check-1-legend" class="jd-field__label jd-choices__legend">Reminders</legend><span class="jd-field__hint" id="demo-check-1-hint">Pick any.</span>
+        <div class="jd-choices__list">
+        <label class="jd-choice"><span class="jd-choice__mark">
+        <input type="checkbox" id="demo-check-2" class="jd-choice__input" aria-labelledby="demo-check-2-label" checked><span class="jd-choice__tick" aria-hidden="true"></span></span><span class="jd-choice__text"><span id="demo-check-2-label">Weekly summary</span></span></label>
+        <label class="jd-choice"><span class="jd-choice__mark">
+        <input type="checkbox" id="demo-check-3" class="jd-choice__input" aria-labelledby="demo-check-3-label" aria-describedby="demo-check-3-detail"><span class="jd-choice__tick" aria-hidden="true"></span></span><span class="jd-choice__text"><span id="demo-check-3-label">Rest days</span><span class="jd-choice__detail" id="demo-check-3-detail">One note the evening before.</span></span></label></div></fieldset>
+      </div>
+      <div>
+        <fieldset role="radiogroup" id="demo-radio-1" class="jd-choices jd-choices--card" aria-labelledby="demo-radio-1-legend">
+        <legend id="demo-radio-1-legend" class="jd-field__label jd-choices__legend">Program</legend>
+        <div class="jd-choices__list">
+        <label class="jd-choice jd-choice--card"><span class="jd-choice__mark">
+        <input name="demo-radio-2" type="radio" id="demo-radio-3" class="jd-choice__input" aria-labelledby="demo-radio-3-label" aria-describedby="demo-radio-3-detail" checked value="full"><span class="jd-choice__tick" aria-hidden="true"></span></span><span class="jd-choice__text"><span id="demo-radio-3-label">Full body</span><span class="jd-choice__detail" id="demo-radio-3-detail">Three sessions a week.</span></span></label>
+        <label class="jd-choice jd-choice--card"><span class="jd-choice__mark">
+        <input name="demo-radio-2" type="radio" id="demo-radio-4" class="jd-choice__input" aria-labelledby="demo-radio-4-label" aria-describedby="demo-radio-4-detail" value="split"><span class="jd-choice__tick" aria-hidden="true"></span></span><span class="jd-choice__text"><span id="demo-radio-4-label">Upper and lower</span><span class="jd-choice__detail" id="demo-radio-4-detail">Four sessions a week.</span></span></label></div></fieldset>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. SEARCH AND STEPPER -->
+  <section class="catalog-section" id="search">
+    <div class="section-title">
+      <span>08 / Search & Stepper</span>
+      <span class="section-meta">A well with an icon, and a count with two buttons</span>
+    </div>
+    <div class="grid-demo">
+      <div>
+        <div class="jd-search">
+        <div class="jd-search__row">
+        <div class="jd-search__well">
+        <svg class="jd-search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path></svg>
+        <input enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="demo-search-1" type="search" class="jd-search__input" placeholder="Search" aria-label="Search exercises"></div>
+        <button type="button" class="jd-search__filter jd-search__filter--on" aria-label="Filter exercises, 2 active">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M7 12h10m-7 6h4"></path></svg><span class="jd-search__count" aria-hidden="true">2</span></button></div></div>
+      </div>
+      <div>
+        <div class="jd-stepper" role="group" aria-label="Sets">
+        <button type="button" class="jd-stepper__btn" aria-label="Fewer sets"><span aria-hidden="true">−</span></button>
+        <output class="jd-stepper__value" aria-live="polite">3</output>
+        <button type="button" class="jd-stepper__btn" aria-label="More sets"><span aria-hidden="true">+</span></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. BANNERS -->
+  <section class="catalog-section" id="banners">
+    <div class="section-title">
+      <span>09 / Banners</span>
+      <span class="section-meta">The icon carries the kind</span>
+    </div>
+    <div class="grid-demo">
+      <div>
+        <div class="jd-banner">
+        <div class="jd-banner__content">
+        <div class="jd-banner__body" role="status">
+        <svg class="jd-banner__icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm0 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM7 7h2v5H7V7Zm0-3h2v2H7V4Z"></path></svg>
+        <div class="jd-banner__message">A new version of the program is ready.</div></div></div></div>
+      </div>
+      <div>
+        <div class="jd-banner jd-banner--success">
+        <div class="jd-banner__content">
+        <div class="jd-banner__body" role="status">
+        <svg class="jd-banner__icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM3.5 8 7 11.5 12.5 6l-1.2-1.2L7 9.1 4.7 6.8 3.5 8Z"></path></svg>
+        <div class="jd-banner__message">Program saved. It starts on Monday.</div></div></div></div>
+      </div>
+      <div>
+        <div class="jd-banner jd-banner--error">
+        <div class="jd-banner__content">
+        <div class="jd-banner__body" role="alert">
+        <svg class="jd-banner__icon" viewBox="0 0 16 16" role="img" aria-label="Error"><path fill="currentColor" fill-rule="evenodd" d="M8 1 16 15H0L8 1Zm-1 5v4h2V6H7Zm0 5v2h2v-2H7Z"></path></svg>
+        <div class="jd-banner__message">The program was not saved. Check your connection and try again.</div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. NAVBAR AND FOOTER -->
+  <section class="catalog-section" id="page">
+    <div class="section-title">
+      <span>10 / Navbar & Footer</span>
+      <span class="section-meta">The frame of a page</span>
+    </div>
+      <div>
+        <nav class="jd-navbar">
+        <div class="jd-navbar__brand">Example</div>
+        <ul class="jd-navbar__links">
+        <li><a class="jd-navbar__link" href="#" aria-current="page">Overview</a></li>
+        <li><a class="jd-navbar__link" href="#">Features</a></li>
+        <li><a class="jd-navbar__link" href="#">Prices</a></li>
+        <li><a class="jd-navbar__link" href="#">Contact</a></li></ul></nav>
+        <footer class="jd-footer">
+        <div class="jd-footer__col">
+        <div class="jd-navbar__brand">Example</div><p class="jd-footer__link" style="margin-top:8px">Training plans for everyone.</p></div>
+        <div class="jd-footer__col">
+        <h2 class="jd-footer__head t-label">Product</h2><a class="jd-footer__link" href="#">Programs</a><a class="jd-footer__link" href="#">Exercises</a></div>
+        <div class="jd-footer__col">
+        <h2 class="jd-footer__head t-label">Help</h2><a class="jd-footer__link" href="#">Questions</a><a class="jd-footer__link" href="#">Contact</a></div></footer>
+      </div>
   </section>
 
   <!-- Interactive Script -->

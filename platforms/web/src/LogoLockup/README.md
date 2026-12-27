@@ -1,4 +1,4 @@
-LogoLockup frames a heavy sans wordmark and your own mark, in four variants: `horizontal` (the default), `vertical`, `icon` and `reversed`.
+LogoLockup sets the name in bold in the body face beside your own mark, in four variants: `horizontal` (the default), `vertical`, `icon` and `reversed`.
 
 Use `reversed` on a dark fill and `icon` where only the mark fits. The consumer provides `name`, an optional `tagline`, and its own `mark` as an SVG or image element, sized by the consumer. Without a `mark`, the lockup is the name alone. Judarn draws no mark of its own, so `icon` requires one.
 
