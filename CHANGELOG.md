@@ -16,6 +16,18 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.9.5] - 2026-12-27
+
+### Changed
+
+- Apple: the control on a radio card (`accessory`), such as an edit button, still works when its option is disabled, since it may be what makes the option choosable.
+  - apps (swift): where a card's control should be off with its option, disable it in the `accessory` closure.
+- macOS: a chosen radio button on a light surface keeps a light accent, such as a pale yellow, exactly; it had turned brown to reach 3:1.
+
+### Fixed
+
+- macOS: a chosen checkbox can be seen under an accent close to its card, such as navy in dark mode: the fill's lightness moves until it stands out, as a radio button's does.
+
 ## [0.9.4] - 2026-12-27
 
 ### Fixed

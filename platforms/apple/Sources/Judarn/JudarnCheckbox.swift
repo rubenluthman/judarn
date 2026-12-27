@@ -25,6 +25,9 @@ public struct JudarnCheckbox: View {
     @Environment(\.locale) private var locale
     @Environment(\.judarnNeutrals) private var neutrals
     @Environment(\.judarnAccent) private var accentColor
+    #if os(macOS)
+    @Environment(\.judarnInSettingsForm) private var inSettingsForm
+    #endif
 
     public init(
         _ title: String,
@@ -125,7 +128,7 @@ public struct JudarnCheckbox: View {
         }
         #if os(macOS)
         .toggleStyle(.checkbox)
-        .tint(accentColor)
+        .tint(accentColor.systemMarkFill(on: inSettingsForm ? JudarnColors.surfaceElevated : neutrals.surfaceElevated))
         #else
         .tint(Self.switchTint(accent: accentColor, neutrals: neutrals))
         // The system's switch row is 31 pt; a row in a card is as tall as a Form row (44), so two rows keep the

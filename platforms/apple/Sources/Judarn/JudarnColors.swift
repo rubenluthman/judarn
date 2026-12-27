@@ -350,6 +350,27 @@ public extension Color {
         return self
         #endif
     }
+
+    #if canImport(AppKit) && !canImport(UIKit)
+    /// The accent as the fill of a chosen system radio button or checkbox on macOS. It stays the exact accent while the mark can be
+    /// seen: from 1.1:1 on a light `surface` and 3:1 on a dark one, where a dark accent disappears. Under that its lightness moves
+    /// only that far. Increase Contrast asks 3:1 on both. A light fill is not held to 3:1, which turns a light yellow brown.
+    internal func systemMarkFill(on surface: Color) -> Color {
+        let onLight = contrastingAccent(against: surface, minRatio: 1.1)
+        let onDark = contrastingAccent(against: surface, minRatio: 3)
+        return Color(NSColor(name: nil) { appearance in
+            var card = NSColor(surface), light = NSColor(onLight), dark = NSColor(onDark)
+            appearance.performAsCurrentDrawingAppearance {
+                card = NSColor(surface).usingColorSpace(.sRGB) ?? card
+                light = NSColor(onLight).usingColorSpace(.sRGB) ?? light
+                dark = NSColor(onDark).usingColorSpace(.sRGB) ?? dark
+            }
+            guard !Self.isIncreasedContrast(appearance), let rgb = card.usingColorSpace(.sRGB) else { return dark }
+            let luminance = Self.srgbRelativeLuminance(r: Double(rgb.redComponent), g: Double(rgb.greenComponent), b: Double(rgb.blueComponent))
+            return luminance > Self.wcagLuminanceCrossover ? light : dark
+        })
+    }
+    #endif
 }
 
 public extension Color {

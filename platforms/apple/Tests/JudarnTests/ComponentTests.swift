@@ -66,7 +66,7 @@ struct ComponentTests {
             #expect(try ratio(JudarnButtonContent.labelInk(.secondary, accent: accent, isEnabled: true, neutrals: neutrals), on: accent.washed(over: card)) >= 4.5, "secondary, \(mode)")
             #expect(try ratio(JudarnChip.labelInk(isSelected: false, accent: accent, isEnabled: true, neutrals: neutrals), on: accent.washed(over: card)) >= 4.5, "chip, \(mode)")
             #if os(macOS)
-            let least = 3.0
+            let least = mode == .light ? 1.1 : 3.0
             #else
             let least = 4.5
             #endif
@@ -75,19 +75,29 @@ struct ComponentTests {
     }
 
     #if os(macOS)
-    @Test("A radio button's fill is a mark: an accent at 3:1 on the card is unchanged, and one under it moves only that far")
-    func radioFillIsAMark() throws {
-        let accent = Color(red: 0.10, green: 0.45, blue: 0.85)
-        let beige = Color(red: 0.90, green: 0.85, blue: 0.75), brown = Color(red: 0.25, green: 0.22, blue: 0.18)
-        func fill(on card: Color) -> Color { JudarnRadioGroup<String, EmptyView>.pickerTint(accent, on: card) }
-        for mode in [JudarnAppearanceMode.light, .dark, .lightHighContrast, .darkHighContrast] {
-            func ratio(_ color: Color, on card: Color) throws -> Double {
-                try #require(JudarnContrastVerifier.contrastRatio(foreground: color, background: card, in: mode))
+    @Test("A chosen mark's fill keeps the accent while it can be seen, and moves only until it can")
+    func markFill() throws {
+        let light = Color(red: 0.97, green: 0.97, blue: 0.97), dark = Color(red: 0.13, green: 0.13, blue: 0.13)
+        let yellow = Color(red: 0.98, green: 0.92, blue: 0.55), navy = Color(red: 0.05, green: 0.08, blue: 0.30), cream = Color(red: 0.98, green: 0.97, blue: 0.93)
+        func ratio(_ color: Color, _ other: Color, _ mode: JudarnAppearanceMode) throws -> Double {
+            try #require(JudarnContrastVerifier.contrastRatio(foreground: color, background: other, in: mode))
+        }
+        // Per case: the card, the accent, and the ratio the fill moves to, or nil where the accent stays exact.
+        let cases: [(name: String, card: Color, accent: Color, mode: JudarnAppearanceMode, moved: Double?)] = [
+            ("yellow on light", light, yellow, .light, nil), ("cream on light", light, cream, .light, 1.1),
+            ("navy on light", light, navy, .light, nil), ("navy on dark", dark, navy, .dark, 3),
+            ("yellow on dark", dark, yellow, .dark, nil), ("yellow on light, more contrast", light, yellow, .lightHighContrast, 3),
+            ("navy on dark, more contrast", dark, navy, .darkHighContrast, 3),
+        ]
+        for (name, card, accent, mode, moved) in cases {
+            let fill = accent.systemMarkFill(on: card)
+            if let moved {
+                #expect(try ratio(accent, card, mode) < moved, "\(name): the accent must start under the floor")
+                let reached = try ratio(fill, card, mode)
+                #expect(reached >= moved && reached < moved * 1.04, "\(name): \(reached)")
+            } else {
+                #expect(try ratio(fill, accent, mode) < 1.001, "\(name): the fill moved")
             }
-            #expect(try ratio(accent, on: beige) >= 3 && ratio(accent, on: brown) < 3, "\(mode): the two cards must sit on each side of 3:1")
-            #expect(try ratio(fill(on: beige), on: accent) < 1.001, "\(mode): the fill moved on a card where the accent already has 3:1")
-            let lifted = try ratio(fill(on: brown), on: brown)
-            #expect(lifted >= 3 && lifted < 3.1, "\(mode): \(lifted)")
         }
     }
     #endif

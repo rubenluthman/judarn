@@ -103,10 +103,10 @@ struct RadioAccessoryTests {
 
     @Test("Each card is a radio button to VoiceOver, followed by its own accessory")
     func accessoryStaysReachable() async throws {
-        var chosen: String? = "split"
+        var chosen: String? = "split", edited: String?
         let selection = Binding(get: { chosen }, set: { chosen = $0 })
         let group = JudarnRadioGroup("Program", options: options, selection: selection, hint: "Change it any time", isInvalid: true) { value in
-            Button("Edit \(value)") {}
+            Button("Edit \(value)") { edited = value }
         }
         try await withElements(group) { found in
             let order = found.filter { $0.role == "AXRadioButton" || $0.role == "AXButton" }
@@ -115,6 +115,9 @@ struct RadioAccessoryTests {
             let radios = order.filter { $0.role == "AXRadioButton" }
             #expect(radios.map(\.value) == ["0", "1"], "\(found)")
             #expect(radios.map(\.isEnabled) == [true, false], "\(found)")
+            #expect(order.filter { $0.role == "AXButton" }.map(\.isEnabled) == [true, true], "a disabled option turned its accessory off: \(found)")
+            order.last?.press()
+            #expect(edited == "split", "the accessory of a disabled option does nothing")
             #expect(radios.map(\.help) == ["Invalid entry", "Invalid entry"], "\(found)")
             radios.last?.press()
             #expect(chosen == "split", "a disabled card can't be chosen")

@@ -48,7 +48,8 @@ public enum JudarnRadioStyle: Sendable {
 /// ```
 ///
 /// Pass `accessory` for a control on each card, such as an edit button. It sits at the card's top trailing
-/// corner, beside the choice, whose title wraps before it. VoiceOver reads it right after its own card.
+/// corner, beside the choice, whose title wraps before it. VoiceOver reads it right after its own card. It works on a
+/// disabled option too, since it may be what makes the option choosable; disable the control itself where it should not.
 public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     private let label: String
     private let options: [JudarnRadioOption<Value>]
@@ -157,7 +158,7 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     private var rows: some View {
         VStack(alignment: .leading, spacing: isCard ? JudarnSpacing.space1 : JudarnSpacing.spaceHalf) {
             ForEach(options, id: \.value) { option in
-                row(option).disabled(option.isDisabled)
+                row(option)
             }
         }
     }
@@ -174,6 +175,7 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
             .accessibilityLabel(Text(verbatim: spokenTitle))
             .accessibilityValue(Text(verbatim: isInvalid ? JudarnStrings.invalidEntry(locale: locale) : ""))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
+        // Only the choice is disabled: the accessory, such as an edit button, may be what makes the option choosable.
         if let accessory {
             HStack(alignment: .top, spacing: 0) {
                 #if os(macOS)
@@ -183,22 +185,23 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
                         help: isInvalid ? JudarnStrings.invalidEntry(locale: locale) : nil
                     ) { selection = option.value }
                 }
+                .disabled(option.isDisabled)
                 #else
-                button
+                button.disabled(option.isDisabled)
                 #endif
                 accessory(option.value).padding(JudarnSpacing.spaceHalf)
             }
-            .modifier(JudarnChoiceCard(state: isSelected ? .on : .off) { selection = option.value })
+            .modifier(JudarnChoiceCard(state: isSelected ? .on : .off, isDisabled: option.isDisabled) { selection = option.value })
         } else {
-            button
+            button.disabled(option.isDisabled)
         }
     }
 
     /// The accent on the row, lifted or darkened as far as the row needs. On iOS it is text, a menu's label or a list's check
-    /// mark, so it reaches 4.5:1. On macOS it fills the system's radio button, a mark, so it reaches 3:1.
+    /// mark, so it reaches 4.5:1. On macOS it fills the system's radio button, so it moves only until the mark can be seen.
     static func pickerTint(_ accent: Color, on surface: Color = JudarnColors.surfaceElevated) -> Color {
         #if os(macOS)
-        accent.contrastingAccent(against: surface, minRatio: 3)
+        accent.systemMarkFill(on: surface)
         #else
         accent.contrastingAccent(against: surface, minRatio: 4.5)
         #endif

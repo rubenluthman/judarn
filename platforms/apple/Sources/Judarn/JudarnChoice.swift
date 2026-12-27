@@ -238,6 +238,8 @@ struct JudarnChoiceRow: View {
 /// dark mode the mark alone shows the choice.
 struct JudarnChoiceCard: ViewModifier {
     let state: JudarnCheckState
+    /// Disables the card alone, not a control on it.
+    var isDisabled = false
     /// Chooses the card from the part of it no control covers, such as the space under a short accessory.
     var onTap: (() -> Void)?
 
@@ -256,13 +258,13 @@ struct JudarnChoiceCard: ViewModifier {
         content
             .background {
                 if let onTap {
-                    shape.fill(fill).onTapGesture(perform: onTap).accessibilityHidden(true)
+                    shape.fill(fill).onTapGesture(perform: onTap).accessibilityHidden(true).disabled(isDisabled)
                 } else {
                     shape.fill(fill)
                 }
             }
             // No outline on a card; Increase Contrast draws the control outline, since the card is the control.
-            .judarnControlOutline(shape)
+            .overlay { Color.clear.judarnControlOutline(shape).allowsHitTesting(false).disabled(isDisabled) }
     }
 }
 
