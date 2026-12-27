@@ -150,6 +150,17 @@ test('a dark html page keeps its dark accent ink after the design-system bundle 
     .find((m) => m[2].split(',').map((x) => x.trim()).includes(':root[data-theme="dark"]') && /--accent-ink:/.test(m[3]));
   assert.ok(dark, ':root[data-theme="dark"] must set --accent-ink on its own after the strips');
   assert.match(dark[3], /--accent-ink:\s+var\(--jd-accent-ink, #000000\);/);
+  // Judarn's own private values and the high-contrast error color are in no token
+  // file, so nothing else gives them back.
+  const scope = colors.match(/\n\[data-theme="dark"\],\n\.palette-dark \{([^}]*)\}/);
+  assert.ok(scope, 'the dark scope was not found');
+  const flat = (v: string) => v.replace(/\s+/g, ' ').trim();
+  const values = (block: string) => new Map([...block.matchAll(/(--_jd-[\w-]+|--jd-signal-error-hc):([^;]+);/g)].map((m) => [m[1], flat(m[2])]));
+  const light = values(rule(colors, ':root'));
+  const kept = values(dark[3]);
+  const own = [...values(scope[1])].filter(([name, value]) => light.get(name) !== value);
+  assert.ok(own.length > 0, 'no private value differs between light and dark');
+  for (const [name, value] of own) assert.equal(kept.get(name), value, `${name} loses its dark value`);
 });
 
 test('cards and matrices draw no perimeter border', () => {

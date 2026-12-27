@@ -16,6 +16,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.9.7] - Unreleased
+
+### Fixed
+
+- A page bundle that leaves the dark scope out keeps Judarn's dark heat map, focus ring and high-contrast error color.
+
 ## [0.9.6] - 2026-12-27
 
 ### Changed

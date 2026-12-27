@@ -2701,9 +2701,13 @@ ${heatVariables('dark', '    ')}
 }
 
 /* Standalone so a bundle that drops the dark scope selector below (a downstream bundler may strip
-   the [data-theme="dark"] list entry and the prefers-color-scheme block) still gives a dark page its dark ink. */
+   the [data-theme="dark"] list entry and the prefers-color-scheme block) still gives a dark page its dark ink, error color,
+   heat map and focus ring. */
 :root[data-theme="dark"] {
   --accent-ink: var(--jd-accent-ink, ${accentInkDark});
+  --jd-signal-error-hc:  ${c.signalError.darkHighContrast.$value};
+  --_jd-ring-light:      0;
+${heatVariables('dark', '  ')}
 }
 
 [data-theme="dark"],

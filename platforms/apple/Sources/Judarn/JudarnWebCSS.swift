@@ -244,6 +244,16 @@ public enum JudarnWebCSS {
 
     :root[data-theme="dark"] {
       --accent-ink: var(--jd-accent-ink, #000000);
+      --jd-signal-error-hc: oklch(0.762 0.141 25);
+      --_jd-ring-light: 0;
+      --_jd-heat-1: 0.33;
+      --_jd-heat-2: 0.4;
+      --_jd-heat-3: 0.47;
+      --_jd-heat-4: 0.535;
+      --_jd-heat-1-more: 0.27;
+      --_jd-heat-2-more: 0.325;
+      --_jd-heat-3-more: 0.38;
+      --_jd-heat-4-more: 0.435;
     }
 
     [data-theme="dark"],
