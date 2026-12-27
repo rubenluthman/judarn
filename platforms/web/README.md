@@ -21,6 +21,10 @@ export function Status() {
 
 `react` 18 or later is the only peer dependency. The package ships compiled ESM and CommonJS with type declarations. Other entry points: `@judarn/ui/colors` (CSS custom properties only), `@judarn/ui/theme` and `@judarn/ui/tailwind` (Tailwind v4), `@judarn/ui/sdui` (server-driven UI), `@judarn/ui/forms` (the character count and the error summary's focus and links, without React), `@judarn/ui/calendar` (the heat map's days, levels, names and keys, without React), and `@judarn/ui/shots` (test helper for Node: the light-and-dark and 320–440 px width sweeps, the 44 px touch-target check, the overflow check and `checkLineGaps`, which measures the letters of lines that belong together, with each frame proven by `shot check`; it takes your own Playwright's `chromium` and `webkit`, and `playwright-core` is an optional peer).
 
+### A page that can't install the package
+
+Copy `styles/colors_and_type.css` and `styles/components.css` from this folder at a release tag and link them in that order. Name the tag in a comment at the top of each, such as `/* Judarn v0.9.8, platforms/web/styles/components.css */`, so the next copy knows what it replaces. `styles/styles.css` imports the two and adds the page's reset and bare headings, so copy it too, beside them, if the page wants those. Never retype token values from `docs/DESIGN.md`: a typed value misses every later fix, and nothing checks it.
+
 ## Class names
 
 `@judarn/ui/styles` and `@judarn/ui/components.css` style only `jd-` classes (`jd-btn`, `jd-badge`, `jd-tag`, `jd-card`, `jd-field`, `jd-navbar`, `jd-footer`, `jd-table`, `jd-matrix`, `jd-table--stacked`, `jd-matrix--stacked`, `jd-lockup`, `jd-list`, `jd-stepper`, `jd-choice`, `jd-choices`, `jd-control`, `jd-facts`, `jd-stat`, `jd-banner`, `jd-empty`, `jd-status`, `jd-error-summary`, `jd-heat`, `jd-labels-as-written`, `jd-prose`, `jd-chip`, `jd-search`, `jd-visually-hidden`, `jd-skip-link`, `jd-link`), so a project's own `.btn` or `.card` stays its own. Buttons, badges, and tags are set apart by fill, with a transparent border that high-contrast modes turn into an outline. Put `jd-control` on a control of your own that is set apart by fill, such as a custom toggle, to give it the same border and outline, dashed while it is `:disabled` or `aria-disabled="true"`. In high contrast the outline color and the disabled dash override your own `border`; keep a border width on the element, or there is nothing to outline. Put `jd-list` on a `ul` or `ol` of text items for bullets or numbers in secondary ink with a hanging indent, and `jd-list jd-list--plain` with `role="list"` on rows of links or data. Put `jd-facts` on a `dl` of labels and values (`dd.num` for a figure, `jd-facts__secondary` for a rate or grade beside it), and `jd-stat` with `jd-stat__label` and `jd-stat__value` for one large figure under its label, with `jd-stat__unit` inside the value, after the figure, starting with the no-break space that parts them (`142.5<span class="jd-stat__unit">&nbsp;kg</span>`). The `EmptyState` component draws `jd-empty` and `StatusLine` draws `jd-status` (a live region: keep it in the page and change its text). `ErrorSummary` draws `jd-error-summary` in a banner and `HeatMap` draws `jd-heat`. Put `jd-labels-as-written` on a form, or on a wrapper around a table, to set every label in it as written when one of them can't take uppercase. The `Banner` component draws `jd-banner`, `Chip` draws `jd-chip`, `SearchField` draws `jd-search`, and `Checkbox`, `CheckboxGroup` and `RadioGroup` draw `jd-choice` rows (`jd-choice--card` for a whole-card choice) in a `jd-choices` fieldset.
@@ -122,6 +126,32 @@ A project sets its faces with `--jd-font-sans` and, where they differ, `--jd-fon
 | `--jd-card-fill` | The fill of a card, and of the pinned first column of a table inside it. High contrast keeps it, as Apple does, so keep it a light tint that holds `ink-100` text above 7:1 |
 
 Judarn's sizes fit `system-ui`, whose x-height is about 0.51 of the font size on macOS. A face with a lower x-height reads small at the same size. Its adjust value is the x-height ratio to draw it at, not a scale factor: `0.51` draws a face with a 0.42 x-height 1.21 times larger. Headings, large figures and the navbar brand are never adjusted (a `.jd-stat__unit` inside its figure is, as small text), and elements that set no face inherit both face and adjustment from their parent.
+
+### A font file of your own
+
+A page that serves its typeface itself, such as Offentlig Sans, names the file in the stylesheet:
+
+```css
+@font-face {
+  font-family: "Offentlig Sans";
+  src: url("fonts/OffentligSans-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --jd-font-sans: "Offentlig Sans", system-ui, sans-serif;
+}
+```
+
+- Take the variable WOFF2 from one pinned release, put its license beside it, and rename it without brackets (`OffentligSans[wght].woff2` to `OffentligSans-wght.woff2`). Add a second rule with `font-style: italic` only when the page sets italics.
+- Give `src` only `url()` sources. `local()` can pick an installed static copy, which then stands in for every weight.
+- `url()` is relative to the stylesheet, not the page, and a bundler may rewrite it. In the built CSS, check that each one opens from where that stylesheet is served.
+- Don't load it with `new FontFace()` and a relative URL: Safari resolves that against an empty base ([WebKit bug 156433](https://bugs.webkit.org/show_bug.cgi?id=156433)).
+- A font from another origin needs an `Access-Control-Allow-Origin` header. An image from the same host needs none, so an image that loads proves nothing about the font.
+- Where the page runs in another site's frame, or you can't control how the build rewrites URLs, embed the WOFF2 as a `data:` URI and allow `data:` in the policy's `font-src`. Base64 adds a third to the size, and the stylesheet blocks the first paint, so first subset the font to Latin (`U+0000-00FF` holds å, ä and ö).
+- Look at the page in Safari itself. A page can draw the font in Chrome while Safari falls back.
 
 ### Long text
 

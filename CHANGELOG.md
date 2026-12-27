@@ -27,6 +27,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - `judarnOnRecessedSurface` tells the views on a box of a project's own that it is filled with `surfaceRecessed`: wells there (an unchosen radio button or checkbox on iOS, a tag, a neutral badge, a multiline field) fill with `substrate`, and a borderless or bordered button's label holds 4.5:1, and 7:1 with Increase Contrast.
   - apps (swift): set `.environment(\.judarnOnRecessedSurface, true)` on each container you fill with `surfaceRecessed`
+- The web README says how a page that can't install `@judarn/ui` copies its stylesheets, and how a page serves a font file of its own. `docs/DESIGN.md` points to the second.
 
 ### Changed
 
