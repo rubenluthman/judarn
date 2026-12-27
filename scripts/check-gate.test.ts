@@ -16,8 +16,7 @@ const scripts = (text: string): Set<string> => new Set(text.match(/\b(?:scripts|
 
 /** Checks of the gate that CI leaves out, each with the reason. */
 const NOT_IN_CI: Record<string, string> = {
-  'scripts/render-sheet/units.test.ts': 'ROADMAP.md, "Close the gate\'s gaps on web states"',
-  'scripts/render-sheet/shots.test.ts': 'ROADMAP.md, "Close the gate\'s gaps on web states"',
+  'scripts/render-sheet/shots.test.ts': 'it needs the `shot` tool, which no runner has',
   'scripts/check-install.ts': 'CI installs from the lockfile on every run',
   'scripts/test-ios.sh': 'the macOS job runs `swift test`, with no simulator',
 };

@@ -21,6 +21,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 ### Fixed
 
 - CI tests the web package before it installs the root's packages, as the publish job does, so a dependency missing from `platforms/web/package.json` fails there. The gate reinstalls when `package-lock.json` asks for other packages than the ones installed.
+- The web tests fail when any exported component writes a class with no rule in `components.css`, or when a new component is left out of that check. CI also runs the test that a figure and its unit read as one string.
 
 ## [0.9.7] - 2026-12-27
 

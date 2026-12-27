@@ -69,19 +69,39 @@ test('label-value rows take their type roles from the tokens', () => {
 });
 
 test('every class the components emit has a rule in components.css', () => {
-  const html = render(h('div', null,
-    h(ui.Button, { variant: 'accent', size: 'lg', block: true }, 'x'), h(ui.Button, { variant: 'secondary' }, 'x'), h(ui.Badge, { variant: 'accent-tint' }, 'x'),
-    h(ui.Card, { eyebrow: 'e', media: h('i'), flat: true, compact: true }, 'x'), h(ui.LogoLockup, { name: 'Acme', variant: 'reversed', tagline: 't', mark: h('svg') }),
-    h(ui.Footer, { brand: 'Acme', columns: [{ head: 'h', links: ['a'] }] }),
-    h(ui.Chip, { selected: true, children: 'x' }), h(ui.SearchField, { defaultValue: 'a', showLabel: true, onSubmit: () => {}, submitLabel: 's', onFilter: () => {}, filterCount: 1 }),
-    h(ui.Banner, { variant: 'error', action: h(ui.Button, null, 'x'), onDismiss: () => {} }, 'x'), h(ui.Banner, null, 'x'),
-  ));
-  const used = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(' ')));
+  const noop = (): void => {};
+  const options = [{ value: 'a', label: 'A', description: 'h' }, { value: 'b', label: 'B', disabled: true }];
+  const pieces: Record<string, ReactTypes.ReactElement[]> = {
+    Badge: (['neutral', 'solid', 'accent', 'accent-tint', 'success'] as const).map((variant) => h(ui.Badge, { variant }, 'x')),
+    Banner: [h(ui.Banner, null, 'x'), ...(['error', 'notice', 'success'] as const).map((variant) => h(ui.Banner, { variant, action: h(ui.Button, null, 'x'), onDismiss: noop }, 'x'))],
+    Button: [h(ui.Button, { variant: 'accent', size: 'lg', block: true }, 'x'), h(ui.Button, { variant: 'secondary', size: 'sm' }, 'x'), h(ui.Button, { variant: 'ghost', busy: true }, 'x'), h(ui.Button, null, 'x')],
+    Card: [h(ui.Card, { eyebrow: 'e', title: 't', media: h('i'), actions: h('i'), flat: true, compact: true }, 'x')],
+    Checkbox: [h(ui.Checkbox, { label: 'x', description: 'h', error: 'e' }), h(ui.Checkbox, { label: 'x', card: true, indeterminate: true })],
+    CheckboxGroup: [h(ui.CheckboxGroup, { legend: 'l', hint: 'h', error: 'e', card: true }, h(ui.Checkbox, { label: 'x' }))],
+    Chip: [h(ui.Chip, { selected: true, children: 'x' }), h(ui.Chip, { selected: false, children: 'x' })],
+    DataMatrix: [h(ui.DataMatrix, { columns: [{ key: 'a', label: 'A', numeric: true, casing: 'asWritten' }, { key: 'b', label: 'B', unlabeled: true }], rows: [{ a: 1, b: null }], stacked: true })],
+    DataTable: [h(ui.DataTable, { columns: [{ key: 'a', label: 'A', numeric: true, casing: 'asWritten' }, { key: 'b', label: 'B', unlabeled: true }], rows: [{ a: 1, b: null }], stacked: true })],
+    EmptyState: [h(ui.EmptyState, { title: 't', icon: h('svg'), action: h('i'), compact: true }, 'x')],
+    ErrorSummary: [h(ui.ErrorSummary, { errors: [{ id: 'a', message: 'm' }] })],
+    Footer: [h(ui.Footer, { brand: 'Acme', columns: [{ head: 'h', links: ['a'] }] })],
+    HeatMap: (['months', 'weeks'] as const).map((layout) => h(ui.HeatMap, { label: 'l', from: '2026-01-01', to: '2026-02-10', values: { '2026-01-02': 1, '2026-01-03': 4 }, describe: String, figure: String, layout, selected: '2026-01-02', onSelect: noop })),
+    IconButton: [h(ui.IconButton, { label: 'l', icon: h('svg') })],
+    LogoLockup: [h(ui.LogoLockup, { name: 'Acme', variant: 'reversed', tagline: 't', mark: h('svg') })],
+    Navbar: [h(ui.Navbar, { brand: 'Acme', links: ['A', 'B'], current: 'A', actions: h('i') })],
+    RadioGroup: [h(ui.RadioGroup, { legend: 'l', hint: 'h', error: 'e', options, value: 'a', onChange: noop, card: true })],
+    SearchField: [h(ui.SearchField, { defaultValue: 'a', showLabel: true, onSubmit: noop, submitLabel: 's', onFilter: noop, filterCount: 1 })],
+    SegmentedControl: [h(ui.SegmentedControl, { label: 'l', options, value: 'a' }), h(ui.SegmentedControl, { label: 'l', options, mode: 'tabs', panels: { a: 'x', b: 'y' } })],
+    StatusLine: (['neutral', 'success', 'error'] as const).map((kind) => h(ui.StatusLine, { kind }, 'x')),
+    Stepper: [h(ui.Stepper, { label: 'l', min: 0, defaultValue: 0 }), h(ui.Stepper, { label: 'l', disabled: true })],
+    Tag: [h(ui.Tag, null, 'x')],
+    TextField: [h(ui.TextField, { label: 'l', hint: 'h', error: 'e', requirement: 'optional', characterLimit: 2, defaultValue: 'abc' }), h(ui.TextField, { as: 'textarea', label: 'l', characterLimit: 2, defaultValue: 'abc' }), h(ui.TextField, { as: 'select', label: 'l' })],
+  };
+  const exported = Object.entries(ui).filter(([name, value]) => /^[A-Z]/.test(name) && typeof value === 'function').map(([name]) => name);
+  assert.deepEqual(Object.keys(pieces).sort(), exported.sort(), 'each exported component stands here');
+  const used = new Set(Object.values(pieces).flat().flatMap((piece) => [...render(piece).matchAll(/class="([^"]+)"/g)]).flatMap((m) => m[1].split(' ')));
   const typeClasses = new Set(['t-label', 't-as-written']);
-  for (const cls of used) {
-    if (typeClasses.has(cls)) assert.ok(colors.includes(`.${cls}`), `.${cls} missing from colors_and_type.css`);
-    else assert.ok(components.includes(`.${cls}`), `.${cls} has no rule in components.css`);
-  }
+  const missing = [...used].filter((cls) => !new RegExp(`\\.${cls}(?![\\w-])`).test(typeClasses.has(cls) ? colors : components));
+  assert.deepEqual(missing, [], `without a rule: ${missing.join(', ')}`);
 });
 
 test('accent fills take a static ink, never the scheme-following --white', () => {

@@ -9,7 +9,7 @@ Judarn is a personal design system, which apps load as the SwiftPM library `Juda
 - Scripts are strict TypeScript that Node runs directly (Node 22.18 or later on Node 22, or 24.2 or later, [D-017](docs/decisions/017-code-is-strict-typescript-run-by-node.md)). Run `npm ci` once, then `npm run typecheck` (`tsc --noEmit`) checks the types; keep syntax erasable (no enums).
 - `.claude/settings.json` sets `HEAVY_RUN_HIGH=1`, so where the shared heavy-job queue (`heavy-run`) is installed, this repository's jobs go first: apps load Judarn, so a fix here unblocks them.
 - A docs-only change skips the Swift, iOS, web and render suites, but the check that each known failure names one `ROADMAP.md` item still runs, so run the gate after editing the roadmap.
-- `ci.yml` repeats the gate on a clean machine for pushes to `main` that change code or a doc under `docs_only.except`. A red run on `main` is a failure to fix. Its render sheet runs with the Linux runner's fonts, so a render check can pass on a Mac and fail there: read the CI run of every push that changes the stylesheets or the render sheet, and wrap a new box wider than a phone in `scroll()` from the start.
+- `ci.yml` repeats the gate on a clean machine for pushes to `main` that change code or a doc under `docs_only.except`. It leaves out `scripts/render-sheet/shots.test.ts`, which needs the `shot` tool that no runner has, and the iOS simulator suite, so only the gate runs those two. A red run on `main` is a failure to fix. Its render sheet runs with the Linux runner's fonts, so a render check can pass on a Mac and fail there: read the CI run of every push that changes the stylesheets or the render sheet, and wrap a new box wider than a phone in `scroll()` from the start.
 
 ## Rules
 
