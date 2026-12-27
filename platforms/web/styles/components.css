@@ -809,7 +809,12 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
 .jd-heat__day[data-level="1"] { background: oklch(from var(--accent) var(--_jd-heat-l1) min(c, 0.04) h); }
 .jd-heat__day[data-level="2"] { background: oklch(from var(--accent) var(--_jd-heat-l2) min(c, 0.07) h); }
 .jd-heat__day[data-level="3"] { background: oklch(from var(--accent) var(--_jd-heat-l3) min(c, 0.09) h); }
-.jd-heat__day[data-level="4"] { background: oklch(from var(--accent) var(--_jd-heat-l4) min(c, 0.11) h); }
+/* Step 4 has a lower ceiling near teal, where a browser cuts off the channels sRGB can't hold and so draws a dark step too
+   light for ink-100 (heatSteps.webCap). A browser that can't calculate with a hue takes the lower ceiling at every hue. */
+.jd-heat__day[data-level="4"] { background: oklch(from var(--accent) var(--_jd-heat-l4) min(c, 0.11, 0.195 * var(--_jd-heat-l4)) h); }
+@supports (color: oklch(from red l calc(c * (h - 1)) h)) {
+  .jd-heat__day[data-level="4"] { background: oklch(from var(--accent) var(--_jd-heat-l4) min(c, 0.11, var(--_jd-heat-l4) * (0.185 + 0.001 * max(h - 192, 192 - h))) h); }
+}
 button.jd-heat__day { cursor: pointer; -webkit-user-select: none; user-select: none; }
 .jd-heat__day[aria-pressed="true"] { border-color: var(--ink-100); }
 .jd-heat__day:focus-visible { position: relative; z-index: 1; outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; box-shadow: var(--_jd-ring); }

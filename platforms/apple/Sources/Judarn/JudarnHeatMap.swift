@@ -304,12 +304,15 @@ public struct JudarnHeatMap: View {
     static func fills(accent: Color, well: Color, in environment: EnvironmentValues) -> [Color] {
         let resolved = accent.resolve(in: environment)
         let lab = OKLab(linearRed: Double(resolved.linearRed), green: Double(resolved.linearGreen), blue: Double(resolved.linearBlue))
-        let chroma = hypot(lab.a, lab.b)
-        let steps = Steps.lightness(isDark: environment.colorScheme == .dark, isHighContrast: environment.colorSchemeContrast == .increased)
-        return [well] + zip(steps, Steps.chroma).map { lightness, ceiling in
-            let kept = chroma > ceiling ? ceiling / chroma : 1
-            let rgb = OKLab(l: lightness, a: lab.a * kept, b: lab.b * kept).linearSRGB
-            return Color(.sRGBLinear, red: rgb.r, green: rgb.g, blue: rgb.b)
+        let isHighContrast = environment.colorSchemeContrast == .increased
+        return [well] + shades(chroma: hypot(lab.a, lab.b), hue: atan2(lab.b, lab.a) * 180 / .pi, isDark: environment.colorScheme == .dark, isHighContrast: isHighContrast)
+    }
+
+    /// Steps 1 to 4 of a hue. The chroma is reduced until the color fits sRGB, because a screen that cuts off the channels
+    /// it can't show draws a dark teal too light for `ink100`.
+    static func shades(chroma: Double, hue: Double, isDark: Bool, isHighContrast: Bool) -> [Color] {
+        zip(Steps.lightness(isDark: isDark, isHighContrast: isHighContrast), Steps.chroma).map { lightness, ceiling in
+            Color(oklchL: lightness, c: min(chroma, ceiling), h: hue)
         }
     }
 

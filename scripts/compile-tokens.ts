@@ -147,6 +147,16 @@ function heatVariables(theme: 'light' | 'dark', indent: string): string {
     indent + heatSteps[mode].map((l, step) => `--_jd-heat-${step + 1}${i ? '-more' : ''}: ${l};`).join(' ')).join('\n');
 }
 
+/** What a screen that shows only sRGB draws when each channel is cut off and rounded to 8 bits. */
+function cutOff(rgb: { r: number; g: number; b: number }) {
+  const channel = (v: number) => {
+    const on = Math.max(0, Math.min(1, v));
+    const encoded = Math.round((on <= 0.0031308 ? 12.92 * on : 1.055 * Math.pow(on, 1 / 2.4) - 0.055) * 255) / 255;
+    return encoded <= 0.04045 ? encoded / 12.92 : Math.pow((encoded + 0.055) / 1.055, 2.4);
+  };
+  return { r: channel(rgb.r), g: channel(rgb.g), b: channel(rgb.b) };
+}
+
 function runCompilerProofGate() {
   const c = tokens.color;
   const modes = MODES;
@@ -212,15 +222,33 @@ function runCompilerProofGate() {
     }
   }
   // 2a. The heat map's steps: ink100 on every step at every hue, and each step further from the page than the one before.
+  //     Each color is checked as every host may draw it: the full chroma reduced to fit sRGB, as Swift does, and the
+  //     web's chroma, with and without a hue in its ceiling, both reduced and cut off, as browsers do.
+  const { webCap } = table.heatSteps;
   for (const mode of modes) {
     const min = mode.endsWith('HighContrast') ? table.heatSteps.increasedContrast : table.heatSteps.minimum;
     const ink = resolveColorMode(c.ink100, mode);
     const direction = mode.startsWith('dark') ? 1 : -1;
     table.heatSteps[mode].forEach((l, step) => {
       checkedPairings++;
-      const ratios = Array.from({ length: 360 }, (_, h) => contrastRatio(ink, { l, c: table.heatSteps.chroma[step], h }));
-      const worst = Math.min(...ratios, contrastRatio(ink, { l, c: 0, h: 0 }));
-      if (worst < min) failures.push(`heatSteps.${mode} step ${step + 1}: ink100 reaches ${worst.toFixed(2)}:1 < ${min.toFixed(2)}:1`);
+      const chroma = table.heatSteps.chroma[step];
+      const inkLuminance = relativeLuminance(cutOff(oklchToLinearSrgb(ink.l, ink.c, ink.h)));
+      const cutRatio = (c: number, h: number) => {
+        const luminance = relativeLuminance(cutOff(oklchToLinearSrgbRaw(l, c, h)));
+        return (Math.max(inkLuminance, luminance) + 0.05) / (Math.min(inkLuminance, luminance) + 0.05);
+      };
+      const drawn = Array.from({ length: 360 }, (_, h) => {
+        const web = step < 3 ? [chroma] : [webCap.share + webCap.perDegree * Math.abs(h - webCap.hue), webCap.everyHue].map((cap) => Math.min(chroma, l * cap));
+        return [
+          { how: 'reduced', h, ratio: Math.min(...[chroma, ...web].map((c) => contrastRatio(ink, { l, c, h }))) },
+          { how: 'cut off', h, ratio: Math.min(...web.map((c) => cutRatio(c, h))) }
+        ];
+      }).flat();
+      drawn.push({ how: 'gray', h: 0, ratio: contrastRatio(ink, { l, c: 0, h: 0 }) });
+      for (const how of ['reduced', 'cut off', 'gray']) {
+        const [worst] = drawn.filter((d) => d.how === how).sort((a, b) => a.ratio - b.ratio);
+        if (worst.ratio < min) failures.push(`heatSteps.${mode} step ${step + 1}, ${how}: ink100 reaches ${worst.ratio.toFixed(2)}:1 < ${min.toFixed(2)}:1 at hue ${worst.h}`);
+      }
       const before = step ? table.heatSteps[mode][step - 1] : resolveColorMode(c.surfaceElevated, mode).l;
       if ((l - before) * direction <= 0) failures.push(`heatSteps.${mode} step ${step + 1}: ${l} does not stand out more than ${before}`);
     });
@@ -272,8 +300,14 @@ function runCompilerProofGate() {
   const badgeSwift = read('platforms/apple/Sources/Judarn/JudarnBadge.swift').match(/static func tint\([^)]*amount: Double = ([\d.]+)\)/);
   if (!badgeSwift || Number(badgeSwift[1]) !== share('accentBadgeTint')) copyProblems.push(`JudarnBadge.tint defaults to ${badgeSwift?.[1] ?? 'missing'}, the table says accentBadgeTint ${share('accentBadgeTint')}`);
 
-  const heatCss = [...css.matchAll(/oklch\(from var\(--accent\) var\(--_jd-heat-l\d\) min\(c, ([\d.]+)\) h\)/g)].map((m) => Number(m[1]));
-  if (heatCss.join() !== table.heatSteps.chroma.join()) copyProblems.push(`components.css: the heat map's chroma is ${heatCss.join(', ') || 'missing'}, the table says heatSteps.chroma ${table.heatSteps.chroma.join(', ')}`);
+  const heatCss = [...css.matchAll(/oklch\(from var\(--accent\) var\(--_jd-heat-l\d\) (min\(.+\)) h\)/g)].map((m) => m[1]);
+  const { chroma: heatChroma, webCap: cap } = table.heatSteps;
+  const heatWanted = [
+    ...heatChroma.slice(0, 3).map((c) => `min(c, ${c})`),
+    `min(c, ${heatChroma[3]}, ${cap.everyHue} * var(--_jd-heat-l4))`,
+    `min(c, ${heatChroma[3]}, var(--_jd-heat-l4) * (${cap.share} + ${cap.perDegree} * max(h - ${cap.hue}, ${cap.hue} - h)))`
+  ];
+  if (heatCss.join(' | ') !== heatWanted.join(' | ')) copyProblems.push(`components.css: the heat map's chroma is ${heatCss.join(' | ') || 'missing'}, the table's heatSteps give ${heatWanted.join(' | ')}`);
   const heatSwift = read('platforms/apple/Sources/Judarn/JudarnHeatMap.swift');
   for (const key of [...modes, 'chroma'] as const) {
     const copied = heatSwift.match(new RegExp(`static let ${key}: \\[Double\\] = \\[([^\\]]+)\\]`))?.[1].split(',').map(Number) ?? [];

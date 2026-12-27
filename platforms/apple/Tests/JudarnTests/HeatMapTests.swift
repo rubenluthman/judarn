@@ -127,6 +127,27 @@ struct HeatMapTests {
         }
     }
 
+    @Test("Ink holds its ratio on every step at every hue, on a screen that cuts off what sRGB can't hold", arguments: [false, true], [false, true])
+    func inkOnEveryHue(isDark: Bool, isHighContrast: Bool) {
+        var environment = EnvironmentValues()
+        environment.colorScheme = isDark ? .dark : .light
+        func onScreen(_ value: Float) -> Double { Double((min(1, max(0, value)) * 255).rounded() / 255) }
+        func luminance(_ color: Color) -> Double {
+            let c = color.resolve(in: environment)
+            return JudarnContrastVerifier.relativeLuminance(red: onScreen(c.red), green: onScreen(c.green), blue: onScreen(c.blue))
+        }
+        let ink = luminance(JudarnColors.ink100)
+        for hue in 0..<360 {
+            let shades = JudarnHeatMap.shades(chroma: 0.4, hue: Double(hue), isDark: isDark, isHighContrast: isHighContrast)
+            for (step, shade) in shades.enumerated() {
+                let ratio = JudarnContrastVerifier.contrastRatio(luminance1: ink, luminance2: luminance(shade))
+                #expect(ratio >= (isHighContrast ? 7 : 4.5), "step \(step + 1) at hue \(hue): \(ratio)")
+                let c = shade.resolve(in: environment)
+                #expect([c.red, c.green, c.blue].allSatisfy { (-0.002...1.002).contains($0) }, "step \(step + 1) at hue \(hue) is reduced to fit sRGB, so nothing is cut off")
+            }
+        }
+    }
+
     @Test("The map draws its days, its figures and the picked day")
     func render() throws {
         let calendar = try calendar()

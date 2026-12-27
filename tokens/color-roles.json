@@ -18,6 +18,13 @@
     "dark": [0.33, 0.4, 0.47, 0.535],
     "darkHighContrast": [0.27, 0.325, 0.38, 0.435],
     "chroma": [0.04, 0.07, 0.09, 0.11],
+    "webCap": {
+      "$description": "The web's lower ceiling on step 4. A browser cuts off the channels sRGB can't hold instead of reducing the chroma, which makes a dark teal too light for ink100. The ceiling is lightness × (share + perDegree × the degrees from hue), so only the hues near it lose chroma. A browser that can't calculate with a hue takes lightness × everyHue. Copy: components.css (the compiler checks it).",
+      "hue": 192,
+      "share": 0.185,
+      "perDegree": 0.001,
+      "everyHue": 0.195
+    },
     "minimum": 4.5,
     "increasedContrast": 7
   },

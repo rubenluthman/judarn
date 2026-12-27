@@ -2,7 +2,7 @@
 
 ## Active for consumers
 
-- Keep the heat map's figures at their floor in dark mode on a screen that shows only sRGB. Step 4 takes a chroma of 0.11, which sRGB can't hold at 84–232° in dark and 54–245° in dark high contrast. The compiler checks the color after its chroma is reduced to fit (D-005), but the browser and SwiftUI cut each channel off instead: `ink100` then has 4.49:1 at 192° in dark (under 4.5:1 at 187–197°) and 6.72:1 at 191° in dark high contrast (under 7:1 at 160–224°), against 4.61:1 and 7.10:1 as checked. Steps 1–3 and both light modes hold either way. Recommended: reduce the chroma before the color reaches the screen, as D-005 does for every other color, so the step is the one the compiler checked: in `JudarnHeatMap`'s fills on Apple, and on the web a cap on step 4's chroma, about 0.109 in dark and 0.089 in dark high contrast. The cap makes step 4 a little grayer at every hue, not only at the failing ones, so compare renders of a blue, a teal and a red accent first. Then check every step both reduced and cut off, in the compiler and the Swift suite. Prior work: searched 2026-12-27, none found.
+Nothing now.
 
 ## Active in the package
 

@@ -738,7 +738,9 @@ export type DerivedSurface = { lightness: number; chroma: number } | { mixWithWh
 export interface TintBound { lightMinLightness: number; secondaryTextMinLightness: number }
 
 /** A calendar heat map's four steps, low to high: a lightness per mode, the chroma ceiling, and the ratio ink100 holds on them. */
-export type HeatSteps = Record<(typeof MODES)[number], number[]> & { chroma: number[]; minimum: number; increasedContrast: number };
+export type HeatSteps = Record<(typeof MODES)[number], number[]> & {
+  chroma: number[]; webCap: { hue: number; share: number; perDegree: number; everyHue: number }; minimum: number; increasedContrast: number;
+};
 
 export interface ColorRole {
   name: string;
@@ -771,6 +773,8 @@ function loadColorRoles(colors: object) {
   const steps = (key: string) => Array.isArray(heat?.[key]) && heat[key].length === 4 && heat[key].every((n: Json) => within(n, 0, 1));
   for (const key of [...MODES, 'chroma']) if (!steps(key)) problems.push(`heatSteps.${key}: needs four numbers from 0 to 1`);
   for (const key of ['minimum', 'increasedContrast']) if (!within(heat?.[key], 1, 21)) problems.push(`heatSteps.${key}: must be a ratio from 1 to 21`);
+  if (!within(heat?.webCap?.hue, 0, 360)) problems.push('heatSteps.webCap.hue: must be a hue from 0 to 360');
+  for (const key of ['share', 'perDegree', 'everyHue']) if (!within(heat?.webCap?.[key], 0, 1)) problems.push(`heatSteps.webCap.${key}: must be a number from 0 to 1`);
   const heatSteps: HeatSteps = heat;
 
   const roles: ColorRole[] = [];

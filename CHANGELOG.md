@@ -21,6 +21,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 ### Fixed
 
 - A page bundle that leaves the dark scope out keeps Judarn's dark heat map, focus ring and high-contrast error color.
+- The heat map's figures keep their contrast in dark mode with a teal accent on a screen that shows only sRGB: 4.5:1, and 7:1 in high contrast. Teals on the strongest step are a little less saturated in dark mode, and in the Swift package every color sRGB can't hold is reduced to fit.
 
 ## [0.9.6] - 2026-12-27
 
