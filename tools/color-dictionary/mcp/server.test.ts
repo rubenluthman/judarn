@@ -270,12 +270,12 @@ test('the success fallback holds its ratios and the red-green test', async () =>
 test('the web and Apple copies of the success fallback match the dictionary', () => {
   const { oklch } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../data/success-fallback.json'), 'utf8'));
   const root = path.join(import.meta.dirname, '../../..');
-  const css = fs.readFileSync(path.join(root, 'platforms/web/styles/components.css'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'platforms/web/styles/colors_and_type.css'), 'utf8');
   const swift = fs.readFileSync(path.join(root, 'platforms/apple/Sources/Judarn/JudarnSuccess.swift'), 'utf8');
   const cssColor = ([l, c, h]: number[]) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h})`;
   const swiftColor = ([l, c, h]: number[]) => `Color(oklchL: ${l.toFixed(3)}, c: ${c.toFixed(3)}, h: ${h.toFixed(1)})`;
   for (const [role, value] of Object.entries(oklch as Record<string, number[]>)) {
-    assert.ok(css.includes(cssColor(value)), `components.css lacks the ${role} value`);
+    assert.ok(css.includes(cssColor(value)), `colors_and_type.css lacks the ${role} value`);
     assert.ok(swift.includes(swiftColor(value)), `JudarnSuccess.swift lacks the ${role} value`);
   }
 });

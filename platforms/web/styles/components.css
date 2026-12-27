@@ -573,7 +573,7 @@ select.jd-field__input:disabled { opacity: 1; }
 /* A light tint of the accent (or of --jd-badge-accent) with ink-100 text. Tints belong to light mode,
    so dark mode falls back to the neutral well. */
 .jd-badge--accent-tint {
-  background: color-mix(in oklch, var(--jd-badge-accent, var(--accent)) 14%, white);
+  background: color-mix(in oklch, var(--jd-badge-accent, var(--accent)) 14%, var(--_jd-tint-white));
   color: var(--ink-100);
 }
 @media (prefers-color-scheme: dark) {
@@ -586,15 +586,8 @@ select.jd-field__input:disabled { opacity: 1; }
 /* A success badge or banner: a check icon in the success color, ink-100 text and, in light mode, a light
    tint. The icon and the words carry success; color is never the only cue. --jd-success is the project's own
    success color and --jd-success-tint its tint (needed where the color is darker than L 0.47). A project
-   without one gets the color dictionary's success fallback, which is not a core token. data-success="neutral"
+   without one gets the color dictionary's success fallback, which is not a core token; colors_and_type.css holds it. data-success="neutral"
    on the element or an ancestor turns the color off. */
-:root,
-[data-theme="light"] { --jd-success-fallback: oklch(0.520 0.090 185); --jd-success-fallback-hc: oklch(0.420 0.070 185); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --jd-success-fallback: oklch(0.740 0.120 185); --jd-success-fallback-hc: oklch(0.820 0.120 185); }
-}
-[data-theme="dark"],
-.palette-dark { --jd-success-fallback: oklch(0.740 0.120 185); --jd-success-fallback-hc: oklch(0.820 0.120 185); }
 @media (prefers-contrast: more) {
   :root:not([data-contrast="normal"]),
   [data-theme]:not([data-contrast="normal"]),
@@ -611,8 +604,8 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-banner--success,
 .jd-status--success {
   --jd-success-fg: var(--jd-success, var(--jd-success-fallback));
-  --jd-success-mix: color-mix(in oklch, var(--jd-success) 6%, white);
-  --jd-success-fill: var(--jd-success-tint, var(--jd-success-mix, oklch(0.970 0.020 185)));
+  --jd-success-mix: color-mix(in oklch, var(--jd-success) 6%, var(--_jd-tint-white));
+  --jd-success-fill: var(--jd-success-tint, var(--jd-success-mix, var(--_jd-success-tint)));
 }
 .jd-badge--success:where([data-success="neutral"], [data-success="neutral"] *),
 .jd-banner--success:where([data-success="neutral"], [data-success="neutral"] *),
@@ -995,7 +988,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 }
 .jd-card .jd-banner { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
 .jd-banner--error,
-.jd-card .jd-banner--error { --jd-banner-fill: color-mix(in oklch, var(--jd-signal-error) 7%, white); --jd-well: var(--paper); }
+.jd-card .jd-banner--error { --jd-banner-fill: color-mix(in oklch, var(--jd-signal-error) 7%, var(--_jd-tint-white)); --jd-well: var(--paper); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .jd-banner--error { --jd-banner-fill: var(--jd-surface-elevated); }
   :root:not([data-theme="light"]) .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }

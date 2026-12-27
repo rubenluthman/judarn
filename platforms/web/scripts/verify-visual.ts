@@ -225,7 +225,7 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   assert.match(components, new RegExp(`@media \\(prefers-contrast: more\\) \\{\\n  :where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${disabled}`), 'disabled outline is dashed under prefers-contrast');
   assert.match(components, new RegExp(`\\n${disabled.replace(/ \\\{ border-style/, ':where\\(\\[data-contrast="high"\\], \\[data-contrast="high"\\] \\*\\) \\{ border-style')}`), 'disabled outline is dashed under data-contrast="high"');
   assert.ok(!/opacity/.test(rule(components, '.jd-btn:disabled, .jd-btn[aria-disabled="true"]')), 'disabled text never takes opacity');
-  assert.match(rule(components, '.jd-badge--accent-tint'), /color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) 14%, white\)/);
+  assert.match(rule(components, '.jd-badge--accent-tint'), /color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) 14%, var\(--_jd-tint-white\)\)/);
   assert.match(components, /\[data-theme="dark"\] \.jd-badge--accent-tint,\n\.palette-dark \.jd-badge--accent-tint \{ background: var\(--jd-well/, 'tints belong to light mode');
 });
 

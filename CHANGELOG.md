@@ -27,6 +27,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
   - apps (npm): a page's own `nav` lists can now fail the touch check; give those links a 44px tap area, or pass `inline` in the touch rules
 - The icon of a web banner and status line is as tall as its line of text at every text size, and stands level with it in a status line.
 - Every uppercase web label (table heads, stacked rows' labels, field labels) sets its punctuation at capital height.
+- Web `--accent-2`, where a project sets no `--jd-accent-2`, follows `--jd-ink-60` as `judarnAccent2` does on Apple. It kept the light scheme's gray in dark mode, and Judarn's gray on a page with neutrals of its own.
+  - apps (npm): check what you draw with `--accent-2` in dark mode, where it is now lighter
+- The gate refuses a literal color, and a text size in px, in the web stylesheets.
 
 ## [0.9.6] - 2026-12-27
 

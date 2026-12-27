@@ -1,7 +1,7 @@
 /**
- * Four of Judarn's type rules (docs/DESIGN.md) as stylelint rules, read from the stylesheet itself, so a breach
+ * Judarn's type and color rules (docs/DESIGN.md) as stylelint rules, read from the stylesheet itself, so a breach
  * shows even in a piece the render sheet does not draw. They judge only what a declaration says: a rule that
- * sets no line height or no face is the render sheet's to find. A fifth, `judarn/shorthand-order`, finds a value a
+ * sets no line height or no face is the render sheet's to find. Another, `judarn/shorthand-order`, finds a value a
  * later line drops.
  *
  * Every message starts with `<selector> { <property>: <value> }`, which run.ts reads the selector back from.
@@ -117,6 +117,37 @@ const uppercase = judarnRule('uppercase', (decl, prop, value) => {
   return 'should read no text-transform: only an eyebrow, section label, column header, value label or field label takes uppercase';
 });
 
+/** The color names of CSS Color 4. The system colors (`Highlight`), `transparent` and `currentColor` are no literals. */
+const NAMED = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood
+cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen
+darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue
+darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory
+khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen
+lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime
+limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive
+olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum
+powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue
+slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke
+yellow yellowgreen`.split(/\s+/).join('|');
+// A color function with no `from` names its color outright; one that starts from a variable follows the tokens.
+const LITERAL_COLOR = new RegExp(`#[0-9a-f]{3,8}\\b|\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\((?!\\s*from\\s+var\\()|(?<![\\w-])(?:${NAMED})(?![\\w-])`, 'i');
+
+// A literal color stays Judarn's when a project replaces the neutrals or the accent, and no contrast check reads it.
+const color = judarnRule('color', (_decl, prop, value) => {
+  if (/^(?:font|grid|animation|transition|content|counter)/.test(prop)) return;
+  if (!LITERAL_COLOR.test(value.replace(/"[^"]*"|'[^']*'|url\([^)]*\)/g, ''))) return;
+  return 'should take its color from a variable in colors_and_type.css, which scripts/compile-tokens.ts writes';
+});
+
+// A size in px ignores the text size set in the browser. judarn/line-height already allows no line height in px.
+const textSize = judarnRule('text-size', (_decl, prop, value) => {
+  if (prop !== 'font-size' && prop !== 'font') return;
+  if (!/(?<![\w-])[\d.]+(?:px|pt|pc|cm|mm|in|q)\b/i.test(value)) return;
+  return 'should read font-size: a size variable, var(--jd-size-<role>)';
+});
+
 const SIDES: Record<string, readonly string[]> = {
   '': ['top', 'right', 'bottom', 'left'],
   top: ['top'], right: ['right'], bottom: ['bottom'], left: ['left'],
@@ -150,8 +181,10 @@ const shorthandOrder = judarnRule('shorthand-order', (decl, prop) => {
   return dropped && `should stand before ${dropped}, which it drops`;
 });
 
-export const plugins = [lineHeight, face, textOpacity, uppercase, shorthandOrder];
+export const plugins = [lineHeight, face, textOpacity, uppercase, shorthandOrder, color, textSize];
 /** The rules known-failures.json may list. A dropped value is never one. */
 export const RULES = [lineHeight, face, textOpacity, uppercase].map((p) => p.ruleName);
 export const ORDER_RULE = shorthandOrder.ruleName;
+/** The rules both hand-written stylesheets keep with no exception: known-failures.json may not list them. */
+export const TOKEN_RULES = [color, textSize].map((p) => p.ruleName);
 export default plugins;

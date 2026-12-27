@@ -85,7 +85,7 @@ export function auditCoreMatrix() {
 
 /** The share of the error signal color that Banner's error fill mixes with white, read from the stylesheet. */
 export function bannerTintShare(css: string): number {
-  const m = css.match(/\.jd-banner--error[^{]*\{ --jd-banner-fill: color-mix\(in oklch, var\(--jd-signal-error\) ([\d.]+)%, white\)/);
+  const m = css.match(/\.jd-banner--error[^{]*\{ --jd-banner-fill: color-mix\(in oklch, var\(--jd-signal-error\) ([\d.]+)%, var\(--_jd-tint-white\)\)/);
   if (!m) throw new Error('The .jd-banner--error fill is not a tint of --jd-signal-error.');
   return parseFloat(m[1]) / 100;
 }

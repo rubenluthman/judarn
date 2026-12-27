@@ -66,6 +66,10 @@ public enum JudarnWebCSS {
       --_jd-heat-2-more: 0.83;
       --_jd-heat-3-more: 0.76;
       --_jd-heat-4-more: 0.695;
+      --jd-success-fallback: oklch(0.520 0.090 185);
+      --jd-success-fallback-hc: oklch(0.420 0.070 185);
+      --_jd-success-tint: oklch(0.970 0.020 185);
+      --_jd-tint-white: #ffffff;
       --jd-ink-100: oklch(0.080 0.000 0);
       --jd-ink-60: oklch(0.520 0.005 92);
       --jd-ink-30: oklch(0.780 0.005 92);
@@ -91,7 +95,7 @@ public enum JudarnWebCSS {
       --_jd-ring-on: var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1);
       --_jd-ring: 0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)));
       --accent-ink: var(--jd-accent-ink, #ffffff);
-      --accent-2: var(--jd-accent-2, oklch(0.520 0.005 92));
+      --accent-2: var(--jd-accent-2, var(--jd-ink-60));
       --jd-primary: var(--accent);
       --jd-secondary: var(--jd-ink-60);
       --jd-tertiary: var(--jd-ink-30);
@@ -233,6 +237,8 @@ public enum JudarnWebCSS {
         --_jd-heat-2-more: 0.325;
         --_jd-heat-3-more: 0.38;
         --_jd-heat-4-more: 0.435;
+        --jd-success-fallback: oklch(0.740 0.120 185);
+        --jd-success-fallback-hc: oklch(0.820 0.120 185);
         --jd-ink-100: oklch(0.980 0.000 0);
         --jd-ink-60: oklch(0.720 0.005 92);
         --jd-ink-30: oklch(0.350 0.004 92);
@@ -254,6 +260,8 @@ public enum JudarnWebCSS {
       --_jd-heat-2-more: 0.325;
       --_jd-heat-3-more: 0.38;
       --_jd-heat-4-more: 0.435;
+      --jd-success-fallback: oklch(0.740 0.120 185);
+      --jd-success-fallback-hc: oklch(0.820 0.120 185);
     }
 
     [data-theme="dark"],
@@ -270,6 +278,8 @@ public enum JudarnWebCSS {
       --_jd-heat-2-more: 0.325;
       --_jd-heat-3-more: 0.38;
       --_jd-heat-4-more: 0.435;
+      --jd-success-fallback: oklch(0.740 0.120 185);
+      --jd-success-fallback-hc: oklch(0.820 0.120 185);
       --jd-ink-100: oklch(0.980 0.000 0);
       --jd-ink-60: oklch(0.720 0.005 92);
       --jd-ink-30: oklch(0.350 0.004 92);
@@ -295,7 +305,7 @@ public enum JudarnWebCSS {
       --accent-fg: var(--jd-accent-fg, var(--accent));
       --_jd-ring-on: var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1);
       --_jd-ring: 0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)));
-      --accent-2: var(--jd-accent-2, oklch(0.520 0.005 92));
+      --accent-2: var(--jd-accent-2, var(--jd-ink-60));
       --accent-ink: var(--jd-accent-ink, #000000);
       --jd-primary: var(--accent);
       --jd-secondary: var(--jd-ink-60);
@@ -328,6 +338,10 @@ public enum JudarnWebCSS {
       --_jd-heat-2-more: 0.83;
       --_jd-heat-3-more: 0.76;
       --_jd-heat-4-more: 0.695;
+      --jd-success-fallback: oklch(0.520 0.090 185);
+      --jd-success-fallback-hc: oklch(0.420 0.070 185);
+      --_jd-success-tint: oklch(0.970 0.020 185);
+      --_jd-tint-white: #ffffff;
       --jd-ink-100: oklch(0.080 0.000 0);
       --jd-ink-60: oklch(0.520 0.005 92);
       --jd-ink-30: oklch(0.780 0.005 92);
@@ -353,7 +367,7 @@ public enum JudarnWebCSS {
       --accent-fg: var(--jd-accent-fg, var(--accent));
       --_jd-ring-on: var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1);
       --_jd-ring: 0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)));
-      --accent-2: var(--jd-accent-2, oklch(0.520 0.005 92));
+      --accent-2: var(--jd-accent-2, var(--jd-ink-60));
       --accent-ink: var(--jd-accent-ink, #ffffff);
       --jd-primary: var(--accent);
       --jd-secondary: var(--jd-ink-60);
@@ -404,6 +418,7 @@ public enum JudarnWebCSS {
       --ink-60: var(--jd-ink-60);
       --ink-30: var(--jd-ink-30);
       --signal-error: var(--jd-signal-error);
+      --accent-2: var(--jd-accent-2, var(--jd-ink-60));
       --jd-secondary: var(--jd-ink-60);
       --jd-tertiary: var(--jd-ink-30);
       --secondary: var(--jd-secondary);

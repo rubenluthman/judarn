@@ -140,11 +140,21 @@ function clampedForeground(fg: Oklch, bg: Oklch, min: number) {
   return undefined;
 }
 
-/** A theme's heat map lightness, normal and high contrast, for the stylesheet's theme blocks. A heat map mixes in its own accent. */
-function heatVariables(theme: 'light' | 'dark', indent: string): string {
+/**
+ * What components.css draws with in a theme beyond the tokens, for the stylesheet's theme blocks: the heat map's lightness,
+ * normal and high contrast (a heat map mixes in its own accent), and the color dictionary's success fallback (D-020).
+ */
+function componentVariables(theme: 'light' | 'dark', indent: string): string {
   const { heatSteps } = loadColorRoles(tokens.color);
-  return ([theme, `${theme}HighContrast`] as const).map((mode, i) =>
-    indent + heatSteps[mode].map((l, step) => `--_jd-heat-${step + 1}${i ? '-more' : ''}: ${l};`).join(' ')).join('\n');
+  const { oklch } = JSON.parse(fs.readFileSync(path.join(rootDir, 'tools/color-dictionary/data/success-fallback.json'), 'utf8'));
+  const color = ([l, c, h]: [number, number, number]) => formatOklch(l, c, h);
+  return [
+    ...([theme, `${theme}HighContrast`] as const).map((mode, i) =>
+      heatSteps[mode].map((l, step) => `--_jd-heat-${step + 1}${i ? '-more' : ''}: ${l};`).join(' ')),
+    `--jd-success-fallback: ${color(oklch[theme])}; --jd-success-fallback-hc: ${color(oklch[`${theme}HighContrast`])};`,
+    // The light theme's tint and the white that light tints mix with; a dark theme draws no tint.
+    ...(theme === 'light' ? [`--_jd-success-tint: ${color(oklch.tint)}; --_jd-tint-white: #ffffff;`] : [])
+  ].map((line) => indent + line).join('\n');
 }
 
 /** What a screen that shows only sRGB draws when each channel is cut off and rounded to 8 bits. */
@@ -291,8 +301,8 @@ function runCompilerProofGate() {
   };
   const percent = (n: number) => `${Math.round(n * 1000) / 10}%`;
   const css = read('platforms/web/styles/components.css');
-  const errorCss = [...css.matchAll(/color-mix\(in oklch, var\(--jd-signal-error\) ([\d.]+)%, white\)/g)].map((m) => `${m[1]}%`);
-  const badgeCss = [...css.matchAll(/color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) ([\d.]+)%, white\)/g)].map((m) => `${m[1]}%`);
+  const errorCss = [...css.matchAll(/color-mix\(in oklch, var\(--jd-signal-error\) ([\d.]+)%, var\(--_jd-tint-white\)\)/g)].map((m) => `${m[1]}%`);
+  const badgeCss = [...css.matchAll(/color-mix\(in oklch, var\(--jd-badge-accent, var\(--accent\)\) ([\d.]+)%, var\(--_jd-tint-white\)\)/g)].map((m) => `${m[1]}%`);
   if (!errorCss.length || errorCss.some((v) => v !== percent(share('errorTint')))) copyProblems.push(`components.css: the error banner mixes ${errorCss.join(', ') || 'nothing'}, the table says errorTint ${percent(share('errorTint'))}`);
   if (!badgeCss.length || badgeCss.some((v) => v !== percent(share('accentBadgeTint')))) copyProblems.push(`components.css: the tinted badge mixes ${badgeCss.join(', ') || 'nothing'}, the table says accentBadgeTint ${percent(share('accentBadgeTint'))}`);
   const bannerSwift = read('platforms/apple/Sources/Judarn/JudarnBanner.swift').match(/static var errorTintAmount: Double \{ ([\d.]+) \}/);
@@ -2359,7 +2369,7 @@ function generateWebCss() {
       '--_jd-ring-on': 'var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1)',
       '--_jd-ring': '0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)))',
     },
-    accent2: { '--accent-2': 'var(--jd-accent-2, oklch(0.520 0.005 92))' },
+    accent2: { '--accent-2': 'var(--jd-accent-2, var(--jd-ink-60))' },
     palette: {
       '--jd-primary': 'var(--accent)',
       '--jd-secondary': 'var(--jd-ink-60)',
@@ -2534,7 +2544,7 @@ ${declare(aliases.rule)}
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};  /* ${hx('surfaceElevated', 'light')} Crisp Neutral Box */
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};  /* ${hx('surfaceRecessed', 'light')} Sunken Well / Hover */
   --_jd-ring-light:      1;
-${heatVariables('light', '  ')}
+${componentVariables('light', '  ')}
 
   --jd-ink-100:          ${c.ink100.light.$value};       /* ${hx('ink100', 'light')} Optical Black */
   --jd-ink-60:           ${c.ink60.light.$value};  /* ${hx('ink60', 'light')} Secondary Ink (>=4.8:1 AA) */
@@ -2723,7 +2733,7 @@ ${typeClasses}
     --jd-surface-elevated: ${c.surfaceElevated.dark.$value};  /* ${hx('surfaceElevated', 'dark')} Carbon Surface */
     --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};  /* ${hx('surfaceRecessed', 'dark')} Sunken Well / Hover */
     --_jd-ring-light:      0;
-${heatVariables('dark', '    ')}
+${componentVariables('dark', '    ')}
 
     --jd-ink-100:          ${c.ink100.dark.$value};       /* ${hx('ink100', 'dark')} Optical White (>=15.0:1 AAA) */
     --jd-ink-60:           ${c.ink60.dark.$value};  /* ${hx('ink60', 'dark')} Secondary Ink (>6.4:1 AA) */
@@ -2741,7 +2751,7 @@ ${heatVariables('dark', '    ')}
   --accent-ink: var(--jd-accent-ink, ${accentInkDark});
   --jd-signal-error-hc:  ${c.signalError.darkHighContrast.$value};
   --_jd-ring-light:      0;
-${heatVariables('dark', '  ')}
+${componentVariables('dark', '  ')}
 }
 
 [data-theme="dark"],
@@ -2751,7 +2761,7 @@ ${heatVariables('dark', '  ')}
   --jd-surface-elevated: ${c.surfaceElevated.dark.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};
   --_jd-ring-light:      0;
-${heatVariables('dark', '  ')}
+${componentVariables('dark', '  ')}
 
   --jd-ink-100:          ${c.ink100.dark.$value};
   --jd-ink-60:           ${c.ink60.dark.$value};
@@ -2768,7 +2778,7 @@ ${scopedAliases(accentInkDark)}
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};
   --_jd-ring-light:      1;
-${heatVariables('light', '  ')}
+${componentVariables('light', '  ')}
 
   --jd-ink-100:          ${c.ink100.light.$value};
   --jd-ink-60:           ${c.ink60.light.$value};
