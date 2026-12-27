@@ -356,6 +356,9 @@ struct TypographyTests {
         #expect(JudarnLineHeight.font(named: "Jost-Regular")?.key == "jost")
         #expect(JudarnLineHeight.font(named: "League Spartan")?.key == "leagueSpartan")
         #expect(JudarnLineHeight.font(named: "AvenirNext-Bold")?.key == "avenirNext")
+        for name in ["Offentlig Sans", "OffentligSans-Regular", "OffentligSans-BlackItalic"] {
+            #expect(JudarnLineHeight.font(named: name)?.key == "offentligSans", "\(name)")
+        }
         #expect(try #require(JudarnLineHeight.ratio(fontName: "Jost-Regular", weight: 800, pointSize: 32)) == 1.25 + gap)
     }
 

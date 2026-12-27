@@ -28,6 +28,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - `judarnOnRecessedSurface` tells the views on a box of a project's own that it is filled with `surfaceRecessed`: wells there (an unchosen radio button or checkbox on iOS, a tag, a neutral badge, a multiline field) fill with `substrate`, and a borderless or bordered button's label holds 4.5:1, and 7:1 with Increase Contrast.
   - apps (swift): set `.environment(\.judarnOnRecessedSurface, true)` on each container you fill with `surfaceRecessed`
 - The web README says how a page that can't install `@judarn/ui` copies its stylesheets, and how a page serves a font file of its own. `docs/DESIGN.md` points to the second.
+- Offentlig Sans 0.9.0 is in the table of measured fonts, so its line heights fit its own letters.
+  - apps (swift): text you set in Offentlig Sans takes Judarn's line heights from iOS 26 and macOS 26, so check pages that relied on the font's own
+  - apps (npm): with Offentlig Sans in `--jd-font-sans`, set `--jd-font-sans-extent: 1.167`
 
 ### Changed
 

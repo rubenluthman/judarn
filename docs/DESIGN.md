@@ -311,6 +311,7 @@ Extent is the top of the tallest of Å Ä Ö É plus the bottom of the deepest o
 | Menlo | 6 | 1.1431 | 1.1431 | 1.1363 | 1.1363 | 0.5469 · Installed with macOS. |
 | Avenir Next | 6 | 1.185 | 1.191 | 1.211 | 1.211 | 0.468 · Installed with macOS and iOS. |
 | Georgia | 6 | 1.129 | 1.129 | 1.129 | 1.129 | 0.4815 · Installed with macOS and iOS. |
+| Offentlig Sans | 6 | 1.167 | 1.167 | 1.167 | 1.167 | 0.517 · Offentlig 0.9.0, its static files, upright and italic alike. Measure again when its letters change. |
 | Jost | 6 | 1.19 | 1.204 | 1.25 | 1.25 | 0.46 · Jost 4.x, one static file per weight. |
 | League Spartan | 6 | 1.0765 | 1.0855 | 1.123 | 1.1335 | 0.4105 · Latin woff2 files, weights 400, 500, 800 and 900. |
 | Crimson Pro | 6 | 1.0411 | 1.045 | 1.045 | 1.045 | 0.42 · Latin woff2 files, weights 400 and 500; 800 and 900 use 500. |

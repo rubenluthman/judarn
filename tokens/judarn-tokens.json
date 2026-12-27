@@ -187,6 +187,15 @@
                 { "from": 6, "400": 1.129, "500": 1.129, "800": 1.129, "900": 1.129 }
               ]
             },
+            "offentligSans": {
+              "match": ["offentligsans"],
+              "label": "Offentlig Sans",
+              "note": "Offentlig 0.9.0, its static files, upright and italic alike. Measure again when its letters change.",
+              "xHeight": 0.517,
+              "bands": [
+                { "from": 6, "400": 1.167, "500": 1.167, "800": 1.167, "900": 1.167 }
+              ]
+            },
             "jost": {
               "match": ["jost"],
               "label": "Jost",

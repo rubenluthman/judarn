@@ -157,6 +157,9 @@ public enum JudarnLineHeight {
         Font(key: "georgia", label: "Georgia", match: ["georgia"], exclude: ["georgiapro"], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.129, 1.129, 1.129, 1.129])
         ]),
+        Font(key: "offentligSans", label: "Offentlig Sans", match: ["offentligsans"], exclude: [], keepsTitleExtent: false, bands: [
+            Band(from: 6, extents: [1.167, 1.167, 1.167, 1.167])
+        ]),
         Font(key: "jost", label: "Jost", match: ["jost"], exclude: [], keepsTitleExtent: false, bands: [
             Band(from: 6, extents: [1.19, 1.204, 1.25, 1.25])
         ]),

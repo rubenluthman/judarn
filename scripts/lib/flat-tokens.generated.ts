@@ -72,7 +72,7 @@ export interface TypographyToken {
   appleStartsAtFontSize?: boolean;
 }
 
-export type MeasuredFontKey = 'sfPro' | 'sfRounded' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif' | 'roboto' | 'droidSansMono' | 'segoeUI' | 'consolas';
+export type MeasuredFontKey = 'sfPro' | 'sfRounded' | 'sfMono' | 'newYork' | 'menlo' | 'avenirNext' | 'georgia' | 'offentligSans' | 'jost' | 'leagueSpartan' | 'crimsonPro' | 'notoSerif' | 'roboto' | 'droidSansMono' | 'segoeUI' | 'consolas';
 
 export interface LineExtentBand {
   '400': number;
