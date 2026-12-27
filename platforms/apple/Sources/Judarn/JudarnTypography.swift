@@ -883,6 +883,8 @@ public extension View {
     /// Applies proportional old-style figures to every Judarn typography style in this view subtree, for narrative editorial prose.
     /// Apply it after the style or on a container; the styles read it from the environment, so the size, weight, tracking,
     /// Dynamic Type scaling and any configured font family stay those of the style. Text without a Judarn style is unchanged.
+    /// SF Pro, SF Pro Rounded and SF Mono have no old-style figures, so nothing changes in them: use New York or a font that
+    /// has them. Before iOS 26 and macOS 26, `.fontDesign(.serif)` above the text still draws lining figures.
     func judarnEditorialNumerals(_ enabled: Bool = true) -> some View {
         environment(\.judarnEditorialNumerals, enabled)
     }

@@ -62,7 +62,7 @@ Judarn has no default color. Build every surface and all running text from the n
 - A project's profile may tighten the uppercase test.
 - Use no emoji.
 - Write every string as it reads in a sentence. Keep acronyms and codes as written (RPE, 1RM, e1RM) and unit symbols in their standard case (kg, km, min). Where a space separates a number from its unit, make it a no-break space (`&nbsp;`), so a line never breaks between them. Uppercase is a style, never typed into the text.
-- Set numbers in tables and metrics in `t-data`, in tabular lining figures so they align. Figures are lining and proportional elsewhere; old-style figures are for editorial prose only.
+- Set numbers in tables and metrics in `t-data`, in tabular lining figures so they align. Figures are lining and proportional elsewhere; old-style figures are for editorial prose only, and show only in a font that has them; the system sans-serif and monospace fonts on Apple devices have none.
 
 ## Type
 
@@ -146,4 +146,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:c72b0a2938f047ce735835ad704d900d0721c842d197af6cf70c57a7324f9526 -->
+<!-- checked against docs/DESIGN.md: sha256:763db1a2c2e8a09038608d1e1561962495171efc1dfedce773056b7f957f0103 -->

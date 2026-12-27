@@ -36,6 +36,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - A well fills with `substrate` on every surface but the substrate, a recessed one included. On web, text fields and a heat map's empty days follow `--jd-well`, as every other well does.
   - apps (npm): set `--jd-well: var(--jd-substrate)` on each box of your own filled with `--jd-surface-recessed`
+- `docs/DESIGN.md` says where old-style figures show: only in New York or a project font that has them, not in Apple's default system fonts.
+  - apps (swift): `.judarnEditorialNumerals()` changes nothing in SF Pro, SF Pro Rounded or SF Mono, so take it off there or set a font that has the figures
 
 ## [0.9.7] - 2026-12-27
 

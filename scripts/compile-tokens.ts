@@ -2121,6 +2121,8 @@ public extension View {
     /// Applies proportional old-style figures to every Judarn typography style in this view subtree, for narrative editorial prose.
     /// Apply it after the style or on a container; the styles read it from the environment, so the size, weight, tracking,
     /// Dynamic Type scaling and any configured font family stay those of the style. Text without a Judarn style is unchanged.
+    /// SF Pro, SF Pro Rounded and SF Mono have no old-style figures, so nothing changes in them: use New York or a font that
+    /// has them. Before iOS 26 and macOS 26, \`.fontDesign(.serif)\` above the text still draws lining figures.
     func judarnEditorialNumerals(_ enabled: Bool = true) -> some View {
         environment(\\.judarnEditorialNumerals, enabled)
     }
@@ -3200,7 +3202,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
 - **Type**:
   - Use the type roles in section 5, and the system font stack in the tokens.
   - Web text is sized in \`rem\`, the px sizes of section 5 divided by 16, and the root \`font-size\` stays unset, so text and line heights follow the text size set in the browser, not only zoom. Tap minimums and the space between things stay in px, so a target never shrinks.
-  - Figures are proportional and lining by default. Old-style figures (\`onum\`) are opt-in, for editorial prose only.
+  - Figures are proportional and lining by default. Old-style figures are opt-in, for editorial prose only: \`.judarnEditorialNumerals()\` on Apple, \`.t-editorial-nums\` on web. They show only in New York or in a project font that has them, because SF Pro, SF Pro Rounded and SF Mono have none. Before iOS 26 and macOS 26, \`.fontDesign(.serif)\` above them still draws lining figures.
   - Set \`font-optical-sizing: auto\` so variable fonts pick their optical size, and \`font-variant-ligatures: none\` on monospace.
   - Uppercase labels take the OpenType case-sensitive forms (\`"case" 1\`).
   - A project whose profile replaces the neutrals gives all six, light and dark: \`.judarnNeutrals(_:)\` on Apple, and on web the variables \`--jd-substrate\`, \`--jd-surface-elevated\`, \`--jd-surface-recessed\`, \`--jd-ink-100\`, \`--jd-ink-60\` and \`--jd-ink-30\`, restating the high-contrast inks after its own dark rule (\`platforms/web/README.md\` gives the rules). It holds them to Judarn's contrast floors: \`ink100\` 7:1 and \`ink60\` 4.5:1 on all three surfaces, and both 7:1 in high contrast.
