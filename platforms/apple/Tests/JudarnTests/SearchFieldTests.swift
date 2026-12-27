@@ -74,7 +74,14 @@ struct SearchFieldTests {
         let root = try #require(window.rootViewController?.view)
         func isFocused(_ field: UISearchTextField) -> Bool { field.isFirstResponder }
         func focus(_ field: UISearchTextField) { field.becomeFirstResponder() }
-        func type(_ text: String, in field: UISearchTextField) { field.insertText(text) }
+        func type(_ text: String, in field: UISearchTextField) {
+            field.insertText(text)
+            // A package's tests run without a UIApplication, which is what sends a control's actions.
+            guard UIApplication.value(forKey: "sharedApplication") == nil else { return }
+            for case let target as NSObject in field.allTargets {
+                for action in field.actions(forTarget: target, forControlEvent: .editingChanged) ?? [] { target.perform(Selector(action), with: field) }
+            }
+        }
         func find() -> UISearchTextField? { root.layoutIfNeeded(); return first(UISearchTextField.self, in: root) }
         #endif
         func eventually(_ done: () -> Bool) async throws -> Bool {
