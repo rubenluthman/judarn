@@ -23,7 +23,7 @@ echo "1. Design Token Drift & Schema Parity Check..."
 node scripts/compile-tokens.ts --check
 
 echo "2. TypeScript Type Check (strict, no emit)..."
-{ [ -d node_modules/typescript ] && [ -d node_modules/playwright-core ] && [ -d node_modules/stylelint ]; } || npm ci --no-audit --no-fund
+node scripts/check-install.ts . || npm ci --no-audit --no-fund
 npx tsc --noEmit
 
 echo "3. Token Loader Conformance and Gate Script Tests..."
@@ -76,7 +76,7 @@ if [ "$DOCS_ONLY" = 1 ]; then
   echo "8 to 10. Skipped (web, render sheet and consumption steps): docs-only change."
 else
   echo "8. Web Platform Verification Suite & Packaging Hygiene..."
-  [ -d platforms/web/node_modules/esbuild ] || npm --prefix platforms/web ci --no-audit --no-fund
+  node scripts/check-install.ts platforms/web || npm --prefix platforms/web ci --no-audit --no-fund
   npm --prefix platforms/web test
   (cd platforms/web && npm pack --dry-run > /dev/null)
   echo "✓ Web package tests, build and tarball packaging verified."

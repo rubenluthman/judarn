@@ -16,6 +16,12 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.9.8] - Unreleased
+
+### Fixed
+
+- CI tests the web package before it installs the root's packages, as the publish job does, so a dependency missing from `platforms/web/package.json` fails there. The gate reinstalls when `package-lock.json` asks for other packages than the ones installed.
+
 ## [0.9.7] - 2026-12-27
 
 ### Fixed

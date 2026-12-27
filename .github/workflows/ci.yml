@@ -41,6 +41,13 @@ jobs:
         with:
           python-version: "3.14"
 
+      # Before the root install, as publish-npm.yml runs it: Node also looks in the root's node_modules, which would hide a dependency missing from platforms/web/package.json.
+      - name: Web Platform Test & Packaging Hygiene
+        run: |
+          npm --prefix platforms/web ci --no-audit --no-fund
+          npm --prefix platforms/web test
+          (cd platforms/web && npm pack --dry-run)
+
       - name: Install Root Dependencies
         run: npm ci --no-audit --no-fund
 
@@ -88,12 +95,6 @@ jobs:
 
       - name: Verify Design Token Parity
         run: node scripts/compile-tokens.ts --check
-
-      - name: Web Platform Test & Packaging Hygiene
-        run: |
-          npm --prefix platforms/web ci --no-audit --no-fund
-          npm --prefix platforms/web test
-          (cd platforms/web && npm pack --dry-run)
 
       - name: Render Sheet
         run: |
