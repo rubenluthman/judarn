@@ -22,6 +22,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 - A page bundle that leaves the dark scope out keeps Judarn's dark heat map, focus ring and high-contrast error color.
 - The heat map's figures keep their contrast in dark mode with a teal accent on a screen that shows only sRGB: 4.5:1, and 7:1 in high contrast. Teals on the strongest step are a little less saturated in dark mode, and in the Swift package every color sRGB can't hold is reduced to fit.
+- The web navbar's links have a 44px tall tap area. The bar looks the same on one line; links that wrap sit further apart, so their areas don't overlap.
+- `checkTouchTargets` in `@judarn/ui/shots` measures the links of a list in a `nav`, which it took for running text.
+  - apps (npm): a page's own `nav` lists can now fail the touch check; give those links a 44px tap area, or pass `inline` in the touch rules
 
 ## [0.9.6] - 2026-12-27
 

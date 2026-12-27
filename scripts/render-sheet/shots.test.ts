@@ -145,6 +145,11 @@ describe('checks on a page', () => {
   const small = 'position:relative;box-sizing:border-box;width:20px;height:20px;padding:0;border:0';
   const area = 'content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)';
 
+  test('a list of links in a nav is measured; a link in a list item\'s text is not', async () => {
+    const list = '<ul><li><a href="#">Work</a></li></ul>';
+    assert.strictEqual((await targets(`<nav>${list}</nav>`)).length, 1);
+    assert.deepStrictEqual(await targets(list), []);
+  });
   test('a failure names the width and the height', async () => {
     assert.deepStrictEqual(await targets('<button style="box-sizing:border-box;width:32px;height:48px;padding:0">A</button>'), ['touch target button "A" 32×48 px']);
   });

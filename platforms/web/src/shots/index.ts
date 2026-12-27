@@ -26,7 +26,7 @@ export interface ShotPage {
 export interface TouchRules {
   /** Elements inside a match are skipped (a control whose hit zones sit inside a larger 44 px one). */
   exempt?: string;
-  /** A link or button inside a match counts as inline text and is skipped, unless it is also inside `inlineExcept`. Default `p, li, td, dd`. */
+  /** A link or button inside a match counts as inline text and is skipped, unless it is also inside `inlineExcept`. Default `p, li:not(nav li), td, dd`: the list in a `nav` is a row of controls, not text. */
   inline?: string;
   inlineExcept?: string;
 }
@@ -102,7 +102,7 @@ export async function checkOverflow(page: Page): Promise<string | null> {
  * skipped.
  */
 export async function checkTouchTargets(page: Page, rules: TouchRules = {}): Promise<string[]> {
-  const r = { inline: 'p, li, td, dd', ...rules };
+  const r = { inline: 'p, li:not(nav li), td, dd', ...rules };
   return page.evaluate((cfg) => {
     /** The box a tap lands in: the element's own, widened by a pseudo-element placed on it. */
     const hitArea = (el: Element): { width: number; height: number } => {
