@@ -117,14 +117,14 @@
   font-size: var(--size-label);
   line-height: var(--jd-lh-label);
   letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  text-transform: uppercase; font-feature-settings: "case" 1;
   color: var(--black);
 }
 /* The requirement marker sits in the label row, as written in ink-60, so the uppercase label keeps its casing. */
 .jd-field__marker {
   margin-inline-start: var(--space-half);
   font-weight: var(--weight-regular); font-size: var(--size-small); line-height: var(--jd-lh-sans-small);
-  letter-spacing: var(--track-body); text-transform: none; color: var(--ink-60);
+  letter-spacing: var(--track-body); text-transform: none; font-feature-settings: normal; color: var(--ink-60);
 }
 /* A field is a well set apart by fill alone (DESIGN.md, Surface Hierarchy): surfaceRecessed on the
    page, substrate inside a card. The resting border is transparent: it keeps the field's size, and
@@ -680,7 +680,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
 .jd-table { width: 100%; border-collapse: collapse; font-size: var(--size-small); line-height: var(--jd-lh-small); }
 .jd-table th {
   text-align: left; font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold); font-size: var(--size-label); line-height: var(--jd-lh-label);
-  letter-spacing: var(--track-label); text-transform: uppercase;
+  letter-spacing: var(--track-label); text-transform: uppercase; font-feature-settings: "case" 1;
   padding: var(--space-1) var(--space-2); border-bottom: var(--rule-bold) solid var(--line); color: var(--black);
 }
 .jd-table td { padding: var(--space-2); border-bottom: var(--rule) solid var(--ink-30); color: var(--fg1); }
@@ -704,7 +704,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
    goes on the table or around it, since the labels leave the head there. */
 .jd-field__label:is(.t-as-written, .jd-labels-as-written *),
 .jd-table th:is(.t-as-written, .jd-labels-as-written *),
-.jd-matrix th:is(.t-as-written, .jd-labels-as-written *) { text-transform: none; letter-spacing: var(--track-body); }
+.jd-matrix th:is(.t-as-written, .jd-labels-as-written *) { text-transform: none; letter-spacing: var(--track-body); font-feature-settings: normal; }
 /* An uppercase column head stays on one line, and a table too wide for its page scrolls in the project's own wrapper. */
 .jd-table th:not(.t-as-written, .jd-labels-as-written *), .jd-matrix th:not(.t-as-written, .jd-labels-as-written *) { white-space: nowrap; }
 
@@ -733,7 +733,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
   font-size: var(--size-label);
   line-height: var(--jd-lh-label);
   letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  text-transform: uppercase; font-feature-settings: "case" 1;
   padding: var(--space-1) var(--space-2);
   border-right: var(--rule) solid var(--line);
   border-bottom: var(--rule-bold) solid var(--line);
@@ -780,10 +780,10 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
   .jd-table--stacked tbody td[data-label]::before, .jd-matrix--stacked tbody td[data-label]::before {
     content: attr(data-label); flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere;
     font-family: var(--font-sans); font-size-adjust: var(--jd-font-sans-adjust, none); font-weight: var(--weight-bold);
-    font-size: var(--size-label); line-height: var(--jd-lh-label); letter-spacing: var(--track-label); text-transform: uppercase;
+    font-size: var(--size-label); line-height: var(--jd-lh-label); letter-spacing: var(--track-label); text-transform: uppercase; font-feature-settings: "case" 1;
     color: var(--jd-ink-60);
   }
-  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td:is(.t-as-written, .jd-labels-as-written *)::before { text-transform: none; letter-spacing: var(--track-body); }
+  :is(.jd-table--stacked, .jd-matrix--stacked) tbody td:is(.t-as-written, .jd-labels-as-written *)::before { text-transform: none; letter-spacing: var(--track-body); font-feature-settings: normal; }
   :is(.jd-table--stacked, .jd-matrix--stacked) tbody td.num { white-space: nowrap; }
 }
 
@@ -1007,7 +1007,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 /* The action sits beside the message and drops below it where the banner is narrow. */
 .jd-banner__content { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--jd-space-1) var(--jd-space-2); }
 .jd-banner__body { flex: 1 1 16ch; display: flex; align-items: flex-start; gap: var(--jd-space-1); }
-.jd-banner__icon { flex: none; display: block; width: var(--jd-space-2); height: var(--jd-space-2); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
+.jd-banner__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
 .jd-banner--error .jd-banner__icon { color: var(--jd-signal-error); }
 /* A success is tinted as an error is; with the color off it is drawn like a notice. */
 .jd-banner.jd-banner--success:where(:not([data-success="neutral"], [data-success="neutral"] *)),
@@ -1087,7 +1087,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
   overflow-wrap: anywhere;
 }
 .jd-status--error { color: var(--jd-signal-error); }
-.jd-status__icon { flex: none; display: block; width: var(--jd-space-2); height: var(--jd-space-2); margin-block-start: var(--jd-space-half); }
+.jd-status__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); }
 .jd-status--success .jd-status__icon { color: var(--jd-success-fg); }
 .jd-status__text { min-width: 0; }
 .jd-banner__dismiss:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; box-shadow: var(--_jd-ring); }

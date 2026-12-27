@@ -25,6 +25,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - The web navbar's links have a 44px tall tap area. The bar looks the same on one line; links that wrap sit further apart, so their areas don't overlap.
 - `checkTouchTargets` in `@judarn/ui/shots` measures the links of a list in a `nav`, which it took for running text.
   - apps (npm): a page's own `nav` lists can now fail the touch check; give those links a 44px tap area, or pass `inline` in the touch rules
+- The icon of a web banner and status line is as tall as its line of text at every text size, and stands level with it in a status line.
+- Every uppercase web label (table heads, stacked rows' labels, field labels) sets its punctuation at capital height.
 
 ## [0.9.6] - 2026-12-27
 
