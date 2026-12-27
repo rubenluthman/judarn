@@ -133,6 +133,14 @@ const YELLOW_TARGET_HUE = 70;
 const YELLOW_FULL_HUE = 110;
 const YELLOW_END_HUE = 125;
 const YELLOW_FULL_DROP = 0.15;
+// Yellow has no dark version: pale yellow, yellow and amber all end as one brown, and lime as olive. A yellow that would lose
+// more lightness than this to be read becomes ink instead.
+const YELLOW_INK_DROP = 0.10;
+// Orange keeps its dark version, and a gray has no hue of its own (its computed one is about 90).
+const YELLOW_INK_HUE = 75;
+const YELLOW_INK_CHROMA = 0.03;
+/** `ink-100` in light mode. */
+const INK_FOR_YELLOW = "#020202";
 
 /** The hue of a color of hue `h` after losing `drop` of OKLCh lightness. */
 function darkenedHue(h: number, drop: number): number {
@@ -156,7 +164,8 @@ function contrastByte(channel: number, darker: boolean): number {
  * Same algorithm as Apple's `contrastingAccent`: an accent that already reaches `minRatio` comes back
  * unchanged; otherwise its OKLCh lightness moves toward black (light surface) or white (dark surface),
  * by the smallest amount that reaches the ratio. Chroma and hue stay, with chroma reduced only as far
- * as sRGB requires, except that a darkened yellow (hue about 70 – 110, fading out by 125) turns toward 70. The hex is
+ * as sRGB requires, except that a darkened yellow (hue about 70 – 110, fading out by 125) turns toward 70, and one
+ * that would lose more than 0.10 of lightness becomes `ink-100`, because yellow has no dark version. The hex is
  * rounded toward the contrast side, so it never lands under the ratio.
  * Call it once per colour scheme, with the surface the text draws on: in light the recessed surface
  * (`surface-recessed`, where a button hover draws), in dark the elevated one (`surface-elevated`).
@@ -199,6 +208,10 @@ export function getContrastingAccent(accent: string, surface: string, minRatio =
     if (ratioOf(bytesAt(mid).map((b) => b / 255) as Rgb) >= minRatio) high = mid;
     else low = mid;
   }
+  if (
+    darker && hue > YELLOW_INK_HUE && hue < YELLOW_END_HUE && chroma > YELLOW_INK_CHROMA && l0 * high > YELLOW_INK_DROP &&
+    ratioOf(parseSrgb(INK_FOR_YELLOW)!) >= minRatio
+  ) return INK_FOR_YELLOW;
   return "#" + bytesAt(high).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 

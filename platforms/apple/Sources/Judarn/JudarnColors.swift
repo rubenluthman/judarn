@@ -196,6 +196,14 @@ public extension Color {
     private static let yellowFullHue = 110.0
     private static let yellowEndHue = 125.0
     private static let yellowFullDrop = 0.15
+    // Yellow has no dark version: pale yellow, yellow and amber all end as one brown, and lime as olive. A yellow that would lose
+    // more lightness than this to be read becomes ink instead.
+    private static let yellowInkDrop = 0.10
+    // Orange keeps its dark version, and a gray has no hue of its own (its computed one is about 90).
+    private static let yellowInkHue = 75.0
+    private static let yellowInkChroma = 0.03
+    /// `ink100` in light mode.
+    private static let inkForYellow: Channels = (2.0 / 255.0, 2.0 / 255.0, 2.0 / 255.0)
 
     /// The hue of a color of hue `h` after losing `drop` of OKLCh lightness.
     private static func darkenedHue(_ h: Double, drop: Double) -> Double {
@@ -260,6 +268,8 @@ public extension Color {
             // Judge the rounded channels, the color that is actually returned.
             if ratio(candidate(mid)) >= minRatio { high = mid } else { low = mid }
         }
+        if darker && start.h > yellowInkHue && start.h < yellowEndHue && start.c > yellowInkChroma && start.l * high > yellowInkDrop
+            && ratio(inkForYellow) >= minRatio { return inkForYellow }
         return candidate(high)
     }
 
@@ -300,7 +310,8 @@ public extension Color {
     /// Returns a contrast-clamped foreground color that reaches `minRatio` (default 4.5:1 WCAG AA) against `surface`.
     /// A color that already reaches it comes back unchanged. Otherwise its OKLCh lightness moves toward black or white by the
     /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
-    /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
+    /// yellow (hue about 70 – 110, fading out by 125) turns toward 70, and a yellow that would lose more than 0.10 of lightness
+    /// becomes `ink100`, because yellow has no dark version. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher `minRatio` can resolve to the strongest reachable ink instead.
     /// Under Increase Contrast a text ratio (4.5:1 or more) rises to 7:1; a mark ratio such as 3:1 stays.
     /// Pass the surface where the foreground has the lowest contrast of those it is drawn on: the darkest one in light mode, the lightest in dark mode.
@@ -370,6 +381,28 @@ public extension Color {
             return luminance > Self.wcagLuminanceCrossover ? light : dark
         })
     }
+
+    /// A focus ring in the accent at 3:1 against `surface`, and the thin edge around it: clear, or `ink100` where the accent is a
+    /// yellow, which stays exact and lets the edge stand out in its place.
+    internal func focusRing(on surface: Color) -> (ring: Color, edge: Color) {
+        let clamped = contrastingAccent(against: surface, minRatio: 3)
+        func dynamic(_ yellow: Color, _ other: Color) -> Color {
+            Color(NSColor(name: nil) { appearance in
+                var result = NSColor(other)
+                appearance.performAsCurrentDrawingAppearance {
+                    let ink = Self.inkForYellow.r + 0.5 / 255.0
+                    func isInk(_ color: Color) -> Bool {
+                        guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return false }
+                        return max(rgb.redComponent, rgb.greenComponent, rgb.blueComponent) <= ink
+                    }
+                    let color = NSColor(isInk(clamped) && !isInk(self) ? yellow : other)
+                    result = color.usingColorSpace(.sRGB) ?? color
+                }
+                return result
+            })
+        }
+        return (dynamic(self, clamped), dynamic(JudarnColors.ink100, .clear))
+    }
     #endif
 }
 
@@ -433,6 +466,9 @@ public extension EnvironmentValues {
         }
     }
     
+    /// Whether a view set a project accent, for a control that otherwise keeps the system's color.
+    internal var judarnAccentIsSet: Bool { self[JudarnAccentIsSetKey.self] }
+
     /// Optional secondary project accent color. Until one is set it is the `ink60` of `judarnNeutrals`.
     var judarnAccent2: Color {
         get { judarnAccent2Override ?? judarnNeutrals.ink60 }

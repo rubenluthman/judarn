@@ -55,6 +55,7 @@ public struct JudarnSearchField: View {
             isEnabled: isEnabled,
             onSubmit: submit
         )
+        .modifier(JudarnCaretTint(surface: environment.judarnNeutrals.surfaceRecessed))
         // SwiftUI moves the native field in and out of focus itself. A `FocusState` no view carries reads `false` whatever is
         // written to it, so the field must not steer by its value.
         .focused(callerFocus ?? $ownFocus)

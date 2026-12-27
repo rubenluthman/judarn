@@ -112,7 +112,7 @@ Judarn has no default color. Build every surface and all running text from the n
 ## Filled surfaces
 
 Resolve ink on any filled surface with `getContrastingInk` (`contrastingInk` on Apple). It returns black or white.
-Clamp an accent used as text with `getContrastingAccent(accent, surface)` (`contrastingAccent` on Apple), once per color scheme with the surface the text draws on (in light `surface-recessed`, in dark `surface-elevated`). Under Increase Contrast pass `"more"` to either function: the ink becomes the one with the higher ratio and a 4.5:1 text ratio rises to 7:1. Never hand-mix an accent with ink.
+Clamp an accent used as text with `getContrastingAccent(accent, surface)` (`contrastingAccent` on Apple), once per color scheme with the surface the text draws on (in light `surface-recessed`, in dark `surface-elevated`). Under Increase Contrast pass `"more"` to either function: the ink becomes the one with the higher ratio and a 4.5:1 text ratio rises to 7:1. A yellow, amber or lime accent comes back as `ink-100` on a light surface, because yellow has no dark version: write its text and links in black and keep the yellow for fills, marks and rings. Never hand-mix an accent with ink.
 
 Judarn deliberately favors white ink beyond what contrast ratios suggest, because contrast math and the human eye disagree on filled components, and black ink turns saturated and mid-tone fills muddy. White ink falls to 1.91:1 at the crossover, and that is an accepted cost. Under Increase Contrast the ratio decides. Never replace the resolved ink on ratios alone. Report a low ratio to the owner instead.
 
@@ -146,4 +146,4 @@ Web components come from `platforms/web`. SwiftUI code is in the Judarn reposito
 
 Everything in the repository's `templates/` is a local variant, not Judarn's rules: the Google Docs and Slides files, the `.docx` and `.pptx` templates, the HTML starters and the implementation prompt. Their fonts and colors exist because the host tool needs them chosen beforehand, so never take either from them.
 
-<!-- checked against docs/DESIGN.md: sha256:0ed15709ff3e040e2463c9e051457960862123c9154eeacf3e84dc94127ca721 -->
+<!-- checked against docs/DESIGN.md: sha256:f30a8a09c3f15443b53dabd718fd6dc0b95b57533a94b25819470d451532a4f1 -->

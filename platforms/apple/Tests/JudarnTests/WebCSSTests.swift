@@ -146,11 +146,11 @@ struct WebCSSTests {
         arguments: [
             (accent: 0x0B3D91, web: ("#0b3d91", "#5388e2", "#0b3d91", "#7cadff")),
             (accent: 0x2E8B57, web: ("#1c7d4a", "#3e9964", "#005e33", "#64be86")),
-            (accent: 0xFFBF00, web: ("#9b6100", "#ffbf00", "#744700", "#ffbf00")),
-            (accent: 0xFFF176, web: ("#9b6100", "#fff176", "#744700", "#fff176")),
+            (accent: 0xFFBF00, web: ("#020202", "#ffbf00", "#020202", "#ffbf00")),
+            (accent: 0xFFF176, web: ("#020202", "#fff176", "#020202", "#fff176")),
             (accent: 0x0066CC, web: ("#0066cc", "#3388f2", "#004fa2", "#71afff")),
             (accent: 0x0000FF, web: ("#0000ff", "#4c82ff", "#0000ff", "#83acff")),
-            (accent: 0xFFFF00, web: ("#9b6100", "#ffff00", "#744700", "#ffff00"))
+            (accent: 0xFFFF00, web: ("#020202", "#ffff00", "#020202", "#ffff00"))
         ]
     )
     func accentMatchesContrastingAccent(accent: Int, web: (String, String, String, String)) throws {

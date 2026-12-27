@@ -250,11 +250,53 @@ struct ColorTests {
         0x7B2FBE, 0xAF52DE, 0xFF00FF, 0x8A2E3C, 0x4A4000
     ]
 
-    @Test("Contrasting accent darkens amber toward orange, not olive")
-    func contrastingAccentAmber() throws {
-        let clamped = Self.color(0xFFBF00).contrastingAccent(against: JudarnColors.pureWhite, minRatio: 3)
-        #expect(try Self.hex(clamped) == 0xD08400)
+    @Test("A yellow used as text becomes ink on a light surface and stays exact on a dark one", arguments: [0xFAEB8C, 0xFFD60A, 0xFFBF00, 0xB8E04A])
+    func contrastingAccentYellow(yellow: Int) throws {
+        for minRatio in [3.0, 4.5, 7.0] {
+            #expect(try Self.hex(Self.color(yellow).contrastingAccent(against: JudarnColors.pureWhite, minRatio: minRatio)) == 0x020202)
+        }
+        #expect(try Self.hex(Self.color(yellow).contrastingAccent(against: Self.color(0x1A1A1A))) == yellow)
     }
+
+    @Test("Oranges, grays and a yellow that is nearly dark enough keep a dark version")
+    func contrastingAccentBesideYellow() throws {
+        #expect(try Self.hex(Self.color(0xFFA500).contrastingAccent(against: JudarnColors.pureWhite, minRatio: 3)) == 0xD08400)
+        for accent in [0xF28019, 0xFF8C00, 0xCCCCCC, 0xF5F0E0, 0x7FFF00, 0x808000] {
+            #expect(try Self.hex(Self.color(accent).contrastingAccent(against: JudarnColors.pureWhite)) != 0x020202, "\(String(accent, radix: 16))")
+        }
+        #expect(try Self.hex(Self.color(0xB8860B).contrastingAccent(against: JudarnColors.pureWhite, minRatio: 3)) != 0x020202)
+    }
+
+    #if os(macOS)
+    @Test("A yellow focus ring stays exact and gets a dark edge on a light surface only")
+    func yellowFocusRing() throws {
+        func hex(_ color: Color, _ mode: JudarnAppearanceMode) throws -> Int {
+            let rgb = try #require(JudarnContrastVerifier.sRGBComponents(of: color, in: mode))
+            return [rgb.red, rgb.green, rgb.blue].reduce(0) { $0 << 8 | Int(($1 * 255).rounded()) }
+        }
+        func alpha(_ color: Color, dark: Bool) throws -> Double {
+            var result = 0.0
+            try #require(NSAppearance(named: dark ? .darkAqua : .aqua)).performAsCurrentDrawingAppearance {
+                result = Double(NSColor(color).usingColorSpace(.sRGB)?.alphaComponent ?? -1)
+            }
+            return result
+        }
+        let yellow = Self.color(0xFAEB8C).focusRing(on: JudarnColors.surfaceElevated)
+        #expect(try hex(yellow.ring, .light) == 0xFAEB8C)
+        #expect(try hex(yellow.ring, .dark) == 0xFAEB8C)
+        #expect(try hex(yellow.edge, .light) == 0x020202)
+        #expect(try alpha(yellow.edge, dark: false) == 1)
+        #expect(try alpha(yellow.edge, dark: true) == 0)
+        for accent in [0x0066CC, 0xF28019] {
+            let ring = Self.color(accent).focusRing(on: JudarnColors.surfaceElevated)
+            let clamped = Self.color(accent).contrastingAccent(against: JudarnColors.surfaceElevated, minRatio: 3)
+            #expect(try hex(ring.ring, .light) == hex(clamped, .light))
+            #expect(try alpha(ring.edge, dark: false) == 0)
+        }
+        // The default accent is ink already, so it needs no edge.
+        #expect(try alpha(JudarnColors.ink100.focusRing(on: JudarnColors.surfaceElevated).edge, dark: false) == 0)
+    }
+    #endif
 
     @Test(
         "Contrasting accent meets its ratio on every Judarn surface, and holds the hue except where it darkens a yellow",
@@ -276,16 +318,12 @@ struct ColorTests {
         }
     }
 
-    @Test("Contrasting accent turns darkened yellows toward 70, with no jump at the band edges")
+    @Test("Contrasting accent turns a slightly darkened yellow toward 70, with no jump inside the band")
     func contrastingAccentYellowBand() throws {
+        // Light enough to need darkening at 3:1, dark enough not to become ink.
         func darkened(_ hue: Double) throws -> Double {
-            let clamped = Color(oklchL: 0.85, c: 0.12, h: hue).contrastingAccent(against: JudarnColors.pureWhite)
+            let clamped = Color(oklchL: 0.72, c: 0.12, h: hue).contrastingAccent(against: JudarnColors.pureWhite, minRatio: 3)
             return Self.hue(try Self.hex(clamped))
-        }
-        #expect(try Self.hueGap(darkened(85), 70) <= 1)
-        #expect(try Self.hueGap(darkened(110), 70) <= 1)
-        for edge in [70.0, 110.0, 125.0] {
-            #expect(try Self.hueGap(darkened(edge - 0.1), darkened(edge + 0.1)) <= 1, "jump at \(edge)")
         }
         var last = try darkened(60)
         for hue in stride(from: 60.25, through: 140, by: 0.25) {
@@ -293,6 +331,8 @@ struct ColorTests {
             #expect(Self.hueGap(next, last) <= 2.5, "jump at \(hue)")
             last = next
         }
+        let turned = try darkened(100)
+        #expect(turned < 100 && turned > 70)
     }
 
     @Test("Secondary accent has one default: the dynamic ink60")

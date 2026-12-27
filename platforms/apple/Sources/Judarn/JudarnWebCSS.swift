@@ -57,6 +57,7 @@ public enum JudarnWebCSS {
       --jd-substrate: oklch(1.000 0.000 0);
       --jd-surface-elevated: oklch(0.980 0.000 0);
       --jd-surface-recessed: oklch(0.958 0.000 0);
+      --_jd-ring-light: 1;
       --_jd-heat-1: 0.9;
       --_jd-heat-2: 0.81;
       --_jd-heat-3: 0.72;
@@ -87,6 +88,8 @@ public enum JudarnWebCSS {
       --line: var(--jd-line);
       --accent: var(--jd-accent, var(--jd-ink-100));
       --accent-fg: var(--jd-accent-fg, var(--accent));
+      --_jd-ring-on: var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1);
+      --_jd-ring: 0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)));
       --accent-ink: var(--jd-accent-ink, #ffffff);
       --accent-2: var(--jd-accent-2, oklch(0.520 0.005 92));
       --jd-primary: var(--accent);
@@ -221,6 +224,7 @@ public enum JudarnWebCSS {
         --jd-substrate: oklch(0.205 0.000 0);
         --jd-surface-elevated: oklch(0.252 0.000 0);
         --jd-surface-recessed: oklch(0.173 0.000 0);
+        --_jd-ring-light: 0;
         --_jd-heat-1: 0.33;
         --_jd-heat-2: 0.4;
         --_jd-heat-3: 0.47;
@@ -247,6 +251,7 @@ public enum JudarnWebCSS {
       --jd-substrate: oklch(0.205 0.000 0);
       --jd-surface-elevated: oklch(0.252 0.000 0);
       --jd-surface-recessed: oklch(0.173 0.000 0);
+      --_jd-ring-light: 0;
       --_jd-heat-1: 0.33;
       --_jd-heat-2: 0.4;
       --_jd-heat-3: 0.47;
@@ -278,6 +283,8 @@ public enum JudarnWebCSS {
       --rule: var(--jd-rule);
       --accent: var(--jd-accent, var(--jd-ink-100));
       --accent-fg: var(--jd-accent-fg, var(--accent));
+      --_jd-ring-on: var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1);
+      --_jd-ring: 0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)));
       --accent-2: var(--jd-accent-2, oklch(0.520 0.005 92));
       --accent-ink: var(--jd-accent-ink, #000000);
       --jd-primary: var(--accent);
@@ -302,6 +309,7 @@ public enum JudarnWebCSS {
       --jd-substrate: oklch(1.000 0.000 0);
       --jd-surface-elevated: oklch(0.980 0.000 0);
       --jd-surface-recessed: oklch(0.958 0.000 0);
+      --_jd-ring-light: 1;
       --_jd-heat-1: 0.9;
       --_jd-heat-2: 0.81;
       --_jd-heat-3: 0.72;
@@ -333,6 +341,8 @@ public enum JudarnWebCSS {
       --rule: var(--jd-rule);
       --accent: var(--jd-accent, var(--jd-ink-100));
       --accent-fg: var(--jd-accent-fg, var(--accent));
+      --_jd-ring-on: var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1);
+      --_jd-ring: 0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)));
       --accent-2: var(--jd-accent-2, oklch(0.520 0.005 92));
       --accent-ink: var(--jd-accent-ink, #ffffff);
       --jd-primary: var(--accent);

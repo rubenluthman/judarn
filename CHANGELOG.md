@@ -16,6 +16,16 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 `scripts/consumers.ts` shows each app the lines it needs ([ARCHITECTURE.md](ARCHITECTURE.md), "Consumer status").
 
+## [0.9.6] - 2026-12-27
+
+### Changed
+
+- A yellow, amber or lime accent stays that color: as text, a link or an unfilled button on a light surface it becomes `ink100`, where it had turned brown or olive. Fills and marks keep the exact accent. On macOS a chosen checkbox or radio button in such a color is `ink100` under Increase Contrast.
+  - apps: with a yellow, amber or lime accent, look at links and unfilled buttons in light mode, and replace any stored hex that `contrastingAccent` or `getContrastingAccent` gave.
+- Apple: the text cursor in a field reaches 3:1 on it; under a pale accent it could hardly be seen.
+- A focus ring in a yellow accent keeps its color and has a thin dark edge on a light surface.
+  - apps (npm): the edge is a `box-shadow` on the focused element, so a control with its own shadow on `:focus-visible` sets both.
+
 ## [0.9.5] - 2026-12-27
 
 ### Changed

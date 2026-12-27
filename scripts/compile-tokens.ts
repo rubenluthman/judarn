@@ -803,6 +803,14 @@ public extension Color {
     private static let yellowFullHue = 110.0
     private static let yellowEndHue = 125.0
     private static let yellowFullDrop = 0.15
+    // Yellow has no dark version: pale yellow, yellow and amber all end as one brown, and lime as olive. A yellow that would lose
+    // more lightness than this to be read becomes ink instead.
+    private static let yellowInkDrop = 0.10
+    // Orange keeps its dark version, and a gray has no hue of its own (its computed one is about 90).
+    private static let yellowInkHue = 75.0
+    private static let yellowInkChroma = 0.03
+    /// \`ink100\` in light mode.
+    private static let inkForYellow: Channels = (2.0 / 255.0, 2.0 / 255.0, 2.0 / 255.0)
 
     /// The hue of a color of hue \`h\` after losing \`drop\` of OKLCh lightness.
     private static func darkenedHue(_ h: Double, drop: Double) -> Double {
@@ -867,6 +875,8 @@ public extension Color {
             // Judge the rounded channels, the color that is actually returned.
             if ratio(candidate(mid)) >= minRatio { high = mid } else { low = mid }
         }
+        if darker && start.h > yellowInkHue && start.h < yellowEndHue && start.c > yellowInkChroma && start.l * high > yellowInkDrop
+            && ratio(inkForYellow) >= minRatio { return inkForYellow }
         return candidate(high)
     }
 
@@ -907,7 +917,8 @@ public extension Color {
     /// Returns a contrast-clamped foreground color that reaches \`minRatio\` (default 4.5:1 WCAG AA) against \`surface\`.
     /// A color that already reaches it comes back unchanged. Otherwise its OKLCh lightness moves toward black or white by the
     /// smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue, except that a darkened
-    /// yellow (hue about 70 – 110, fading out by 125) turns toward 70. The result is a whole sRGB byte per channel, rounded toward the contrast side.
+    /// yellow (hue about 70 – 110, fading out by 125) turns toward 70, and a yellow that would lose more than 0.10 of lightness
+    /// becomes \`ink100\`, because yellow has no dark version. The result is a whole sRGB byte per channel, rounded toward the contrast side.
     /// Reachability peaks at about 4.58:1 on surfaces near the WCAG crossover, so a higher \`minRatio\` can resolve to the strongest reachable ink instead.
     /// Under Increase Contrast a text ratio (4.5:1 or more) rises to 7:1; a mark ratio such as 3:1 stays.
     /// Pass the surface where the foreground has the lowest contrast of those it is drawn on: the darkest one in light mode, the lightest in dark mode.
@@ -977,6 +988,28 @@ public extension Color {
             return luminance > Self.wcagLuminanceCrossover ? light : dark
         })
     }
+
+    /// A focus ring in the accent at 3:1 against \`surface\`, and the thin edge around it: clear, or \`ink100\` where the accent is a
+    /// yellow, which stays exact and lets the edge stand out in its place.
+    internal func focusRing(on surface: Color) -> (ring: Color, edge: Color) {
+        let clamped = contrastingAccent(against: surface, minRatio: 3)
+        func dynamic(_ yellow: Color, _ other: Color) -> Color {
+            Color(NSColor(name: nil) { appearance in
+                var result = NSColor(other)
+                appearance.performAsCurrentDrawingAppearance {
+                    let ink = Self.inkForYellow.r + 0.5 / 255.0
+                    func isInk(_ color: Color) -> Bool {
+                        guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return false }
+                        return max(rgb.redComponent, rgb.greenComponent, rgb.blueComponent) <= ink
+                    }
+                    let color = NSColor(isInk(clamped) && !isInk(self) ? yellow : other)
+                    result = color.usingColorSpace(.sRGB) ?? color
+                }
+                return result
+            })
+        }
+        return (dynamic(self, clamped), dynamic(JudarnColors.ink100, .clear))
+    }
     #endif
 }
 
@@ -1040,6 +1073,9 @@ public extension EnvironmentValues {
         }
     }
     
+    /// Whether a view set a project accent, for a control that otherwise keeps the system's color.
+    internal var judarnAccentIsSet: Bool { self[JudarnAccentIsSetKey.self] }
+
     /// Optional secondary project accent color. Until one is set it is the \`ink60\` of \`judarnNeutrals\`.
     var judarnAccent2: Color {
         get { judarnAccent2Override ?? judarnNeutrals.ink60 }
@@ -2285,6 +2321,9 @@ function generateWebCss() {
     accent: {
       '--accent': 'var(--jd-accent, var(--jd-ink-100))',
       '--accent-fg': 'var(--jd-accent-fg, var(--accent))',
+      // 1 where a focus ring needs a dark edge: a light scheme and a yellow accent, by the same limits as contrastingAccent at 3:1.
+      '--_jd-ring-on': 'var(--_jd-ring-light) * clamp(0, (l - 0.75) * 1000, 1) * clamp(0, (c - 0.03) * 1000, 1) * clamp(0, (h - 75) * 1000, 1) * clamp(0, (125 - h) * 1000, 1)',
+      '--_jd-ring': '0 0 0 4px oklch(from var(--accent) l c h / calc(var(--_jd-ring-on))), 0 0 0 5px oklch(from var(--accent) 0.08 0 0 / calc(var(--_jd-ring-on)))',
     },
     accent2: { '--accent-2': 'var(--jd-accent-2, oklch(0.520 0.005 92))' },
     palette: {
@@ -2460,6 +2499,7 @@ ${declare(aliases.rule)}
   --jd-substrate:        ${c.substrate.light.$value};  /* ${hx('substrate', 'light')} Pure White */
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};  /* ${hx('surfaceElevated', 'light')} Crisp Neutral Box */
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};  /* ${hx('surfaceRecessed', 'light')} Sunken Well / Hover */
+  --_jd-ring-light:      1;
 ${heatVariables('light', '  ')}
 
   --jd-ink-100:          ${c.ink100.light.$value};       /* ${hx('ink100', 'light')} Optical Black */
@@ -2648,6 +2688,7 @@ ${typeClasses}
     --jd-substrate:        ${c.substrate.dark.$value};  /* ${hx('substrate', 'dark')} Deep Carbon */
     --jd-surface-elevated: ${c.surfaceElevated.dark.$value};  /* ${hx('surfaceElevated', 'dark')} Carbon Surface */
     --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};  /* ${hx('surfaceRecessed', 'dark')} Sunken Well / Hover */
+    --_jd-ring-light:      0;
 ${heatVariables('dark', '    ')}
 
     --jd-ink-100:          ${c.ink100.dark.$value};       /* ${hx('ink100', 'dark')} Optical White (>=15.0:1 AAA) */
@@ -2671,6 +2712,7 @@ ${heatVariables('dark', '    ')}
   --jd-substrate:        ${c.substrate.dark.$value};
   --jd-surface-elevated: ${c.surfaceElevated.dark.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.dark.$value};
+  --_jd-ring-light:      0;
 ${heatVariables('dark', '  ')}
 
   --jd-ink-100:          ${c.ink100.dark.$value};
@@ -2687,6 +2729,7 @@ ${scopedAliases(accentInkDark)}
   --jd-substrate:        ${c.substrate.light.$value};
   --jd-surface-elevated: ${c.surfaceElevated.light.$value};
   --jd-surface-recessed: ${c.surfaceRecessed.light.$value};
+  --_jd-ring-light:      1;
 ${heatVariables('light', '  ')}
 
   --jd-ink-100:          ${c.ink100.light.$value};
@@ -2999,7 +3042,7 @@ These hold on every host.
    - On Apple, content cards use a solid fill, and native translucent materials are for surfaces that float over content, such as sheets and bars. Elsewhere, where the host offers materials, elevated cards use them over synthetic fills.
    - Why: an outline breaks the white reading canvas and competes with the fill hierarchy, and dark mode keeps its order through fill alone.
    - **Text fields** (the web's, and an Apple multiline field) are wells, set apart by fill alone: \`substrate\` inside an elevated surface or tint, and \`surfaceRecessed\` directly on the substrate. The label, the field's place in the form, and its focus ring identify it, so it draws no outline at rest. Draw the focus ring only where the host shows no focus of its own; where it does, as with a phone's caret and keyboard, the host's cue stands. A field shows at most one line: while its focus ring shows, the ring replaces the edge outline, in \`signalError\` when the field is invalid. A single-line field on Apple is the system's own text field (D-021): its fill, height and focus ring are the system's, and Judarn adds only a \`signalError\` outline while it is invalid and, on touch, a \`spaceTouch\`-tall tap area around the field whose whole area focuses it.
-   - Every field has a visible label, and a placeholder is not a label. A search field is the exception: its magnifying glass is its visible label. The focus ring and the invalid ring each reach 3:1 against the surface around the field. High-contrast modes add an \`ink100\` outline.
+   - Every field has a visible label, and a placeholder is not a label. A search field is the exception: its magnifying glass is its visible label. The focus ring, or the dark edge a yellow one has, and the invalid ring each reach 3:1 against the surface around the field. High-contrast modes add an \`ink100\` outline.
    - A field stacks its label, its hint, its error message, its character count and then the control. Why: on a phone the keyboard and the autofill bar cover what sits below a focused field, so a format hint or the error being fixed under the control is hidden while typing. Screen readers hear the hint and the error through the control's description, so the order changes only what the eye sees.
    - Mark the rarer of optional and required on the label row, in the label's row and in \`ink60\`: "Optional" when most fields of the form are required, "Required" when most are optional (DIGG 3.3.2). A marker on every field says nothing.
    - The fill sits at ${fieldRange} against its surroundings, below the 3:1 that WCAG's Understanding document for 1.4.11 gives for fill-only inputs. That is an accepted cost, like white ink: **never darken a field fill or add an outline on ratios alone.** A project that must claim formal WCAG conformance records an outline in its profile.
@@ -3104,7 +3147,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
   - Web sets \`color-scheme\` (\`light dark\` on \`:root\`, \`dark\` on \`[data-theme="dark"]\` and \`.palette-dark\`, \`light\` on \`[data-theme="light"]\`), so the browser draws its own controls (scrollbars, the \`<select>\` popup, date pickers, the textarea resize handle) in the page's scheme.
   - Web hover fills sit under \`@media (hover: hover)\`, so a tap on a touch screen shows the \`:active\` press step and no hover fill; a project's own hover rule does the same.
   - Web component classes carry the \`jd-\` prefix (\`.jd-btn\`, \`.jd-card\`, \`.jd-table\`), so a project's own class names never pick up Judarn's styles.
-  - The focus ring takes the accent, or \`signalError\` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its \`signalError\` edge. Apple's system fields and buttons draw their own focus ring; the one Judarn still draws, on a multiline field on macOS, is clamped to 3:1 with \`contrastingAccent\`; on web a project that sets \`--jd-accent\` measures it.
+  - The focus ring takes the accent, or \`signalError\` on an invalid field, and is that field's only line while it shows: on web the focused field's border and shadow go transparent, and an unfocused invalid field keeps its \`signalError\` edge. Apple's system fields and buttons draw their own focus ring; the one Judarn still draws, on a multiline field on macOS, is clamped to 3:1 with \`contrastingAccent\`; on web a project that sets \`--jd-accent\` measures it. A yellow accent keeps its color in every ring Judarn draws and gets a 1px \`ink100\` edge outside it on a light surface, because yellow alone can't be seen there; on web that ring also fills the gap to the control. The text cursor takes a project's accent on Apple, clamped to 3:1 on the field, so under a yellow accent it is \`ink100\`.
   - \`.jd-table\` keeps its first column fixed (\`position: sticky; left: 0\`) when a wrapper scrolls it sideways. The cell fills with \`--jd-table-fill\`, which follows the row (substrate, \`surfaceElevated\` or the card's own fill inside a card, \`surfaceRecessed\` on hover), so scrolled content never shows through. A project tints the header row with \`--jd-table-head-fill\` and \`--jd-table-head-ink\`, and cards with \`--jd-card-fill\`; high contrast ignores the two head hooks, and a card keeps its fill, as on Apple, because the tint holds \`ink100\` above 7:1. The header row of \`.jd-matrix\` takes the same two head hooks. Figure cells (\`.num\` and \`<time>\`) never wrap, so a date does not split at a hyphen.
 - **Type**:
   - Use the type roles in section 5, and the system font stack in the tokens.
@@ -3136,7 +3179,7 @@ Apple and web take their values from \`tokens/judarn-tokens.json\`, with zero dr
 - **Success badge** (\`.jd-badge--success\`, \`JudarnBadge\` \`.success\`): a check icon in the success color before a word that states the success, on a light tint of that color in light mode and on the neutral well in dark mode.
 - **Ink**:
   - \`contrastingInk\` is \`getContrastingInk\` on web.
-  - \`contrastingAccent\` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([D-005](decisions/005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. A yellow (hue about 70 – 110) turns toward 70 as it darkens, and the turn fades out by 125, because a dark yellow at its own hue reads as olive: amber \`#FFBF00\` clamped to 3:1 on white is dark amber \`#D08400\`. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is \`getContrastingAccent(accent, surface, minRatio)\` on web, which has no color scheme to read, so call it once per scheme with the surface the text draws on and never hand-mix an accent with ink. In light that is \`surfaceRecessed\`, the lowest-contrast surface an accent text meets (a button hover draws there, a card or the substrate is lighter), and in dark \`surfaceElevated\`. Under Increase Contrast a 4.5:1 target rises to 7:1 (\`getContrastingAccent(…, "more")\` on web, \`--jd-accent-fg-more\`, and Apple's \`contrastingAccent\` under the high-contrast appearance).
+  - \`contrastingAccent\` answers a different question: it clamps an accent color used as a foreground (text, a link, an icon) to a ratio against a surface, 4.5:1 by default ([D-005](decisions/005-compile-time-contrast-checks-and-gamut-mapping.md)). An accent that already reaches the ratio is returned unchanged. Otherwise its OKLCh lightness moves toward black on a light surface or toward white on a dark one, by the smallest amount that reaches it, at the same chroma (reduced only as far as sRGB requires) and hue. Yellow is the exception, because it has no dark version: pale yellow, yellow and amber darkened to be read all end as one brown, and lime as olive. A yellow (hue 75 – 125, chroma above 0.03) that would lose more than 0.10 of lightness becomes \`ink100\` instead, so text, links and unfilled buttons are black and the yellow stays in fills, marks and rings. One that loses less turns toward hue 70, so it doesn't read as olive. On a dark surface a yellow already reaches the ratio. The result is rounded toward the contrast side, so it never lands under the ratio. Both hosts give the same hex. It is \`getContrastingAccent(accent, surface, minRatio)\` on web, which has no color scheme to read, so call it once per scheme with the surface the text draws on and never hand-mix an accent with ink. In light that is \`surfaceRecessed\`, the lowest-contrast surface an accent text meets (a button hover draws there, a card or the substrate is lighter), and in dark \`surfaceElevated\`. Under Increase Contrast a 4.5:1 target rises to 7:1 (\`getContrastingAccent(…, "more")\` on web, \`--jd-accent-fg-more\`, and Apple's \`contrastingAccent\` under the high-contrast appearance).
 - **Touch**: Keep touch targets at or above \`spaceTouch\`.
 - **Rendered AI artifacts**: An artifact follows the rules of the host it depicts or ships to, not the container it is delivered in. A page, deck, or dashboard rendered in a browser follows the web rules, a mockup of an app screen follows that app's host, and a poster or invitation follows print. For any visual or HTML artifact created solely for the owner (pages, dashboards, decks, widgets, and local documents) with no other named typeface, put \`"Offentlig Sans"\` ahead of the system sans-serif stack so a locally installed copy resolves and sandboxed browsers fall back cleanly. Judarn's own public pages (such as the Judarn Color Dictionary) serve Offentlig Sans from their own files, pinned to an Offentlig release with its OFL licence beside it, with \`local("Offentlig Sans")\` tried first. Loading it from outside servers or Google Fonts stays banned. Native OS screen mockups keep the depicted host's own typeface, and tools that cannot load local fonts (such as Google Docs) keep their own font choices.
 

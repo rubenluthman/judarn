@@ -61,6 +61,12 @@ public struct JudarnFieldWell: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
+        focusedWell(content)
+            .modifier(JudarnCaretTint(surface: Self.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)))
+    }
+
+    @ViewBuilder
+    private func focusedWell(_ content: Content) -> some View {
         switch focus {
         case .own:
             well(content, isFocused: ownFocus).focused($ownFocus)
@@ -155,8 +161,15 @@ public struct JudarnFieldWell: ViewModifier {
             .overlay(
                 RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold, style: .continuous)
                     // Measured failure: macOS TextEditor draws no focus ring (found 44, 2026-12-19)
-                    .strokeBorder(isInvalid ? JudarnColors.signalError : focusRingColor, lineWidth: ringShows ? JudarnSpacing.ruleBold : 0)
+                    .strokeBorder(isInvalid ? JudarnColors.signalError : focusRing.ring, lineWidth: ringShows ? JudarnSpacing.ruleBold : 0)
                     .padding(-2 * JudarnSpacing.ruleBold)
+                    .opacity(ringShows ? 1 : 0)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: radius + 2 * JudarnSpacing.ruleBold + JudarnSpacing.rule, style: .continuous)
+                    // Measured failure: the drawn ring in a pale yellow reaches 1.1:1 on a light surface (2026-12-27)
+                    .strokeBorder(isInvalid ? .clear : focusRing.edge, lineWidth: ringShows ? JudarnSpacing.rule : 0)
+                    .padding(-2 * JudarnSpacing.ruleBold - JudarnSpacing.rule)
                     .opacity(ringShows ? 1 : 0)
             )
     }
@@ -232,12 +245,29 @@ public struct JudarnFieldWell: ViewModifier {
         #endif
     }
 
-    /// The accent, clamped so the focus ring reaches 3:1 against the surface around the field.
-    private var focusRingColor: Color {
-        accentColor.contrastingAccent(
-            against: Self.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill),
-            minRatio: 3.0
-        )
+    /// The focus ring's two colors, measured against the surface around the field. iOS draws no ring here.
+    private var focusRing: (ring: Color, edge: Color) {
+        #if os(macOS)
+        accentColor.focusRing(on: Self.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill))
+        #else
+        (accentColor, .clear)
+        #endif
+    }
+}
+
+/// The text cursor of a field, which takes the view's tint: the accent, clamped so it reaches 3:1 on the field.
+/// Without a project accent the cursor keeps the system's color.
+struct JudarnCaretTint: ViewModifier {
+    @Environment(\.judarnAccent) private var accent
+    @Environment(\.judarnAccentIsSet) private var accentIsSet
+    let surface: Color
+
+    func body(content: Content) -> some View {
+        if accentIsSet {
+            content.tint(accent.contrastingAccent(against: surface, minRatio: 3))
+        } else {
+            content
+        }
     }
 }
 

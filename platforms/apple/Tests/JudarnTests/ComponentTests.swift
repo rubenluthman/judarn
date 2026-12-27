@@ -79,6 +79,7 @@ struct ComponentTests {
     func markFill() throws {
         let light = Color(red: 0.97, green: 0.97, blue: 0.97), dark = Color(red: 0.13, green: 0.13, blue: 0.13)
         let yellow = Color(red: 0.98, green: 0.92, blue: 0.55), navy = Color(red: 0.05, green: 0.08, blue: 0.30), cream = Color(red: 0.98, green: 0.97, blue: 0.93)
+        let orange = Color(red: 0.95, green: 0.50, blue: 0.10)
         func ratio(_ color: Color, _ other: Color, _ mode: JudarnAppearanceMode) throws -> Double {
             try #require(JudarnContrastVerifier.contrastRatio(foreground: color, background: other, in: mode))
         }
@@ -86,7 +87,7 @@ struct ComponentTests {
         let cases: [(name: String, card: Color, accent: Color, mode: JudarnAppearanceMode, moved: Double?)] = [
             ("yellow on light", light, yellow, .light, nil), ("cream on light", light, cream, .light, 1.1),
             ("navy on light", light, navy, .light, nil), ("navy on dark", dark, navy, .dark, 3),
-            ("yellow on dark", dark, yellow, .dark, nil), ("yellow on light, more contrast", light, yellow, .lightHighContrast, 3),
+            ("yellow on dark", dark, yellow, .dark, nil), ("orange on light, more contrast", light, orange, .lightHighContrast, 3),
             ("navy on dark, more contrast", dark, navy, .darkHighContrast, 3),
         ]
         for (name, card, accent, mode, moved) in cases {
@@ -99,6 +100,8 @@ struct ComponentTests {
                 #expect(try ratio(fill, accent, mode) < 1.001, "\(name): the fill moved")
             }
         }
+        // Yellow has no dark version, so Increase Contrast fills its mark with ink.
+        #expect(try ratio(yellow.systemMarkFill(on: light), light, .lightHighContrast) > 18)
     }
     #endif
 
