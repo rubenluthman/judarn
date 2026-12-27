@@ -194,10 +194,14 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
         }
     }
 
-    /// The accent as text on the row: a menu's label and a list's check mark take it, so a dark accent such as a deep violet
-    /// is lifted to 4.5:1 on a dark row, where the raw color is nearly invisible (and clears the 3:1 a mark needs).
+    /// The accent on the row, lifted or darkened as far as the row needs. On iOS it is text, a menu's label or a list's check
+    /// mark, so it reaches 4.5:1. On macOS it fills the system's radio button, a mark, so it reaches 3:1.
     static func pickerTint(_ accent: Color, on surface: Color = JudarnColors.surfaceElevated) -> Color {
+        #if os(macOS)
+        accent.contrastingAccent(against: surface, minRatio: 3)
+        #else
         accent.contrastingAccent(against: surface, minRatio: 4.5)
+        #endif
     }
 
     private var systemPicker: some View {

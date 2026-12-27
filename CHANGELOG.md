@@ -18,6 +18,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.9.4] - Unreleased
 
+### Fixed
+
+- macOS: the fill of a chosen radio button is measured as a mark, at 3:1 against its card, instead of as text at 4.5:1, so it stays closer to the accent.
+
 ## [0.9.3] - 2026-12-27
 
 ### Fixed

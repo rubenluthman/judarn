@@ -65,9 +65,32 @@ struct ComponentTests {
             #expect(try ratio(JudarnButtonContent.labelInk(.ghost, accent: accent, isEnabled: true, neutrals: neutrals), on: card) >= 4.5, "ghost, \(mode)")
             #expect(try ratio(JudarnButtonContent.labelInk(.secondary, accent: accent, isEnabled: true, neutrals: neutrals), on: accent.washed(over: card)) >= 4.5, "secondary, \(mode)")
             #expect(try ratio(JudarnChip.labelInk(isSelected: false, accent: accent, isEnabled: true, neutrals: neutrals), on: accent.washed(over: card)) >= 4.5, "chip, \(mode)")
-            #expect(try ratio(JudarnRadioGroup<String, EmptyView>.pickerTint(accent, on: card), on: card) >= 4.5, "picker, \(mode)")
+            #if os(macOS)
+            let least = 3.0
+            #else
+            let least = 4.5
+            #endif
+            #expect(try ratio(JudarnRadioGroup<String, EmptyView>.pickerTint(accent, on: card), on: card) >= least, "picker, \(mode)")
         }
     }
+
+    #if os(macOS)
+    @Test("A radio button's fill is a mark: an accent at 3:1 on the card is unchanged, and one under it moves only that far")
+    func radioFillIsAMark() throws {
+        let accent = Color(red: 0.10, green: 0.45, blue: 0.85)
+        let beige = Color(red: 0.90, green: 0.85, blue: 0.75), brown = Color(red: 0.25, green: 0.22, blue: 0.18)
+        func fill(on card: Color) -> Color { JudarnRadioGroup<String, EmptyView>.pickerTint(accent, on: card) }
+        for mode in [JudarnAppearanceMode.light, .dark, .lightHighContrast, .darkHighContrast] {
+            func ratio(_ color: Color, on card: Color) throws -> Double {
+                try #require(JudarnContrastVerifier.contrastRatio(foreground: color, background: card, in: mode))
+            }
+            #expect(try ratio(accent, on: beige) >= 3 && ratio(accent, on: brown) < 3, "\(mode): the two cards must sit on each side of 3:1")
+            #expect(try ratio(fill(on: beige), on: accent) < 1.001, "\(mode): the fill moved on a card where the accent already has 3:1")
+            let lifted = try ratio(fill(on: brown), on: brown)
+            #expect(lifted >= 3 && lifted < 3.1, "\(mode): \(lifted)")
+        }
+    }
+    #endif
 
     /// Twelve measured cases: the system's own bordered fill and the label on it, sampled from renders of a secondary
     /// button on a card under three accents unlike each other (a mid blue, a pale yellow, a deep purple), in light and dark.
