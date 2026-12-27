@@ -106,7 +106,7 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     }
 
     public var body: some View {
-        if !isCard && (isInForm || inSettingsForm) && showsLabel != true {
+        if standsAlone {
             // A wrapper around the picker would make the Form see one row; the bare picker gives each option its own
             // system row, and the section header names the group.
             systemPicker
@@ -114,6 +114,9 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
             choiceSet
         }
     }
+
+    /// A plain group in a `Form` is the picker alone, with no label or hint of its own.
+    private var standsAlone: Bool { !isCard && (isInForm || inSettingsForm) && showsLabel != true }
 
     private var choiceSet: some View {
         JudarnChoiceSet(
@@ -135,8 +138,8 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
         }
     }
 
-    /// A picker drops the hint it is given (measured on macOS 27 and iOS 27), so the visible line speaks both the hint and
-    /// the state. Cards that speak for themselves carry the state one by one.
+    /// Outside a `Form` a picker drops the accessibility hint it is given (measured on macOS 27 and iOS 27), so the visible line speaks both
+    /// the hint and the state. Cards that speak for themselves carry the state one by one.
     private var hintSpeaksState: Bool {
         #if os(macOS)
         accessory == nil
@@ -219,33 +222,53 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
             .accentColor(tint)
             #endif
             .labelsHidden()
-            .accessibilityHint(JudarnTextField.accessibilityHint(hint: hint, isInvalid: isInvalid, locale: locale) ?? "")
+            // Alone in a Form it shows no hint, so what can speak one does: a list's rows, and the group around a menu.
+            .accessibilityHint(Text(verbatim: standsAlone ? hint ?? "" : ""))
+    }
+
+    /// With no hint's line above it, the picker says itself that the group is invalid.
+    private var pickerSpeaksState: Bool { isInvalid && (hint == nil || standsAlone) }
+
+    /// `words`, and that the entry is invalid when the picker has to say so.
+    private func spoken(_ words: String) -> String {
+        pickerSpeaksState ? JudarnStrings.valueInvalid(words, locale: locale) : words
     }
 
     @ViewBuilder
     private var picker: some View {
         #if os(macOS)
-        Picker(label, selection: $selection) { listContent }.pickerStyle(.radioGroup)
+        // The hidden label names the group, and in a Form each of its choices.
+        Picker(spoken(label), selection: $selection) { listContent }.pickerStyle(.radioGroup)
         #else
         switch style {
         case .list:
             Picker(label, selection: $selection) { listContent }.pickerStyle(.inline)
         case .menu:
-            Picker(label, selection: $selection) { titleContent }.pickerStyle(.menu)
+            titlePicker.pickerStyle(.menu)
         case .segmented:
-            Picker(label, selection: $selection) { titleContent }.pickerStyle(.segmented)
+            titlePicker.pickerStyle(.segmented)
         case .automatic:
             Group {
                 if isInList || inSettingsForm {
                     Picker(label, selection: $selection) { listContent }.pickerStyle(.inline)
                 } else {
-                    Picker(label, selection: $selection) { titleContent }.pickerStyle(.menu)
+                    titlePicker.pickerStyle(.menu)
                 }
             }
             .background { if !isInList && !inSettingsForm { JudarnListProbe(isInList: $isInList) } }
         }
         #endif
     }
+
+    #if os(iOS)
+    /// A menu or a segmented control is UIKit's own and drops every label it is given but its titles, so the words stand on
+    /// a group around it.
+    private var titlePicker: some View {
+        Picker(label, selection: $selection) { titleContent }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: pickerSpeaksState ? spoken(label) : ""))
+    }
+    #endif
 
     private var listContent: some View {
         ForEach(options, id: \.value) { option in
@@ -255,6 +278,10 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
                     Text(verbatim: description).foregroundStyle(.secondary)
                 }
             }
+            #if os(iOS)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: spoken(JudarnCheckState.accessibilityLabel(title: option.title, description: option.description))))
+            #endif
             .tag(Value?.some(option.value))
             .selectionDisabled(option.isDisabled)
         }

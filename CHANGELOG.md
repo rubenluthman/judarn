@@ -30,6 +30,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - Web `--accent-2`, where a project sets no `--jd-accent-2`, follows `--jd-ink-60` as `judarnAccent2` does on Apple. It kept the light scheme's gray in dark mode, and Judarn's gray on a page with neutrals of its own.
   - apps (npm): check what you draw with `--accent-2` in dark mode, where it is now lighter
 - The gate refuses a literal color, and a text size in px, in the web stylesheets.
+- VoiceOver says that a `JudarnRadioGroup` is invalid also when it has no `hint` and when it stands in a `Form`.
 - Every state of a web component shows in Windows contrast themes (forced colors), where most of them vanished with the fills: chosen, pressed, hovered, invalid, disabled and busy, and the navbar's current page. The render sheet checks them in Chrome.
 
 ## [0.9.6] - 2026-12-27

@@ -101,6 +101,19 @@ struct RadioAccessoryTests {
         try body(found)
     }
 
+    @Test("VoiceOver hears that a radio group without a hint is invalid, in every form it takes", arguments: [false, true], [false, true])
+    func invalidWithoutHint(inForm: Bool, isCard: Bool) async throws {
+        for isInvalid in [true, false] {
+            let group = JudarnRadioGroup("Program", options: options, selection: .constant("full"), isInvalid: isInvalid, isCard: isCard)
+            let view = inForm ? AnyView(Form { Section("Program") { group } }.judarnSettingsForm()) : AnyView(group)
+            try await withElements(view) { found in
+                let radio = found.filter { $0.role.hasPrefix("AXRadio") }
+                #expect(!radio.isEmpty)
+                #expect(radio.contains { ($0.label + $0.help).contains("invalid entry") } == isInvalid, "\(found)")
+            }
+        }
+    }
+
     @Test("Each card is a radio button to VoiceOver, followed by its own accessory")
     func accessoryStaysReachable() async throws {
         var chosen: String? = "split", edited: String?

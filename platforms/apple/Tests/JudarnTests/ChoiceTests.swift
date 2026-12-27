@@ -165,6 +165,61 @@ struct ChoiceTests {
         return before
     }
 
+    /// What a container or an element of the hosted view says, once `isDone` holds or five seconds have passed. `elements`
+    /// leaves containers out, and a Form's rows come after its header.
+    private func spokenWords(_ view: some View, until isDone: ([String]) -> Bool) async throws -> [String] {
+        let before = try setAutomation(1)
+        defer { _ = try? setAutomation(before) }
+        let controller = UIHostingController(rootView: view.environment(\.locale, en))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 600))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        var words: [String] = []
+        func walk(_ object: NSObject, depth: Int) {
+            guard depth < 40 else { return }
+            words.append(contentsOf: [object.accessibilityLabel, object.accessibilityValue, object.accessibilityHint].compactMap(\.self).filter { !$0.isEmpty })
+            if object.accessibilityTraits.contains(.selected), let label = object.accessibilityLabel { words.append("selected: \(label)") }
+            (object.accessibilityElements as? [NSObject] ?? []).forEach { walk($0, depth: depth + 1) }
+            (object as? UIView)?.subviews.forEach { walk($0, depth: depth + 1) }
+        }
+        let deadline = ContinuousClock.now + .seconds(5)
+        repeat {
+            controller.view.layoutIfNeeded()
+            words = []
+            walk(controller.view, depth: 0)
+            if !isDone(words) { try await Task.sleep(for: .milliseconds(20)) }
+        } while !isDone(words) && ContinuousClock.now < deadline
+        _ = window
+        return words
+    }
+
+    @Test("VoiceOver hears that a radio group without a hint is invalid, in every style and in a Form",
+          arguments: ["automatic", "list", "menu", "segmented", "card"], [false, true])
+    func invalidRadioWithoutHint(kind: String, inForm: Bool) async throws {
+        let styles: [String: JudarnRadioStyle] = ["list": .list, "menu": .menu, "segmented": .segmented]
+        func view(isInvalid: Bool) -> AnyView {
+            let group = JudarnRadioGroup("Program", options: programOptions, selection: .constant("full"), isInvalid: isInvalid,
+                                         isCard: kind == "card", style: styles[kind] ?? .automatic)
+            return inForm ? AnyView(Form { Section("Program") { group } }) : AnyView(group)
+        }
+        let says = { (words: [String]) in words.contains { $0.localizedCaseInsensitiveContains("invalid entry") } }
+        let invalid = try await spokenWords(view(isInvalid: true), until: says)
+        #expect(says(invalid), "\(kind), in a Form \(inForm): \(invalid)")
+        // The rows of a list in a Form say the words one by one, and still which of them is chosen. Outside one the list is a wheel.
+        if kind == "list" && inForm { #expect(invalid.contains { $0.hasPrefix("selected: Full body") }, "\(invalid)") }
+        if inForm {
+            // The Form shows no hint, so the group speaks it, and that it is invalid as well.
+            let hinted = JudarnRadioGroup("Program", options: programOptions, selection: .constant("full"), hint: "Change it any time",
+                                          isInvalid: true, isCard: kind == "card", style: styles[kind] ?? .automatic)
+            let both = { (words: [String]) in says(words) && words.contains { $0.contains("Change it any time") } }
+            let words = try await spokenWords(Form { Section("Program") { hinted } }, until: both)
+            #expect(both(words), "\(kind), with a hint: \(words)")
+        }
+        // A menu's and a segmented control's own words come from UIKit, so the group's name is what shows the tree is there.
+        let valid = try await spokenWords(view(isInvalid: false)) { !$0.isEmpty }
+        #expect(!valid.isEmpty && !says(valid), "\(kind), in a Form \(inForm): \(valid)")
+    }
+
     private func elements(_ view: some View) async throws -> [Element] {
         let before = try setAutomation(1)
         defer { _ = try? setAutomation(before) }
