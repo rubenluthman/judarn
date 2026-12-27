@@ -203,7 +203,9 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
     assert.match(rule(components, sel), /border: var\(--rule\) solid transparent;/, `${sel}: the resting border is transparent`);
   }
   // Outside the high-contrast rules, no control rule may give its border a color.
-  const bare = components.replace(/\/\*[\s\S]*?\*\//g, '');
+  const FORCED = '/* ---- FORCED COLORS';
+  assert.ok(components.includes(FORCED), 'the forced-colors rules, which draw edges, stand last under their own heading');
+  const bare = components.slice(0, components.indexOf(FORCED)).replace(/\/\*[\s\S]*?\*\//g, '');
   const highContrast = /prefers-contrast|data-contrast/;
   for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const sel = m[1].trim();

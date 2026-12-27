@@ -313,8 +313,10 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-choice--card:has(.jd-choice__input:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-style: dashed !important; }
 .jd-choice__input + .jd-choice__tick:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 @media (forced-colors: active) {
-  .jd-choice__input { -webkit-appearance: auto; appearance: auto; }
-  .jd-choice__tick { display: none; }
+  .jd-choice__input:not([data-mixed]) { -webkit-appearance: auto; appearance: auto; }
+  .jd-choice__input:not([data-mixed]) + .jd-choice__tick { display: none; }
+  /* The browser draws a mixed box only once a script has set it, and this attribute also stands in plain HTML. */
+  .jd-choice__input[data-mixed], .jd-choice__input[data-mixed] + .jd-choice__tick { forced-color-adjust: none; --accent: Highlight; --accent-ink: HighlightText; --jd-ink-on-accent: HighlightText; --ink-30: GrayText; --paper: Canvas; }
 }
 
 /* ---- SEGMENTED CONTROL ------------------------------------------------- */
@@ -456,11 +458,6 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-chip:disabled[aria-pressed="true"]:where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { border-color: transparent !important; outline: var(--jd-rule-bold) dashed var(--ink-100) !important; outline-offset: 2px; }
 .jd-chip[aria-pressed="true"]:where([data-contrast="high"], [data-contrast="high"] *) { --jd-ink-on-accent: var(--jd-badge-ink-more, var(--jd-accent-ink-more, var(--jd-badge-ink, var(--accent-ink)))); }
 .jd-chip[aria-pressed="true"]:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) .jd-chip__face { background: var(--jd-well, var(--jd-surface-recessed)); color: var(--ink-100); }
-/* Forced colors drop every fill, so the selected chip takes the system's highlight. */
-@media (forced-colors: active) {
-  .jd-chip[aria-pressed="true"] .jd-chip__face { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-}
-
 
 /* ---- SEARCH FIELD ------------------------------------------------------ */
 /* A text-field well holding a magnifying glass, the input and a clear button, as JudarnSearchField. The well shows
@@ -1196,4 +1193,43 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 [data-contrast="high"] .jd-field__input,
 .jd-field__input[data-contrast="high"] {
   border-width: var(--jd-rule-bold);
+}
+
+/* ---- FORCED COLORS ------------------------------------------------------ */
+/* Windows contrast themes drop every fill and shadow and draw every border, so a state shown by a fill, or by a border that is
+   transparent at rest, needs a mark of its own in the system's colors. The choices' and the heat map's rules stand with them;
+   scripts/render-sheet/forced-colors.test.ts checks every state. */
+@media (forced-colors: active) {
+  /* Chosen: the system's highlight. The rules above draw it from these variables; pressed, the two colors change places. */
+  :is(.jd-segmented__segment:is([aria-checked="true"], [aria-selected="true"]), .jd-search__filter--on, .jd-chip[aria-pressed="true"] .jd-chip__face) {
+    forced-color-adjust: none; box-shadow: none; border-color: var(--paper);
+    --accent: Highlight; --jd-ink-on-accent: HighlightText; --ink-100: Highlight; --ink-60: HighlightText; --jd-well: HighlightText; --paper: Highlight;
+  }
+  :is(.jd-segmented__segment:disabled, .jd-search__filter--on:disabled, .jd-chip:disabled[aria-pressed="true"] .jd-chip__face) { --ink-100: GrayText; --ink-30: GrayText; --paper: Canvas; }
+
+  /* Under the pointer: a highlighted edge. Pressed: the highlight. */
+  @media (hover: hover) {
+    :is(.jd-btn, .jd-banner__dismiss, .jd-stepper__btn, .jd-segmented__segment, .jd-search__filter):hover:not(:disabled, [aria-disabled="true"]),
+    .jd-chip:hover:not(:disabled) .jd-chip__face { border-color: Highlight !important; }
+    .jd-search__clear:hover:not(:disabled) { color: Highlight; }
+  }
+  :is(.jd-btn, .jd-banner__dismiss, .jd-stepper__btn, .jd-search__clear, .jd-search__filter:not(.jd-search__filter--on), .jd-segmented__segment:not([aria-checked="true"], [aria-selected="true"])):active:not(:disabled, [aria-disabled="true"]),
+  .jd-chip[aria-pressed="false"]:active:not(:disabled) .jd-chip__face {
+    forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; border-color: Highlight !important;
+  }
+  .jd-heat--months button.jd-heat__day:active { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .jd-heat--weeks button.jd-heat__day:active { outline: var(--rule) solid Highlight; }
+  .jd-choice:active .jd-choice__input:not(:disabled) { outline: var(--rule) solid Highlight; }
+
+  /* A button that is off but keeps the keyboard's focus is only aria-disabled, which the browser does not gray by itself. */
+  :is(.jd-btn, .jd-stepper__btn)[aria-disabled="true"], .jd-field__input:disabled { color: GrayText; border-color: GrayText !important; }
+  .jd-segmented[aria-disabled="true"] { border-color: GrayText !important; }
+  .jd-btn__spinner { forced-color-adjust: none; --ink-60: ButtonText; --ink-30: GrayText; }
+
+  /* Invalid: an edge twice as thick, as the ring that the mode drops made it. */
+  .jd-field__input:is([aria-invalid="true"], .is-invalid):not(:focus),
+  :is(.jd-choice__input[aria-invalid="true"], [aria-invalid="true"] .jd-choice__input):not(:focus-visible, :active) { outline: var(--rule) solid CanvasText; outline-offset: 0; }
+
+  /* Only the current page and the link under the pointer are underlined. */
+  .jd-navbar__link:not([aria-current="page"], :hover) { border-bottom-color: Canvas; }
 }
