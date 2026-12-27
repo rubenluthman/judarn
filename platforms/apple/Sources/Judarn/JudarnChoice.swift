@@ -82,11 +82,6 @@ struct JudarnChoiceMark: View {
     var isInvalid = false
     var isPressed = false
 
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 22
-    @Environment(\.judarnAccent) private var accentColor
-    @Environment(\.judarnNeutrals) private var neutrals
-    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -96,14 +91,30 @@ struct JudarnChoiceMark: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         #else
-        drawn.accessibilityHidden(true)
+        JudarnDrawnMark(kind: kind, state: state, isInvalid: isInvalid, isPressed: isPressed)
+            .accessibilityHidden(true)
         #endif
     }
+}
 
-    var drawn: some View {
+/// The drawn mark, in the surface's well fill while it is off. It is its own view so a test can draw it on macOS too.
+struct JudarnDrawnMark: View {
+    let kind: JudarnMarkKind
+    let state: JudarnCheckState
+    var isInvalid = false
+    var isPressed = false
+
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 22
+    @Environment(\.judarnAccent) private var accentColor
+    @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnWellTakesSubstrate) private var wellTakesSubstrate
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         let style = JudarnMarkStyle.resolve(
             state: state, accentColor: accentColor, isEnabled: isEnabled, isPressed: isPressed, isInvalid: isInvalid,
-            increasedContrast: colorSchemeContrast == .increased, isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals
+            increasedContrast: colorSchemeContrast == .increased, isOnElevatedSurface: wellTakesSubstrate, neutrals: neutrals
         )
         let shape = kind == .radio
             ? AnyInsettableShape(Circle())
@@ -189,6 +200,8 @@ struct JudarnChoiceRow: View {
         let content = HStack(alignment: description == nil ? .center : .top, spacing: JudarnSpacing.space1) {
             JudarnChoiceMark(kind: kind, state: state, isInvalid: isInvalid, isPressed: isPressed)
                 .environment(\.judarnOnElevatedSurface, Self.markIsOnElevatedSurface(isCard: isCard, isOnElevatedSurface: isOnElevatedSurface))
+                // The mark of a choice card stands on the card, not on what is under it.
+                .transformEnvironment(\.judarnOnRecessedSurface) { if isCard { $0 = false } }
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title)
                     .modifier(JudarnTypographyStyle.body.typographyModifier.sansFace())

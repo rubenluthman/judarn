@@ -18,7 +18,7 @@ import SwiftUI
 /// look; an invalid one adds a `signalError` outline. On iOS it sits in a `spaceTouch`-tall tap area that focuses it.
 /// A multiline field is a drawn well, since `TextEditor` has no
 /// bordered style: `surfaceRecessed`, or `substrate` inside a `JudarnCard` or any view that sets
-/// `judarnOnElevatedSurface`.
+/// `judarnOnElevatedSurface` or `judarnOnRecessedSurface`.
 public struct JudarnTextField: View {
     public let label: String?
     public let placeholder: String
@@ -254,12 +254,18 @@ public enum JudarnFieldRequirement: Sendable {
 extension EnvironmentValues {
     /// The fill of a tinted `JudarnCard`, which a focus ring inside it is measured against.
     @Entry var judarnElevatedFill: Color? = nil
+    /// Whether a well below fills with `substrate`: on every surface but the substrate itself.
+    var judarnWellTakesSubstrate: Bool { judarnOnElevatedSurface || judarnOnRecessedSurface }
 }
 
 public extension EnvironmentValues {
     /// Whether the views below sit on an elevated surface, so a `JudarnTextField` fills with `substrate`
     /// instead of `surfaceRecessed`. `JudarnCard` sets it; set it on your own elevated containers.
     @Entry var judarnOnElevatedSurface: Bool = false
+    /// Whether the views below sit on a surface filled with `surfaceRecessed`, so a well such as a checkbox or a tag
+    /// fills with `substrate` instead of that surface's own color, and an accent label is measured against it. No Judarn
+    /// container is recessed: set it on your own. `JudarnCard` clears it for what stands on the card.
+    @Entry var judarnOnRecessedSurface: Bool = false
     /// Whether the views below sit inside a `JudarnCard`, flat or not, so a `JudarnTextList` takes the compact
     /// measure like web's `.jd-card .jd-list`. `JudarnCard` sets it.
     @Entry var judarnInCard: Bool = false

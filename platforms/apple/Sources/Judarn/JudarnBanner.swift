@@ -127,6 +127,7 @@ public struct JudarnBanner<Action: View>: View {
             .buttonStyle(JudarnButtonStyle(variant: .secondary, size: .sm))
             // Wells inside the banner contrast with its fill, as inside a card.
             .environment(\.judarnOnElevatedSurface, Self.wellsFillWithSubstrate(isTinted: isTinted, isOnElevatedSurface: isOnElevatedSurface))
+            .environment(\.judarnOnRecessedSurface, false)
     }
 
     private func dismissButton(_ onDismiss: @escaping () -> Void) -> some View {

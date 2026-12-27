@@ -19,6 +19,14 @@ struct SelectionStepTests {
         }
 
         var isElevated: Bool { self == .card }
+
+        /// Whether a well straight on it fills with `substrate`, from the values a container sets.
+        var wellTakesSubstrate: Bool {
+            var environment = EnvironmentValues()
+            environment.judarnOnElevatedSurface = isElevated
+            environment.judarnOnRecessedSurface = self == .recessed
+            return environment.judarnWellTakesSubstrate
+        }
     }
 
     private func lightness(_ color: Color, _ appearance: JudarnAppearanceMode) throws -> Double {
@@ -59,13 +67,7 @@ struct SelectionStepTests {
         }
 
         for surface in Surface.allCases {
-            // A row on a recessed surface is left out: no Judarn container is recessed, and the well rule names
-            // only the substrate and elevated surfaces.
-            if surface != .recessed {
-                try expectVisible("row on \(surface)",
-                                  onElevated: JudarnChoiceRow.markIsOnElevatedSurface(isCard: false, isOnElevatedSurface: surface.isElevated),
-                                  under: surface.color)
-            }
+            try expectVisible("row on \(surface)", onElevated: surface.wellTakesSubstrate, under: surface.color)
             let card = JudarnChoiceRow.cardFill(
                 state: .off, rest: surface.isElevated ? neutrals.substrate : neutrals.surfaceElevated,
                 accentColor: neutrals.ink100, isDark: appearance == .dark, environment: environment
@@ -104,14 +106,94 @@ struct SelectionStepTests {
             let inCard = JudarnChoiceRow.markIsOnElevatedSurface(isCard: true, isOnElevatedSurface: surface.isElevated)
             for state in [JudarnCheckState.on, .mixed] {
                 try expectStep("mark in a row, \(state), \(label)",
-                               selected: (mark(state, onElevated: surface.isElevated), on: under),
-                               unselected: (mark(.off, onElevated: surface.isElevated), on: under), appearance)
+                               selected: (mark(state, onElevated: surface.wellTakesSubstrate), on: under),
+                               unselected: (mark(.off, onElevated: surface.wellTakesSubstrate), on: under), appearance)
                 try expectStep("mark in a card, \(state), \(label)",
                                selected: (mark(state, onElevated: inCard), on: card(state)),
                                unselected: (mark(.off, onElevated: inCard), on: card(.off)), appearance)
             }
         }
     }
+}
+
+/// DESIGN.md, section 2: a well fills with `substrate` on every surface but the substrate, and an accent label is
+/// measured against the surface it sits on.
+@Suite("Judarn on a recessed surface")
+@MainActor
+struct RecessedSurfaceTests {
+    private final class Seen { var values: EnvironmentValues? }
+
+    private struct Probe: View {
+        let seen: Seen
+        @Environment(\.self) private var environment
+        var body: some View {
+            seen.values = environment
+            return Color.clear.frame(width: 10, height: 10)
+        }
+    }
+
+    private func pixels(_ view: some View, recessed: Bool = false, elevated: Bool = false) throws -> Data {
+        let hosted = view
+            .environment(\.judarnOnRecessedSurface, recessed)
+            .environment(\.judarnOnElevatedSurface, elevated)
+        return try #require(ImageRenderer(content: hosted).cgImage?.dataProvider?.data) as Data
+    }
+
+    @Test("A tag, a badge and a drawn mark fill as they do on a card")
+    func wells() throws {
+        func check(_ what: String, _ view: some View) throws {
+            let page = try pixels(view)
+            let recessed = try pixels(view, recessed: true)
+            #expect(recessed != page, "\(what) keeps the page's well")
+            #expect(try recessed == pixels(view, elevated: true), "\(what)")
+        }
+        try check("tag", JudarnTag("Tag"))
+        try check("badge", JudarnBadge("Badge"))
+        try check("mark", JudarnDrawnMark(kind: .radio, state: .off))
+    }
+
+    @Test("A card on a recessed surface is a card, and a flat one has no surface of its own")
+    func cardClears() throws {
+        let seen = Seen()
+        for isFlat in [false, true] {
+            _ = try pixels(JudarnCard(isFlat: isFlat) { Probe(seen: seen) }, recessed: true)
+            #expect(try #require(seen.values).judarnOnRecessedSurface == isFlat)
+        }
+    }
+
+    @Test("A borderless and a bordered label hold their contrast on it",
+          arguments: [JudarnAppearanceMode.light, .dark, .lightHighContrast, .darkHighContrast])
+    func labels(mode: JudarnAppearanceMode) throws {
+        let floor = mode == .light || mode == .dark ? 4.5 : 7.0
+        let under = JudarnColors.surfaceRecessed
+        for accent in [Color(red: 0.10, green: 0.45, blue: 0.85), Color(red: 0.55, green: 0.55, blue: 0.55), Color(red: 0.85, green: 0.30, blue: 0.20)] {
+            for (variant, surface) in [(JudarnButtonVariant.ghost, under), (.secondary, accent.washed(over: under))] {
+                let ink = try #require(JudarnButtonContent.labelInk(variant, accent: accent, isEnabled: true, isOnRecessedSurface: true))
+                let ratio = try #require(JudarnContrastVerifier.contrastRatio(foreground: ink, background: surface, in: mode))
+                #expect(ratio >= floor, "\(variant), \(mode): \(ratio)")
+            }
+        }
+    }
+
+    #if os(macOS)
+    @Test("A button takes the surface from the environment")
+    func buttonReadsTheSurface() throws {
+        // The system's button is an AppKit view, which ImageRenderer leaves out, so a hosting view draws it.
+        func pixels(recessed: Bool) throws -> Data {
+            let button = JudarnButton(variant: .ghost, action: {}) { Text(verbatim: "Label") }
+                .environment(\.judarnAccent, Color(red: 0.55, green: 0.55, blue: 0.55))
+                .environment(\.judarnOnRecessedSurface, recessed)
+            let host = NSHostingView(rootView: button)
+            host.frame = CGRect(origin: .zero, size: host.fittingSize)
+            host.layoutSubtreeIfNeeded()
+            let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            return try #require(bitmap.tiffRepresentation)
+        }
+        #expect(try pixels(recessed: false) == pixels(recessed: false))
+        #expect(try pixels(recessed: true) != pixels(recessed: false))
+    }
+    #endif
 }
 
 /// DESIGN.md, section 8: under an `ink100` accent the iOS switch keeps the system's green, because an ink track

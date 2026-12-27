@@ -38,7 +38,7 @@ public struct JudarnHeatMap: View {
     @Environment(\.locale) private var locale
     @Environment(\.judarnAccent) private var accent
     @Environment(\.judarnNeutrals) private var neutrals
-    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnWellTakesSubstrate) private var wellTakesSubstrate
     @Environment(\.self) private var environment
     /// A day that can be picked is 24 pt and one that only shows is 16 pt. Both grow with the text.
     @ScaledMetric(relativeTo: .caption2) private var pickedPitch = JudarnSpacing.space3
@@ -75,7 +75,7 @@ public struct JudarnHeatMap: View {
     public var body: some View {
         let calendar = self.calendar
         let maximum = self.maximum ?? JudarnHeatDays.all(in: days, calendar: calendar).map(value).max() ?? 0
-        let fills = Self.fills(accent: accent, well: JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: environment)
+        let fills = Self.fills(accent: accent, well: JudarnTextField.fill(isOnElevatedSurface: wellTakesSubstrate, neutrals: neutrals), in: environment)
         Group {
             switch layout {
             case .months: months(calendar: calendar, maximum: maximum, fills: fills)

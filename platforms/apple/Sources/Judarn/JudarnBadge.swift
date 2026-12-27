@@ -19,7 +19,7 @@ public struct JudarnBadge: View {
     public let variant: JudarnBadgeVariant
 
     @Environment(\.judarnAccent) private var accentColor
-    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnWellTakesSubstrate) private var wellTakesSubstrate
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.self) private var environment
     @Environment(\.judarnNeutrals) private var neutrals
@@ -37,7 +37,7 @@ public struct JudarnBadge: View {
         let colors = Self.colors(
             variant: variant,
             accentColor: accentColor,
-            isOnElevatedSurface: isOnElevatedSurface,
+            isOnElevatedSurface: wellTakesSubstrate,
             isDark: colorScheme == .dark,
             tint: { Self.tint($0, in: environment) },
             neutrals: neutrals,
@@ -134,7 +134,7 @@ struct OKLab: Equatable {
 public struct JudarnTag: View {
     public let text: String
 
-    @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnWellTakesSubstrate) private var wellTakesSubstrate
     @Environment(\.judarnNeutrals) private var neutrals
 
     public init(_ text: String) {
@@ -146,7 +146,7 @@ public struct JudarnTag: View {
             .modifier(JudarnTypographyModifier(textStyle: .caption2, weight: .medium, trackingEm: 0, leading: .standard, isUppercase: false, slot: .sans))
             .padding(.horizontal, JudarnSpacing.space1)
             .padding(.vertical, JudarnSpacing.spaceHalf)
-            .background(JudarnTextField.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals), in: JudarnBadge.shape)
+            .background(JudarnTextField.fill(isOnElevatedSurface: wellTakesSubstrate, neutrals: neutrals), in: JudarnBadge.shape)
             .foregroundColor(neutrals.ink100)
             .modifier(JudarnControlOutline(shape: JudarnBadge.shape, dashesWhenDisabled: false))
     }

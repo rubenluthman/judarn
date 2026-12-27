@@ -58,6 +58,7 @@ struct JudarnButtonContent: View {
     @Environment(\.judarnAccent) private var accentColor
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.judarnIsWindowActive) private var isWindowActive
+    @Environment(\.judarnOnRecessedSurface) private var isOnRecessedSurface
     @Environment(\.judarnNeutrals) private var neutrals
     @Environment(\.judarnBusy) private var busy
     @Environment(\.locale) private var locale
@@ -86,16 +87,20 @@ struct JudarnButtonContent: View {
 
     /// The label's ink: the accent's contrasting ink on a prominent button, while it is enabled and its window is active.
     /// A bordered button's label is the accent as text, clamped to 4.5:1 (`contrastingAccent`) against the accent-washed
-    /// fill the system draws, because a mid accent such as a blue reads under 4.5:1 on it in dark (3.79:1 measured). A borderless one has no fill, so its label is the accent clamped to 4.5:1 against the card it sits on. A disabled one and an inactive window keep the system's.
+    /// fill the system draws, because a mid accent such as a blue reads under 4.5:1 on it in dark (3.79:1 measured). A
+    /// borderless one has no fill, so its label is the accent clamped to 4.5:1 against the card it sits on. Both take
+    /// `surfaceRecessed` as that surface where the container sets `judarnOnRecessedSurface`. A disabled one and an
+    /// inactive window keep the system's.
     /// 4.5:1 plus a margin for the wash being modeled, not read from the system: the first measure on a render came out 4.49.
     static let borderedLabelRatio = 4.7
 
-    static func labelInk(_ variant: JudarnButtonVariant, accent: Color, isEnabled: Bool, isActive: Bool = true, neutrals: JudarnNeutrals = .judarn) -> Color? {
+    static func labelInk(_ variant: JudarnButtonVariant, accent: Color, isEnabled: Bool, isActive: Bool = true, isOnRecessedSurface: Bool = false, neutrals: JudarnNeutrals = .judarn) -> Color? {
         guard isEnabled else { return nil }
+        let surface = isOnRecessedSurface ? neutrals.surfaceRecessed : neutrals.surfaceElevated
         switch systemStyle(variant) {
         case .prominent: return isActive ? accent.contrastingInk : nil
-        case .bordered: return accent.contrastingAccent(against: accent.washed(over: neutrals.surfaceElevated), minRatio: Self.borderedLabelRatio)
-        case .borderless: return accent.contrastingAccent(against: neutrals.surfaceElevated, minRatio: Self.borderedLabelRatio)
+        case .bordered: return accent.contrastingAccent(against: accent.washed(over: surface), minRatio: Self.borderedLabelRatio)
+        case .borderless: return accent.contrastingAccent(against: surface, minRatio: Self.borderedLabelRatio)
         }
     }
 
@@ -115,7 +120,7 @@ struct JudarnButtonContent: View {
     private var label: some View {
         configuration.label
             .judarnButtonText(size: size)
-            .judarnInk(Self.labelInk(variant, accent: accentColor, isEnabled: isEnabled, isActive: isWindowActive, neutrals: neutrals))
+            .judarnInk(Self.labelInk(variant, accent: accentColor, isEnabled: isEnabled, isActive: isWindowActive, isOnRecessedSurface: isOnRecessedSurface, neutrals: neutrals))
             // Busy keeps the label's room, so the width never changes, and draws the spinner over it.
             .opacity(busy == nil ? 1 : 0)
             .accessibilityHidden(busy != nil)

@@ -55,6 +55,17 @@ Small labels (`.t-label`, a card's eyebrow, a stat's label) take `ink-60`, as se
 
 The color holds 4.5:1 on `--jd-substrate`, `--jd-surface-elevated` and `--jd-surface-recessed` in light and dark, which `light-dark()` or a dark rule of your own arranges. Judarn does not measure a value you set, so check it. High contrast draws the labels in `ink-100` whatever you set.
 
+## Your own recessed box
+
+Judarn's cards and banners tell the controls inside them which fill to take. A box of your own filled with `--jd-surface-recessed` does the same with `--jd-well`, or a field, a quiet button, a tag and an unchecked checkbox on it draw in the box's own color:
+
+```css
+.toolbar {
+  background: var(--jd-surface-recessed);
+  --jd-well: var(--jd-substrate);
+}
+```
+
 ## Your own neutrals
 
 A project whose profile replaces the neutrals redefines all six variables, `--jd-substrate`, `--jd-surface-elevated`, `--jd-surface-recessed`, `--jd-ink-100`, `--jd-ink-60` and `--jd-ink-30`, after Judarn's stylesheet. Its rules are as specific as Judarn's high-contrast rules and load later, so they come again at the end:

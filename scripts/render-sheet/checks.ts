@@ -799,7 +799,7 @@ const selectedStep: Check = {
     const pieces = ['[data-sheet="choice-cards"] fieldset', '[data-sheet="choices"] fieldset', '[data-sheet="chips"]',
       '[data-sheet="segmented"] .jd-segmented'];
     const surfaces: [name: string, className: string, style: string][] = [
-      ['page', '', ''], ['card', 'jd-card', ''], ['recessed', '', 'background: var(--jd-surface-recessed)'],
+      ['page', '', ''], ['card', 'jd-card', ''], ['recessed', '', 'background: var(--jd-surface-recessed); --jd-well: var(--jd-substrate)'],
     ];
     for (const [accent, accentStyle] of [['ink', ''], ['red', '--accent: #c00;']] as const) {
       for (const [surface, className, style] of surfaces) {
@@ -857,7 +857,7 @@ const selectedStep: Check = {
         const on = ':is(:checked, [type="checkbox"]:indeterminate, [data-mixed])';
         compare('mark in a row', `${row}${on}`, `${row}:not(${on})`, () => under);
         /** An unchosen mark draws no outline at rest: its fill alone shows it, by at least the smallest step between
-         *  two surfaces, card from page in light mode (0.020). No Judarn container is recessed, so no bare row is. */
+         *  two surfaces, card from page in light mode (0.020). */
         const visible = (what: string, marks: string, on: (el: Element) => string): void => {
           for (const mark of box.querySelectorAll(marks)) {
             compared.add(`${what} on ${surface}`);
@@ -869,7 +869,7 @@ const selectedStep: Check = {
         };
         const off = ':not(:checked, [data-mixed], [type="checkbox"]:indeterminate, [aria-invalid="true"])';
         visible('unchosen mark in a card', `${inCard}${off}`, (el) => fill(el.closest('.jd-choice--card')!));
-        if (surface !== 'recessed') visible('unchosen mark in a row', `${bareRow}${off}`, () => under);
+        visible('unchosen mark in a row', `${bareRow}${off}`, () => under);
         compare('chip', '.jd-chip[aria-pressed="true"]:not(:disabled) .jd-chip__face', '.jd-chip[aria-pressed="false"]:not(:disabled) .jd-chip__face', () => under);
         compare('segment', '.jd-segmented__segment[aria-checked="true"]:not(:disabled)', '.jd-segmented__segment[aria-checked="false"]:not(:disabled)', () => under);
         box.remove();

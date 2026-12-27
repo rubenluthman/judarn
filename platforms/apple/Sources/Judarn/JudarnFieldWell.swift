@@ -9,7 +9,7 @@ import SwiftUI
 /// tall whose whole area focuses it, because the system's field is shorter than the touch floor.
 ///
 /// A multiline field keeps Judarn's drawn well, because `TextEditor` has no bordered style: `surfaceRecessed`, or
-/// `substrate` when `judarnOnElevatedSurface` is set, the invalid outline, an `ink100` outline in Increase Contrast
+/// `substrate` when `judarnOnElevatedSurface` or `judarnOnRecessedSurface` is set, the invalid outline, an `ink100` outline in Increase Contrast
 /// (dashed while disabled) and, on macOS, a focus ring, since a `TextEditor` draws none.
 ///
 /// The modifier sets no font and no label; the caller keeps those.
@@ -35,6 +35,8 @@ public struct JudarnFieldWell: ViewModifier {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.judarnOnElevatedSurface) private var isOnElevatedSurface
+    @Environment(\.judarnOnRecessedSurface) private var isOnRecessedSurface
+    @Environment(\.judarnWellTakesSubstrate) private var wellTakesSubstrate
     @Environment(\.judarnInSettingsForm) private var inSettingsForm
 
     /// Creates a well that keeps its own focus state.
@@ -62,7 +64,7 @@ public struct JudarnFieldWell: ViewModifier {
 
     public func body(content: Content) -> some View {
         focusedWell(content)
-            .modifier(JudarnCaretTint(surface: Self.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals)))
+            .modifier(JudarnCaretTint(surface: Self.fill(isOnElevatedSurface: wellTakesSubstrate, neutrals: neutrals)))
     }
 
     @ViewBuilder
@@ -150,7 +152,7 @@ public struct JudarnFieldWell: ViewModifier {
             .padding(JudarnSpacing.space1)
             .foregroundColor(Self.textColor(isEnabled: isEnabled, neutrals: neutrals))
             .background(
-                Self.fill(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals),
+                Self.fill(isOnElevatedSurface: wellTakesSubstrate, neutrals: neutrals),
                 in: RoundedRectangle(cornerRadius: radius, style: .continuous)
             )
             .overlay(
@@ -176,7 +178,7 @@ public struct JudarnFieldWell: ViewModifier {
 
     // MARK: - Fill, border and radius
 
-    /// The well fill: `substrate` inside an elevated surface, `surfaceRecessed` directly on the substrate.
+    /// The well fill: `surfaceRecessed` directly on the substrate, `substrate` on every other surface (`judarnWellTakesSubstrate`).
     static func fill(isOnElevatedSurface: Bool, neutrals: JudarnNeutrals) -> Color {
         isOnElevatedSurface ? neutrals.substrate : neutrals.surfaceRecessed
     }
@@ -248,7 +250,7 @@ public struct JudarnFieldWell: ViewModifier {
     /// The focus ring's two colors, measured against the surface around the field. iOS draws no ring here.
     private var focusRing: (ring: Color, edge: Color) {
         #if os(macOS)
-        accentColor.focusRing(on: Self.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill))
+        accentColor.focusRing(on: isOnRecessedSurface ? neutrals.surfaceRecessed : Self.surroundingSurface(isOnElevatedSurface: isOnElevatedSurface, neutrals: neutrals, elevatedFill: elevatedFill))
         #else
         (accentColor, .clear)
         #endif

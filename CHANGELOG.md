@@ -23,6 +23,16 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - CI tests the web package before it installs the root's packages, as the publish job does, so a dependency missing from `platforms/web/package.json` fails there. The gate reinstalls when `package-lock.json` asks for other packages than the ones installed.
 - The web tests fail when any exported component writes a class with no rule in `components.css`, or when a new component is left out of that check. CI also runs the test that a figure and its unit read as one string.
 
+### Added
+
+- `judarnOnRecessedSurface` tells the views on a box of a project's own that it is filled with `surfaceRecessed`: wells there (an unchosen radio button or checkbox on iOS, a tag, a neutral badge, a multiline field) fill with `substrate`, and a borderless or bordered button's label holds 4.5:1, and 7:1 with Increase Contrast.
+  - apps (swift): set `.environment(\.judarnOnRecessedSurface, true)` on each container you fill with `surfaceRecessed`
+
+### Changed
+
+- A well fills with `substrate` on every surface but the substrate, a recessed one included. On web, text fields and a heat map's empty days follow `--jd-well`, as every other well does.
+  - apps (npm): set `--jd-well: var(--jd-substrate)` on each box of your own filled with `--jd-surface-recessed`
+
 ## [0.9.7] - 2026-12-27
 
 ### Fixed

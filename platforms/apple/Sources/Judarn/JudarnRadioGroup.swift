@@ -70,6 +70,7 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
     @Environment(\.locale) private var locale
     @Environment(\.judarnAccent) private var accentColor
     @Environment(\.judarnNeutrals) private var neutrals
+    @Environment(\.judarnOnRecessedSurface) private var isOnRecessedSurface
 
     public init(
         _ label: String,
@@ -212,7 +213,7 @@ public struct JudarnRadioGroup<Value: Hashable, Accessory: View>: View {
 
     private var systemPicker: some View {
         // A row in a Form is the system's own surface, whatever the project's neutrals.
-        let tint = isInForm || inSettingsForm ? Self.pickerTint(accentColor) : Self.pickerTint(accentColor, on: neutrals.surfaceElevated)
+        let tint = isInForm || inSettingsForm ? Self.pickerTint(accentColor) : Self.pickerTint(accentColor, on: isOnRecessedSurface ? neutrals.surfaceRecessed : neutrals.surfaceElevated)
         return picker
             .tint(tint)
             #if os(iOS)

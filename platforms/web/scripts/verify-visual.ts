@@ -198,7 +198,8 @@ test('fields keep a visible focus indicator and a native select', () => {
 
 test('fields are wells set apart by fill, outlined only in high contrast', () => {
   const field = rule(components, '.jd-field__input');
-  assert.match(field, /background: var\(--jd-surface-recessed\);/, 'a field on the page fills with surfaceRecessed');
+  assert.match(field, /background: var\(--jd-well, var\(--jd-surface-recessed\)\);/, 'a field on the page fills with surfaceRecessed, or with the well its container names');
+  assert.match(rule(components, '.jd-heat'), /--_jd-heat-0: var\(--jd-well, var\(--jd-surface-recessed\)\);/, 'a day that holds nothing is a well too');
   assert.match(field, /border: var\(--rule\) solid transparent;/, 'the resting border is transparent');
   assert.match(rule(components, '.jd-card .jd-field__input'), /background: var\(--paper\);/, 'a field inside a card fills with substrate');
   assert.ok(!/border-color:\s*var\(--ink-30\)/.test(rule(components, '.jd-field__input:disabled')), 'a disabled field draws no outline');

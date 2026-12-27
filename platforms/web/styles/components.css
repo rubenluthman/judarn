@@ -134,7 +134,7 @@
   font-size-adjust: var(--jd-font-sans-adjust, none);
   font-size: var(--size-body);
   color: var(--black);
-  background: var(--jd-surface-recessed);
+  background: var(--jd-well, var(--jd-surface-recessed));
   border: var(--rule) solid transparent;
   border-radius: var(--radius-control);
   padding: var(--space-2);
@@ -783,7 +783,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
    every step whatever the accent. --months shows each day's number and figure, --weeks one narrow column a week. */
 .jd-heat {
   --_jd-heat-page: var(--paper);
-  --_jd-heat-0: var(--jd-surface-recessed);
+  --_jd-heat-0: var(--jd-well, var(--jd-surface-recessed));
   --_jd-heat-l1: var(--_jd-heat-1); --_jd-heat-l2: var(--_jd-heat-2); --_jd-heat-l3: var(--_jd-heat-3); --_jd-heat-l4: var(--_jd-heat-4);
   min-width: 0;
 }
