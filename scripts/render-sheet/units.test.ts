@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { CHECKS } from './checks.ts';
 import { CELLS } from './matrix.ts';
 import { renderPage } from './page.ts';
 
@@ -235,5 +236,30 @@ test('a word longer than the message\'s share of the row breaks at no width that
   }
   assert.ok(beside > 0, 'the icon stands beside the text in some of the boxes');
   assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('the sheet finds a word broken beside a mark that could stand above it, and passes one beside a mark that must stay', async () => {
+  const check = CHECKS.find((c) => c.id === 'mid-word-break')!;
+  const cell = CELLS.find((c) => c.id === 'light/1024/swedish/system')!;
+  const page = await browser.newPage();
+  await page.setContent(renderPage(cell));
+  /** One row with a 40px mark, in a page `past` px wider than its word, which breaks as soon as it lacks room. */
+  const found = async (wrap: string, past: number): Promise<number> => {
+    await page.evaluate(({ wrap, past }) => {
+      const main = document.querySelector('main')!;
+      main.style.cssText = 'padding: 0; margin: 0; max-width: none; width: max-content';
+      main.innerHTML = '<span>belastningen</span>';
+      const word = main.getBoundingClientRect().width;
+      main.style.width = `${word + past}px`;
+      main.innerHTML = `<div style="display: flex; flex-wrap: ${wrap}; gap: 8px"><i style="flex: none; width: 40px; height: 20px"></i>`
+        + '<span style="flex: 1; min-width: 0; overflow-wrap: anywhere">belastningen</span></div>';
+    }, { wrap, past });
+    return (await check.run(page, cell)).length;
+  };
+  assert.equal(await found('wrap', 20), 1, 'the row wraps, so the word could have had the whole line');
+  assert.equal(await found('nowrap', 20), 0, 'the mark stays beside the word, which has no room for it');
+  assert.equal(await found('wrap', 60), 0, 'the word fits beside the mark');
+  assert.equal(await found('wrap', -10), 0, 'the word is wider than the page');
   await page.close();
 });

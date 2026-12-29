@@ -647,7 +647,7 @@ const HYPHENATES = 10;
  * No line ends inside a word: a label wraps at its spaces, or its control stacks. A break after a hyphen or a
  * dash is the word's own, and a heading hyphenates (`hyphens: auto`) only its `HYPHENATES` letters or longer words. A word may also
  * break where it cannot have a line of its own: when it is wider than the page leaves inside the padding and the
- * marks around it, or when it is `UNBROKEN` letters long, such as a URL or a file name.
+ * marks that stay beside it, or when it is `UNBROKEN` letters long, such as a URL or a file name.
  */
 const midWordBreak: Check = {
   id: 'mid-word-break',
@@ -666,7 +666,8 @@ const midWordBreak: Check = {
         room -= inset(node);
         const parent = node.parentElement!;
         const row = getComputedStyle(parent);
-        if (!row.display.endsWith('flex') || row.flexDirection !== 'row') continue;
+        // Where the row wraps, the icon can take a line of its own and leave the word the whole width.
+        if (!row.display.endsWith('flex') || row.flexDirection !== 'row' || row.flexWrap !== 'nowrap') continue;
         for (const sibling of parent.children) {
           // A sibling with words can wrap to its own line; a mark, a picture or an icon cannot.
           if (sibling === node || sibling.textContent!.trim() || getComputedStyle(sibling).position === 'absolute') continue;
