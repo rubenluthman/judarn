@@ -977,6 +977,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
    light mode, so in dark mode it is neutral like a notice. Wells inside the banner fill with substrate. */
 .jd-banner {
   --jd-well: var(--paper);
+  min-width: 0; /* a long word breaks instead of widening the grid the banner stands in */
   display: flex; align-items: flex-start; gap: var(--jd-space-1);
   padding: var(--jd-space-1) var(--jd-space-2);
   background: var(--jd-banner-fill, var(--jd-surface-elevated));
@@ -994,9 +995,11 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .palette-dark .jd-banner--error { --jd-banner-fill: var(--jd-surface-elevated); }
 [data-theme="dark"] .jd-card .jd-banner--error,
 .palette-dark .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
-/* The action sits beside the message and drops below it where the banner is narrow. */
+/* The action sits beside the message and drops below it where the banner is narrow. Where the longest word doesn't fit beside
+   the icon, the icon takes a line of its own above the text, so the word stays whole. The message's basis decides that: it is
+   its longest word, which overflow-wrap: anywhere would shrink to one letter. The body's basis is that word too, but at least 16ch. */
 .jd-banner__content { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--jd-space-1) var(--jd-space-2); }
-.jd-banner__body { flex: 1 1 16ch; display: flex; align-items: flex-start; gap: var(--jd-space-1); }
+.jd-banner__body { flex: 1 1 min-content; min-width: min(16ch, 100%); max-width: 100%; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 var(--jd-space-1); }
 .jd-banner__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
 .jd-banner--error .jd-banner__icon { color: var(--jd-signal-error); }
 /* A success is tinted as an error is; with the color off it is drawn like a notice. */
@@ -1012,7 +1015,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .palette-dark .jd-card .jd-banner.jd-banner--success { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
 .jd-banner--success .jd-banner__icon { color: var(--jd-success-fg); }
 .jd-banner__message {
-  min-width: 0; padding-block: var(--jd-space-half); overflow-wrap: anywhere;
+  flex: 1 1 min-content; min-width: 0; max-width: max-content; padding-block: var(--jd-space-half); overflow-wrap: break-word;
   font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
 }
@@ -1033,13 +1036,15 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 /* ---- ERROR SUMMARY ----------------------------------------------------- */
 /* What failed in a form, at its top: an error banner that holds a title and one link per error. The links are ink-100, since
    the icon and the tint already say it is an error. Each is a row of its own, tall enough to tap where the pointer is a finger. */
+.jd-error-summary { flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
 .jd-error-summary__title { margin: 0; font: inherit; font-weight: var(--weight-bold); }
 .jd-error-summary__list { list-style: none; margin: var(--jd-space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--jd-space-1); }
 .jd-error-summary__list .jd-link { color: inherit; }
 @media (pointer: coarse) {
   .jd-error-summary__list { gap: 0; margin-top: 0; }
-  .jd-error-summary__list > li { display: grid; min-height: var(--jd-space-touch); }
-  .jd-error-summary__list .jd-link { display: grid; align-content: center; }
+  /* Flex, not grid: a grid's column grows to a long word, where a flex item lets it break. */
+  .jd-error-summary__list > li { display: flex; min-height: var(--jd-space-touch); }
+  .jd-error-summary__list .jd-link { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 }
 .jd-error-summary:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; box-shadow: var(--_jd-ring); }
 
@@ -1069,9 +1074,9 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 /* ---- STATUS LINE --------------------------------------------------------- */
 /* The result of an action under a form: saved, sent or failed. Put it in the page from the start, with role="status", and
    change its content: assistive technology reads a change without moving focus. A failure takes the error ink and a warning
-   icon, a success the quiet ink and a check mark. An empty line takes no room. */
+   icon, a success the quiet ink and a check mark. An empty line takes no room. The icon moves above the text as a banner's does. */
 .jd-status {
-  display: flex; align-items: flex-start; gap: var(--jd-space-1); margin: 0; color: var(--jd-ink-60);
+  min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: var(--jd-space-half) var(--jd-space-1); margin: 0; color: var(--jd-ink-60);
   font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
   overflow-wrap: anywhere;
@@ -1079,7 +1084,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-status--error { color: var(--jd-signal-error); }
 .jd-status__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); }
 .jd-status--success .jd-status__icon { color: var(--jd-success-fg); }
-.jd-status__text { min-width: 0; }
+.jd-status__text { flex: 1 1 min-content; min-width: 0; max-width: max-content; overflow-wrap: break-word; }
 .jd-banner__dismiss:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; box-shadow: var(--_jd-ring); }
 .jd-banner__action .jd-btn::after,
 .jd-banner__dismiss::after {

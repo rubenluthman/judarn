@@ -20,6 +20,8 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ### Fixed
 
+- On the web, no word breaks in the middle beside the icon of a banner, an error summary or a status line. Where the longest word doesn't fit there, as on a phone with a large text size, the icon stands on a line of its own above the text, and a banner's action drops below the message before a word would break beside it. A word longer than the whole row still breaks inside it. Everywhere else the pieces draw as before.
+  - apps (npm): a banner, error summary or status line in a wrapper that is itself a grid or flex item now holds that wrapper at least as wide as its longest word, as a list does; give the wrapper `min-width: 0` where such a word could be wider than the page
 - CI tests the web package before it installs the root's packages, as the publish job does, so a dependency missing from `platforms/web/package.json` fails there. The gate reinstalls when `package-lock.json` asks for other packages than the ones installed.
 - The web tests fail when any exported component writes a class with no rule in `components.css`, or when a new component is left out of that check. CI also runs the test that a figure and its unit read as one string.
 - The web README and ARCHITECTURE.md name every public class, variable and Swift type, and the gate and CI fail when one is missing. The component catalog shows every form control, the banners, the navbar and the footer, and four preview cards declare the height they draw.
