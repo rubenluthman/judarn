@@ -2,13 +2,13 @@
  * A number and its unit as assistive technology and a copy get them: one string with a no-break space (U+00A0)
  * between them (DESIGN.md, section 2). Read from Chrome's accessibility tree, in the components' own CSS and
  * preview cards. Then the rows that set an icon beside words: no word breaks while it could have a line to itself, in boxes
- * sized from the words as this platform's font draws them. Needs platforms/web built.
+ * sized from the words as this platform's font draws them, in WebKit too. Needs platforms/web built.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { after, before, test } from 'node:test';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { after, before, describe, test } from 'node:test';
+import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { CHECKS } from './checks.ts';
 import { CELLS } from './matrix.ts';
 import { renderPage } from './page.ts';
@@ -118,6 +118,8 @@ interface RowLayout {
   fits: number;
   icon: 'beside' | 'above' | 'neither';
   lines: number;
+  /** How much narrower the text's box is than its words could use, in the room it has. */
+  squeezed: number;
   /** Words whose letters stand on more than one line. */
   broken: string[];
   /** The parts that reach outside the box, and how far. */
@@ -156,6 +158,13 @@ function layOut(page: Page, selector: string, width: number, parent: 'block' | '
       }
     }
 
+    // The text's room: the whole row, less the icon and the gap when they stand beside it.
+    const alone = text.cloneNode(true) as HTMLElement;
+    alone.style.cssText = 'position: absolute; width: max-content; max-width: none; white-space: nowrap; visibility: hidden';
+    text.parentElement!.append(alone);
+    const unwrapped = alone.getBoundingClientRect().width;
+    alone.remove();
+
     const all = document.createRange();
     all.selectNodeContents(text);
     const inked = [...all.getClientRects()].filter((r) => r.width > 0);
@@ -167,9 +176,12 @@ function layOut(page: Page, selector: string, width: number, parent: 'block' | '
     // What the box spends on padding, the ✕ and the like, at any width.
     const spent = width - row.getBoundingClientRect().width
       + parseFloat(getComputedStyle(row).paddingLeft) + parseFloat(getComputedStyle(row).paddingRight);
+    const beside = mark.width + parseFloat(getComputedStyle(row).columnGap);
+    const room = width - spent - (mark.right <= words.left ? beside : 0);
     const layout = {
       word,
-      fits: spent + mark.width + parseFloat(getComputedStyle(row).columnGap) + word,
+      fits: spent + beside + word,
+      squeezed: Math.min(unwrapped, room) - words.width,
       icon: mark.right <= words.left && mark.top < words.bottom && words.top < mark.bottom ? 'beside' as const
         : mark.bottom <= words.top + 0.5 ? 'above' as const : 'neither' as const,
       lines: new Set(inked.map((r) => Math.round(r.top))).size,
@@ -180,46 +192,67 @@ function layOut(page: Page, selector: string, width: number, parent: 'block' | '
   }, { selector, width, parent });
 }
 
-for (const size of [16, 32]) {
-  for (const pointer of ['mouse', 'finger']) {
-    test(`no word breaks beside an icon at a ${size}px default with a ${pointer}: the icon moves above the text first`, async () => {
-      const context = await browser.newContext({ viewport: { width: 3000, height: 800 }, hasTouch: pointer === 'finger', isMobile: pointer === 'finger' });
-      const page = await context.newPage();
-      const session = await context.newCDPSession(page);
-      await session.send('Page.enable');
-      await session.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: 13 } });
-      await page.setContent(renderPage(CELLS.find((c) => c.id === 'light/1024/swedish/system')!));
-      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), `${size}px`);
-      assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), pointer === 'finger');
-      const wrong: string[] = [];
-      for (const [name, selector] of Object.entries(ICON_ROWS)) {
-        for (const parent of ['block', 'grid'] as const) {
-          const say = (at: string, layout: RowLayout, icon: RowLayout['icon'] | null): void => {
-            const faults = [
-              ...(icon && layout.icon !== icon ? [`the icon stands ${layout.icon}, not ${icon}`] : []),
-              ...(icon && layout.broken.length ? [`breaks inside ${layout.broken.join(', ')}`] : []),
-              ...(layout.outside.length ? [`outside the box: ${layout.outside.join(', ')}`] : []),
-            ];
-            if (faults.length) wrong.push(`${name} in a ${parent}, ${at}: ${faults.join('; ')}`);
-          };
-          const wide = await layOut(page, selector, 90 * size, parent);
-          say('wide', wide, 'beside');
-          // The width from here on hangs on the longest word as this platform's font draws it.
-          const fits = Math.ceil((await layOut(page, selector, NARROW * size, parent)).fits);
-          const just = await layOut(page, selector, fits, parent);
-          say(`${fits}px, where the longest word just fits`, just, 'beside');
-          assert.ok(just.lines > wide.lines, `${name} in a ${parent}: the text wraps in the narrow box`);
-          say(`${fits - 2}px, 2px too narrow for the word beside the icon`, await layOut(page, selector, fits - 2, parent), 'above');
-          const narrow = await layOut(page, selector, Math.floor(fits - wide.word * 0.3) - Math.ceil(2 * size), parent);
-          say('narrower than the word', narrow, null);
-          assert.ok(narrow.broken.length > 0, `${name} in a ${parent}: the box is narrower than its longest word`);
+const hasWebKit = fs.existsSync(webkit.executablePath());
+const ENGINES = [
+  { name: 'chrome', launch: () => chromium.launch({ channel: 'chrome' }), skip: false as const },
+  { name: 'webkit', launch: () => webkit.launch(), skip: hasWebKit ? false as const : 'Playwright WebKit is not installed (npx playwright-core install webkit)' },
+];
+
+describe('rows with an icon', { concurrency: ENGINES.length }, () => {
+  for (const engine of ENGINES) {
+    describe(engine.name, { skip: engine.skip }, () => {
+      let engineBrowser: Browser;
+      before(async () => { engineBrowser = await engine.launch(); });
+      after(async () => { await engineBrowser?.close(); });
+
+      for (const size of [16, 32]) {
+        for (const pointer of ['mouse', 'finger']) {
+          test(`no word breaks beside an icon at a ${size}px default with a ${pointer}: the icon moves above the text first`, async () => {
+            const context = await engineBrowser.newContext({ viewport: { width: 3000, height: 800 }, hasTouch: pointer === 'finger', isMobile: pointer === 'finger' });
+            const page = await context.newPage();
+            if (engine.name === 'chrome') {
+              const session = await context.newCDPSession(page);
+              await session.send('Page.enable');
+              await session.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: 13 } });
+            }
+            await page.setContent(renderPage(CELLS.find((c) => c.id === 'light/1024/swedish/system')!));
+            // Playwright's WebKit has no setting for the reader's text size, so the root takes it there.
+            if (engine.name === 'webkit') await page.addStyleTag({ content: `:root { font-size: ${size}px !important }` });
+            assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), `${size}px`);
+            assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), pointer === 'finger');
+            const wrong: string[] = [];
+            for (const [name, selector] of Object.entries(ICON_ROWS)) {
+              for (const parent of ['block', 'grid'] as const) {
+                const say = (at: string, layout: RowLayout, icon: RowLayout['icon'] | null): void => {
+                  const faults = [
+                    ...(icon && layout.icon !== icon ? [`the icon stands ${layout.icon}, not ${icon}`] : []),
+                    ...(icon && layout.broken.length ? [`breaks inside ${layout.broken.join(', ')}`] : []),
+                    ...(layout.squeezed > 1 ? [`the text is ${layout.squeezed.toFixed(1)}px narrower than its room`] : []),
+                    ...(layout.outside.length ? [`outside the box: ${layout.outside.join(', ')}`] : []),
+                  ];
+                  if (faults.length) wrong.push(`${name} in a ${parent}, ${at}: ${faults.join('; ')}`);
+                };
+                const wide = await layOut(page, selector, 90 * size, parent);
+                say('wide', wide, 'beside');
+                // The width from here on hangs on the longest word as this platform's font draws it.
+                const fits = Math.ceil((await layOut(page, selector, NARROW * size, parent)).fits);
+                const just = await layOut(page, selector, fits, parent);
+                say(`${fits}px, where the longest word just fits`, just, 'beside');
+                if (just.lines <= wide.lines) wrong.push(`${name} in a ${parent}: the text takes ${wide.lines} lines in the wide box and ${just.lines} in the narrow one`);
+                say(`${fits - 2}px, 2px too narrow for the word beside the icon`, await layOut(page, selector, fits - 2, parent), 'above');
+                const narrow = await layOut(page, selector, Math.floor(fits - wide.word * 0.3) - Math.ceil(2 * size), parent);
+                say('narrower than the word', narrow, null);
+                assert.ok(narrow.broken.length > 0, `${name} in a ${parent}: the box is narrower than its longest word`);
+              }
+            }
+            assert.deepEqual(wrong, []);
+            await context.close();
+          });
         }
       }
-      assert.deepEqual(wrong, []);
-      await context.close();
     });
   }
-}
+});
 
 test('a word longer than the message\'s share of the row breaks at no width that holds it', async () => {
   const page = await browser.newPage();

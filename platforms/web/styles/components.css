@@ -997,7 +997,8 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .palette-dark .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
 /* The action sits beside the message and drops below it where the banner is narrow. Where the longest word doesn't fit beside
    the icon, the icon takes a line of its own above the text, so the word stays whole. The message's basis decides that: it is
-   its longest word, which overflow-wrap: anywhere would shrink to one letter. The body's basis is that word too, but at least 16ch. */
+   its longest word, which overflow-wrap: anywhere would shrink to one letter. The body's basis is that word too, but at least 16ch.
+   The text's max-width is fit-content, not max-content, which WebKit can take from the longest word alone and so squeeze the text. */
 .jd-banner__content { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--jd-space-1) var(--jd-space-2); }
 .jd-banner__body { flex: 1 1 min-content; min-width: min(16ch, 100%); max-width: 100%; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 var(--jd-space-1); }
 .jd-banner__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
@@ -1015,7 +1016,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .palette-dark .jd-card .jd-banner.jd-banner--success { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
 .jd-banner--success .jd-banner__icon { color: var(--jd-success-fg); }
 .jd-banner__message {
-  flex: 1 1 min-content; min-width: 0; max-width: max-content; padding-block: var(--jd-space-half); overflow-wrap: break-word;
+  flex: 1 1 min-content; min-width: 0; max-width: fit-content; padding-block: var(--jd-space-half); overflow-wrap: break-word;
   font-family: var(--jd-font-body); font-size-adjust: var(--jd-font-body-adjust, var(--jd-font-sans-adjust, none));
   font-size: var(--jd-size-small); line-height: var(--jd-lh-small); letter-spacing: var(--jd-track-body);
 }
@@ -1084,7 +1085,7 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-status--error { color: var(--jd-signal-error); }
 .jd-status__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); }
 .jd-status--success .jd-status__icon { color: var(--jd-success-fg); }
-.jd-status__text { flex: 1 1 min-content; min-width: 0; max-width: max-content; overflow-wrap: break-word; }
+.jd-status__text { flex: 1 1 min-content; min-width: 0; max-width: fit-content; overflow-wrap: break-word; }
 .jd-banner__dismiss:focus-visible { outline: var(--rule-bold) solid var(--accent); outline-offset: 2px; box-shadow: var(--_jd-ring); }
 .jd-banner__action .jd-btn::after,
 .jd-banner__dismiss::after {
