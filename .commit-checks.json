@@ -72,5 +72,6 @@
       "*.swift"
     ],
     "exclude": []
-  }
+  },
+  "changelog_max_characters": 260
 }
