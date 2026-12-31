@@ -271,6 +271,25 @@ public extension EnvironmentValues {
     @Entry var judarnInCard: Bool = false
 }
 
+public extension View {
+    /// Says that this view stands on a page of its own, not on the card or box it was opened from. Put it on the content
+    /// of a sheet, popover or full-screen cover that is attached to a view inside a `JudarnCard`: SwiftUI hands that content
+    /// the card's environment, so a multiline field, tag, neutral badge or banner in it would take the sheet's own color.
+    ///
+    /// ```swift
+    /// JudarnCard {
+    ///     Button("Add a note") { isAdding = true }
+    ///         .sheet(isPresented: $isAdding) { NoteEditor().judarnPageSurface() }
+    /// }
+    /// ```
+    func judarnPageSurface() -> some View {
+        environment(\.judarnOnElevatedSurface, false)
+            .environment(\.judarnOnRecessedSurface, false)
+            .environment(\.judarnElevatedFill, nil)
+            .environment(\.judarnInCard, false)
+    }
+}
+
 /// The label and requirement marker above a field or a group of choices, hidden from VoiceOver because the
 /// control's own name carries both.
 struct JudarnFieldLabelRow: View {

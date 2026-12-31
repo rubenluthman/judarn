@@ -26,6 +26,25 @@ struct FieldSurfaceTests {
         return pixel.prefix(3).map(Int.init)
     }
 
+    /// What a card tells the views on it beside their fill.
+    private struct Values: Equatable { var fill: Color?; var inCard: Bool }
+    private final class Seen { var values: Values? }
+    private struct Probe: View {
+        @Environment(\.judarnElevatedFill) private var fill
+        @Environment(\.judarnInCard) private var inCard
+        let seen: Seen
+        var body: some View {
+            let _ = seen.values = Values(fill: fill, inCard: inCard)
+            Color.clear.frame(width: 1, height: 1)
+        }
+    }
+
+    private func values(_ view: (Probe) -> some View) throws -> Values {
+        let seen = Seen()
+        _ = ImageRenderer(content: view(Probe(seen: seen))).cgImage
+        return try #require(seen.values)
+    }
+
     private func expectFill(
         _ expected: Color, _ what: String, _ scheme: ColorScheme, _ view: some View, sourceLocation: SourceLocation = #_sourceLocation
     ) throws {
@@ -36,22 +55,22 @@ struct FieldSurfaceTests {
         #expect(zip(drawn, wanted).allSatisfy { abs($0 - $1) <= 1 }, "\(what), \(scheme): \(drawn), not \(wanted)", sourceLocation: sourceLocation)
     }
 
+    /// SwiftUI hands a sheet the environment of the view it is attached to, so a sheet opened from a card starts with
+    /// the card's values, as the views here do.
+    @Test("The content of a sheet opened from a card stands on the sheet", arguments: [ColorScheme.light, .dark])
+    func sheetContent(scheme: ColorScheme) throws {
+        let neutrals = JudarnNeutrals.judarn
+        let sheet = field.judarnPageSurface()
+        try expectFill(neutrals.surfaceRecessed, "from a card", scheme, JudarnCard { sheet })
+        try expectFill(neutrals.surfaceRecessed, "from a flat card in a card", scheme, JudarnCard { JudarnCard(isFlat: true) { sheet } })
+        try expectFill(neutrals.surfaceRecessed, "from a recessed box", scheme, sheet.environment(\.judarnOnRecessedSurface, true))
+        try expectFill(neutrals.substrate, "a card on the sheet", scheme, JudarnCard { JudarnCard { field }.judarnPageSurface() })
+        #expect(try values { probe in JudarnCard(fill: .lightTint(of: .red)) { probe.judarnPageSurface() } } == .init(fill: nil, inCard: false))
+    }
+
     @Test("A flat card passes on the fill a focus ring is measured against, and a raised card replaces it")
     func surroundingFill() throws {
-        final class Seen { var fill: Color?? }
-        struct Probe: View {
-            @Environment(\.judarnElevatedFill) private var elevatedFill
-            let seen: Seen
-            var body: some View {
-                let _ = seen.fill = .some(elevatedFill)
-                Color.clear.frame(width: 1, height: 1)
-            }
-        }
-        func fill(_ view: (Probe) -> some View) throws -> Color? {
-            let seen = Seen()
-            _ = ImageRenderer(content: view(Probe(seen: seen))).cgImage
-            return try #require(seen.fill)
-        }
+        func fill(_ view: (Probe) -> some View) throws -> Color? { try values(view).fill }
         let tinted = try fill { probe in JudarnCard(fill: .lightTint(of: .red)) { probe } }
         #expect(tinted != nil)
         #expect(try fill { probe in JudarnCard(fill: .lightTint(of: .red)) { JudarnCard(isFlat: true) { probe } } } == tinted)

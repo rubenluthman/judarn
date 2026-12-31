@@ -32,6 +32,7 @@ const PLACES: Place[] = [
   { name: "a matrix's head", surface: 'surface-elevated', render: "h(J.DataMatrix, { columns: [{ key: 'a', label: parts }] })" },
   { name: 'a table row under the pointer', surface: 'surface-recessed', hover: 'tbody tr', render: "h(J.DataTable, { columns: ['a'], rows: [{ a: parts }] })" },
   { name: 'a matrix row under the pointer', surface: 'surface-recessed', hover: 'tbody tr', render: "h(J.DataMatrix, { columns: ['a'], rows: [{ a: parts }] })" },
+  { name: 'a dialog opened from a card', surface: 'substrate', render: "h(J.Card, null, h('dialog', { open: true, style: { background: 'var(--jd-substrate)' } }, parts))" },
   { name: 'the other theme inside a card', surface: 'substrate', render: "h(J.Card, null, h('div', { 'data-theme': matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark', style: { background: 'var(--jd-substrate)' } }, parts))" },
 ];
 

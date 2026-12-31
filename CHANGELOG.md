@@ -23,13 +23,19 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - `JudarnStepper` over whole numbers steps a value outside its bounds to the bound, as it does for fractions and as the web `Stepper` does: 0 in 1 to 10 steps up to 1, not 2.
 - On the web, a `flat` card draws no fill of its own, as on Apple, and its contents stand on whatever is under it. On the page a field, quiet button, tag, badge or unchecked checkbox in one fills with `surfaceRecessed`, and a banner with `surfaceElevated`; in a raised card they fill as the card's own contents do. A field in one had filled with the page's color.
   - apps (npm): a `Card` with `flat` loses its light gray fill; drop `flat` where the fill should stay
-- On the web, an element with `data-theme` or `.palette-dark` inside a card starts as a page of its own, so quiet buttons, tags, badges and choices in it take that theme's colors, not the card's.
+- On the web, a `<dialog>`, and an element with `data-theme` or `.palette-dark`, starts as a page of its own inside a card. A field, quiet button, tag, badge or choice in a dialog no longer takes the dialog's own color, and in the other theme it takes that theme's colors, not the card's.
+  - apps (npm): on a `<dialog>` you fill with `surfaceElevated` or `surfaceRecessed`, set `--jd-well: var(--jd-substrate)`
 - On the web, a field, quiet button, tag, badge or other well in the navbar, the footer or a matrix's head fills with `substrate`, as on any elevated surface, and a banner or choice card there does too. They had filled for the page, which drew a dark-mode field at 1.20:1 against the bar in place of 1.13:1.
   - apps (npm): remove a `--jd-well` you set yourself on `.jd-navbar` or `.jd-footer`
 - On the web, a field, quiet button, tag, badge or other well in a table or matrix row turns to `substrate` while the pointer is over the row. It had kept the row's own hover color, so it disappeared.
 - On Apple, a flat `JudarnCard` inside a raised one tells its contents they stand on the raised card, so a multiline field, tag or neutral badge there fills with `substrate`, a banner or choice card does too, and a focus ring is measured against the raised card's own fill. They had been filled for the page.
 - The web stepper's buttons keep their 44 px width where the page holds the stepper to a narrower box. They had shrunk to 22 px in a box of 90 px. The stepper is now never narrower than its buttons and value, 136 px with two digits.
   - apps (npm): give a `Stepper` that shares a narrow row room to wrap, since it no longer shrinks
+
+### Added
+
+- `judarnPageSurface()` says that a view stands on a page of its own, for the content of a sheet, popover or full-screen cover opened from inside a `JudarnCard`. SwiftUI hands that content the card's environment, so a multiline field, tag, neutral badge or banner in it takes the sheet's own color without the modifier.
+  - apps (swift): put `.judarnPageSurface()` on the content of each `.sheet`, `.popover` or `.fullScreenCover` attached inside a `JudarnCard` or a container that sets `judarnOnElevatedSurface`
 
 ## [0.9.8] - 2026-12-29
 

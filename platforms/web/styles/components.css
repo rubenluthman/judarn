@@ -545,8 +545,9 @@ select.jd-field__input:disabled { opacity: 1; }
 @media (hover: hover) {
   :is(.jd-table, .jd-matrix) tbody tr:hover { --jd-well: var(--paper); --jd-well-hover: var(--jd-surface-elevated); --_jd-surface: var(--jd-surface-recessed); }
 }
-/* A part of the page in another theme is a page of its own: the names above would carry the outer theme's colors in. */
-:where([data-theme], .palette-dark) {
+/* A dialog, and a part of the page in another theme, is a page of its own: the names above would carry the surface it was
+   opened from, or the outer theme's colors, into it. */
+:where(dialog, [data-theme], .palette-dark) {
   --jd-well: initial; --jd-well-hover: initial; --_jd-box: initial; --_jd-box-well: initial; --_jd-box-well-hover: initial; --_jd-surface: initial;
 }
 
