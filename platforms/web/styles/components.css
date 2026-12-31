@@ -127,7 +127,7 @@
   letter-spacing: var(--track-body); text-transform: none; font-feature-settings: normal; color: var(--ink-60);
 }
 /* A field is a well set apart by fill alone (DESIGN.md, Surface Hierarchy): surfaceRecessed on the
-   page, substrate inside a card. The resting border is transparent: it keeps the field's size, and
+   page, substrate on every other surface, which --jd-well names. The resting border is transparent: it keeps the field's size, and
    Windows high-contrast mode still draws it. High-contrast modes turn it into an ink-100 outline. */
 .jd-field__input {
   font-family: var(--font-sans);
@@ -141,7 +141,6 @@
   width: 100%;
   transition: border-color 120ms linear, box-shadow 120ms linear;
 }
-.jd-card .jd-field__input { background: var(--paper); }
 /* A project's own control that is set apart by fill takes the same resting border and outline. The
    high-contrast outline color and the disabled dash are !important: they serve the user's setting, and
    a project's own `border` shorthand, loaded later, would otherwise reset them. */
@@ -277,14 +276,13 @@ select.jd-field__input:disabled { opacity: 1; }
    mode also gives a checked or mixed card the highlight tint, with its description in ink-100; dark mode has no
    tints, so the mark alone carries it there. */
 .jd-choice--card {
-  --jd-well: var(--paper);
-  --jd-well-hover: var(--jd-surface-recessed);
-  --_jd-choice-fill: var(--jd-card-fill, var(--white));
+  --jd-well: var(--_jd-box-well, var(--paper));
+  --jd-well-hover: var(--_jd-box-well-hover, var(--jd-surface-recessed));
+  --_jd-choice-fill: var(--_jd-box, var(--jd-card-fill, var(--white)));
   background: var(--_jd-choice-fill);
   border: var(--rule) solid transparent; border-radius: var(--radius-card);
   padding: var(--space-2);
 }
-.jd-card .jd-choice--card { --jd-well: var(--jd-surface-recessed); --jd-well-hover: var(--jd-surface-elevated); --_jd-choice-fill: var(--paper); }
 .jd-choice.jd-choice--card:not(:has(.jd-choice__media)):has(.jd-choice__detail) { padding-block: var(--space-2); }
 /* With a trailing control the line is the card, and the row keeps the padding so all of it is the target. */
 .jd-choice-line.jd-choice--card { display: flex; flex-wrap: wrap; padding: 0; gap: 0; cursor: auto; }
@@ -531,10 +529,24 @@ select.jd-field__input:disabled { opacity: 1; }
 .jd-search__clear:active:not(:disabled):where([data-contrast="high"], [data-contrast="high"] *) { border-radius: 50%; background: var(--ink-100); color: var(--paper); }
 
 
+/* ---- SURFACES ---------------------------------------------------------- */
+/* What fills a surface names it here for the parts on it, however deep they stand, so no part has a rule per surface.
+   Nothing named is the page. A flat card fills nothing, so its contents stand on what is under it. */
+.jd-card:where(:not(.jd-card--flat)) {
+  --jd-well: var(--paper); /* a field, a quiet button, a neutral badge, a tag */
+  --jd-well-hover: var(--jd-surface-recessed); /* the elevated surface is under it already, so a hover sinks */
+  --_jd-box: var(--paper); /* a banner or a choice card, which is a surface of its own with wells on it */
+  --_jd-box-well: var(--jd-surface-recessed);
+  --_jd-box-well-hover: var(--jd-surface-elevated);
+  --_jd-surface: var(--jd-card-fill, var(--white)); /* its own fill, for a table's pinned column and a heat map's gaps */
+}
+/* A part of the page in another theme is a page of its own: the names above would carry the outer theme's colors in. */
+:where([data-theme], .palette-dark) {
+  --jd-well: initial; --jd-well-hover: initial; --_jd-box: initial; --_jd-box-well: initial; --_jd-box-well-hover: initial; --_jd-surface: initial;
+}
+
 /* ---- CARD -------------------------------------------------------------- */
 .jd-card {
-  --jd-well: var(--paper); /* wells inside a card (secondary buttons, neutral badges, tags) fill with substrate */
-  --jd-well-hover: var(--jd-surface-recessed); /* the elevated surface is the card itself, so a hover sinks */
   background: var(--jd-card-fill, var(--white));
   border: none;
   border-radius: var(--radius-card);
@@ -543,9 +555,9 @@ select.jd-field__input:disabled { opacity: 1; }
   flex-direction: column;
   gap: var(--gap-normal);
 }
-.jd-card--flat { border: none; padding: 0; border-radius: 0; }
-.jd-card--compact { padding: var(--space-2); }
 .jd-card--field { background: var(--jd-card-fill, var(--bg2)); border: none; }
+.jd-card--flat { background: none; border: none; padding: 0; border-radius: 0; }
+.jd-card--compact { padding: var(--space-2); }
 .jd-card__eyebrow { color: var(--_jd-label-ink-hc, var(--jd-label-ink, var(--jd-ink-60))); } /* type comes from t-label */
 .jd-card__title { font-family: var(--jd-font-body); font-size-adjust: none; font-size: var(--size-h4); line-height: var(--jd-lh-title-body); padding-block: var(--jd-title-room-body); font-weight: var(--weight-bold); letter-spacing: var(--track-head); }
 .jd-card__body { font-size: var(--size-body); line-height: var(--jd-lh-body); }
@@ -684,8 +696,7 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
 .jd-table .num, .jd-table time { white-space: nowrap; }
 /* In a sideways-scrolling wrapper the first column stays put. Its fill follows the row fill
    (--jd-table-fill: substrate, elevated inside a card, recessed on hover) so scrolled content never shows through. */
-.jd-table { --jd-table-fill: var(--paper); }
-.jd-card .jd-table { --jd-table-fill: var(--jd-card-fill, var(--white)); }
+.jd-table { --jd-table-fill: var(--_jd-surface, var(--paper)); }
 .jd-table :is(th, td):first-child { position: sticky; left: 0; background: var(--jd-table-fill); }
 .jd-table thead th:first-child { background: var(--jd-table-head-fill, var(--jd-table-fill)); }
 
@@ -782,12 +793,11 @@ a.jd-footer__link { display: grid; grid-template-columns: minmax(0, 1fr); align-
    theme (tokens/color-roles.json, heatSteps), and take hue and chroma from the accent, so ink-100 stays readable on
    every step whatever the accent. --months shows each day's number and figure, --weeks one narrow column a week. */
 .jd-heat {
-  --_jd-heat-page: var(--paper);
+  --_jd-heat-page: var(--_jd-surface, var(--paper));
   --_jd-heat-0: var(--jd-well, var(--jd-surface-recessed));
   --_jd-heat-l1: var(--_jd-heat-1); --_jd-heat-l2: var(--_jd-heat-2); --_jd-heat-l3: var(--_jd-heat-3); --_jd-heat-l4: var(--_jd-heat-4);
   min-width: 0;
 }
-.jd-card .jd-heat { --_jd-heat-page: var(--jd-card-fill, var(--white)); --_jd-heat-0: var(--paper); }
 .jd-heat__grid { border-collapse: separate; border-spacing: 0; }
 .jd-heat__grid :is(th, td) { padding: 0; font-weight: inherit; }
 .jd-heat__weekday, .jd-heat__monthname, .jd-heat__legend {
@@ -976,25 +986,21 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
    text stays ink-100. An error takes a light tint of the error signal in light mode; tints belong to
    light mode, so in dark mode it is neutral like a notice. Wells inside the banner fill with substrate. */
 .jd-banner {
-  --jd-well: var(--paper);
+  --jd-well: var(--_jd-box-well, var(--paper));
+  --jd-well-hover: var(--_jd-box-well-hover, var(--jd-surface-recessed));
   min-width: 0; /* a long word breaks instead of widening the grid the banner stands in */
   display: flex; align-items: flex-start; gap: var(--jd-space-1);
   padding: var(--jd-space-1) var(--jd-space-2);
-  background: var(--jd-banner-fill, var(--jd-surface-elevated));
+  background: var(--jd-banner-fill, var(--_jd-box, var(--jd-surface-elevated)));
   border-radius: var(--radius-card);
   color: var(--jd-ink-100);
 }
-.jd-card .jd-banner { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
-.jd-banner--error,
-.jd-card .jd-banner--error { --jd-banner-fill: color-mix(in oklch, var(--jd-signal-error) 7%, var(--_jd-tint-white)); --jd-well: var(--paper); }
+.jd-banner--error { --jd-banner-fill: color-mix(in oklch, var(--jd-signal-error) 7%, var(--_jd-tint-white)); --jd-well: var(--paper); --jd-well-hover: var(--jd-surface-recessed); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .jd-banner--error { --jd-banner-fill: var(--jd-surface-elevated); }
-  :root:not([data-theme="light"]) .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+  :root:not([data-theme="light"]) .jd-banner--error { --jd-banner-fill: var(--_jd-box, var(--jd-surface-elevated)); --jd-well: var(--_jd-box-well, var(--paper)); --jd-well-hover: var(--_jd-box-well-hover, var(--jd-surface-recessed)); }
 }
 [data-theme="dark"] .jd-banner--error,
-.palette-dark .jd-banner--error { --jd-banner-fill: var(--jd-surface-elevated); }
-[data-theme="dark"] .jd-card .jd-banner--error,
-.palette-dark .jd-card .jd-banner--error { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+.palette-dark .jd-banner--error { --jd-banner-fill: var(--_jd-box, var(--jd-surface-elevated)); --jd-well: var(--_jd-box-well, var(--paper)); --jd-well-hover: var(--_jd-box-well-hover, var(--jd-surface-recessed)); }
 /* The action sits beside the message and drops below it where the banner is narrow. Where the longest word doesn't fit beside
    the icon, the icon takes a line of its own above the text, so the word stays whole. The message's basis decides that: it is
    its longest word, which overflow-wrap: anywhere would shrink to one letter. The body's basis is that word too, but at least 16ch.
@@ -1004,16 +1010,12 @@ ul.jd-list ul.jd-list { list-style-type: circle; }
 .jd-banner__icon { flex: none; display: block; width: var(--jd-lh-small); height: var(--jd-lh-small); margin-block-start: var(--jd-space-half); color: var(--jd-ink-60); }
 .jd-banner--error .jd-banner__icon { color: var(--jd-signal-error); }
 /* A success is tinted as an error is; with the color off it is drawn like a notice. */
-.jd-banner.jd-banner--success:where(:not([data-success="neutral"], [data-success="neutral"] *)),
-.jd-card .jd-banner.jd-banner--success:where(:not([data-success="neutral"], [data-success="neutral"] *)) { --jd-banner-fill: var(--jd-success-fill); --jd-well: var(--paper); }
+.jd-banner.jd-banner--success:where(:not([data-success="neutral"], [data-success="neutral"] *)) { --jd-banner-fill: var(--jd-success-fill); --jd-well: var(--paper); --jd-well-hover: var(--jd-surface-recessed); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .jd-banner.jd-banner--success { --jd-banner-fill: var(--jd-surface-elevated); }
-  :root:not([data-theme="light"]) .jd-card .jd-banner.jd-banner--success { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+  :root:not([data-theme="light"]) .jd-banner.jd-banner--success { --jd-banner-fill: var(--_jd-box, var(--jd-surface-elevated)); --jd-well: var(--_jd-box-well, var(--paper)); --jd-well-hover: var(--_jd-box-well-hover, var(--jd-surface-recessed)); }
 }
 [data-theme="dark"] .jd-banner.jd-banner--success,
-.palette-dark .jd-banner.jd-banner--success { --jd-banner-fill: var(--jd-surface-elevated); }
-[data-theme="dark"] .jd-card .jd-banner.jd-banner--success,
-.palette-dark .jd-card .jd-banner.jd-banner--success { --jd-banner-fill: var(--paper); --jd-well: var(--jd-surface-recessed); }
+.palette-dark .jd-banner.jd-banner--success { --jd-banner-fill: var(--_jd-box, var(--jd-surface-elevated)); --jd-well: var(--_jd-box-well, var(--paper)); --jd-well-hover: var(--_jd-box-well-hover, var(--jd-surface-recessed)); }
 .jd-banner--success .jd-banner__icon { color: var(--jd-success-fg); }
 .jd-banner__message {
   flex: 1 1 min-content; min-width: 0; max-width: fit-content; padding-block: var(--jd-space-half); overflow-wrap: break-word;

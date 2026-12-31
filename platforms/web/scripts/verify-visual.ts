@@ -201,7 +201,7 @@ test('fields are wells set apart by fill, outlined only in high contrast', () =>
   assert.match(field, /background: var\(--jd-well, var\(--jd-surface-recessed\)\);/, 'a field on the page fills with surfaceRecessed, or with the well its container names');
   assert.match(rule(components, '.jd-heat'), /--_jd-heat-0: var\(--jd-well, var\(--jd-surface-recessed\)\);/, 'a day that holds nothing is a well too');
   assert.match(field, /border: var\(--rule\) solid transparent;/, 'the resting border is transparent');
-  assert.match(rule(components, '.jd-card .jd-field__input'), /background: var\(--paper\);/, 'a field inside a card fills with substrate');
+  assert.ok(!/ \.jd-field__input \{[^}]*background/.test(components), 'no container gives fields a fill of their own: it names its surface with --jd-well');
   assert.ok(!/border-color:\s*var\(--ink-30\)/.test(rule(components, '.jd-field__input:disabled')), 'a disabled field draws no outline');
   assert.match(components, /@media \(prefers-contrast: more\) \{\n  :where\(:root:not\(\[data-contrast="normal"\]\)\) \.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\) \{ border-color: var\(--ink-100\) !important; \}/);
   assert.match(components, /\n\.jd-field__input:not\(:focus, \[aria-invalid="true"\], \.is-invalid\):where\(\[data-contrast="high"\], \[data-contrast="high"\] \*\) \{ border-color: var\(--ink-100\) !important; \}/);
@@ -242,7 +242,7 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   const outlined = ':is\\(\\.jd-btn:not\\(\\.jd-btn--ghost\\), \\.jd-btn--ghost:is\\(:disabled, \\[aria-disabled="true"\\]\\), \\.jd-badge, \\.jd-tag, \\.jd-banner__dismiss, \\.jd-control\\)';
   assert.match(components, new RegExp(`\\n${outlined}:where\\(\\[data-contrast="high"\\], \\[data-contrast="high"\\] \\*\\) \\{ border-color: var\\(--ink-100\\) !important; \\}`));
   assert.match(components, new RegExp(`:where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${outlined} \\{ border-color: var\\(--ink-100\\) !important; \\}`));
-  assert.match(rule(components, '.jd-card'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
+  assert.match(rule(components, '.jd-card:where(:not(.jd-card--flat))'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
   // High contrast promotes ink-30 to ink-100, so only a dashed outline tells a disabled control apart.
   const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled, \\.jd-control:disabled, \\.jd-control\\[aria-disabled="true"\\]\\) \\{ border-style: dashed !important; \\}';
   assert.match(components, new RegExp(`@media \\(prefers-contrast: more\\) \\{\\n  :where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${disabled}`), 'disabled outline is dashed under prefers-contrast');
@@ -411,7 +411,8 @@ test('table head and card colors are project hooks that default to today’s loo
   for (const use of [
     '.jd-table thead th { background: var(--jd-table-head-fill, transparent); color: var(--jd-table-head-ink, var(--black)); }',
     '.jd-table thead th:first-child { background: var(--jd-table-head-fill, var(--jd-table-fill)); }',
-    '.jd-card .jd-table { --jd-table-fill: var(--jd-card-fill, var(--white)); }',
+    '.jd-table { --jd-table-fill: var(--_jd-surface, var(--paper)); }',
+    '--_jd-surface: var(--jd-card-fill, var(--white));',
     '.jd-matrix thead th { background: var(--jd-table-head-fill, var(--white)); color: var(--jd-table-head-ink, var(--black)); }',
     'background: var(--jd-card-fill, var(--bg2));',
   ]) assert.ok(bare.includes(use), `missing ${use}`);

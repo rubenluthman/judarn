@@ -21,6 +21,9 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 ### Fixed
 
 - `JudarnStepper` over whole numbers steps a value outside its bounds to the bound, as it does for fractions and as the web `Stepper` does: 0 in 1 to 10 steps up to 1, not 2.
+- On the web, a `flat` card draws no fill of its own, as on Apple, and its contents stand on whatever is under it. On the page a field, quiet button, tag, badge or unchecked checkbox in one fills with `surfaceRecessed`, and a banner with `surfaceElevated`; in a raised card they fill as the card's own contents do. A field in one had filled with the page's color.
+  - apps (npm): a `Card` with `flat` loses its light gray fill; drop `flat` where the fill should stay
+- On the web, an element with `data-theme` or `.palette-dark` inside a card starts as a page of its own, so quiet buttons, tags, badges and choices in it take that theme's colors, not the card's.
 
 ## [0.9.8] - 2026-12-29
 

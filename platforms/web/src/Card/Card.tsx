@@ -12,7 +12,7 @@ export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "t
   media?: React.ReactNode;
   /** Action row (buttons) rendered at bottom. */
   actions?: React.ReactNode;
-  /** Remove elevation + padding. @default false */
+  /** Remove elevation + padding: the card draws no fill, so its contents stand on what is under it. @default false */
   flat?: boolean;
   /** Apply compact padding (space2 / 16px) for sidebars and dense panes. @default false */
   compact?: boolean;
