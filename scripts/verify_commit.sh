@@ -91,7 +91,7 @@ else
   quiet node --test scripts/render-sheet/units.test.ts
   quiet node --test scripts/render-sheet/shots.test.ts
   quiet node --test scripts/render-sheet/forced-colors.test.ts
-  quiet node --test scripts/render-sheet/forms.test.ts scripts/render-sheet/heat-map.test.ts
+  quiet node --test scripts/render-sheet/forms.test.ts scripts/render-sheet/heat-map.test.ts scripts/render-sheet/stepper.test.ts
   node scripts/render-sheet/run.ts
 
   echo "10. Cross-Platform External Consumption Contracts..."
