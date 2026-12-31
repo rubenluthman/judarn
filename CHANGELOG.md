@@ -27,6 +27,7 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 - On the web, a field, quiet button, tag, badge or other well in the navbar, the footer or a matrix's head fills with `substrate`, as on any elevated surface, and a banner or choice card there does too. They had filled for the page, which drew a dark-mode field at 1.20:1 against the bar in place of 1.13:1.
   - apps (npm): remove a `--jd-well` you set yourself on `.jd-navbar` or `.jd-footer`
 - On the web, a field, quiet button, tag, badge or other well in a table or matrix row turns to `substrate` while the pointer is over the row. It had kept the row's own hover color, so it disappeared.
+- On Apple, a flat `JudarnCard` inside a raised one tells its contents they stand on the raised card, so a multiline field, tag or neutral badge there fills with `substrate`, a banner or choice card does too, and a focus ring is measured against the raised card's own fill. They had been filled for the page.
 - The web stepper's buttons keep their 44 px width where the page holds the stepper to a narrower box. They had shrunk to 22 px in a box of 90 px. The stepper is now never narrower than its buttons and value, 136 px with two digits.
   - apps (npm): give a `Stepper` that shares a narrow row room to wrap, since it no longer shrinks
 

@@ -36,6 +36,29 @@ struct FieldSurfaceTests {
         #expect(zip(drawn, wanted).allSatisfy { abs($0 - $1) <= 1 }, "\(what), \(scheme): \(drawn), not \(wanted)", sourceLocation: sourceLocation)
     }
 
+    @Test("A flat card passes on the fill a focus ring is measured against, and a raised card replaces it")
+    func surroundingFill() throws {
+        final class Seen { var fill: Color?? }
+        struct Probe: View {
+            @Environment(\.judarnElevatedFill) private var elevatedFill
+            let seen: Seen
+            var body: some View {
+                let _ = seen.fill = .some(elevatedFill)
+                Color.clear.frame(width: 1, height: 1)
+            }
+        }
+        func fill(_ view: (Probe) -> some View) throws -> Color? {
+            let seen = Seen()
+            _ = ImageRenderer(content: view(Probe(seen: seen))).cgImage
+            return try #require(seen.fill)
+        }
+        let tinted = try fill { probe in JudarnCard(fill: .lightTint(of: .red)) { probe } }
+        #expect(tinted != nil)
+        #expect(try fill { probe in JudarnCard(fill: .lightTint(of: .red)) { JudarnCard(isFlat: true) { probe } } } == tinted)
+        #expect(try fill { probe in JudarnCard(fill: .lightTint(of: .red)) { JudarnCard { probe } } } == nil)
+        #expect(try fill { probe in JudarnCard(isFlat: true, fill: .lightTint(of: .red)) { probe } } == nil)
+    }
+
     @Test("A card tells its fields what they stand on", arguments: [ColorScheme.light, .dark])
     func cards(scheme: ColorScheme) throws {
         let neutrals = JudarnNeutrals.judarn
@@ -46,6 +69,9 @@ struct FieldSurfaceTests {
         try expectFill(neutrals.substrate, "glass card", scheme, JudarnCard(useGlassBackground: true) { field })
         try expectFill(neutrals.substrate, "card on a recessed box", scheme, JudarnCard { field }.environment(\.judarnOnRecessedSurface, true))
         try expectFill(neutrals.surfaceRecessed, "flat card on the page", scheme, JudarnCard(isFlat: true) { field })
+        try expectFill(neutrals.substrate, "flat card in a card", scheme, JudarnCard { JudarnCard(isFlat: true) { field } })
+        try expectFill(neutrals.substrate, "flat card in a tinted card", scheme, JudarnCard(fill: .lightTint(of: .red)) { JudarnCard(isFlat: true) { field } })
+        try expectFill(neutrals.surfaceRecessed, "flat card on a card's banner", scheme, JudarnCard { JudarnCard(isFlat: true) { field }.environment(\.judarnOnElevatedSurface, false) })
         try expectFill(neutrals.substrate, "flat card on a recessed box", scheme, JudarnCard(isFlat: true) { field }.environment(\.judarnOnRecessedSurface, true))
     }
 }

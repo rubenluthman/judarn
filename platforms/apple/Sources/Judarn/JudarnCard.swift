@@ -130,10 +130,10 @@ public struct JudarnCard<Content: View, Media: View, Actions: View>: View {
         }
         // Compact Desktop Card Insets: Compact desktop panes, sidebars (~260pt), and small control hierarchies adopt 16pt card padding (`JudarnSpacing.space2`), leaving sufficient typographic envelope for nested content. Standard cards adopt 24pt (`JudarnSpacing.space3`).
         .padding(isFlat ? 0 : (isCompact || controlSize == .small ? JudarnSpacing.space2 : JudarnSpacing.space3))
-        // Text fields inside a card fill with substrate; a flat card has no surface, so its fields stay recessed.
-        .environment(\.judarnOnElevatedSurface, !isFlat)
+        // Text fields inside a card fill with substrate. A flat card has no surface, so its contents stand on what is under it.
+        .transformEnvironment(\.judarnOnElevatedSurface) { if !isFlat { $0 = true } }
         .transformEnvironment(\.judarnOnRecessedSurface) { if !isFlat { $0 = false } }
-        .environment(\.judarnElevatedFill, isFlat || fill == .elevated ? nil : surface)
+        .transformEnvironment(\.judarnElevatedFill) { if !isFlat { $0 = fill == .elevated ? nil : surface } }
         .environment(\.judarnInCard, true)
         .background(backgroundView(surface))
         .modifier(CardClip(isFlat: isFlat))
