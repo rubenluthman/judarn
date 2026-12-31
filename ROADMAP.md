@@ -2,7 +2,7 @@
 
 ## Active for consumers
 
-- Show a field on every surface it can stand on. A field that takes its surroundings' own fill can't be seen, since it has no outline at rest. Done when each case below is drawn in light and dark on both hosts, and a test fails when a card stops telling its fields where they stand (`textFieldInsideCards` checks sizes only today).
+- Show a field on every surface it can stand on. A field that takes its surroundings' own fill can't be seen, since it has no outline at rest. Done when each case below is drawn in light and dark on both hosts, with a test for each.
   - Web: a field in `.jd-card--flat` on the page is white on white, because `.jd-card .jd-field__input` matches the flat card too. A field in `.jd-navbar` or `.jd-footer` takes the page's fill, and one in a table row disappears while the pointer is over the row.
   - Apple: a multiline field in a sheet opened from inside a `JudarnCard` inherits the card's value and fills with the sheet's own color, and a flat card inside a raised card tells its contents that they stand on the page (`JudarnCard.swift`).
 
