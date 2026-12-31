@@ -27,6 +27,9 @@ const PLACES: Place[] = [
   { name: 'a card', surface: 'surface-elevated', render: 'h(J.Card, null, parts)' },
   { name: 'a flat card on the page', surface: 'substrate', render: 'h(J.Card, { flat: true }, parts)' },
   { name: 'a flat card in a card', surface: 'surface-elevated', render: 'h(J.Card, null, h(J.Card, { flat: true }, parts))' },
+  { name: 'the navbar', surface: 'surface-elevated', render: "h(J.Navbar, { brand: 'Library', actions: parts })" },
+  { name: 'the footer', surface: 'surface-elevated', render: "h('footer', { className: 'jd-footer' }, parts)" },
+  { name: "a matrix's head", surface: 'surface-elevated', render: "h(J.DataMatrix, { columns: [{ key: 'a', label: parts }] })" },
   { name: 'the other theme inside a card', surface: 'substrate', render: "h(J.Card, null, h('div', { 'data-theme': matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark', style: { background: 'var(--jd-substrate)' } }, parts))" },
 ];
 

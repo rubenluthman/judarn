@@ -242,7 +242,7 @@ test('buttons, badges and tags are set apart by fill, outlined only in high cont
   const outlined = ':is\\(\\.jd-btn:not\\(\\.jd-btn--ghost\\), \\.jd-btn--ghost:is\\(:disabled, \\[aria-disabled="true"\\]\\), \\.jd-badge, \\.jd-tag, \\.jd-banner__dismiss, \\.jd-control\\)';
   assert.match(components, new RegExp(`\\n${outlined}:where\\(\\[data-contrast="high"\\], \\[data-contrast="high"\\] \\*\\) \\{ border-color: var\\(--ink-100\\) !important; \\}`));
   assert.match(components, new RegExp(`:where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${outlined} \\{ border-color: var\\(--ink-100\\) !important; \\}`));
-  assert.match(rule(components, '.jd-card:where(:not(.jd-card--flat))'), /--jd-well: var\(--paper\);/, 'wells inside a card fill with substrate');
+  assert.match(rule(components, '.jd-matrix th, .jd-navbar, .jd-footer, .jd-card:where(:not(.jd-card--flat))'), /--jd-well: var\(--paper\);/, 'wells on every elevated surface fill with substrate');
   // High contrast promotes ink-30 to ink-100, so only a dashed outline tells a disabled control apart.
   const disabled = ':is\\(\\.jd-btn:disabled, \\.jd-btn\\[aria-disabled="true"\\], \\.jd-field__input:disabled, \\.jd-control:disabled, \\.jd-control\\[aria-disabled="true"\\]\\) \\{ border-style: dashed !important; \\}';
   assert.match(components, new RegExp(`@media \\(prefers-contrast: more\\) \\{\\n  :where\\(:root:not\\(\\[data-contrast="normal"\\]\\)\\) ${disabled}`), 'disabled outline is dashed under prefers-contrast');

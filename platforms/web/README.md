@@ -97,7 +97,7 @@ The color holds 4.5:1 on `--jd-substrate`, `--jd-surface-elevated` and `--jd-sur
 
 ## Your own recessed box
 
-Judarn's cards and banners tell the controls inside them which fill to take. A box of your own filled with `--jd-surface-recessed` does the same with `--jd-well`, or a field, a quiet button, a tag and an unchecked checkbox on it draw in the box's own color:
+Judarn's cards, banners, navbar, footer and tables tell the controls inside them which fill to take. A header row you tint with `--jd-table-head-fill` takes `--jd-well: var(--jd-substrate)` on its cells where it holds controls. A box of your own filled with `--jd-surface-recessed` does the same with `--jd-well`, or a field, a quiet button, a tag and an unchecked checkbox on it draw in the box's own color:
 
 ```css
 .toolbar {
