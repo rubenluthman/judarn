@@ -90,6 +90,24 @@ describe('stepper', { concurrency: ENGINES.length }, () => {
           assert.strictEqual(await page.getAttribute('button:focus:enabled', 'aria-label', { timeout: 2000 }), 'Increase');
         } finally { await page.close(); }
       });
+
+      // A page that holds its boxes to their container (max-width: 100%) or lets a flex item shrink squeezes the well itself.
+      for (const [name, style] of [['held to its box', 'max-width: 100%'], ['in a flex row that lets it shrink', 'min-width: 0'], ['at a width of its own', 'width: 90px']] as const) {
+        test(`its buttons keep the tap size in a 90 px box, ${name}`, async () => {
+          const page = await open(browser, { min: 0, max: 100, defaultValue: 12 });
+          try {
+            const boxes = await page.evaluate((style) => {
+              const root = document.getElementById('root')!, well = document.querySelector<HTMLElement>('.jd-stepper')!;
+              root.style.cssText = 'display: flex; width: 90px';
+              well.style.cssText = style;
+              const right = well.getBoundingClientRect().right;
+              return { widths: [...well.querySelectorAll('button')].map((b) => b.getBoundingClientRect().width), inside: [...well.children].every((el) => el.getBoundingClientRect().right <= right) };
+            }, style);
+            assert.deepStrictEqual(boxes.widths, [44, 44]);
+            assert.ok(boxes.inside, 'the well holds all three parts');
+          } finally { await page.close(); }
+        });
+      }
     });
   }
 });

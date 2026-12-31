@@ -376,9 +376,10 @@ select.jd-field__input:disabled { opacity: 1; }
 /* One well, like a field: surfaceRecessed on the page, substrate inside a card. The buttons are bare
    ink on it, 44 x 44. The value keeps full ink at a limit; only a disabled stepper takes ink-30. A limit button does nothing;
    on the web mark it aria-disabled, not disabled, so it keeps keyboard focus. Width and height are set so a flex column,
-   a flex row or a grid cannot stretch the well. */
+   a flex row or a grid cannot stretch the well, and it stays as wide as its three parts where its box is narrower: the
+   buttons would give way first, under their tap size. */
 .jd-stepper {
-  display: inline-flex; align-items: stretch; width: fit-content; height: fit-content;
+  display: inline-flex; align-items: stretch; width: fit-content; height: fit-content; min-width: min-content; flex-shrink: 0;
   background: var(--jd-well, var(--jd-surface-recessed));
   border: var(--rule) solid transparent;
   border-radius: var(--radius-control);
