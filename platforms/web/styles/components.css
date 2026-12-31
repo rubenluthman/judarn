@@ -541,6 +541,9 @@ select.jd-field__input:disabled { opacity: 1; }
   --_jd-surface: var(--white); /* its own fill, for a table's pinned column and a heat map's gaps */
 }
 .jd-card:where(:not(.jd-card--flat)) { --_jd-surface: var(--jd-card-fill, var(--white)); }
+@media (hover: hover) {
+  :is(.jd-table, .jd-matrix) tbody tr:hover { --jd-well: var(--paper); --jd-well-hover: var(--jd-surface-elevated); --_jd-surface: var(--jd-surface-recessed); }
+}
 /* A part of the page in another theme is a page of its own: the names above would carry the outer theme's colors in. */
 :where([data-theme], .palette-dark) {
   --jd-well: initial; --jd-well-hover: initial; --_jd-box: initial; --_jd-box-well: initial; --_jd-box-well-hover: initial; --_jd-surface: initial;
