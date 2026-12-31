@@ -64,6 +64,21 @@ struct StepperTests {
         #expect(JudarnStepper.stepped(20, by: 1, up: true, in: 1...10) == 10, "a value outside the bounds steps back in")
     }
 
+    @Test("A whole number outside the bounds steps as a fraction does")
+    func integersOutsideTheBounds() {
+        #expect(JudarnStepper.stepped(0, by: 1, up: true, in: 1...10) == 1)
+        #expect(JudarnStepper.stepped(12, by: 1, up: false, in: 1...10) == 10)
+        for value in -6...17 {
+            for step in 1...4 {
+                for up in [true, false] {
+                    let whole = JudarnStepper.stepped(value, by: step, up: up, in: 1...10)
+                    let fraction = JudarnStepper.stepped(Double(value), by: Double(step), up: up, in: 1...10)
+                    #expect(Double(whole) == fraction, "\(value), step \(step), \(up ? "up" : "down")")
+                }
+            }
+        }
+    }
+
     // On macOS each check runs in an exit test, so a trap fails the test instead of ending the run. Exit tests do
     // not exist on iOS, where a trap ends the test host and fails the run.
     @Test("Int8 in -100...100 steps up from the lower bound")

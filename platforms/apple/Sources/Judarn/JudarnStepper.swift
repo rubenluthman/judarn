@@ -128,14 +128,16 @@ public struct JudarnStepper: View {
         isEnabled ? neutrals.ink100 : neutrals.ink30
     }
 
-    /// One step up or down, stopping at the bounds. Distances are compared as magnitudes, so no subtraction
-    /// overflows, even when the bounds span more than the type's maximum (an `Int8` in -100...100).
+    /// One step up or down, then held to the bounds, as on web: from 0, a step up in 1...10 gives 1. Distances are
+    /// compared as magnitudes, so no subtraction overflows, even when the bounds span more than the type's maximum
+    /// (an `Int8` in -100...100).
     static func stepped<Value: BinaryInteger>(_ value: Value, by step: Value, up: Bool, in bounds: ClosedRange<Value>) -> Value {
-        let clamped = min(max(value, bounds.lowerBound), bounds.upperBound)
         if up {
-            return distance(from: clamped, to: bounds.upperBound) <= step.magnitude ? bounds.upperBound : clamped + step
+            guard value < bounds.upperBound, distance(from: value, to: bounds.upperBound) > step.magnitude else { return bounds.upperBound }
+            return max(bounds.lowerBound, value + step)
         }
-        return distance(from: bounds.lowerBound, to: clamped) <= step.magnitude ? bounds.lowerBound : clamped - step
+        guard value > bounds.lowerBound, distance(from: bounds.lowerBound, to: value) > step.magnitude else { return bounds.lowerBound }
+        return min(bounds.upperBound, value - step)
     }
 
     /// `high - low` for `low <= high`, as a magnitude. Across zero the two halves add up; the sum fits, since

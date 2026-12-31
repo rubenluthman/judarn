@@ -18,6 +18,10 @@ When apps that load Judarn must act on a change or check it, add an `apps:` line
 
 ## [0.9.9] - Unreleased
 
+### Fixed
+
+- `JudarnStepper` over whole numbers steps a value outside its bounds to the bound, as it does for fractions and as the web `Stepper` does: 0 in 1 to 10 steps up to 1, not 2.
+
 ## [0.9.8] - 2026-12-29
 
 ### Fixed
